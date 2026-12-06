@@ -74,7 +74,7 @@ export default function SheetText({ text, label, className }: { text: string; la
           </div>
         ),
       )}
-      {cut ? <p className="a-small a-muted st-cut">הטקסט ארוך מדי ונחתך · כדאי לבדוק מול העמוד</p> : null}
+      {cut ? <p className="a-small a-muted st-cut">הטקסט ארוך מדי ונחתך. כדאי לבדוק מול העמוד.</p> : null}
     </div>
   );
 }

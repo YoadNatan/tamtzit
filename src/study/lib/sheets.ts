@@ -98,7 +98,7 @@ const SHEET_FAIL: Record<string, string> = {
   sheets_cap: "התקציב לדפי תרגילים נגמר החודש. מתחדש ב-1 בחודש.",
   "too many pages": "אפשר עד 40 עמודים בדף תרגילים, ועד 10 עמודים בקובץ התשובות.",
   off: "העלאת דפי תרגילים עוד לא פתוחה בקבוצה.",
-  "lecture not found": "ההרצאה הזו כבר לא בקורס. אפשר לבחור אחרת, או בלי הרצאה.",
+  "lecture not found": "ההרצאה הזו כבר לא בקורס. אפשר לבחור הרצאה אחרת, או להעלות בלי הרצאה.",
   budget: "אין מספיק תקציב החודש לדף ארוך כזה. אפשר להעלות חלק מהעמודים, או לחכות ל-1 בחודש.",
 };
 export function sheetFail(code: string, kind: UploadKind): string {
@@ -183,7 +183,7 @@ export function qualityProblem(q: { sharp: number; light: number } | null | unde
   return q.sharp < BLUR_BELOW ? "blur" : "";
 }
 export function qualityLine(problem: "blur" | "dark", n: number): string {
-  return problem === "blur" ? `עמוד ${n} נראה מטושטש · כדאי לצלם שוב` : `עמוד ${n} חשוך מדי · כדאי לצלם שוב`;
+  return problem === "blur" ? `עמוד ${n} נראה מטושטש` : `עמוד ${n} חשוך מדי`;
 }
 
 /* ── The course page by kind ── */

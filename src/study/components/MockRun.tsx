@@ -82,7 +82,7 @@ export default function MockRun({ ctx, attemptId }: { ctx: ScreenProps<"practice
       else rememberAttempt(ctx.userId, x.attempt);
       return x;
     } catch (e) {
-      setError(failText(codeOf(e), "exam") || "הסימולציה לא נטענה. כדאי לבדוק את החיבור.");
+      setError(failText(codeOf(e), "exam") || "הסימולציה לא נטענה. כדאי לבדוק את החיבור ולנסות שוב.");
       return null;
     }
   }, [attemptId, ctx.userId]);
@@ -367,7 +367,7 @@ function MockQuestion(p: {
       </p>
       {q.figure && q.exam_id ? <PageCrop groupId={p.groupId} examId={q.exam_id} figure={q.figure} /> : null}
       {form === "tf" || form === "match" ? (
-        <Suspense fallback={<p className="a-small a-muted">רגע…</p>}>
+        <Suspense fallback={<p className="a-small a-muted">טוען…</p>}>
           {form === "tf" ? (
             <TfAnswer qid={q.id} options={q.options} value={setValue} onChange={p.onSet} noCheck />
           ) : (
@@ -509,7 +509,7 @@ function MockResult({ ctx, a, score, qs, title }: { ctx: ScreenProps<"practice">
       {unanswered.length ? (
         <>
           <div className="a-sec">
-            <h2>לא נענו ({unanswered.length})</h2>
+            <h2>בלי תשובה ({unanswered.length})</h2>
           </div>
           <ul className="a-list e-wrong e-blank">{unanswered.map((it) => row(it, wrongLine(it)))}</ul>
         </>

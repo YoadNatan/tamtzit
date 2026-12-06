@@ -44,7 +44,7 @@ export type SheetAnswerItem = {
 type Shown = { model_answer: string | null; rubric: string[]; solution: string | null; origin: SolutionOrigin; solution_origin: SolutionOrigin };
 type Checked = { correct: boolean; num: number | null; unit: string | null; tol: number | null; solution: string | null; origin: SolutionOrigin; solution_origin: SolutionOrigin };
 
-const OFFLINE = "אין חיבור · התשובה נשארת כאן · לנסות שוב";
+const OFFLINE = "אין חיבור. התשובה נשארת כאן, ואפשר לנסות שוב.";
 const MARKS: Array<{ v: 0 | 1 | 2; label: string }> = [
   { v: 2, label: "צדקתי" },
   { v: 1, label: "חלקית" },
@@ -178,13 +178,13 @@ export default function SheetAnswer(p: {
   runRef.current = () => void (act === "check" ? check(false) : show());
   const { onAction } = p;
   useEffect(() => {
-    onAction?.(act ? { label: busy ? (act === "check" ? "בודקים…" : "רגע…") : act === "check" ? "לבדוק" : "להראות פתרון", busy, run: () => runRef.current() } : null);
+    onAction?.(act ? { label: busy ? (act === "check" ? "בודקים…" : "רגע…") : act === "check" ? "לבדוק" : "להציג את הפתרון", busy, run: () => runRef.current() } : null);
   }, [act, busy, onAction]);
   useEffect(() => () => onAction?.(null), [onAction]);
   const stem = q.vignette.trim() ? (
     p.stemFolded ? (
       <details className="sa-stem-fold" open={stemOpen} onToggle={(e) => setStemOpen(e.currentTarget.open)}>
-        <summary className="a-small">{stemOpen ? "המקרה" : "המקרה (להראות)"}</summary>
+        <summary className="a-small">{stemOpen ? "המקרה" : "המקרה (להציג)"}</summary>
         <SheetText text={q.vignette} label={q.label} />
       </details>
     ) : (
@@ -297,7 +297,7 @@ export default function SheetAnswer(p: {
                   className="a-input"
                   rows={4}
                   dir="auto"
-                  placeholder="לכתוב תשובה (נשאר במכשיר)"
+                  placeholder="לכתוב כאן את התשובה (היא נשארת במכשיר)"
                   value={text}
                   disabled={busy}
                   onChange={(e) => {
@@ -311,7 +311,7 @@ export default function SheetAnswer(p: {
                   {bad}
                 </p>
               ) : null}
-              <p className="a-small a-muted">שאלות פתוחות נבדקות לבד ונספרות רק בהתקדמות האישית.</p>
+              <p className="a-small a-muted">את השאלות הפתוחות בודקים לבד, והן נספרות רק בהתקדמות האישית.</p>
               {p.onSkip ? (
                 <div className="a-row">
                   <button type="button" className="a-link" disabled={busy} onClick={p.onSkip}>

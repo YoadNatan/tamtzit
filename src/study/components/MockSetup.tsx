@@ -152,7 +152,7 @@ export default function MockSetup({ route, ctx }: ScreenProps<"mock">) {
               <input type="checkbox" checked={unseen} onChange={(e) => setUnseen(e.target.checked)} />
             </label>
           ) : null}
-          <p className="a-small a-muted s-foot">שעון אחד לכל הסימולציה. הוא מתחיל ב״להתחיל״, ממשיך גם כשיוצאים או נועלים את הטלפון, וכשהזמן נגמר היא מוגשת לבד. התשובות נבדקות רק בסוף. בחינם, והציון רק לך.</p>
+          <p className="a-small a-muted s-foot">שעון אחד לכל הסימולציה. הוא מתחיל כשלוחצים על ״להתחיל״ וממשיך גם כשיוצאים או נועלים את הטלפון. כשהזמן נגמר, הסימולציה מוגשת מעצמה. התשובות נבדקות רק בסוף. זה בחינם, והציון גלוי רק לך.</p>
         </>
       ) : (
         <section className="a-stack">

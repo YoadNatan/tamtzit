@@ -58,7 +58,7 @@ export function PageCrop({ groupId, examId, figure, page, label, zoom }: { group
     };
   }, [groupId, examId, n]);
   if (!n) return null;
-  const alt = label ?? (box ? `האיור מעמוד ${n} של המבחן` : `עמוד ${n} של המבחן`);
+  const alt = label ?? (box ? `האיור מעמוד ${n}` : `עמוד ${n}`);
   if (state !== "ok" || !img) {
     return (
       <div className={`x-crop${state === "error" ? " is-error" : " is-wait"}`} role="img" aria-label={state === "error" ? `${alt} לא נטען` : alt}>

@@ -504,7 +504,7 @@ export function paceLine(exam: { questions: number; minutes: number | null; prin
   if (!full || !exam.minutes || full.minutes === exam.minutes) return "";
   const left = Math.max(exam.questions, exam.printed ?? 0) - full.n;
   if (left <= 0) return "";
-  return `${minutesText(full.minutes)} למלא: הקצב של המבחן, בלי ${left === 1 ? "השאלה שלא נכנסה" : `${left} השאלות שלא נכנסו`} לסימולציה.`;
+  return `׳מלא׳ נמשך ${minutesText(full.minutes)}, לפי הקצב של המבחן ובלי ${left === 1 ? "השאלה שלא נכנסה" : `${left} השאלות שלא נכנסו`} לסימולציה.`;
 }
 
 /** "36 דקות", "90 דקות", "שעה", "שעתיים", "3 שעות" (whole hours in hours, the rest in minutes, as the mockups). */
@@ -582,7 +582,7 @@ export function byTopic(items: readonly MockScoreItem[]): Array<{ topic: string;
 /** A wrong item's line: "בחרת א׳, הנכונה ג׳" · "לא ענית. הנכונה ג׳" · a set item: "לא הכל נכון".
  *  A suggested answer (the app solved it, no member confirmed it yet) is "המוצעת", never "הנכונה". */
 export function wrongLine(it: Pick<MockScoreItem, "form" | "choice" | "choices" | "answer"> & { origin?: MockScoreItem["origin"] }): string {
-  if (it.form !== "one") return it.choices ? "לא הכל נכון" : "לא ענית";
+  if (it.form !== "one") return it.choices ? "לא הכול נכון" : "לא ענית";
   const key = it.origin === "solved" ? "המוצעת" : "הנכונה";
   if (it.choice === null) return `לא ענית. ${key} ${letter(it.answer)}`;
   return `בחרת ${letter(it.choice)}, ${key} ${letter(it.answer)}`;

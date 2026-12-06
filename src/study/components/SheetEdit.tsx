@@ -88,7 +88,7 @@ export default function EditSheet(p: {
     if (!label) return setBad("צריך מספור, כמו בדף (למשל 3 או 3א).");
     if (d.question.trim().length < 2) return setBad("צריך את טקסט השאלה.");
     const opts = d.options.map((o) => o.trim());
-    if (choice && (opts.length < 2 || opts.some((o) => !o))) return setBad("לכל אפשרות צריך טקסט, ולפחות שתיים.");
+    if (choice && (opts.length < 2 || opts.some((o) => !o))) return setBad("צריך לפחות שתי אפשרויות, וכל אחת עם טקסט.");
     if (d.form === "match" && (d.prompts.length < 2 || d.prompts.some((x) => !x.trim()))) return setBad("בשאלת התאמה צריך לפחות שתי שורות להתאים.");
     setSending(true);
     try {
@@ -149,7 +149,7 @@ export default function EditSheet(p: {
             <button
               type="button"
               className="a-btn ghost small"
-              aria-label={`להעלות את ${name(i)}`}
+              aria-label={`להזיז את ${name(i)} למעלה`}
               disabled={sending || used || i === 0}
               onClick={() => move(list, i, -1)}
             >
@@ -158,7 +158,7 @@ export default function EditSheet(p: {
             <button
               type="button"
               className="a-btn ghost small"
-              aria-label={`להוריד את ${name(i)}`}
+              aria-label={`להזיז את ${name(i)} למטה`}
               disabled={sending || used || i === d[list].length - 1}
               onClick={() => move(list, i, 1)}
             >
@@ -247,7 +247,7 @@ export default function EditSheet(p: {
         <span>השאלה</span>
         <textarea className="a-input" rows={4} dir="auto" value={d.question} disabled={sending} onChange={(e) => set({ question: e.target.value })} />
       </label>
-      <p className="a-small a-muted">השורות נשמרות כמו שהן. טבלה: שורה לכל שורה בטבלה, עם | בין התאים.</p>
+      <p className="a-small a-muted">השורות נשמרות כמו שהן. בטבלה כותבים כל שורה בשורה נפרדת, עם | בין התאים.</p>
       {d.form === "match" ? (
         <div className="a-field">
           <span>מה להתאים</span>
@@ -257,7 +257,7 @@ export default function EditSheet(p: {
       {choice ? (
         <div className="a-field">
           <span>{d.form === "tf" ? "משפטים" : "אפשרויות"}</span>
-          {listEditor("options", (i) => `${d.form === "tf" ? "משפט" : "אפשרות"} ${LETTERS[i]}`, max, d.form === "tf" ? "+ משפט" : "+ אפשרות")}
+          {listEditor("options", (i) => `${d.form === "tf" ? "משפט" : "אפשרות"} ${LETTERS[i]}׳`, max, d.form === "tf" ? "+ משפט" : "+ אפשרות")}
         </div>
       ) : null}
       <div className="a-field">
@@ -290,13 +290,13 @@ export default function EditSheet(p: {
           </button>
           {d.figures.length ? (
             <button type="button" className="a-btn small" disabled={sending} onClick={() => set({ figures: [] })}>
-              להסיר
+              להסיר הכול
             </button>
           ) : null}
         </div>
         {drawOn ? (
           <div className="se-draw">
-            <p className="a-small a-muted">״לסמן״ פעיל: גוררים מסגרת סביב האיור. כבוי: אפשר לגלול ולהגדיל. עד 4 איורים.</p>
+            <p className="a-small a-muted">כש״לסמן״ פועל, גוררים מסגרת סביב האיור. כשהוא כבוי, אפשר לגלול ולהגדיל. עד 4 איורים.</p>
             <PageView
               groupId={p.groupId}
               examId={p.examId}

@@ -14,9 +14,9 @@ import { failText } from "./failText";
 
 export const SIMILAR_FAIL: Readonly<Record<string, string>> = {
   off: "שאלות דומות עוד לא פתוחות בקבוצה.",
-  "not eligible": "לשאלה הזאת אי אפשר ליצור שאלות דומות: היא פתוחה, או שאין לה עדיין תשובה בדוקה.",
-  max: "לשאלה הזאת יש כבר 6 שאלות דומות.",
-  today: "היום כבר נוצרו שאלות דומות לדף הזה · לפתור",
+  "not eligible": "לשאלה הזו אי אפשר ליצור שאלות דומות: היא פתוחה, או שאין לה עדיין תשובה בדוקה.",
+  max: "לשאלה הזו יש כבר 6 שאלות דומות.",
+  today: "היום כבר נוצרו שאלות דומות לדף הזה. אפשר לפתור אותן ב״סטים של הקבוצה״.",
   "nothing to make": "לכל השאלות בדף כבר יש שאלות דומות.",
   similar_cap: "התקציב לשאלות דומות נגמר החודש. מתחדש ב-1 בחודש.",
   budget: "התקציב לשאלות דומות נגמר החודש. מתחדש ב-1 בחודש.",
@@ -24,7 +24,7 @@ export const SIMILAR_FAIL: Readonly<Record<string, string>> = {
   member_share: "החלק האישי בתקציב השאלות הדומות נגמר החודש. מתחדש ב-1 בחודש.",
   daily_limit: "היום כבר נוצרו הרבה שאלות דומות. אפשר שוב מחר.",
   "exam not found": "הדף הזה נמחק או לא נמצא.",
-  "question not found": "השאלה הזאת כבר לא בדף.",
+  "question not found": "השאלה הזו כבר לא בדף.",
   // the op's and the worker's own checks: a screen that sends them is a bug, so one plain line
   "bad reserve": "משהו השתבש בדרך. אפשר לנסות שוב.",
   "bad twins": "משהו השתבש בדרך. אפשר לנסות שוב.",
@@ -52,11 +52,11 @@ export const SIM = {
   more: "עוד שאלות כמוה",
   rule: "אותו נושא ואותה רמה, מקרה חדש.",
   close: "סגירה",
-  joined: "כבר מכינים שאלות כמו זו · יופיעו כאן בעוד כחצי דקה",
-  max: "לשאלה הזאת יש כבר 6 שאלות דומות",
+  joined: "כבר מכינים שאלות כמו זו. הן יופיעו כאן בעוד כחצי דקה.",
+  max: "לשאלה הזו יש כבר 6 שאלות דומות",
   stopped: "יצירת השאלות נעצרה. מה שכבר נוצר נשמר.",
   practiceNow: "לתרגל עכשיו",
-  added: "השאלות הדומות נוספו לסבב, מיד אחרי השאלה הזאת.",
+  added: "השאלות הדומות נוספו לסבב, מיד אחרי השאלה הזו.",
   /** The twin's peek (its source, read only). */
   peekHead: "השאלה המקורית",
   checked: "נבדקה",
@@ -64,7 +64,7 @@ export const SIM = {
   sheetHint: "הן יופיעו ב״סטים של הקבוצה״, לכל הקבוצה.",
   sheetToday: "היום כבר נוצרו שאלות דומות לדף הזה · לפתור",
   sheetAll: "לכל השאלות בדף כבר יש שאלות דומות.",
-  sheetMaking: "יוצרים שאלות דומות לדף · זה לוקח כמה דקות, ואפשר לסגור.",
+  sheetMaking: "יוצרים שאלות דומות לדף. זה לוקח כמה דקות, ואפשר לסגור.",
   sheetStarted: "מתחילים ליצור שאלות דומות לדף. הן יופיעו ב״סטים של הקבוצה״.",
   sheetSolve: "לפתור",
   menuLabel: "עוד פעולות לדף",
@@ -77,14 +77,14 @@ export const simButton = (per: number, usd: number) => `${per === 1 ? "ליצו�
 /** The twins it has already, free to practise. */
 export const simHave = (n: number) => `${many(n, "שאלה דומה אחת", (k) => `${k} שאלות דומות`)} · לתרגל`;
 /** While a run makes them (said once, not announced). */
-export const simRunning = (n: number) => `${many(n, "יוצרים שאלה אחת ובודקים אותה…", (k) => `יוצרים ${k} שאלות ובודקים אותן…`)} · אפשר להמשיך לתרגל`;
+export const simRunning = (n: number) => `${many(n, "יוצרים שאלה אחת ובודקים אותה…", (k) => `יוצרים ${k} שאלות ובודקים אותן…`)} בינתיים אפשר להמשיך לתרגל.`;
 /** D24: roots with a figure left out (the pages' links had run out). */
 export const simFigs = (k: number) => `${many(k, "שאלה אחת עם איור דולגה", (n) => `${n} שאלות עם איור דולגו`)} (הקישורים לעמודים פגו)`;
 /** A run's end, in one line (the polite live region's only line). */
 export function simResult(r: { made: number; dropped: number; skipped_figs: number; charged_usd: number; status: string }): string {
   if (r.made === 0) {
     if (r.status === "stopped") return SIM.stopped;
-    return `הפעם אף שאלה לא עברה בדיקה. אפשר לנסות שוב מחר. · עלה ${PRICE(r.charged_usd)}`;
+    return `הפעם אף שאלה לא עברה בדיקה. זה עלה ${PRICE(r.charged_usd)}. אפשר לנסות שוב מחר.`;
   }
   const made = many(r.made, "נוצרה שאלה אחת", (k) => `נוצרו ${k}`);
   const dropped = r.dropped ? ` · ${many(r.dropped, "אחת לא עברה בדיקה", (k) => `${k} לא עברו בדיקה`)}` : "";
@@ -100,9 +100,9 @@ export const sheetButton = (usd: number) => `שאלות דומות לכל הדף
 /** Under it: one each, or the first 24 without one. */
 export const sheetOne = (n: number, more: number) =>
   more > 0
-    ? "שאלה דומה ל-24 השאלות הראשונות שאין להן עדיין דומה. זה לוקח כמה דקות; אפשר לסגור."
+    ? "שאלה דומה אחת לכל אחת מ-24 השאלות הראשונות שעוד אין להן דומה. זה לוקח כמה דקות, ואפשר לסגור."
     : n === 1
-      ? "שאלה דומה אחת לשאלה היחידה שעוד אין לה דומה. זה לוקח כמה דקות; אפשר לסגור."
-      : `שאלה דומה אחת לכל אחת מ-${n} השאלות שעוד אין להן דומה. זה לוקח כמה דקות; אפשר לסגור.`;
+      ? "שאלה דומה אחת לשאלה היחידה שעוד אין לה דומה. זה לוקח כמה דקות, ואפשר לסגור."
+      : `שאלה דומה אחת לכל אחת מ-${n} השאלות שעוד אין להן דומה. זה לוקח כמה דקות, ואפשר לסגור.`;
 /** A whole sheet's run that made some: to its set. */
 export const sheetMade = (n: number) => `${many(n, "נוצרה שאלה דומה אחת", (k) => `נוצרו ${k} שאלות דומות`)} · ${SIM.sheetSolve}`;

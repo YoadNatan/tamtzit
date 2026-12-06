@@ -219,7 +219,7 @@ export default function ExamView({ route, ctx }: ScreenProps<"exams">) {
         r.pages.map((p) => p.path),
         pages,
       );
-      ctx.say(n === 1 ? "הדפים נשלחו שוב להעתקה." : "נשלח שוב להעתקה.");
+      ctx.say(n === 1 ? "מעתיקים שוב." : "מעתיקים שוב את מה שלא נקרא.");
       await load();
     } catch (e) {
       ctx.say(failText(codeOf(e), "exam"));
@@ -344,7 +344,7 @@ export default function ExamView({ route, ctx }: ScreenProps<"exams">) {
       const c = codeOf(e);
       ctx.say(
         c === "budget" || c === "sheets_cap" || c === "reserve"
-          ? "התקציב החודשי עוד לא מספיק להמשך. הוא מתחדש ב-1 בחודש; אפשר גם לסיים בלי תשובות מוצעות."
+          ? "התקציב החודשי עדיין לא מספיק כדי להמשיך. הוא מתחדש ב-1 בחודש, ואפשר גם לסיים עכשיו בלי תשובות מוצעות."
           : failText(c, "exam"),
       );
     } finally {
@@ -359,10 +359,10 @@ export default function ExamView({ route, ctx }: ScreenProps<"exams">) {
         {paused ? (
           <section className="a-card ss-paused" aria-labelledby="ss-paused-h">
             <h2 id="ss-paused-h" className="x-big">
-              נעצר: נגמר התקציב החודשי.
+              ההעתקה נעצרה כי התקציב החודשי נגמר.
             </h2>
-            <p className="a-small">{status.found ? `✓ ${status.found === 1 ? "שאלה אחת הועתקה" : `${status.found} שאלות הועתקו`}${status.unkeyed ? ` · ${status.unkeyed} עוד בלי תשובה` : ""}` : "עוד לא הועתקו שאלות."}</p>
-            <p className="a-small a-muted">מה שכבר הועתק נשמר. אפשר להמשיך כשהתקציב החודשי מתחדש, או לסיים עכשיו: השאלות יישארו בלי תשובות מוצעות, ואפשר לסמן להן תשובה ביד.</p>
+            <p className="a-small">{status.found ? `✓ ${status.found === 1 ? "שאלה אחת הועתקה" : `${status.found} שאלות הועתקו`}${status.unkeyed ? ` · ${status.unkeyed} עדיין בלי תשובה` : ""}` : "עוד לא הועתקו שאלות."}</p>
+            <p className="a-small a-muted">מה שכבר הועתק נשמר. אפשר להמשיך כשהתקציב יתחדש, או לסיים עכשיו בלי תשובות מוצעות ולסמן את התשובות ביד.</p>
             <div className="a-row">
               <button
                 type="button"
@@ -379,7 +379,7 @@ export default function ExamView({ route, ctx }: ScreenProps<"exams">) {
             </div>
             {fits === false ? (
               <p id="ss-paused-when" className="a-small a-muted">
-                אפשר להמשיך מ-1 בחודש.
+                אפשר להמשיך מה-1 בחודש.
               </p>
             ) : null}
           </section>
@@ -402,14 +402,14 @@ export default function ExamView({ route, ctx }: ScreenProps<"exams">) {
         {reading && !paused ? (
           <>
             <div className="a-sec">
-              <h2>כשזה נגמר</h2>
+              <h2>מה הלאה</h2>
             </div>
             <p className="a-small a-muted">
               {sheet
                 ? flags.sheetForms
-                  ? "בסוף יופיע כאן כמה שאלות נמצאו, והדף יופיע לכל הקבוצה בעמוד הקורס, לבדיקה ולתרגול. כל השאלות מועתקות כמו בדף: שאלות בחירה, שאלות פתוחות, חישובים וטבלאות."
-                  : "בסוף יופיע כאן כמה שאלות נמצאו, והדף יופיע לכל הקבוצה בעמוד הקורס, לבדיקה ולתרגול. בשלב הזה מועתקות שאלות הבחירה; שאלות פתוחות וחישובים נספרים בלבד."
-                : "לרוב 10–20 דקות. בסוף יופיע כאן כמה שאלות נמצאו, והמבחן יופיע לכל הקבוצה בעמוד הקורס, לבדיקה ולתרגול."}
+                  ? "בסוף רואים כאן כמה שאלות נמצאו, והדף מופיע בעמוד הקורס לכל הקבוצה, לבדיקה ולתרגול. כל השאלות מועתקות כמו בדף: שאלות בחירה, שאלות פתוחות, חישובים וטבלאות."
+                  : "בסוף רואים כאן כמה שאלות נמצאו, והדף מופיע בעמוד הקורס לכל הקבוצה, לבדיקה ולתרגול. בשלב הזה מועתקות רק שאלות הבחירה. שאלות פתוחות וחישובים נספרים, אבל לא מועתקים."
+                : "ההעתקה לוקחת לרוב 10–20 דקות. בסוף רואים כאן כמה שאלות נמצאו, והמבחן מופיע בעמוד הקורס לכל הקבוצה, לבדיקה ולתרגול."}
             </p>
           </>
         ) : null}
@@ -589,7 +589,7 @@ function ExamReviewBody(p: {
     return () => window.removeEventListener("keydown", onKey);
   });
   const chips: Array<{ f: Filter; label: string; n: number }> = [
-    { f: "all", label: "הכל", n: counts.found },
+    { f: "all", label: "הכול", n: counts.found },
     { f: "look", label: "לבדיקה", n: counts.toCheck },
     { f: "suggested", label: "תשובה מוצעת", n: counts.suggested },
     { f: "nokey", label: "בלי תשובה", n: counts.nokey },
@@ -604,7 +604,7 @@ function ExamReviewBody(p: {
         {/* Pages that were not read: said first, not only as a muted row under the summary (P3). */}
         {p.failedParts ? (
           <div className="a-callout warn r-unread" role="status">
-            <p>{p.failedParts === 1 ? "חלק אחד מהמבחן לא נקרא, אז חסרות כאן שאלות." : `${p.failedParts} חלקים מהמבחן לא נקראו, אז חסרות כאן שאלות.`}</p>
+            <p>{p.failedParts === 1 ? "חלק אחד לא נקרא, אז חסרות כאן שאלות." : `${p.failedParts} חלקים לא נקראו, אז חסרות כאן שאלות.`}</p>
             <p className="a-small a-muted x-retry-note">{REREAD_COST}</p>
             <button type="button" className="a-btn small" disabled={p.busy} onClick={() => void p.retry(null)}>
               לנסות שוב
@@ -641,7 +641,7 @@ function ExamReviewBody(p: {
         {cancelledLine(status.cancelled) ? <p className="a-small a-muted">{cancelledLine(status.cancelled)}</p> : null}
         {counts.found ? (
           <RouteLink to={{ v: "practice", s: `e.${p.examId}`, n: "all" }} go={ctx.go} className="a-btn primary wide">
-            {p.sheet ? "לתרגל כמו בדף" : "לתרגל את המבחן"}
+            {p.sheet ? "לתרגל את הדף" : "לתרגל את המבחן"}
           </RouteLink>
         ) : null}
         {/* A session asks only items with an answer (isActive): say so, rather than "1/6" after "12 נמצאו". */}
@@ -658,7 +658,7 @@ function ExamReviewBody(p: {
         <div className="rw">
           <div className="rw-text">
       {live.length ? (
-        <div className="r-filters" role="radiogroup" aria-label="להראות">
+        <div className="r-filters" role="radiogroup" aria-label="אילו שאלות להציג">
           {chips.map((c, i) => (
             <button
               key={c.f}
@@ -701,7 +701,7 @@ function ExamReviewBody(p: {
         <p className="a-para a-muted">{filter === "look" ? "אין שאלות לבדיקה." : "אין כאן שאלות."}</p>
       )}
 
-            <p className="a-small a-muted rw-keys">מקשים: J ו-K (או החצים ברשימה), השאלה הבאה או הקודמת · E: לתקן טקסט.</p>
+            <p className="a-small a-muted rw-keys">במקלדת: J ו-K (או החצים ברשימה) לשאלה הבאה או הקודמת · E לתיקון טקסט</p>
           </div>
           <aside className="rw-page" aria-label="העמוד">
             <PageView
@@ -733,7 +733,7 @@ function ExamReviewBody(p: {
       ) : (
         <>
       {live.length ? (
-        <div className="r-filters" role="radiogroup" aria-label="להראות">
+        <div className="r-filters" role="radiogroup" aria-label="אילו שאלות להציג">
           {chips.map((c, i) => (
             <button
               key={c.f}
@@ -819,7 +819,7 @@ function ExamReviewBody(p: {
                         void itemUnretire(q.id)
                           .then(refresh)
                           .then(() => ctx.say(`שאלה ${lab(q)} חזרה לדף.`))
-                          .catch((e: unknown) => ctx.say(codeOf(e) === "not yours" ? "אחרי 24 שעות, השאלה חוזרת רק מהחשבון שהוציא אותה." : failText(codeOf(e), "exam")))
+                          .catch((e: unknown) => ctx.say(codeOf(e) === "not yours" ? "אחרי 24 שעות, רק מי שהוציאו את השאלה יכולים להחזיר אותה." : failText(codeOf(e), "exam")))
                       }
                     >
                       להחזיר
@@ -836,7 +836,7 @@ function ExamReviewBody(p: {
       <label className="a-card flat r-hide">
         <span className="a-stack">
           <span>לא לכלול בחישוב הנושאים</span>
-          <span className="a-small a-muted">המבחן נשאר לתרגול. לכל הקבוצה: הוא לא ייכנס לחישוב הנושאים של הקורס, ולא ישמש כדוגמה לסגנון של שאלות חדשות.</span>
+          <span className="a-small a-muted">המבחן נשאר לתרגול, אבל לא ייכנס לחישוב הנושאים של הקורס ולא ישמש דוגמה לסגנון של שאלות חדשות. זה משתנה לכל הקבוצה.</span>
         </span>
         <input
           type="checkbox"
@@ -978,7 +978,7 @@ function ItemCard(p: {
         </b>
         <span className="a-row">
           {st !== "ok" ? <span className={STATE_CHIP[st].cls}>{STATE_CHIP[st].label}</span> : null}
-          <button type="button" className="a-btn ghost small" aria-label={`לסגור את שאלה ${lab(q)}`} onClick={p.onClose}>
+          <button type="button" className="a-btn ghost small" aria-label={`סגירת שאלה ${lab(q)}`} onClick={p.onClose}>
             סגירה
           </button>
         </span>
@@ -1055,7 +1055,7 @@ function ItemCard(p: {
               )}
             </div>
           </div>
-          {p.inexact ? <p className="a-callout quiet r-exact">ההעתקה שונה מהטקסט בקובץ · כדאי לבדוק מול העמוד.</p> : null}
+          {p.inexact ? <p className="a-callout quiet r-exact">ההעתקה שונה מהטקסט בקובץ. כדאי לבדוק מול העמוד.</p> : null}
           {q.form === "match" && q.prompts.length ? (
             <ol className="a-stack r-prompts" aria-label="מה להתאים">
               {q.prompts.map((t, i) => (
@@ -1113,7 +1113,7 @@ function ItemCard(p: {
                     <span className={`a-chip ss-tag${q.origin === "solved" ? " warn" : " ok"}`}>{originLine(q.origin, q.key_by)}</span>
                   </p>
                 ) : (
-                  <p className="a-small a-muted">עוד אין תשובה. ״לתקן תשובה״ מוסיף אותה לכל הקבוצה.</p>
+                  <p className="a-small a-muted">עוד אין תשובה. אפשר להוסיף אותה לכל הקבוצה ב״לתקן תשובה״.</p>
                 )
               ) : q.model_answer ? (
                 <>
@@ -1134,7 +1134,7 @@ function ItemCard(p: {
                   ) : null}
                 </>
               ) : (
-                <p className="a-small a-muted">עוד אין תשובה לדוגמה. ״לתקן תשובה״ מוסיף אותה לכל הקבוצה.</p>
+                <p className="a-small a-muted">עוד אין תשובה לדוגמה. אפשר להוסיף אותה לכל הקבוצה ב״לתקן תשובה״.</p>
               )}
             </div>
           ) : null}
@@ -1151,7 +1151,7 @@ function ItemCard(p: {
           {q.form === "match" && q.seq ? <p className="a-small a-muted">ההתאמה: {q.seq.map((v, i) => `${i + 1}→${letter(v)}`).join(" · ")}</p> : null}
           {mode === "seq" ? (
             <div className="a-stack">
-              <p className="a-small r-pickhint">{q.form === "tf" ? "לכל משפט: נכון או לא נכון. התשובה תשתנה לכל הקבוצה:" : "לכל שורה, התשובה המתאימה. התשובה תשתנה לכל הקבוצה:"}</p>
+              <p className="a-small r-pickhint">{q.form === "tf" ? "מסמנים לכל משפט אם הוא נכון או לא נכון. התשובה תשתנה לכל הקבוצה:" : "בוחרים לכל שורה את התשובה המתאימה. התשובה תשתנה לכל הקבוצה:"}</p>
               <ol className="r-seq">
                 {(q.form === "tf" ? q.options : q.prompts).map((t, i) => (
                   <li key={i}>
@@ -1160,7 +1160,7 @@ function ItemCard(p: {
                       {t}
                     </span>
                     {q.form === "tf" ? (
-                      <div className="a-seg" role="radiogroup" aria-label={`משפט ${LETTERS[i]}`}>
+                      <div className="a-seg" role="radiogroup" aria-label={`משפט ${LETTERS[i]}׳`}>
                         {[1, 0].map((v) => (
                           <button
                             key={v}
@@ -1285,11 +1285,11 @@ function ItemCard(p: {
       ) : null}
       {/* What a tap here does: the answer changes for the whole group, with the member's name, and can be undone. */}
       {mode === "view" && st === "suggested" ? (
-        <p className="a-small a-muted r-group">האפליקציה הציעה את התשובה המסומנת ״מוצעת״. ״לאשר״ או ״לסמן תשובה אחרת״ משנים אותה לכל הקבוצה, עם השם שלך, ואפשר לבטל.</p>
+        <p className="a-small a-muted r-group">האפליקציה הציעה את התשובה המסומנת ״מוצעת״. אם מאשרים אותה או מסמנים תשובה אחרת, זה משתנה לכל הקבוצה, עם השם שלך, ואפשר לבטל.</p>
       ) : mode === "view" && (one || flags.sheets) ? (
         <p className="a-small a-muted r-group">סימון תשובה משנה אותה לכל הקבוצה, עם השם שלך, ואפשר לבטל.</p>
       ) : null}
-      {mode === "view" && q.page && st === "unclear" && !q.fixed && !q.answered ? <p className="a-small a-muted r-reread-note">{`${REREAD_COST} אם רק מילה שגויה, ״לתקן טקסט״ בחינם.`}</p> : null}
+      {mode === "view" && q.page && st === "unclear" && !q.fixed && !q.answered ? <p className="a-small a-muted r-reread-note">{`${REREAD_COST} אם זו רק מילה שגויה, אפשר לתקן אותה בחינם ב״לתקן טקסט״.`}</p> : null}
       {mode === "view" && !one && st === "nokey" && !flags.sheets ? <p className="a-small a-muted">בשאלת נכון או לא נכון ובשאלת התאמה עוד אי אפשר לסמן תשובה ביד.</p> : null}
       {keyByLine(q, confirmed) || undo ? (
         <p className="r-who a-small">
@@ -1319,7 +1319,7 @@ function ItemCard(p: {
 
 /** A change of an item's answer, in the log's words: "נועה: ג׳ במקום א׳" · "נועה: אישור של ב׳" · "נועה: ביטול". */
 function logLine(l: KeyLog): string {
-  const who = l.by || "מהקבוצה";
+  const who = l.by || "מישהו מהקבוצה";
   if (l.undo_of !== null)
     return `${who}: ביטול (${l.origin_new === "solved" && l.new === null ? "חזרה לתשובה המוצעת" : l.new === null ? "בלי תשובה" : `חזרה ל-${letter(l.new)}`})`;
   // A confirmation: the same key, now a member's (a true/false or match item's has no letter).
