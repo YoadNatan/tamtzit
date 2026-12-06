@@ -141,23 +141,24 @@ const NUMBERS_OR_NAMES = new RegExp(`(\\d+ (מכם|אנשים|חברים|תרג�
       expect((await s.locator(".pulse-section").first().getByText("אצלך", { exact: true }).count()) === 1 && (await s.locator(".pulse-section").first().getByText("רק לך").count()) === 1, "the first section carries \"אצלך\" and \"רק לך\"");
       expect((await s.locator(".pulse-section").nth(1).getByText("אצלך", { exact: true }).count()) === 0, "only the first");
       const sub = await s.locator(".ph-sub").first().innerText();
-      expect(/מתעדכן בלילה/.test(sub) && /בלי שמות, רק איפה ש-3 לפחות תרגלו/.test(sub), "the line under the head");
+      expect(/מתעדכן בלילה/.test(sub) && /בלי שמות · רק נושאים שלפחות 3 מכם תרגלו/.test(sub), "the line under the head");
       const h1 = await s.locator("h1").first().innerText();
       expect(/מה קשה לקבוצה · /.test(h1), `the head "מה קשה לקבוצה · {title}" (${h1})`);
       const rows = await s.locator(".pulse-row").allInnerTexts();
       steps.rows = rows.map((r) => r.replace(/\n/g, " | "));
       expect(rows.length === 5, `five rows (${rows.length})`);
       expect(/Loop diuretics · מנגנון פעולה/.test(rows[0]) && /ש׳ 6/.test(rows[0]) && /קשה$/.test(rows[0].trim()), "a row: topic · aspect, its slide, the member's own chip");
-      expect((await s.getByText("קשה רק לך, אז זה נכנס לתור האישי").count()) === 1, "P-5 on the warm row that is hot for her");
+      expect((await s.getByText("קשה רק לך, אז זה נכנס לחזרה של היום").count()) === 1, "P-5 on the warm row that is hot for her");
       expect((await s.getByText("השתפר השבוע").count()) === 1, "P-6 once, though two rows closed this week");
       const meterLine = await s.locator('[data-meter="lecture"]').innerText();
       expect(/5 מתוך 6 נושאים פתוחים · עוד אדם אחד לנושא הבא/.test(meterLine), `decision 3: the meter of the topics still below 3 (${meterLine})`);
       const brief = await s.locator(".pulse-brief").innerText();
       steps.brief = brief;
       expect(/^מחר בפגישה:/.test(brief) && /הנושא הקשה ׳Loop diuretics · מנגנון פעולה׳/.test(brief) && /ובמבחן הקבוצתי ׳/.test(brief), "\"מחר בפגישה:\" with the hot point and the quiz's question");
-      expect((await s.getByText("אפשר לצאת מהספירה ב׳שלי׳.").count()) === 1, "the footer");
+      expect((await s.getByText("אפשר לצאת מהספירה ב״שלי״.").count()) === 1, "the footer");
       const whole = await s.locator("main").innerText();
-      expect(!NUMBERS_OR_NAMES.test(whole), "no count of people and no member's name on the pulse");
+      // The line under the head states the floor ("לפחות 3 מכם"), which is not a count of people.
+      expect(!NUMBERS_OR_NAMES.test(whole.replace("רק נושאים שלפחות 3 מכם תרגלו", "")), "no count of people and no member's name on the pulse");
       await s.evaluate(() => window.scrollTo(0, 0));
       await shot(s, "u-2-pulse-lecture");
       await s.locator(".pulse-slide").first().click();
@@ -193,7 +194,7 @@ const NUMBERS_OR_NAMES = new RegExp(`(\\d+ (מכם|אנשים|חברים|תרג�
       P.groupNeed = 1;
       await go(s, `/?v=pulse&l=${L}`);
       await s.locator('[data-meter="group"]').waitFor({ timeout: 15000 });
-      expect(/״מה קשה לקבוצה״ נפתח מ-3 מתרגלים: עוד אדם אחד וזה נפתח\./.test(await s.locator('[data-meter="group"]').innerText()), "the group's meter below 3 counted");
+      expect(/״מה קשה לקבוצה״ צריך לפחות 3 מתרגלים\. עוד אדם אחד וזה נפתח\./.test(await s.locator('[data-meter="group"]').innerText()), "the group's meter below 3 counted");
       await shot(s, "u-5-meter-group");
       await go(s, "/?v=group");
       await s.locator(".pulse-card").waitFor({ timeout: 15000 });
@@ -204,7 +205,7 @@ const NUMBERS_OR_NAMES = new RegExp(`(\\d+ (מכם|אנשים|חברים|תרג�
       const r = await open("רוני", `/?v=pulse&l=${L}`);
       await r.locator('[data-meter="waiting"]').waitFor({ timeout: 15000 });
       const wait = await r.locator('[data-meter="waiting"]').innerText();
-      expect(/שבוע בקבוצה/.test(wait) && /הוא ייפתח לך בעוד 5 ימים/.test(wait) && !/חשבון/.test(wait), `P-14 with the days left, no account (${wait.replace(/\n/g, " ")})`);
+      expect(/מי שבקבוצה שבוע לפחות/.test(wait) && /הוא ייפתח לך בעוד 5 ימים/.test(wait) && !/חשבון/.test(wait), `P-14 with the days left, no account (${wait.replace(/\n/g, " ")})`);
       expect((await r.locator(".pulse-section:not(.pulse-mine)").count()) === 0, "none of the group's words");
       expect((await r.locator(".pulse-mine .pulse-row").count()) === 3, "his own rows");
       await shot(r, "u-6-waiting");
@@ -247,7 +248,7 @@ const NUMBERS_OR_NAMES = new RegExp(`(\\d+ (מכם|אנשים|חברים|תרג�
       await s.locator(".summary").first().waitFor({ timeout: 20000 });
       const chip = s.locator('.pulse-spot[data-pulse-spot="2.2"]');
       await chip.waitFor({ timeout: 15000 });
-      expect((await chip.innerText()) === "הפסקה הזאת קשה לנו", "P-13 in the paragraph's chip row");
+      expect((await chip.innerText()) === "הפסקה הזו קשה לנו", "P-13 in the paragraph's chip row");
       expect((await s.locator(".pulse-spot").count()) === 1, "only on the hard paragraph");
       await chip.scrollIntoViewIfNeeded();
       await shot(s, "u-9-paragraph");
@@ -286,7 +287,7 @@ const NUMBERS_OR_NAMES = new RegExp(`(\\d+ (מכם|אנשים|חברים|תרג�
       /* ── 7. the switch off ── */
       P.on = false;
       await go(s, `/?v=pulse&l=${L}`);
-      await s.getByText("התכונה הזו כבויה כרגע בשרת.").waitFor({ timeout: 15000 });
+      await s.getByText("התכונה הזו כבויה כרגע.").waitFor({ timeout: 15000 });
       expect((await s.locator(".pulse-row").count()) === 0, "the switch off: no row");
       await go(s, "/?v=group");
       await s.getByRole("heading", { name: "שאלות פתוחות" }).waitFor({ timeout: 15000 });

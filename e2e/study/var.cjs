@@ -171,7 +171,7 @@ const boxIn = (loc) => loc.evaluate((el) => {
         await pg.getByRole("button", { name: `✓ הגיבוי שלך: ${side}` }).waitFor({ timeout: 10000 });
       }
       const roni = pages["רוני"];
-      await roni.getByText("3 גיבו · הגיבוי יוצג אחרי הבדיקה, מ-3").waitFor({ timeout: 10000 });
+      await roni.getByText("3 גיבו. אחרי הבדיקה תוצג החלוקה בין הצדדים, אם יהיו לפחות 3 מגבים.").waitFor({ timeout: 10000 });
       expect((await roni.locator(".v-backing .a-bar").count()) === 0, "no bars while backing is open (review SEC-10)");
       const text = await roni.locator("main").innerText();
       expect(!/מאיה|דניאל/.test(text), "no backer's name on the card");
@@ -189,7 +189,7 @@ const boxIn = (loc) => loc.evaluate((el) => {
       await roni.getByRole("button", { name: "לבדוק מול השקפים", exact: true }).waitFor({ timeout: 10000 });
       await Promise.all([shoham.getByRole("button", { name: "לבדוק מול השקפים", exact: true }).click(), roni.getByRole("button", { name: "לבדוק מול השקפים", exact: true }).click()]);
       // Whichever phone came second reads "busy" (the database orders them, not the script).
-      const BUSY = "נבדק עכשיו במכשיר אחר. התוצאה תופיע כאן.";
+      const BUSY = "כבר בודקים מול השקפים. התוצאה תופיע כאן.";
       steps.busyOn = await Promise.any([
         roni.getByText(BUSY).first().waitFor({ timeout: 10000 }).then(() => "רוני"),
         shoham.getByText(BUSY).first().waitFor({ timeout: 10000 }).then(() => "שוהם"),
@@ -201,7 +201,7 @@ const boxIn = (loc) => loc.evaluate((el) => {
       expect(true, "the verdict reaches the other phone live");
       steps.bars = (await shoham.locator(".v-backing .r").allInnerTexts()).map((t) => t.replace(/\s+/g, " ").trim());
       expect(steps.bars.length === 2 && /נועה 1/.test(steps.bars[0]) && /איתי 2/.test(steps.bars[1]), `the bars after VAR: ${steps.bars.join(" / ")}`);
-      expect((await shoham.getByText("ודאות: פרשנות").count()) === 1 && (await shoham.locator(".v-verdict").getByText("כתוב בשקף").count()) >= 1, "the verdict's certainty and its items");
+      expect((await shoham.getByText("תלוי בפרשנות").count()) === 1 && (await shoham.locator(".v-verdict").getByText("כתוב בשקף").count()) >= 1, "the verdict's certainty and its items");
       expect((await roni.getByRole("button", { name: /לגבות את/ }).count()) === 0, "backing closed once VAR was asked");
       await shoham.locator(".v-verdict").scrollIntoViewIfNeeded();
       a11y.push(...(await snap(shoham, out, "v-5-verdict", { primary: ".ph-foot .a-btn.primary" })));
@@ -236,7 +236,7 @@ const boxIn = (loc) => loc.evaluate((el) => {
       await card.waitFor({ timeout: 15000 });
       steps.update = (await card.innerText()).replace(/\n/g, " | ");
       expect(/עדכון בסיכום/.test(steps.update) && /תוקן אחרי שלמדת/.test(steps.update) && /תיקון: איתי · אישור: דניאל · מקור: שקף 6/.test(steps.update) && /רק לך/.test(steps.update), `the update card: ${steps.update}`);
-      expect(/חזרת על כרטיסייה שנשענה על השורה הישנה/.test(steps.update), "why it reached her");
+      expect(/חזרת על כרטיסייה שהתבססה על הנוסח הקודם/.test(steps.update), "why it reached her");
       expect(db.updates.filter((u) => !u.seen_at).length === 1 && db.updates[0].user_id === id("מאיה"), "one update, hers: not the author's or the approver's");
       await card.scrollIntoViewIfNeeded();
       a11y.push(...(await snap(maya, out, "v-7-update")));
@@ -260,7 +260,7 @@ const boxIn = (loc) => loc.evaluate((el) => {
         await item.scrollIntoViewIfNeeded();
         a11y.push(...(await snap(noa, out, "v-7b-stale")));
         await item.getByRole("button", { name: "עדיין נכון" }).click();
-        await noa.getByText("סומן כנכון. השאלה חוזרת לתרגול.").waitFor({ timeout: 10000 });
+        await noa.getByText("סימנת שהשאלה עדיין נכונה. היא חוזרת לתרגול.").waitFor({ timeout: 10000 });
         await sheet.locator(".n-start").waitFor({ timeout: 10000 });
         steps.backInPractice = (await sheet.locator(".n-start").innerText()).replace(/\s+/g, " ").trim();
         expect(steps.backInPractice === "לתרגל את הפסקה · שאלה אחת", `back in the paragraph's practice: ${steps.backInPractice}`);
@@ -288,8 +288,8 @@ const boxIn = (loc) => loc.evaluate((el) => {
       db.varVerdict = { certainty: "slide", summary: "כתוב בשקף 6: 10-90%.", on_slides: [{ text: "Oral bioavailability 10-90%", slides: [6] }], interpretation: [], listen: false, trap: null };
       await itai2.getByRole("button", { name: "לבדוק מול השקפים", exact: true }).click();
       await itai2.locator(".v-verdict").waitFor({ timeout: 15000 });
-      expect((await itai2.getByText("ודאות: כתוב בשקף").count()) === 1, "a verdict the slide settles");
-      expect((await itai2.getByText("הגיבוי יוצג מ-3").count()) === 1, "no backers: \"הגיבוי יוצג מ-3\"");
+      expect((await itai2.getByText("כתוב במפורש בשקף").count()) === 1, "a verdict the slide settles");
+      expect((await itai2.getByText("החלוקה בין הצדדים מוצגת רק כשיש לפחות 3 מגבים.").count()) === 1, "no backers: \"החלוקה בין הצדדים מוצגת רק כשיש לפחות 3 מגבים.\"");
       await itai2.getByRole("button", { name: "בהרצאה נאמר אחרת" }).click();
       await itai2.getByLabel("מה נאמר בהרצאה (לא חובה)").fill("המרצה אמר שבפועל רוב המטופלים בסביבות 50%.");
       await itai2.getByRole("button", { name: "לשמור: בהרצאה נאמר אחרת" }).click();
@@ -304,7 +304,7 @@ const boxIn = (loc) => loc.evaluate((el) => {
       await noa.locator(".v-log-list").waitFor({ timeout: 15000 });
       expect((await noa.locator(`[data-part="2"] .v-box`).count()) === 0, "the reader is gone (the log is its own screen)");
       await noa.getByRole("button", { name: "טעות בשקף" }).click();
-      await noa.getByLabel(/^שקף/).fill("6");
+      await noa.getByLabel(/^מספרי שקפים/).fill("6");
       await noa.getByLabel("מה לא תקין בשקף").fill("בטבלה כתוב t½ ≈ 1.5 h ל-Furosemide, ובשקף 7 כתוב 2 h.");
       await noa.getByRole("button", { name: "להוסיף ליומן" }).click();
       await noa.getByText("טעות בשקף 6").waitFor({ timeout: 10000 });

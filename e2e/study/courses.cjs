@@ -266,7 +266,7 @@ const israelDay = (plus) => {
       await go12.waitFor({ timeout: 90000 });
       expect(await page.evaluate(() => Boolean(document.querySelector(".u-what")?.compareDocumentPosition(document.querySelector(".u-files")) & Node.DOCUMENT_POSITION_FOLLOWING)), "the line stays above the files once they are picked");
       expect((await page.locator(".u-row").count()) === 5, "5 rows, the rest folded");
-      await page.getByRole("button", { name: "ועוד 7 קבצים · להראות" }).click();
+      await page.getByRole("button", { name: "ועוד 7 קבצים · להציג" }).click();
       expect((await page.locator(".u-row").count()) === 12, "a row for each of the 12 files");
       const names = await page.locator(".u-row .u-name").allInnerTexts();
       expect(names.map((n) => Number(/\d+/.exec(n)[0])).join(",") === "1,2,3,4,5,6,7,8,9,10,11,12", `by name, numbers in order: ${names.map(norm).join(" | ")}`);

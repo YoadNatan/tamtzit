@@ -236,7 +236,7 @@ function fakePush(cfg) {
           check("…and no second card", (await page.locator(".ntf-ask").count()) === 0);
           await shot(page, "10-guide");
           // "להראות" points at שלי's tab, then (after the member's own tap) at the settings row.
-          await first.getByRole("button", { name: /להראות/ }).click();
+          await first.getByRole("button", { name: /לראות איך/ }).click();
           const said = (t) => page.getByText(t).first().waitFor({ timeout: 10000 }).then(() => true).catch(() => false);
           check("…its walk points at שלי", await said("ההתראות נמצאות ב״שלי״."));
           await page.locator('nav a[href="/?v=me"], a[href="/?v=me"]').first().click();
@@ -275,7 +275,7 @@ function fakePush(cfg) {
         const card = askCard(page, "upload");
         const shown = await card.waitFor({ timeout: 15000 }).then(() => true).catch(() => false);
         check("the uploader's lecture while it is written: \"להודיע כשהסיכום מוכן?\"", shown && (await card.innerText()).includes("להודיע כשהסיכום מוכן?"));
-        check("…with where to choose", shown && (await card.innerText()).includes("אפשר לבחור מה מקבלים בשלי ← הגדרות התראות."));
+        check("…with where to choose", shown && (await card.innerText()).includes("אפשר לבחור מה מקבלים ב״שלי״ ← ״הגדרות התראות״."));
         if (shown) await shot(page, "10-upload");
         if (shown) await card.getByRole("button", { name: "לא עכשיו" }).click();
         check("לא עכשיו: gone, no question", (await page.locator(".ntf-ask").count()) === 0 && (await asked(page)) === 0);
@@ -334,7 +334,7 @@ function fakePush(cfg) {
         check("…with its line", (await page.getByText("התראה לחברי הקבוצה כשהמבחן נפתח").count()) === 1);
         await shot(page, "11-quiz");
         await box.uncheck();
-        await page.getByRole("button", { name: "פתיחת המבחן" }).click();
+        await page.getByRole("button", { name: "לפתוח את המבחן" }).click();
         await page.waitForURL(/v=quiz&q=/, { timeout: 15000 }).catch(() => undefined);
         const q = new URL(page.url()).searchParams.get("q");
         check("unchecked: the quiz opens", Boolean(q), page.url());
@@ -346,7 +346,7 @@ function fakePush(cfg) {
         const s = await openPush("נועה", { path: `/?v=quiz&new=1&l=${L}` });
         await s.page.locator("main.quiz-setup").waitFor({ timeout: 15000 });
         await s.page.getByRole("checkbox", { name: /להודיע לקבוצה/ }).waitFor({ timeout: 10000 });
-        await s.page.getByRole("button", { name: "פתיחת המבחן" }).click();
+        await s.page.getByRole("button", { name: "לפתוח את המבחן" }).click();
         await s.page.waitForURL(/v=quiz&q=/, { timeout: 15000 }).catch(() => undefined);
         await s.page.waitForTimeout(1000);
         check("checked: the quiz opens with no study_quiz_quiet", /v=quiz&q=/.test(s.page.url()) && calls("study_quiz_quiet").length === 0, s.page.url());

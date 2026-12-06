@@ -143,7 +143,7 @@ test("the release sets: the first steps a joiner and a creator get, each only wi
   assert.deepEqual(ids(W5, {}, { ...NO_FACTS, members: 1 }), ["S1", "S6", "S7"], "an empty group: upload, invite, יחד");
   const s1 = (x: Facts) => firstSteps(flagSet(R1), x, { list: [], mode: "join" })[0];
   assert.equal(s1({ ...NO_FACTS }).walk, "upload", "no lecture: S1a upload");
-  assert.equal(s1({ ...NO_FACTS, writing: 1 }).chip, "נכתב", "only writing: S1w waits");
+  assert.equal(s1({ ...NO_FACTS, writing: 1 }).chip, "בכתיבה", "only writing: S1w waits");
   assert.equal(s1({ ...NO_FACTS, writing: 1 }).walk, undefined, "S1w has no button");
   assert.equal(s1(FULL).title, "לפתוח סיכום", "a ready lecture: S1b");
 });
@@ -330,10 +330,10 @@ test("a real action ticks its step once, with the toast; nothing when the card i
   assert.equal(recordEvent(m, "open", now).m, m, "twice is once");
   assert.equal(recordEvent(m, "upload", now).tick, null, "S1 is done already");
   r = recordEvent(m, "para", now);
-  assert.equal(r.tick, "✓ 2 מתוך 3: לגעת בפסקה");
+  assert.equal(r.tick, "✓ 2 מתוך 3: ללחוץ על פסקה");
   r = recordEvent(r.m, "invite", now);
   assert.equal(r.tick, COPY.tick(3, 3, ""), "the last one");
-  assert.equal(r.tick, "✓ כל הצעדים! מכאן זה שלכם.");
+  assert.equal(r.tick, "✓ סיימת את כל הצעדים. נשאר רק כל החומר.");
   assert.equal(recordEvent({ ...m, hidden: true }, "para", now).tick, null, "hidden: recorded, no toast");
   assert.deepEqual(recordEvent({ ...m, hidden: true }, "para", now).m.did, ["open", "para"]);
   assert.equal(recordEvent({ ...m, list: ["S1"] }, "bet", now).tick, null, "a step not on the card");
@@ -394,8 +394,8 @@ test("the sandbox route: on with the guide, and without it what it always was (t
 });
 
 test("the paragraph's actions are named as the build has them", () => {
-  assert.equal(paragraphActions(flagSet([])), "תגובה או שאלה לקבוצה");
-  assert.equal(paragraphActions(flagSet(W4)), "תגובה או שאלה לקבוצה, תיקון, אסוציאציה, לשאול");
+  assert.equal(paragraphActions(flagSet([])), "להגיב או לשאול את הקבוצה");
+  assert.equal(paragraphActions(flagSet(W4)), "להגיב או לשאול את הקבוצה, להציע תיקון, להוסיף אסוציאציה, לקבל תשובה מהשקפים");
 });
 
 test("every sentence is gender-neutral and short", () => {
@@ -445,7 +445,7 @@ test("the \"?\" shows only where a mini-guide has something to say (one check fo
   const empty = lp.steps.find((s) => s.target.sel === TARGETS.practiceEmptyMore);
   assert.ok(empty && /AI/.test(empty.say) && /תקציב/.test(empty.say), "the empty state's button and what it costs");
   // The reader's mini-guide never takes the member to the end of the summary.
-  assert.ok(!screenGuide({ v: "lecture", l: ID }, f)!.steps.some((s) => s.target.sel === TARGETS.readMark), "no ״סימון שקראתי״ step in the reader's mini-guide");
+  assert.ok(!screenGuide({ v: "lecture", l: ID }, f)!.steps.some((s) => s.target.sel === TARGETS.readMark), "no ״לסמן שקראתי״ step in the reader's mini-guide");
 });
 
 test("the copy reads whole: no stray fragment, no dangling ending", () => {
@@ -520,7 +520,7 @@ test("each new screen's mini-guide rings only its own screen, and a button it na
   assert.ok(!one(PROD).includes(TARGETS.uploadMany));
   // The words the members will see first.
   const words = (r: Route) => screenGuide(r, f)!.steps.map((s) => s.say).join(" ");
-  assert.ok(/בחינם/.test(words({ v: "course", c: ID })) && /נשארו היום/.test(words({ v: "course", c: ID })), "the course page: what is free, what counts");
+  assert.ok(/בחינם/.test(words({ v: "course", c: ID })) && /במכסה היומית/.test(words({ v: "course", c: ID })), "the course page: what is free, what counts");
   assert.ok(/תקציב/.test(words({ v: "exams", isNew: true, c: ID })), "the exam upload: its cost");
   assert.ok(/אחרי שבוחרים/.test(words({ v: "exams", isNew: true, c: ID })), "the price is on the button only once a file is picked");
   assert.ok(/לכל מי שבקבוצה בנפרד/.test(words({ v: "exams", isNew: true, c: ID })), "3 exams a day is each member's own limit");
@@ -627,7 +627,7 @@ test("search under production's flags: each way a member asks finds its how-to; 
   assert.equal(hitsLine(0, 0), NO_HITS);
 });
 
-test("the first steps under production's flags: ״להציץ בעמוד הקורס״ once there is a course", () => {
+test("the first steps under production's flags: ״לפתוח את עמוד הקורס״ once there is a course", () => {
   const f = flagSet(S2);
   const ids = (m: Partial<Memory> = {}, x: Facts = FULL, g: Flags = f) => firstSteps(g, x, { list: [], mode: "join", ...m }).map((s) => s.id);
   assert.deepEqual(ids(), ["S1", "S2", "S4", "S8", "S5"], "a joiner: the course page before the queue");
@@ -638,14 +638,14 @@ test("the first steps under production's flags: ״להציץ בעמוד הקור
   const s1 = firstSteps(f, { ...NO_FACTS, members: 1 }, { list: [], mode: "create" })[0];
   assert.ok(s1.line.includes("אפשר להעלות אותן יחד"), s1.line);
   const s8 = firstSteps(f, FULL, { list: [], mode: "join" }).find((s) => s.id === "S8")!;
-  assert.equal(s8.title, "להציץ בעמוד הקורס");
+  assert.equal(s8.title, "לפתוח את עמוד הקורס");
   assert.equal(s8.walk, "course");
   // Lists already stored are kept as they were.
   assert.deepEqual(ids({ list: ["S1", "S2", "S4", "S5", "S6"] }), ["S1", "S2", "S4", "S5", "S6"], "a stored list of five stays five");
   assert.equal(routeEvent({ v: "course", c: ID }), "course");
   const now = 1_000_000;
   const m: Memory = { v: 1, born: now, mode: "join", views: 1, did: ["open"], list: ["S1", "S2", "S4", "S8", "S5"], tips: true };
-  assert.equal(recordEvent(m, "course", now).tick, "✓ 2 מתוך 5: להציץ בעמוד הקורס");
+  assert.equal(recordEvent(m, "course", now).tick, "✓ 2 מתוך 5: לפתוח את עמוד הקורס");
   const parsed = parseMemory(JSON.stringify({ did: ["course"], list: ["S8"] }));
   assert.deepEqual([parsed.did, parsed.list], [["course"], ["S8"]]);
 });
@@ -676,7 +676,7 @@ test("the personal code: a how-to after readmark (the first six stay), found by 
     assert.equal(keys[keys.indexOf("readmark") + 1], "code");
     const h = withCodes.find((x) => x.key === "code")!;
     assert.equal(h.title, "להיכנס מטלפון אחר");
-    assert.equal(h.answer, "בכניסה ← ״כניסה עם הקוד האישי״, או נוגעים בקישור השמור. הקוד ב״שלי״.");
+    assert.equal(h.answer, "בכניסה ← ״כניסה עם הקוד האישי״, או לוחצים על הקישור השמור. הקוד ב״שלי״.");
     for (const q of ["קוד אישי", "טלפון חדש", "התנתקתי", "מסך הבית", "סיסמה"]) assert.ok(searchHowTos(q, withCodes).some((x) => x.key === "code"), q);
     const me = (x: { codes?: boolean }) => appTour(f, x).steps.find((s) => s.say.startsWith("ב״שלי״"))!.say;
     assert.ok(me({ codes: true }).includes("הקוד האישי"));

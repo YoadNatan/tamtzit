@@ -177,7 +177,7 @@ const DESK = { width: 1440, height: 900 };
       await row.waitFor({ timeout: 15000 });
       if (!(await row.getAttribute("open"))) await row.locator("summary").click();
       const help = norm(await row.innerText());
-      expect(help.includes("״עוד שאלות כמוה״ יוצר 2 שאלות דומות") && help.includes("״שאלות דומות לכל הדף״") && help.includes("ושאלה שלא עברה בדיקה לא נשמרת"), "help's row says how similar questions are made and checked");
+      expect(help.includes("ב״עוד שאלות כמוה״ נוצרות 2 שאלות דומות") && help.includes("״שאלות דומות לכל הדף״") && help.includes("ושאלה שלא עברה בדיקה לא נשמרת"), "help's row says how similar questions are made and checked");
 
       /* ── 2. a wrong answer, "עוד שאלות כמוה", the run, the twin asked next ── */
       S.drop = 1;
@@ -200,7 +200,7 @@ const DESK = { width: 1440, height: 900 };
       expect(ops("start").length === 1 && ops("start")[0].body.make === true && ops("start")[0].body.scope === "item", "the start says make: true (practise existing twins first is the op's default)");
       expect(S.runs.length === 1 && S.runs[0].per === 2 && S.runs[0].items[0] === one.id && S.runs[0].created_by === db.members[0].user_id, "a run of 2 on item 1, in the requester's name");
       await page.locator(".sim-running").waitFor({ timeout: 5000 });
-      expect(norm(await page.locator(".sim-running").innerText()) === "יוצרים 2 שאלות ובודקים אותן… · אפשר להמשיך לתרגל", "while it runs: יוצרים 2 שאלות ובודקים אותן…");
+      expect(norm(await page.locator(".sim-running").innerText()) === "יוצרים 2 שאלות ובודקים אותן… בינתיים אפשר להמשיך לתרגל.", "while it runs: יוצרים 2 שאלות ובודקים אותן…");
       expect((await page.locator(".sim-running").getAttribute("aria-live")) === null && (await page.locator(".sim-result").getAttribute("aria-live")) === "polite", "only the result line is a live region");
       await page.locator(".sim-result", { hasText: "נוצרה" }).waitFor({ timeout: 15000 });
       expect(norm(await page.locator(".sim-result").innerText()) === "נוצרה שאלה אחת · אחת לא עברה בדיקה", "the end: one made, one dropped by the check");

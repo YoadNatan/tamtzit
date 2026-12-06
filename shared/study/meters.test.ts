@@ -132,7 +132,7 @@ test("below the floor the meter says how many more people, in the floor's own nu
   assert.equal(needLine(1), "עוד אדם אחד וזה נפתח");
   assert.equal(needLine(2), "עוד 2 אנשים וזה נפתח");
   for (const line of [pulseGroupNeedLine, bossGroupNeedLine, museumGroupNeedLine]) {
-    assert.ok(line(1).includes(`מ-${FLOOR} מתרגלים`) && line(1).includes("עוד אדם אחד וזה נפתח"), line(1));
+    assert.ok(line(1).includes(`לפחות ${FLOOR} מתרגלים`) && line(1).includes("עוד אדם אחד וזה נפתח"), line(1));
     assert.ok(line(2).includes("עוד 2 אנשים וזה נפתח"), line(2));
   }
   for (const line of [PULSE_EMPTY_LINE, BOSS_SUB_LINE, MUSEUM_EMPTY_LINE, MUSEUM_SUB_LINE]) assert.ok(line.includes(`${FLOOR} מכם`), line);

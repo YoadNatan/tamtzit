@@ -154,7 +154,7 @@ const addDays = (day, n) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86_400
       await noa.locator(".pl-empty").getByRole("link", { name: "לבנות תוכנית" }).click();
       await noa.locator("main.pl-setup").waitFor({ timeout: 15000 });
       const setup = await text(noa, "main.pl-setup");
-      for (const w of ["תוכנית עד המבחן", "מ-3 שבועות לפני", "סבב משותף על כל הסיכומים", "כ-3 שעות ביום", "בחופש הלמידה", "שחזורים, ומה שלא ישב טוב", "כ-10 שעות ביום", "כל הרצאה חוזרת 3 פעמים", "המרווחים גדלים עד המבחן, וסבב נגמר רק כשכל שאלת מפתח נענית נכון.", "כולם יכולים לערוך, ועל כל שינוי יש שם.", "כל ההרצאות של הבלוק מסומנות"])
+      for (const w of ["תוכנית עד המבחן", "מ-3 שבועות לפני", "סבב משותף על כל הסיכומים", "כ-3 שעות ביום", "בחופש הלמידה", "מבחנים קודמים ומה שלא ישב טוב", "כ-10 שעות ביום", "כל הרצאה חוזרת 3 פעמים", "המרווחים גדלים עד המבחן, וסבב נגמר רק כשכל שאלת מפתח נענית נכון.", "כולם יכולים לערוך, וכל שינוי נשמר עם שם.", "כל ההרצאות של הבלוק מסומנות"])
         expect(setup.includes(w), `the setup says "${w}"`);
       expect((await noa.locator(".pl-lectures input[type=checkbox]:checked").count()) === 3, "every lecture is checked");
       await noa.getByLabel("שם המבחן").fill("מבחן בלוק פתוגן-מאכסן");
@@ -212,7 +212,7 @@ const addDays = (day, n) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86_400
       await noa.reload();
       await noa.locator("main.plan .pl-slip").waitFor({ timeout: 20000 });
       const slip = await text(noa, ".pl-slip");
-      expect(/^אתמול לא הספקנו את /.test(slip) && slip.includes("הבלוק זז להיום. כדי לסיים בזמן, בוחרים אחד:"), `the slip's words: ${slip}`);
+      expect(/^אתמול לא הספקנו את /.test(slip) && slip.includes("זה עובר להיום. כדי לסיים בזמן, בוחרים אחד:"), `the slip's words: ${slip}`);
       expect(/עוד שעה ביום עד (ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת)/.test(slip) && slip.includes("לוותר על יום חזרה אחד"), "the two prices");
       expect((await noa.locator(".pl-day .a-chip", { hasText: "הוזז מאתמול" }).count()) >= 1, "the moved block says so on today's day");
       const bg = await noa.locator(".pl-slip").evaluate((e) => getComputedStyle(e).backgroundColor);
@@ -267,7 +267,7 @@ const addDays = (day, n) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86_400
       await n2.waitForTimeout(800);
       const ev = await text(n2, "main.eve");
       expect(ev.includes("השקף המסכם") && ev.includes("סיכום: אתר וכוח") && ev.includes("Thiazides: NCC, מורידות סידן בשתן"), "the lecture's own summary slide, as it is");
-      expect(ev.includes("האסוציאציות שלך") && ev.includes("NKCC2 = שני כ׳ ושני סודיום") && ev.includes("זוכה"), "the wall's winner");
+      expect(ev.includes("אסוציאציות") && ev.includes("NKCC2 = שני כ׳ ושני סודיום") && ev.includes("זוכה"), "the wall's winner");
       expect(ev.includes("הטעויות ׳על בטוח׳ שלך") && ev.includes("Furosemide: איזה טרנספורטר היא מעכבת?") && ev.includes("ענית ׳NCC׳") && ev.includes("נכון: NKCC2"), "her own confident mistake");
       expect((await n2.getByRole("button", { name: "להדפסה" }).count()) === 1, "\"להדפסה\"");
       await shot(n2, "eve-1");
@@ -296,7 +296,7 @@ const addDays = (day, n) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86_400
         await itai.locator("main.today .t-needs").waitFor({ timeout: 20000 });
         const meter = await text(itai, ".t-needs");
         expect(meter.includes("הקבוצה צריכה אותך") && meter.includes("רק לך") && meter.includes("עוד אין שאלה בשבילך"), `nothing for him yet: the meter (${meter})`);
-        expect(meter.includes("שאלה פתוחה מגיעה למי שענו נכון על 4 מתוך 5 לפחות בנושא שלה (3 שאלות ומעלה).") && meter.includes("עוד כ-2 תשובות נכונות על Loop diuretics לנושא הבא."), "the rule and how far, from his own counts");
+        expect(meter.includes("שאלה פתוחה מגיעה למי שענו נכון על 4 מתוך 5 לפחות בנושא שלה (3 שאלות ומעלה).") && meter.includes("עוד כ-2 תשובות נכונות על Loop diuretics, ואפשר יהיה לעזור בנושא הזה."), "the rule and how far, from his own counts");
         await shot(itai, "today-2-needs-meter");
         G.needs[id("איתי")] = [
           { kind: "question", comment_id: hex("9d900000", 1), lecture_id: L, lecture_title: L1.title, part: 2, anchor: 2, quote: "NKCC2", body: "למה Furosemide עובדת גם כשה-GFR נמוך?", topic: "Loop diuretics", right: 4, of: 5 },
@@ -306,7 +306,7 @@ const addDays = (day, n) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86_400
         await itai.reload();
         await itai.locator("main.today .t-needs .t-needs-row").first().waitFor({ timeout: 20000 });
         const card = await text(itai, ".t-needs");
-        expect(card.includes("שאלה פתוחה") && card.includes("למה Furosemide עובדת גם כשה-GFR נמוך?") && card.includes("הגיעה אליך כי ענית נכון על 4 מתוך 5 שאלות על Loop diuretics. גלוי רק לך."), "the question, with why, his alone");
+        expect(card.includes("שאלה פתוחה") && card.includes("למה Furosemide עובדת גם כשה-GFR נמוך?") && card.includes("קיבלת את השאלה כי ענית נכון על 4 מתוך 5 שאלות על Loop diuretics. גלוי רק לך."), "the question, with why, his alone");
         expect(card.includes("תיקון מחכה לאישור שני · שוהם"), "and the correction that waits");
         expect((await itai.locator(".t-needs").getByRole("link", { name: "לענות" }).getAttribute("href")).includes(`l=${L}`), "\"לענות\" opens the paragraph");
         // Review UI-3: one question, once. The mock's study_today still names it in open_question (as T 2
@@ -318,7 +318,7 @@ const addDays = (day, n) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86_400
         await d3.locator("main.today").waitFor({ timeout: 20000 });
         await d3.waitForTimeout(1200);
         expect((await d3.locator(".t-needs").count()) === 0, "דנה did not opt in: nothing");
-        expect(!db.todayMock.bodies.filter((b) => b.who === id("דנה")).some((b) => b.body.includes("הגיעה אליך") || b.body.includes(hex("9d900000", 1)) && b.body.includes("\"kind\":\"question\"")), "and no needs row reaches her");
+        expect(!db.todayMock.bodies.filter((b) => b.who === id("דנה")).some((b) => b.body.includes("קיבלת את השאלה") || b.body.includes(hex("9d900000", 1)) && b.body.includes("\"kind\":\"question\"")), "and no needs row reaches her");
       }
 
       /* ── 7. Marathons: the list, a day of the plan, a new one ── */

@@ -135,7 +135,7 @@ test("the words: gender-neutral, short, and the app's own entry named as Join na
     for (const bad of ["מישהו", "מישהי", "לחץ ", "לחצי", "בחר ", "בחרי", "תוכל", "תוכלי", "את/ה", "/ת "]) assert.ok(!line.includes(bad), `${bad} in ${line}`);
     // A singular command ("פתח", "הוסף", "הורד", "העתק", "גלול"): the app says "פותחים", "מוסיפים".
     assert.ok(!/(^|[\s(])(פתח|הוסף|הורד|העתק|גלול|גע|הדבק)[\s.,:]/.test(line), `a singular command in ${line}`);
-    assert.ok(line.length <= (line.startsWith("שלי ←") ? 400 : 160), `short: ${line}`);
+    assert.ok(line.length <= (line.startsWith("״שלי״ ←") ? 400 : 160), `short: ${line}`);
   }
   assert.ok(INSTALL.addLine.includes(`״${CODE_ENTRY}״`));
   assert.equal(CODE_ENTRY, "כניסה עם הקוד האישי");

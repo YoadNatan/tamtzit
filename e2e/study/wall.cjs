@@ -151,9 +151,9 @@ const boxIn = (loc) => loc.evaluate((el) => {
       await shoham.getByLabel("האסוציאציה").fill(SHOHAM_BODY);
       await shoham.getByText("מצלמים את התרופה, אף פעם לא אנשים או מטופלים.").waitFor();
       await shoham.getByRole("button", { name: "לפרסם" }).click();
-      await shoham.getByRole("alert").filter({ hasText: "חסרה שורת ׳על מה זה?׳" }).waitFor({ timeout: 5000 });
+      await shoham.getByRole("alert").filter({ hasText: "חסרה שורת ״על מה זה?״" }).waitFor({ timeout: 5000 });
       expect(db.aids.length === 0, "\"על מה זה?\" is required: nothing posted without it");
-      await shoham.getByLabel("על מה זה? (חובה, שיהיה מובן גם בלי הפגישה)").fill("Loop diuretics מעכבות NKCC2, עד 25% מה-Na⁺ [ש' 6]");
+      await shoham.getByLabel("על מה זה? (חובה, כדי שכולם יבינו)").fill("Loop diuretics מעכבות NKCC2, עד 25% מה-Na⁺ [ש' 6]");
       await shoham.getByRole("button", { name: "Furosemide" }).click();
       a11y.push(...(await snap(shoham, out, "j-2-composer", { primary: ".ph-foot .a-btn.primary" })));
       // The paragraph chip is one inline run: "ה-NKCC2" keeps its English beside its Hebrew prefix (review J-SPOT-CHIP-GAPS).
@@ -171,9 +171,9 @@ const boxIn = (loc) => loc.evaluate((el) => {
       /* ── 2. Without a name; what נועה sees ── */
       const daniel = await open("דניאל", `/?v=wall&l=${L}&at=2.2&x=post`);
       await daniel.getByLabel("האסוציאציה").fill(DANIEL_BODY);
-      await daniel.getByLabel("על מה זה? (חובה, שיהיה מובן גם בלי הפגישה)").fill("Loop: המשתנים החזקים ביותר [ש' 6]");
+      await daniel.getByLabel("על מה זה? (חובה, כדי שכולם יבינו)").fill("Loop: המשתנים החזקים ביותר [ש' 6]");
       await daniel.getByRole("radio", { name: "בלי שם" }).click();
-      await daniel.getByText("בלי שם: השם נשמר רק כדי שאפשר יהיה למחוק.").waitFor();
+      await daniel.getByText("אף אחד בקבוצה לא יראה של מי זה. השם נשמר רק כדי שאפשר יהיה לערוך ולמחוק.").waitFor();
       await daniel.getByRole("button", { name: "לפרסם" }).click();
       await daniel.waitForURL(/t=new/, { timeout: 15000 });
       const a2 = db.aids[1];
@@ -185,7 +185,7 @@ const boxIn = (loc) => loc.evaluate((el) => {
       expect((await entry(noa, "Furosemide חוסמת").innerText()).includes("שוהם"), "שוהם's by name");
       await noa.goto(`${mock.base}/?v=wall&l=${L}&at=2.3&x=post`);
       await noa.getByLabel("האסוציאציה").fill("פרמקוקינטיקה של Furosemide: לפעמים עשר, לפעמים תשעים.");
-      await noa.getByLabel("על מה זה? (חובה, שיהיה מובן גם בלי הפגישה)").fill("ספיגה פומית 10-90% [ש' 6]");
+      await noa.getByLabel("על מה זה? (חובה, כדי שכולם יבינו)").fill("ספיגה פומית 10-90% [ש' 6]");
       await noa.getByRole("button", { name: "לפרסם" }).click();
       await noa.waitForURL(/t=new/, { timeout: 15000 });
       const mineRow = entry(noa, "לפעמים עשר");
@@ -244,7 +244,7 @@ const boxIn = (loc) => loc.evaluate((el) => {
       await entry(noa, "Furosemide חוסמת").waitFor({ timeout: 15000 });
       expect((await entry(noa, "הלולאה של הרכבת").count()) === 0, "\"לא מתאים\" hides it from נועה");
       await daniel.goto(`${mock.base}/?v=wall&l=${L}`);
-      await entry(daniel, "הלולאה של הרכבת").getByText("מוסתר מהקיר: סומן ׳לא מתאים׳. אפשר לתקן או למחוק.").waitFor({ timeout: 15000 });
+      await entry(daniel, "הלולאה של הרכבת").getByText("מוסתר מהקיר כי סומן ׳לא מתאים׳. אפשר לתקן או למחוק.").waitFor({ timeout: 15000 });
       ok.push("and not from its author, who reads why");
 
       /* ── 5. "תנו לי 3" ── */
@@ -270,7 +270,7 @@ const boxIn = (loc) => loc.evaluate((el) => {
       await maya2.getByRole("button", { name: "לפרסם כמו שהיא" }).nth(1).click();
       await maya2.waitForURL(/x=post/, { timeout: 15000 });
       expect((await maya2.getByLabel("האסוציאציה").inputValue()) === db.aidDrafts[0].drafts[1].hook && (await maya2.getByLabel("האסוציאציה").getAttribute("readonly")) !== null, "\"לפרסם כמו שהיא\": the exact draft, unchanged");
-      expect((await maya2.getByLabel("על מה זה? (חובה, שיהיה מובן גם בלי הפגישה)").inputValue()) === db.aidDrafts[0].fact, "the fact prefilled from the drafts");
+      expect((await maya2.getByLabel("על מה זה? (חובה, כדי שכולם יבינו)").inputValue()) === db.aidDrafts[0].fact, "the fact prefilled from the drafts");
       await maya2.getByRole("button", { name: "לפרסם" }).click();
       await maya2.waitForURL(/t=new/, { timeout: 15000 });
       const ad = db.aids.find((a) => a.kind === "draft");
@@ -320,7 +320,7 @@ const boxIn = (loc) => loc.evaluate((el) => {
       const moment = nf.locator(".a-sheet", { hasText: "לנעוץ רגע" });
       await moment.getByText("לפסקה שמוקראת עכשיו").waitFor({ timeout: 10000 });
       await moment.getByLabel("האסוציאציה").fill("Furosemide היא האקסית: אסור לשתות לידה, ואחרי זה הכול יוצא בשתן.");
-      await moment.getByLabel("על מה זה? (חובה, שיהיה מובן גם בלי הפגישה)").fill("Loop: המשתנים החזקים ביותר, עד 25% [ש' 6]");
+      await moment.getByLabel("על מה זה? (חובה, כדי שכולם יבינו)").fill("Loop: המשתנים החזקים ביותר, עד 25% [ש' 6]");
       await moment.getByRole("button", { name: "איתי" }).click();
       await moment.getByText("רק באישור של איתי").waitFor();
       await moment.getByRole("button", { name: /לצרף/ }).click();
@@ -382,7 +382,7 @@ const boxIn = (loc) => loc.evaluate((el) => {
       const size = await daniel.locator(".wall-photo").evaluate((img) => ({ w: img.naturalWidth, h: img.naturalHeight }));
       expect(size.w === 1280 && size.h === 960, `a 4000 × 3000 photo shrunk to ${size.w} × ${size.h}`);
       await daniel.getByLabel("כיתוב").fill("שרבוט: NKCC2 כמשאבה עם שלושה פתחים.");
-      await daniel.getByLabel("על מה זה? (חובה, שיהיה מובן גם בלי הפגישה)").fill("NKCC2 ב-thick ascending limb [ש' 6]");
+      await daniel.getByLabel("על מה זה? (חובה, כדי שכולם יבינו)").fill("NKCC2 ב-thick ascending limb [ש' 6]");
       await daniel.getByRole("button", { name: "לפרסם" }).click();
       await daniel.waitForURL(/t=new/, { timeout: 15000 });
       const as = db.aids.find((a) => a.kind === "sketch");
@@ -415,7 +415,7 @@ const boxIn = (loc) => loc.evaluate((el) => {
         steps.hint = (await rv.locator(".wall-hint").innerText()).replace(/\n/g, " | ");
         expect(/רמז מהקיר/.test(steps.hint) && /Furosemide חוסמת/.test(steps.hint), `the wall's hint on a card forgotten twice: ${steps.hint}`);
         a11y.push(...(await snap(rv, out, "j-10-hint", { primary: ".review .ph-foot .a-btn.primary" })));
-        await rv.getByRole("button", { name: "להציג תשובה" }).click();
+        await rv.getByRole("button", { name: "להציג את התשובה" }).click();
         await rv.locator(".wall-back").waitFor({ timeout: 10000 });
         steps.back = (await rv.locator(".wall-back").innerText()).replace(/\s+/g, " ").trim();
         expect(/בגב:/.test(steps.back) && steps.back.includes("Furosemide חוסמת") && /· שוהם$/.test(steps.back), `the card's back: ${steps.back}`);

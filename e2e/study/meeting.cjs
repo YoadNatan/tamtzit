@@ -220,10 +220,10 @@ const israel = (ms) => {
       const band = shoham.locator(`.m-band[data-meeting="${today.id}"]`);
       await band.waitFor({ timeout: 10000 });
       const bandText = norm(await band.innerText());
-      check(`1 "יחד": הקבוצה היום · ${soon.time} · ש׳ 1-5, no reader line`, bandText.startsWith(`הקבוצה היום · ${soon.time}`) && bandText.includes("ש׳ 1-5") && !bandText.includes("הקראה") && !bandText.includes("מי מקריאים"), bandText);
+      check(`1 "יחד": הפגישה היום · ${soon.time} · ש׳ 1-5, no reader line`, bandText.startsWith(`הפגישה היום · ${soon.time}`) && bandText.includes("ש׳ 1-5") && !bandText.replace("לנחש לפני ההקראה", "").includes("הקראה") && !bandText.includes("מי מקריאים"), bandText);
       if (flags.guess) {
         const g = await band.locator(".m-guess-btn").waitFor({ timeout: 10000 }).then(() => band.locator(".m-guess-btn").innerText()).catch(() => "none");
-        check("1 M-2 on the band: ניחוש לפני · 2 שאלות (the band chose the two guesses)", norm(g) === "ניחוש לפני · 2 שאלות" && today.guess_ids.length === 2, g);
+        check("1 M-2 on the band: לנחש לפני ההקראה · 2 שאלות (the band chose the two guesses)", norm(g) === "לנחש לפני ההקראה · 2 שאלות" && today.guess_ids.length === 2, g);
       }
       const noaG = await open("נועה", "/?v=group");
       await noaG.locator(`.m-band[data-meeting="${today.id}"]`).waitFor({ timeout: 10000 });
@@ -244,7 +244,7 @@ const israel = (ms) => {
         guessers[who] = page;
       }
       const first = norm(await noaG.locator(".m-guess").first().locator(".a-row").first().innerText());
-      check("2 ניחוש על היום · 1 מתוך 2 with יידלק בהקראה", first === "ניחוש על היום · 1 מתוך 2 יידלק בהקראה", first);
+      check("2 ניחוש 1 מתוך 2 with ייחשף בהקראה", first === "ניחוש 1 מתוך 2 ייחשף בהקראה", first);
       check("2 her guess folds to its line: ניחשת ספיגת K⁺. with לשנות", norm(await noaG.locator(".m-guess").first().innerText()).endsWith("מה מגבירים משתנים בשתן? ניחשת ספיגת K⁺. לשנות"), await noaG.locator(".m-guess").first().innerText());
       check("2 no key on any phone before the reading", !M.bodies.some((b) => b.fn === "study_meeting_guess_state" && /"answer"|"explanation"/.test(b.body)));
       check("2 a guess is never an answer (study_answers untouched)", !P.answers.some((a) => [Q[3].id, Q[4].id].includes(a.question_id)));
@@ -355,7 +355,7 @@ const israel = (ms) => {
       // sees the reader; ?read=1 starts reading at once, as a phone that has not seen her yet would).
       const roni = await open("רוני", `/?l=${L}&read=1`);
       await roni.locator(".summary").first().waitFor({ timeout: 20000 });
-      await roni.getByText("ההקראה פעילה בטלפון אחר. אפשר לעקוב אחריה.").waitFor({ timeout: 20000 });
+      await roni.getByText("כבר מקריאים מטלפון אחר. אפשר לעקוב אחרי ההקראה.").waitFor({ timeout: 20000 });
       check("4 another member cannot take over a live reading (the reading toast)", M.log.some((l) => l.startsWith("study_meeting_reading רוני: reading")));
       await roni.close();
 
@@ -371,7 +371,7 @@ const israel = (ms) => {
       };
       await tapOn("נועה", 0, 2);
       const toast = norm(await noa.locator(".a-toast").innerText());
-      check("5 the tap's toast: סומן, בלי שם. הפסקה תחזור אליך מחר. with ביטול (the paragraph's chip brings it back)", toast.startsWith("סומן, בלי שם. הפסקה תחזור אליך מחר.") && toast.includes("ביטול"), toast);
+      check("5 the tap's toast: סומן, בלי שם. הפסקה תופיע לך שוב מחר. with ביטול (the paragraph's chip brings it back)", toast.startsWith("סומן, בלי שם. הפסקה תופיע לך שוב מחר.") && toast.includes("ביטול"), toast);
       await shot(noa, "meeting-08-follower");
       {
         // A guess's answer lit up on this paragraph is never under the toast.
@@ -454,7 +454,7 @@ const israel = (ms) => {
       await readTo(shoham, 0, last0);
       const stop = shoham.locator(".m-part-stop");
       await stop.waitFor({ timeout: 15000 });
-      check("7 at the part's last paragraph: עצירה: שאלה אחת על החלק", norm(await stop.innerText()) === "עצירה: שאלה אחת על החלק");
+      check("7 at the part's last paragraph: לעצור לשאלה אחת על החלק", norm(await stop.innerText()) === "לעצור לשאלה אחת על החלק");
       await stop.click();
       await until(() => search(shoham).startsWith("?v=quiz&q="), 10000, "the stop's quiz");
       const stopQuiz = db.quiz.quizzes.find((z) => z.meeting_id === today.id && z.preset === "stop");
@@ -462,7 +462,7 @@ const israel = (ms) => {
       stopQuiz.state = "ended";
       stopQuiz.ended_at = new Date().toISOString();
       await shoham.goto(`${mock.base}${meetingUrl}`);
-      const closing = shoham.getByRole("button", { name: "מבחן קבוצתי על מה שנקרא · 5 שאלות" });
+      const closing = shoham.getByRole("button", { name: "לפתוח מבחן קבוצתי · 5 שאלות" });
       await closing.waitFor({ timeout: 15000 });
       await shot(shoham, "meeting-11-closing", { primary: ".ph-foot .a-btn.primary" });
       await closing.click();
@@ -486,16 +486,16 @@ const israel = (ms) => {
         check("8 מה היה בפגישה · {n} דק׳ · רק לך", /^מה היה בפגישה · \d+ דק׳ רק לך$/.test(sub), sub);
         check("8 the readers' line: no time, no ׳באיחור׳", (await dana.getByText("בסוף ההשלמה מצטרפים לרשימה, בלי שעה ובלי ׳באיחור׳.", { exact: false }).count()) === 1);
         await shot(dana, "meeting-12-catchup", { primary: ".ph-foot .a-btn.primary" });
-        await dana.getByRole("button", { name: "להתחיל השלמה" }).click();
+        await dana.getByRole("button", { name: "להתחיל את ההשלמה" }).click();
         for (let i = 0; i < 5; i++) {
-          if (await dana.getByText("ההשלמה הושלמה.", { exact: false }).count()) break;
+          if (await dana.getByText("סיימת את ההשלמה.", { exact: false }).count()) break;
           await dana.locator(".pq-options button.a-opt").first().click({ timeout: 10000 });
           await dana.locator(".ph-foot .a-btn.primary").click();
           await dana.locator(".pq-verdict").waitFor({ timeout: 10000 });
           await dana.locator(".ph-foot .a-btn.primary").click();
           await dana.waitForTimeout(300);
         }
-        await dana.getByText("ההשלמה הושלמה. מחר ההרצאה תסומן כנקראה, בשעת הפגישה.").waitFor({ timeout: 10000 });
+        await dana.getByText("סיימת את ההשלמה. מחר, בשעת הפגישה, ההרצאה תסומן כנקראה, כאילו היית שם.").waitFor({ timeout: 10000 });
         await shot(dana, "meeting-13-catchup-done");
         check("8 finished: not in קראו today", !db.reads.some((r) => r.lecture_id === L2 && r.user_id === id("דנה")));
         M.catchups.find((c) => c.user_id === id("דנה")).done_at -= 86_400_000;

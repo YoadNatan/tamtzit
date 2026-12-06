@@ -155,7 +155,7 @@ const START = ".ph-foot .mk-start-btn";
     };
     check(
       "round end (§5.10): 'רק אצלי', 'פותרים: 1' with the floor's line and no average, the opt-in once, 'לחזור על הטעויות' as primary, new questions on the mistakes and the link",
-      end.only === "רק אצלי" && /פותרים: 1/.test(end.stats) && /מ-3 פותרים נוספים/.test(end.stats) && !/ממוצע הקבוצה/.test(end.stats) && end.optin === 1 && end.primary === "לחזור על הטעויות" && /שאלות חדשות על הטעויות/.test(end.links) && /לשלוח קישור/.test(end.links) && end.finished === 1,
+      end.only === "רק אצלי" && /פותרים: 1/.test(end.stats) && /יופיעו כשלפחות 3 אחרים בקבוצה יפתרו את הסט/.test(end.stats) && !/ממוצע הקבוצה/.test(end.stats) && end.optin === 1 && end.primary === "לחזור על הטעויות" && /שאלות חדשות על הטעויות/.test(end.links) && /לשלוח קישור/.test(end.links) && end.finished === 1,
       JSON.stringify(end),
     );
     await shot(shoham, "setsb-02-round-end");
@@ -182,7 +182,7 @@ const START = ".ph-foot .mk-start-btn";
     await noa.locator(".qs-menu-sheet").waitFor({ timeout: 5000 });
     page1.menu = norm(await noa.locator(".qs-menu-sheet .a-list").innerText());
     page1.del = await noa.locator(".qs-menu-sheet .qs-delete").count();
-    check("set page: 'מאת שוהם', 'פותרים: 1', 'שלי: עוד לא', the floor's line; the menu has hide and no delete for נועה", /מאת שוהם/.test(page1.by) && /פותרים: 1/.test(page1.stats) && /שלי: עוד לא/.test(page1.stats) && /מ-3 פותרים נוספים/.test(page1.stats) && /להסתיר אצלי/.test(page1.menu) && page1.del === 0 && !/לשנות שם/.test(page1.menu), JSON.stringify(page1));
+    check("set page: 'מאת שוהם', 'פותרים: 1', 'שלי: עוד לא', the floor's line; the menu has hide and no delete for נועה", /מאת שוהם/.test(page1.by) && /פותרים: 1/.test(page1.stats) && /שלי: עוד לא/.test(page1.stats) && /יופיעו כשלפחות 3 אחרים בקבוצה יפתרו את הסט/.test(page1.stats) && /להסתיר אצלי/.test(page1.menu) && page1.del === 0 && !/לשנות שם/.test(page1.menu), JSON.stringify(page1));
     await shot(noa, "setsb-04-menu");
     await noa.locator(".qs-menu-sheet").getByRole("button", { name: "להסתיר אצלי" }).click();
     await until(async () => /v=sets$/.test(search(noa)) || search(noa) === "?v=sets", 10000, "back on the shelf");
@@ -209,7 +209,7 @@ const START = ".ph-foot .mk-start-btn";
     await until(async () => /ממוצע הקבוצה/.test(norm(await noa.locator(".qs-stats").innerText())), 10000, "the average");
     await noa.locator(".qs-perq > summary").click();
     const nums = { stats: norm(await noa.locator(".qs-stats").innerText()), bands: await noa.locator(".qs-band").count() };
-    check("OD5: with 4 other finishers the average and the per-question bands appear; never a best score; names only of who chose", /פותרים: 4/.test(nums.stats) && /ממוצע הקבוצה \d+(\.\d)?\/\d+/.test(nums.stats) && nums.bands === total && /שאלה 1 (רוב צדקו|חלק צדקו|רוב טעו)/.test(nums.stats) && !/הגבוה/.test(nums.stats) && /מי פתרו: שוהם$|מי פתרו: שוהם /.test(nums.stats) && !/עומר/.test(nums.stats), JSON.stringify(nums));
+    check("OD5: with 4 other finishers the average and the per-question bands appear; never a best score; names only of who chose", /פותרים: 4/.test(nums.stats) && /ממוצע הקבוצה \d+(\.\d)?\/\d+/.test(nums.stats) && nums.bands === total && /שאלה 1 (רובם צדקו|חלקם צדקו|רובם טעו)/.test(nums.stats) && !/הגבוה/.test(nums.stats) && /מי פתרו: שוהם$|מי פתרו: שוהם /.test(nums.stats) && !/עומר/.test(nums.stats), JSON.stringify(nums));
     await shot(noa, "setsb-05-numbers");
 
     /* ── a set's link opened signed out: the line above Join ── */
@@ -218,7 +218,7 @@ const START = ".ph-foot .mk-start-btn";
     await out1.goto(`${mock.base}/?v=sets&k=${setId}`);
     await out1.locator(".join-set").waitFor({ timeout: 15000 });
     const line = norm(await out1.locator(".join-set").innerText());
-    check("signed out on ?v=sets&k=: 'הסט נמצא בקבוצה…' above Join, the address kept", line.startsWith("הסט נמצא בקבוצה. מי שכבר בקבוצה: כניסה עם הקוד האישי") && search(out1).includes(`k=${setId}`), line);
+    check("signed out on ?v=sets&k=: 'הסט נמצא בקבוצה…' above Join, the address kept", line.startsWith("הסט נמצא בקבוצה. מי שכבר בקבוצה נכנסים כאן עם הקוד האישי") && search(out1).includes(`k=${setId}`), line);
     await anon.close();
 
     /* ── D6/OD20: an open set on the lecture ── */

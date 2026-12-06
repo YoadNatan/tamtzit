@@ -110,7 +110,7 @@ const POINTS = [4, 4, 6, 6, 5, 4, 5, 4]; // mocks/practice.cjs's points per part
         bar: norm(await shoham.locator(PRIMARY).innerText()),
         off: await shoham.locator(PRIMARY).isDisabled(),
       };
-      const LINE = "הסיכום נכתב, אז הנקודות נקראות מעצמן, פעם אחת לכל הקבוצה. אפשר לצאת מהמסך: הוא יתעדכן כשהקריאה תסתיים.";
+      const LINE = "הסיכום מוכן, אז הנקודות נקראות מעצמן, פעם אחת לכל הקבוצה. אפשר לצאת מהמסך, והוא יתעדכן כשהקריאה תסתיים.";
       check(
         "1 מה ליצור opens on the server's read ahead: the existing progress, every part with its state, as the server's on both phones (never 'במכשיר אחר')",
         first.url === `?v=practice&l=${L}&x=new` &&
@@ -158,7 +158,7 @@ const POINTS = [4, 4, 6, 6, 5, 4, 5, 4]; // mocks/practice.cjs's points per part
           ready.levels[1].startsWith("מלא") &&
           ready.parts.length === 8 &&
           ready.parts.every((t, i) => t.startsWith("✓ ") && t.endsWith(`· ${POINTS[i]}`)) &&
-          ready.bar === "המשך: דוגמה ומיקוד" &&
+          ready.bar === "להמשיך לדוגמה ולמיקוד" &&
           !ready.off &&
           ready.reading === 0,
         JSON.stringify(ready),
@@ -205,7 +205,7 @@ const POINTS = [4, 4, 6, 6, 5, 4, 5, 4]; // mocks/practice.cjs's points per part
       /* ── 6. At the cap: skipped quietly; "לקרוא את הנקודות" stays ── */
       const capped = await db.ahead.run(L3, { capped: true });
       await shoham.goto(`${mock.base}/?v=practice&l=${L3}&x=new`);
-      await shoham.getByRole("heading", { name: "קודם: הנקודות שצריך לדעת" }).waitFor({ timeout: 15000 });
+      await shoham.getByRole("heading", { name: "קודם קוראים את הנקודות שצריך לדעת" }).waitFor({ timeout: 15000 });
       const skip = {
         capped,
         bar: norm(await shoham.locator(PRIMARY).innerText()),

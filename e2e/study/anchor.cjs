@@ -199,7 +199,7 @@ const ago = (min) => new Date(Date.now() - min * 60_000).toISOString();
       check("3 the answer is recorded as the lecture's, wrong", P.answers.some((a) => a.user_id === noaId && a.question_id === QB.id && !a.correct && a.mode === "lecture"));
       await noa.locator(".pq-paragraph").click();
       await until(() => search(noa).startsWith(`?l=${L}`), 10000, "the paragraph");
-      await noa.getByText("מהשאלה שטעית בה, ישר לפסקה").waitFor({ timeout: 5000 });
+      await noa.getByText("זו הפסקה של השאלה שטעית בה").waitFor({ timeout: 5000 });
       await noa.waitForFunction(() => document.querySelector('[data-part="1"] [data-blk="3"]')?.classList.contains("blk-marked"), null, { timeout: 10000 });
       check("3 לפסקה: the lecture at ¶1.3, marked, with the toast", search(noa) === `?l=${L}&at=1.3`, search(noa));
       await shot(noa, "anchor-04-toast");

@@ -89,9 +89,9 @@ const check = (name, pass, detail) => {
     const toast = await b.locator(".a-toast").innerText().catch(() => "");
     check("entry: back as דנה", toast.includes("חזרה לקבוצה בתור דנה."), toast);
     await b.goto(`${mock.base}/?v=me`);
-    const mine = b.locator(".member-name", { hasText: "(החשבון שלך)" });
+    const mine = b.locator(".member-name", { hasText: "(אני)" });
     await mine.waitFor({ timeout: 15000 });
-    check("entry: שלי says דנה (החשבון שלך)", (await mine.innerText()).includes("דנה"), await mine.innerText());
+    check("entry: שלי says דנה (אני)", (await mine.innerText()).includes("דנה"), await mine.innerText());
     check("entry: no new member, no join", mock.db.members.length === membersBefore && joins() === joinsBefore, `${mock.db.members.length} ${joins()}`);
     // The device keeps the code it came in with: "שלי" can show it again (review product 6).
     const cardB = b.locator(".pc-card");
@@ -174,7 +174,7 @@ const check = (name, pass, detail) => {
     const notice = a.locator(".pc-notice");
     await notice.waitFor({ timeout: 15000 });
     const noticeText = await notice.innerText();
-    check("דנה: the notice names שוהם", noticeText.includes("מי שפתחו את הקבוצה (שוהם) יצרו לך קוד אישי חדש"), noticeText);
+    check("דנה: the notice names שוהם", noticeText.includes("נוצר לך קוד אישי חדש ב-") && noticeText.includes("על ידי מי שפתחו את הקבוצה (שוהם)."), noticeText);
     check("דנה: the notice says the code before stopped and the new one was used", noticeText.includes("הקוד הקודם כבר לא עובד.") && noticeText.includes("הקוד החדש כבר שימש לכניסה ב-"), noticeText);
     await notice.getByRole("button", { name: "הבנתי" }).click();
     await notice.waitFor({ state: "detached", timeout: 10000 });

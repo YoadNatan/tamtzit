@@ -3373,7 +3373,7 @@ select 'CS5. her mistake cards: ' || string_agg(right(question_id::text, 2) || '
        || ' (expect 01:practice 04:practice 06:practice 07:practice)'
   from public.study_my_cards where question_id is not null;
 select 'CS5b. the card of 01: front «' || front || '», back «' || back || '», extra «' || extra || '», part ' || part_idx || ', anchor ' || anchor
-       || ' (expect שאלה 1?, Hypnozoite: למה ב [ש'' 5], ענית Schizont: למה ג [ש'' 7], 0, 2)'
+       || ' (expect שאלה 1?, Hypnozoite: למה ב [ש'' 5], ענית ׳Schizont׳: למה ג [ש'' 7], 0, 2)'
   from public.study_my_cards where question_id = 'c3a40000-0000-4000-8000-000000000001';
 select 'CS5c. right answers make none: ' || count(*) || ' (expect 0 for 02 and 03)'
   from public.study_my_cards where question_id in ('c3a40000-0000-4000-8000-000000000002', 'c3a40000-0000-4000-8000-000000000003');
@@ -3397,7 +3397,7 @@ reset role;
 insert into public.study_answers (user_id, question_id, choice, correct, mode, confidence)
 values ('bbbbbbbb-0000-4000-8000-000000000002', 'c3a40000-0000-4000-8000-000000000006', 3, false, 'quiz', 3);
 set role authenticated;
-select 'CS6b. his card from the quiz: ' || origin || ', extra «' || extra || '» (expect quiz, ענית Gametocyte: למה ד [ש'' 7])'
+select 'CS6b. his card from the quiz: ' || origin || ', extra «' || extra || '» (expect quiz, ענית ׳Gametocyte׳: למה ד [ש'' 7])'
   from public.study_my_cards where question_id = 'c3a40000-0000-4000-8000-000000000006';
 select id as mc from public.study_my_cards where question_id = 'c3a40000-0000-4000-8000-000000000006' \gset
 do $$ begin update public.study_my_cards set front = 'שלי' where user_id = auth.uid(); raise notice 'CS6c. FAIL: a private card was changed directly';
@@ -8157,7 +8157,7 @@ select xtest.is_('X1m2. the mistake card of a tf answer: the first statement ans
   'נכון או לא נכון: Furosemide spares potassium | לא נכון: לא נכון: מאבדים אשלגן. [ש'' 3]');
 select xtest.is_('X1m3. of a match: the prompt answered wrong and its right option',
   (select front || ' | ' || back from public.study_my_cards where user_id = auth.uid() and question_id = current_setting('x.q_match')::uuid),
-  'Furosemide – מה מתאים? | Thick ascending limb: NKCC2. [ש'' 3]');
+  'Furosemide: מה מתאים? | Thick ascending limb: NKCC2. [ש'' 3]');
 select xtest.is_('X1m4. of an order ("לא יודעים"): the question and the whole order, with the takeaway',
   (select back || ' | ' || extra from public.study_my_cards where user_id = auth.uid() and question_id = current_setting('x.q_order')::uuid),
   '1. Glomerulus → 2. Proximal tubule → 3. Loop of Henle → 4. Collecting duct | ');

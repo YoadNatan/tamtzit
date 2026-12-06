@@ -118,7 +118,7 @@ test("G-2: the lane covers every study day, the shared pass reads every part onc
   }
   assert.ok(at("a", 3) - at("a", 2) >= 3, "the gap grows towards the exam");
   for (const d of leave) {
-    assert.ok(d.blocks.some((b) => b.k === "free" && b.title === "שחזורים"), "שחזורים every leave day");
+    assert.ok(d.blocks.some((b) => b.k === "free" && b.title === "מבחנים קודמים"), "מבחנים קודמים every leave day");
     assert.ok(d.blocks.some((b) => b.k === "questions" && b.title === "מה שלא ישב טוב"));
   }
   // Four rounds: three passes.
@@ -170,7 +170,7 @@ test("PL5: a day that slipped moves its blocks to the next day, marked moved; th
   const lastReview = [...lane].reverse().find((d) => d.phase === "leave" && d.blocks.some((b) => b.k === "read"))!;
   const dropped = drop.filter((d) => d.dropped);
   assert.deepEqual(dropped.map((d) => d.day), [lastReview.day], "one review day: the last one");
-  assert.ok(!dropped[0].blocks.some((b) => b.k === "read") && dropped[0].blocks.some((b) => b.title === "שחזורים"), "it gives up its reviews, keeps שחזורים");
+  assert.ok(!dropped[0].blocks.some((b) => b.k === "read") && dropped[0].blocks.some((b) => b.title === "מבחנים קודמים"), "it gives up its reviews, keeps מבחנים קודמים");
   // No word of lateness anywhere a row says.
   const words = moved.flatMap((d) => dayRows(d.blocks).map((r) => Object.values(blockRow(r.block, facts, r.next)).join(" ")));
   assert.ok(!words.some((w) => /מאחר|באיחור|פיגור/.test(w)));
@@ -241,10 +241,10 @@ test("PL3: the private lane is the member's own: cards and mistakes, due rounds,
   assert.deepEqual(
     rows.map((r) => [r.title, r.line]),
     [
-      ["12 כרטיסיות ו-3 טעויות פתוחות", "הטעויות שלך חוזרות בניסוח אחר"],
+      ["12 כרטיסיות · 3 טעויות פתוחות", "הטעויות שלך חוזרות בניסוח אחר"],
       ["Amebiasis · סבב 2", "4 שאלות מפתח עד סוף הסבב"],
       ["השלמה · Leishmaniasis", "הקבוצה כבר קראה. לקרוא בקצב שלך"],
-      ["מנגנוני התרופות במלריה", "חלש אצלך, ולא אצל הקבוצה"],
+      ["מנגנוני התרופות במלריה", "קשה לך, לא לקבוצה"],
     ],
   );
   assert.deepEqual(rows[1].route, { v: "practice", l: "a" });
@@ -278,13 +278,13 @@ test("the exam-eve view: offered two days before the exam; the lecture's own sum
 test("T-2's words: why the question came (hers alone), and the meter when nothing waits", () => {
   assert.equal(masteryWords(80), "4 מתוך 5");
   assert.equal(masteryWords(75), "3 מתוך 4");
-  assert.equal(whyLine({ topic: "Miltefosine", right: 3, of: 3 }), "הגיעה אליך כי ענית נכון על 3 מתוך 3 שאלות על Miltefosine. גלוי רק לך.");
+  assert.equal(whyLine({ topic: "Miltefosine", right: 3, of: 3 }), "קיבלת את השאלה כי ענית נכון על 3 מתוך 3 שאלות על Miltefosine. גלוי רק לך.");
   assert.deepEqual(needsMeLines({ on: true, topics: 0, next: { topic: "Miltefosine", lecture_id: "l", short: 2 }, open: 1 }), {
     head: "עוד אין שאלה בשבילך",
-    line: "שאלה פתוחה מגיעה למי שענו נכון על 4 מתוך 5 לפחות בנושא שלה (3 שאלות ומעלה). עוד כ-2 תשובות נכונות על Miltefosine לנושא הבא.",
+    line: "שאלה פתוחה מגיעה למי שענו נכון על 4 מתוך 5 לפחות בנושא שלה (3 שאלות ומעלה). עוד כ-2 תשובות נכונות על Miltefosine, ואפשר יהיה לעזור בנושא הזה.",
   });
   assert.equal(needsMeLines({ on: true, topics: 1, next: null, open: 0 }).head, "נושא אחד שבו אפשר לעזור · אין עכשיו שאלה פתוחה בו");
-  assert.equal(needsMeLines({ on: true, topics: 2, next: { topic: "X", lecture_id: "l", short: 1 }, open: 0 }).line.endsWith("עוד כ-1 תשובה נכונה על X לנושא הבא."), true);
+  assert.equal(needsMeLines({ on: true, topics: 2, next: { topic: "X", lecture_id: "l", short: 1 }, open: 0 }).line.endsWith("עוד כ-1 תשובה נכונה על X, ואפשר יהיה לעזור בנושא הזה."), true);
 });
 
 test("a marathon of its own: an opening, each lecture read whole with its quiz, the reading fills the minutes", () => {

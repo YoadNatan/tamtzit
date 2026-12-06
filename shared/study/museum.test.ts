@@ -44,8 +44,8 @@ test("decision 3: the museum's meter, from the counts", () => {
   assert.equal(meterPct(m({ need: 3 })), 0);
   assert.equal(meterPct(m({ need: 1 })), 67);
   assert.equal(meterPct(m({ soon: 1 })), 100);
-  assert.equal(museumGroupNeedLine(1), "הטעויות הנפוצות נפתחות מ-3 מתרגלים: עוד אדם אחד וזה נפתח.");
-  assert.equal(museumGroupNeedLine(2), "הטעויות הנפוצות נפתחות מ-3 מתרגלים: עוד 2 אנשים וזה נפתח.");
+  assert.equal(museumGroupNeedLine(1), "טעויות נפוצות מופיעות רק כשיש לפחות 3 מתרגלים. עוד אדם אחד וזה נפתח.");
+  assert.equal(museumGroupNeedLine(2), "טעויות נפוצות מופיעות רק כשיש לפחות 3 מתרגלים. עוד 2 אנשים וזה נפתח.");
   assert.equal(exhibitsWord(1), "טעות נפוצה אחת");
   assert.equal(betsNeedWord(0), "עוד תשובה שגויה אחת ׳על בטוח׳ לטעות הנפוצה הבאה", "never zero: a candidate at the floor is an exhibit already");
 });
@@ -59,7 +59,7 @@ test("an exhibit's words: the plaque when the op wrote one, the exhibit's own te
   assert.equal(museumTitle([{ course: "Anti parasite", lecture_title: "a" }, { course: "Anti parasite ", lecture_title: "b" }]), "Anti parasite");
   assert.equal(museumTitle([{ course: "A", lecture_title: "a" }, { course: "B", lecture_title: "b" }]), "");
   assert.equal(museumTitle([], "Malaria"), "Malaria");
-  assert.deepEqual(Object.values(STATE_CHIP).map((c) => c.text), ["חדש", "עוד טועים בה", "עדיין פתוחה", "נסגרה"], "museum.html's four words");
+  assert.deepEqual(Object.values(STATE_CHIP).map((c) => c.text), ["חדשה", "עוד טועים בה", "עדיין פתוחה", "נסגרה"], "museum.html's four words");
 });
 
 test("the one chip on a trap card (review F-11)", () => {
@@ -71,5 +71,5 @@ test("below the floor the bar counts against the floor itself, as its line does 
   assert.equal(groupNeedPct(1), Math.round((100 * (MUSEUM.FLOOR - 1)) / MUSEUM.FLOOR));
   assert.equal(groupNeedPct(MUSEUM.FLOOR), 0);
   assert.equal(groupNeedPct(0), 100);
-  assert.match(museumGroupNeedLine(1), new RegExp(`מ-${MUSEUM.FLOOR} מתרגלים`));
+  assert.match(museumGroupNeedLine(1), new RegExp(`לפחות ${MUSEUM.FLOOR} מתרגלים`));
 });

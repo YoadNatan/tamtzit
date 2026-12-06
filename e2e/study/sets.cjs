@@ -222,7 +222,7 @@ const START = ".ph-foot .mk-start-btn";
       for (const s of await tiles(shoham)) states.add(s);
       return states.has("coming") && states.has("ready");
     }, 20000, "tiles on the way and ready");
-    const keepOpen = await shoham.locator(".mk-keep", { hasText: "היצירה רצה מהמכשיר הזה" }).count();
+    const keepOpen = await shoham.locator(".mk-keep", { hasText: "הסט נכתב כל עוד האפליקציה פתוחה במכשיר הזה" }).count();
     await shot(shoham, "sets-02-generating", { primary: START });
     await until(async () => (await tiles(shoham)).every((s) => s !== "coming"), 60000, "every batch over");
     for (const s of await tiles(shoham)) states.add(s);
@@ -280,8 +280,8 @@ const START = ".ph-foot .mk-start-btn";
       };
     });
     check(
-      "§5.11 a pick at 390 px: 'קודם לבחור כמה בטוחים' above the waiting 'לבדוק', the bet card scrolled clear of the bottom bar; 'מבוסס על שקף'",
-      q390.note === "קודם לבחור כמה בטוחים" && q390.describedBy === "pq-check-why" && q390.disabled && q390.betBottom <= q390.footTop && parseFloat(q390.margin) > 16 && based.startsWith("מבוסס על שקף "),
+      "§5.11 a pick at 390 px: 'קודם לסמן כמה בטוחים' above the waiting 'לבדוק', the bet card scrolled clear of the bottom bar; 'מבוסס על שקף'",
+      q390.note === "קודם לסמן כמה בטוחים" && q390.describedBy === "pq-check-why" && q390.disabled && q390.betBottom <= q390.footTop && parseFloat(q390.margin) > 16 && based.startsWith("מבוסס על שקף "),
       JSON.stringify({ ...q390, based }),
     );
     await shot(shoham, "sets-11-question-390", { primary: ".practice-session > .ph-foot .a-btn.primary" });
@@ -368,8 +368,8 @@ const START = ".ph-foot .mk-start-btn";
     await until(async () => /x=bank&r=/.test(search(shoham)), 20000, "the set without the example's style");
     const exCreate = creates()[createsBefore];
     check(
-      "3 a failed example read: 'הדוגמה לא נקראה · השאלות נכתבות בסגנון הרגיל', and the set is written anyway, in the usual style",
-      (await seenTexts(shoham)).includes("הדוגמה לא נקראה · השאלות נכתבות בסגנון הרגיל") && (await seenTexts(shoham)).includes("קוראים את הדוגמה…") && exCreate && !exCreate.body.options.style && withEx === "ליצור 5 שאלות · כ-$0.21",
+      "3 a failed example read: 'הדוגמה לא נקראה, אז השאלות נכתבות בסגנון הרגיל.', and the set is written anyway, in the usual style",
+      (await seenTexts(shoham)).includes("הדוגמה לא נקראה, אז השאלות נכתבות בסגנון הרגיל.") && (await seenTexts(shoham)).includes("קוראים את הדוגמה…") && exCreate && !exCreate.body.options.style && withEx === "ליצור 5 שאלות · כ-$0.21",
       JSON.stringify({ withEx, style: exCreate?.body?.options?.style ?? null, seen: await seenTexts(shoham) }),
     );
     P.styleFail = null;
@@ -378,7 +378,7 @@ const START = ".ph-foot .mk-start-btn";
     await shoham.goto(`${mock.base}/?v=practice&l=${L}&x=new`);
     await until(async () => /כ-\$/.test(norm(await shoham.locator(FOOT_GO).innerText())), 15000, "the create screen");
     await shohamCtx.setOffline(true);
-    await shoham.locator(".mk-offline", { hasText: "אין חיבור כרגע. התצוגה תתעדכן כשהחיבור יחזור." }).waitFor({ timeout: 5000 });
+    await shoham.locator(".mk-offline", { hasText: "אין חיבור כרגע. המסך יתעדכן כשהחיבור יחזור." }).waitFor({ timeout: 5000 });
     const offDisabled = await shoham.locator(FOOT_GO).isDisabled();
     await shot(shoham, "sets-06-create-offline", { primary: FOOT_GO });
     await shohamCtx.setOffline(false);

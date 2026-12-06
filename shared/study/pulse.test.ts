@@ -48,8 +48,8 @@ test("decision 3: the meter's words, from the counts", () => {
   assert.equal(lectureMeterLine({ lecture_id: "l", open: 2, waiting: 3, need: 2 }), "2 מתוך 5 נושאים פתוחים · עוד 2 אנשים לנושא הבא");
   assert.equal(lectureMeterLine({ lecture_id: "l", open: 4, waiting: 0, need: null }), "", "nothing waits: no meter");
   assert.equal(lectureMeterLine(undefined), "");
-  assert.equal(groupNeedLine(1), "״מה קשה לקבוצה״ נפתח מ-3 מתרגלים: עוד אדם אחד וזה נפתח.");
-  assert.equal(groupNeedLine(3), "״מה קשה לקבוצה״ נפתח מ-3 מתרגלים: עוד 3 אנשים וזה נפתח.");
+  assert.equal(groupNeedLine(1), "״מה קשה לקבוצה״ צריך לפחות 3 מתרגלים. עוד אדם אחד וזה נפתח.");
+  assert.equal(groupNeedLine(3), "״מה קשה לקבוצה״ צריך לפחות 3 מתרגלים. עוד 3 אנשים וזה נפתח.");
   assert.match(waitingLine(1), /הוא ייפתח לך מחר\.$/);
   assert.match(waitingLine(2), /בעוד יומיים\.$/);
   assert.match(waitingLine(5), /בעוד 5 ימים\.$/);

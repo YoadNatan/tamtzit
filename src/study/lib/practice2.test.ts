@@ -57,7 +57,7 @@ const caught = async (p: Promise<unknown>): Promise<Error> => {
   }
   assert.fail("expected a rejection");
 };
-const OTHER = "לא הצלחנו. אפשר לנסות שוב.";
+const OTHER = "משהו השתבש. אפשר לנסות שוב.";
 
 test("plan: every failure on the way has a line of its own in practice, and its own code under it", async () => {
   const cases: Array<[Reply, string, string]> = [

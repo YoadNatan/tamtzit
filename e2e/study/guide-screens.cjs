@@ -102,10 +102,10 @@ const SIZES = [
 
       /** Each screen: its address, what the member does first (never the guide), and the words its guide must say. */
       const SCREENS = [
-        { key: "library", url: "/?v=library", must: [/נוגעים בשם הקורס לעמוד שלו/] },
+        { key: "library", url: "/?v=library", must: [/לוחצים על שם הקורס, ונפתח העמוד שלו/] },
         // Without past exams the fixture's lecture has no question yet: no "לתרגל מה שכבר יש" (its "עוד אין שאלות" line instead).
         { key: "course", url: `/?v=course&c=${cid}`, must: [/תאריך המבחן ואורכו/, ...(flags.exams ? [/בחינם/] : []), /״העלאה של כמה קבצים״/, /לכל הקבוצה/], min: flags.exams ? 5 : 3 },
-        { key: "upload", url: "/?v=upload", must: [/״העלאה של כמה קבצים״ מעלה עד 30/] },
+        { key: "upload", url: "/?v=upload", must: [/ב״העלאה של כמה קבצים״ מעלים עד 30/] },
         {
           key: "many",
           url: `/?v=upload&many=1&c=${cid}`,
@@ -121,7 +121,7 @@ const SIZES = [
         { key: "many-lib", url: "/?v=upload&many=1", must: [/הקורס שאליו/, /בשם של הקובץ/], never: [/יצירת סיכום/] },
         ...(flags.exams
           ? [
-              { key: "course-exams", url: `/?v=course&c=${cid}&seg=exams`, must: [/״מבחנים קודמים״/, /״סימולציה״/] },
+              { key: "course-exams", url: `/?v=course&c=${cid}&seg=exams`, must: [/בלשונית המבחנים/, /״סימולציה״/] },
               { key: "exam-upload", url: `/?v=exams&new=1&c=${cid}`, must: [/תקציב/, /איפה התשובות/], never: [/לאן|נשמר|לא יוצא|פרטיות/], min: 3 },
               {
                 key: "exam-review",
@@ -162,7 +162,7 @@ const SIZES = [
               },
             ]
           : []),
-        ...(flags.ask ? [{ key: "course-ask", url: `/?v=ask&c=${cid}`, must: [/נשארו היום/, /14 יום/, /בתקציב החודשי/], min: 2 }] : []),
+        ...(flags.ask ? [{ key: "course-ask", url: `/?v=ask&c=${cid}`, must: [/במכסה היומית/, /14 יום/, /בתקציב החודשי/], min: 2 }] : []),
         // The batch once its files are up: the steps of the picking are gone, the progress card has its own.
         {
           key: "many-done",
@@ -217,7 +217,7 @@ const SIZES = [
                 return { ok: inside && !overTabs && !overlap && ringOn && side <= 1, inside, overTabs, overlap, ringOn, side };
               });
               if (!geo.ok) bad.push(`${s.key} ${tag} step ${i + 1}: ${JSON.stringify(geo)} ${text}`);
-              if (text.includes("לא מוצאים את זה כרגע")) bad.push(`${s.key} ${tag} step ${i + 1}: MISSING_LINE`);
+              if (text.includes("זה לא מופיע כרגע במסך")) bad.push(`${s.key} ${tag} step ${i + 1}: MISSING_LINE`);
               if (i === 0) {
                 const r = await a11yCheck(page);
                 a11y.push(...r.problems.map((p) => `${s.key} ${tag}: ${p}`));

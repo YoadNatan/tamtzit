@@ -21,7 +21,7 @@ test("every line, as the design's table writes it", () => {
     "set.back": "→ להתראות",
     "device.h": "במכשיר הזה",
     "device.on": "ההתראות פועלות במכשיר הזה ✓",
-    "device.ask": "אפשר לקבל התראה כשמבחן קבוצתי נפתח, כשהפגישה מתחילה וכשמה שהעלית מוכן. רק מה שמסומן כאן למטה.",
+    "device.ask": "אפשר לקבל התראה כשמבחן קבוצתי נפתח, כשפגישה מתחילה וכשמשהו שהעלית מוכן. רק מה שמסומן כאן למטה.",
     "device.enable": "להפעיל התראות במכשיר הזה",
     "device.enabling": "מפעילים…",
     "device.enabledToast": "ההתראות פועלות: ",
@@ -30,14 +30,14 @@ test("every line, as the design's table writes it", () => {
     "device.testDesktop": "לא הגיעה? כדאי לבדוק שההתראות של הדפדפן מותרות בהגדרות המחשב.",
     "device.iosInstall": "באייפון, התראות מגיעות רק כשפותחים את תמצית מהאייקון במסך הבית.",
     "device.iosInstallIpad": "באייפד, התראות מגיעות רק כשפותחים את תמצית מהאייקון במסך הבית.",
-    "device.iosInstallBtn": "להוספה למסך הבית",
+    "device.iosInstallBtn": "להוסיף למסך הבית",
     "device.iosInstallHas": "כבר יש אייקון? פותחים ממנו ומפעילים כאן.",
-    "device.unsupported": "הדפדפן הזה לא תומך בהתראות. הכל מופיע ברשימת ההתראות.",
+    "device.unsupported": "הדפדפן הזה לא תומך בהתראות. הכול מופיע ברשימת ההתראות.",
     "device.denied": "ההתראות חסומות במכשיר הזה.",
     "device.broken": "ההרשמה להתראות לא הצליחה.",
     "device.retry": "לנסות שוב",
-    "device.offline": "אין חיבור. אפשר לנסות שוב כשהחיבור חוזר.",
-    "device.testMany": "אפשר לשלוח עד 3 התראות ניסיון בשעה. אפשר לנסות שוב מאוחר יותר.",
+    "device.offline": "אין חיבור. אפשר לנסות שוב כשהחיבור יחזור.",
+    "device.testMany": "אפשר לשלוח עד 3 התראות ניסיון בשעה. כדאי לנסות שוב מאוחר יותר.",
     "device.testWait": "אפשר לשלוח שוב בעוד כמה שניות.",
     "cats.h": "מה שולחים",
     "cats.live.title": "עכשיו בקבוצה",
@@ -48,8 +48,8 @@ test("every line, as the design's table writes it", () => {
     "cats.digest.desc": "פעם ביום: מה מחכה לחזרה היום",
     "cats.digestAt": "בשעה",
     "cats.security": "כניסה עם הקוד האישי תמיד שולחת התראה למכשירים שבהם ההתראות פועלות.",
-    "cats.disabled": "יחולו כשההתראות יופעלו באחד המכשירים.",
-    "cats.all": "ההגדרות חלות על כל המכשירים שלך.",
+    "cats.disabled": "אפשר לבחור כאן אחרי שמפעילים התראות באחד המכשירים.",
+    "cats.all": "ההגדרות כאן משותפות לכל המכשירים שלך.",
     "quiet.h": "מתי לא לשלוח",
     "quiet.night": "לא לשלוח בלילה",
     "quiet.from": "מ-",
@@ -81,7 +81,7 @@ test("every line, as the design's table writes it", () => {
     "ask.homeH": "תמצית פתוחה מהאייקון ✓",
     "ask.home": "עכשיו אפשר גם לקבל התראות: כשמבחן קבוצתי נפתח, כשעונים בשרשור שלך וכשהסיכום מוכן.",
     "ask.upload": "להודיע כשהסיכום מוכן?",
-    "ask.uploadMore": "אפשר לבחור מה מקבלים בשלי ← הגדרות התראות.",
+    "ask.uploadMore": "אפשר לבחור מה מקבלים ב״שלי״ ← ״הגדרות התראות״.",
     "ask.yes": "להפעיל התראות",
     "ask.no": "לא עכשיו",
     "quiz.notify": "להודיע לקבוצה",
@@ -122,10 +122,10 @@ test("a row's time: now, minutes, today's clock, an earlier day (Israel time)", 
 });
 
 test("the settings' built lines: an old iOS, another app's browser, blocked, the toast, the devices, the hours", () => {
-  assert.equal(iosOld(), "צריך iOS 16.4 ומעלה כדי לקבל התראות (הגדרות ← כללי ← עדכון תוכנה). עד אז הכל מופיע ברשימת ההתראות.");
+  assert.equal(iosOld(), "צריך iOS 16.4 ומעלה כדי לקבל התראות (הגדרות ← כללי ← עדכון תוכנה). עד אז הכול מופיע ברשימת ההתראות.");
   assert.equal(inApp("instagram", true), "בדפדפן של אינסטגרם אין התראות. פותחים את תמצית בספארי.");
   assert.equal(inApp("facebook", false), "בדפדפן של פייסבוק אין התראות. פותחים את תמצית בכרום.");
-  assert.equal(inApp("other", false), "בדפדפן של האפליקציה הזאת אין התראות. פותחים את תמצית בכרום.");
+  assert.equal(inApp("other", false), "בדפדפן של האפליקציה הזו אין התראות. פותחים את תמצית בכרום.");
   assert.equal(deniedIos(), "באייפון: הגדרות ← עדכונים ← תמצית ← אפשר עדכונים. אחר כך חוזרים לכאן.");
   assert.equal(deniedIos(true), "באייפד: הגדרות ← עדכונים ← תמצית ← אפשר עדכונים. אחר כך חוזרים לכאן.");
   assert.equal(deniedChrome(), "בכרום: הסמל שליד הכתובת ← הגדרות אתר ← התראות ← לאפשר. אחר כך חוזרים לכאן.");

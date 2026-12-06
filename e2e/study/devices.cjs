@@ -513,7 +513,7 @@ const COVERED = () => {
           await step(`${devName}: sheet-review`, async () => {
             if (!(await courseId())) return ["no course row"];
             await go(page, `/?v=exams&e=${sheetRow.id}&c=${cid}`, ".r-sum");
-            await page.getByRole("radio", { name: /^הכל/ }).click();
+            await page.getByRole("radio", { name: /^הכול/ }).click();
             await page.locator(".r-head", { hasText: "שאלה 6" }).click();
             await page.locator(".r-item").waitFor({ timeout: 10000 });
             await pause(700);

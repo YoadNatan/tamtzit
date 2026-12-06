@@ -98,7 +98,7 @@ test("the timings the database's rules need", () => {
 test("the majority's words: a released guess's own line, never a number", () => {
   const opt = (i: number) => ["Sporozoite", "Hypnozoite", "Schizont"][i];
   assert.equal(guessLine({ mine: 1, correct: false, majority: { most_right: false, spread: false, with_most: true } }, opt), "ניחשת Hypnozoite, כמו רוב הקבוצה");
-  assert.equal(guessLine({ mine: 0, correct: true, majority: { most_right: false, spread: false, with_most: false } }, opt), "ניחשת Sporozoite, נכון. רוב הקבוצה ניחשה אחרת.");
+  assert.equal(guessLine({ mine: 0, correct: true, majority: { most_right: false, spread: false, with_most: false } }, opt), "ניחשת Sporozoite, וצדקת. רוב הקבוצה ניחשה אחרת.");
   assert.equal(guessLine({ mine: 2, correct: false, majority: { most_right: false, spread: true, with_most: false } }, opt), "ניחשת Schizont. הקבוצה התפזרה בין התשובות.");
   assert.equal(guessLine({ mine: 2, correct: false, majority: null }, opt), "ניחשת Schizont.", "fewer than 3 guessers: her own guess only");
   assert.equal(guessLine({ mine: null, correct: null, majority: { most_right: true, spread: false, with_most: false } }, opt), "לא ניחשת. רוב הקבוצה צדקה.");
@@ -159,6 +159,6 @@ test("decision 7: at most two rituals a day, the opening before the reading and 
 });
 
 test("decision 1: the tap's toast promises tomorrow only when something brings the paragraph back", () => {
-  assert.equal(unclearToast(true), "סומן, בלי שם. הפסקה תחזור אליך מחר.");
+  assert.equal(unclearToast(true), "סומן, בלי שם. הפסקה תופיע לך שוב מחר.");
   assert.equal(unclearToast(false), "סומן, בלי שם. הסימון נשמר רק אצלך.");
 });

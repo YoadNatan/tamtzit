@@ -117,7 +117,7 @@ const DESK = { width: 1440, height: 900 };
   const byLabel = (eid, label) => items(eid).find((q) => q.no_label === label);
   const rowOf = (label) => page.locator(".r-head").filter({ has: page.locator("b", { hasText: new RegExp(`^\\s*שאלה ${label}(\\s|·|$)`) }) });
   const openItem = async (label) => {
-    await page.getByRole("radio", { name: /^הכל/ }).click();
+    await page.getByRole("radio", { name: /^הכול/ }).click();
     const already = page.locator(".r-item").filter({ has: page.locator(`[id^="ri-"]`, { hasText: new RegExp(`^\\s*שאלה ${label}(\\s|·|$)`) }) });
     if (await already.count()) return already.first();
     await rowOf(label).first().click();
@@ -155,7 +155,7 @@ const DESK = { width: 1440, height: 900 };
       await page.getByText("מבחנים ותרגילים", { exact: true }).first().waitFor({ timeout: 15000 });
       await page.locator("details", { hasText: "מבחנים ותרגילים" }).first().locator("summary").click();
       const help = norm(await page.locator("details", { hasText: "מבחנים ותרגילים" }).first().innerText());
-      expect(help.includes("שאלות פתוחות נבדקות לבד ונספרות רק בהתקדמות האישית.") && help.includes("״⋯ עוד״") && help.includes("״לסיים בלי תשובות מוצעות״"), "help: open and numeric answers, ⋯ עוד, the pause");
+      expect(help.includes("את השאלות הפתוחות בודקים לבד, והן נספרות רק בהתקדמות האישית.") && help.includes("״⋯ עוד״") && help.includes("״לסיים בלי תשובות מוצעות״"), "help: open and numeric answers, ⋯ עוד, the pause");
 
       /* ── 2. the lecture page's row ── */
       await go(`/?v=lecture&l=${LEC}`);
@@ -190,7 +190,7 @@ const DESK = { width: 1440, height: 900 };
       steps.review = nums;
       expect(nums[0] === 11 && items(EID).length === 11, `every printed item, open, numeric and 8 options too: 11 (${nums.join(", ")})`);
       expect(!norm(await page.locator(".r-sum").innerText()).includes("דולגו"), "nothing skipped");
-      await page.getByRole("radio", { name: /^הכל/ }).click();
+      await page.getByRole("radio", { name: /^הכול/ }).click();
       const heads = (await page.locator(".r-head b").allInnerTexts()).map(norm);
       steps.heads = heads;
       expect(["שאלה 1", "שאלה 3א", "שאלה 3ב · מספרית", "שאלה 3ג · פתוחה", "שאלה 4 · מספרית", "שאלה 8 · פתוחה", "שאלה 9"].every((h) => heads.includes(h)), "labels as printed, with the forms' tags");
@@ -201,7 +201,7 @@ const DESK = { width: 1440, height: 900 };
       const table = card.getByRole("region", { name: "טבלה בשאלה 5" });
       await table.waitFor({ timeout: 10000 });
       expect((await table.locator("th").count()) === 3 && (await table.locator("tbody tr").count()) === 3 && (await table.getAttribute("tabindex")) === "0", "a printed table: a table with its header, in a focusable labelled region");
-      await card.getByRole("button", { name: "לסגור את שאלה 5" }).click();
+      await card.getByRole("button", { name: "סגירת שאלה 5" }).click();
       // A numeric part: its answer from the answers file, the part line, the worked solution.
       card = await openItem("3ב");
       const t3b = norm(await card.innerText());
@@ -210,14 +210,14 @@ const DESK = { width: 1440, height: 900 };
       await card.locator("details.ss-sol summary").click();
       expect(norm(await card.locator("details.ss-sol").innerText()).includes("הן שתי מחציות חיים"), "פתרון מלא: the worked solution");
       await shot("forms-review-numeric");
-      await card.getByRole("button", { name: "לסגור את שאלה 3ב" }).click();
+      await card.getByRole("button", { name: "סגירת שאלה 3ב" }).click();
       card = await openItem("8");
       const t8 = norm(await card.innerText());
       expect(t8.includes("תשובה לדוגמה") && (await card.locator(".sa-rubric li").count()) === 3, "an open item: its model answer and rubric");
-      await card.getByRole("button", { name: "לסגור את שאלה 8" }).click();
+      await card.getByRole("button", { name: "סגירת שאלה 8" }).click();
       card = await openItem("9");
       expect((await card.locator(".r-opts li").count()) === 8, "a one-answer item with 8 options");
-      await card.getByRole("button", { name: "לסגור את שאלה 9" }).click();
+      await card.getByRole("button", { name: "סגירת שאלה 9" }).click();
 
       /* ── 4. ⋯ עוד: the edit sheet, the answer, add, retire ── */
       card = await openItem("1");
@@ -257,7 +257,7 @@ const DESK = { width: 1440, height: 900 };
       expect(k4.num_tol === 2 && k4.origin === "member" && calls("study_item_solution").pop().body.p_patch.num_tol === 2, "study_item_solution: the tolerance, origin member");
       card = await openItem("4");
       expect(norm(await card.innerText()).includes("נבדקה ע״י שוהם"), "the answer now says who checked it");
-      await card.getByRole("button", { name: "לסגור את שאלה 4" }).click();
+      await card.getByRole("button", { name: "סגירת שאלה 4" }).click();
       // + להוסיף שאלה שלא הועתקה.
       await page.getByRole("button", { name: "+ להוסיף שאלה שלא הועתקה" }).click();
       const add = page.locator(".ss-tail .se");
@@ -375,9 +375,9 @@ const DESK = { width: 1440, height: 900 };
           expect((await page.getByLabel("התשובה שלך").inputValue()) === "בכל שעה יורד חלק קבוע", "an open answer's draft survives a reload (on the device only)");
           expect(!JSON.stringify(M.calls).includes("בכל שעה יורד חלק קבוע"), "the draft is never sent");
           await shot("forms-practice-open", { primary: ".ph-foot .a-btn.primary" });
-          await page.getByRole("button", { name: "להראות פתרון" }).click();
+          await page.getByRole("button", { name: "להציג את הפתרון" }).click();
           await page.locator(".sa-rubric").waitFor({ timeout: 10000 });
-          expect((await page.locator(".sa-rubric li").count()) === 2, "להראות פתרון: the model answer and its rubric");
+          expect((await page.locator(".sa-rubric li").count()) === 2, "להציג את הפתרון: the model answer and its rubric");
           await page.getByRole("radio", { name: "צדקתי" }).click();
           await page.locator(".pq-next").waitFor({ timeout: 10000 });
           const q3c = byLabel(EID, "3ג");
@@ -434,12 +434,12 @@ const DESK = { width: 1440, height: 900 };
       await go(`/?v=exams&e=${held.id}&c=${CID}`);
       const pause = page.locator(".ss-paused");
       await pause.waitFor({ timeout: 15000 });
-      expect(norm(await pause.innerText()).includes("נעצר: נגמר התקציב החודשי."), "a held sheet: נעצר: נגמר התקציב החודשי.");
+      expect(norm(await pause.innerText()).includes("ההעתקה נעצרה כי התקציב החודשי נגמר."), "a held sheet: ההעתקה נעצרה כי התקציב החודשי נגמר.");
       await pause.locator("#ss-paused-when").waitFor({ timeout: 10000 });
       const goOn = pause.getByRole("button", { name: "להמשיך" });
       expect(
         (await goOn.isDisabled()) &&
-          norm(await pause.innerText()).includes("אפשר להמשיך מ-1 בחודש.") &&
+          norm(await pause.innerText()).includes("אפשר להמשיך מה-1 בחודש.") &&
           (await pause.locator(".a-btn.primary").innerText()).includes("לסיים בלי תשובות מוצעות"),
         "the line spent: להמשיך disabled with the day it can, לסיים the primary",
       );

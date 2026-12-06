@@ -71,7 +71,7 @@ const flags = flagSetOf();
     // 3. the lecture is saved and written
     await page.waitForURL(/\/\?l=/, { timeout: 60000 });
     if (process.env.E2E_TIMEOUT_PART) {
-      await page.getByText(/החלק לקח יותר מדי זמן לשרת/).waitFor({ timeout: 60000 });
+      await page.getByText(/החלק לקח יותר מדי זמן\. אפשר ללחוץ על ״המשך כתיבה״/).waitFor({ timeout: 60000 });
       steps.timeoutMessage = true;
       steps.progressAfterTimeout = await page.getByText(/נכתבו \d+ מתוך \d+ חלקים/).textContent();
       await page.locator(".lecture-foot").getByRole("button", { name: "המשך כתיבה" }).click();
@@ -135,7 +135,7 @@ const flags = flagSetOf();
 
     // 5. back to the library
     await page.getByRole("button", { name: "→ לספרייה" }).click();
-    await page.getByText("מוכן").first().waitFor({ timeout: 10000 });
+    await page.locator(".lecture-card").getByText("מוכנה", { exact: true }).first().waitFor({ timeout: 10000 });
     steps.libraryCard = await page.locator(".lecture-card").first().innerText();
     a11y.push(...(await snap(page, out, "summary-5-library")));
 

@@ -206,8 +206,8 @@ function fakePush(cfg) {
         const t = shown ? await deviceText(page) : "";
         check(`state: ${name}`, shown && t.includes(text), t || page.url());
         if (name === "an iPhone's Safari tab") {
-          check("…with the way to the home screen", (await page.locator(".ntf-device").getByRole("link", { name: "להוספה למסך הבית" }).count()) === 1);
-          check("…its switches disabled with their line", (await page.locator(".ntf-switch input:disabled").count()) === 5 && (await page.getByText("יחולו כשההתראות יופעלו באחד המכשירים.").count()) === 1);
+          check("…with the way to the home screen", (await page.locator(".ntf-device").getByRole("link", { name: "להוסיף למסך הבית" }).count()) === 1);
+          check("…its switches disabled with their line", (await page.locator(".ntf-switch input:disabled").count()) === 5 && (await page.getByText("אפשר לבחור כאן אחרי שמפעילים התראות באחד המכשירים.").count()) === 1);
           await shot(page, "1-ios-install");
         }
         if (name === "blocked in Chrome") await shot(page, "1-denied");
@@ -252,7 +252,7 @@ function fakePush(cfg) {
         check("…with the device's keys, the key's id and the device", /^https:\/\/fcm\.googleapis\.com\//.test(sub.p_endpoint) && sub.p_p256dh?.length === 87 && sub.p_auth?.length === 22 && /^[\w-]{12}$/.test(sub.p_key_id) && sub.p_device === "linux" && sub.p_browser === "Chrome", JSON.stringify(sub));
         check("the toast says what is on", await toastHas(page, "ההתראות פועלות: מבחן קבוצתי, תשובות בשרשורים שלך ומה שהעלית כשהוא מוכן."));
         check("focus moves to the device's status", await page.evaluate(() => document.activeElement?.classList.contains("ntf-status")));
-        check("the switches work now, for every device", (await page.locator(".ntf-switch input:disabled").count()) === 0 && (await page.getByText("ההגדרות חלות על כל המכשירים שלך.").count()) === 1);
+        check("the switches work now, for every device", (await page.locator(".ntf-switch input:disabled").count()) === 0 && (await page.getByText("ההגדרות כאן משותפות לכל המכשירים שלך.").count()) === 1);
         await shot(page, "2-on");
         // The test push.
         await page.getByRole("button", { name: "שליחת התראת ניסיון" }).click();
@@ -383,7 +383,7 @@ function fakePush(cfg) {
         await settings(off.page);
         await off.ctx.setOffline(true);
         await off.page.getByRole("button", { name: "להפעיל התראות במכשיר הזה" }).click();
-        check("offline before the tap: the offline line", await off.page.getByText("אין חיבור. אפשר לנסות שוב כשהחיבור חוזר.").waitFor({ timeout: 5000 }).then(() => true).catch(() => false));
+        check("offline before the tap: the offline line", await off.page.getByText("אין חיבור. אפשר לנסות שוב כשהחיבור יחזור.").waitFor({ timeout: 5000 }).then(() => true).catch(() => false));
         check("…and no question", ((await pushStore(off.page, "asked")) ?? 0) === 0);
         await off.ctx.setOffline(false);
         await off.ctx.close();

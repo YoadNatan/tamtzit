@@ -156,7 +156,7 @@ const level = (l, parts) =>
 
       /* ── 2. מה ליצור: the points to know, read once for the group ── */
       await shoham.getByRole("link", { name: "שאלות חדשות" }).click();
-      await shoham.getByRole("heading", { name: "קודם: הנקודות שצריך לדעת" }).waitFor({ timeout: 10000 });
+      await shoham.getByRole("heading", { name: "קודם קוראים את הנקודות שצריך לדעת" }).waitFor({ timeout: 10000 });
       check(
         "2 מה ליצור: its URL; reading the points is the bottom bar's action, with its cost before anything is spent (no disabled המשך)",
         search(shoham) === `?v=practice&l=${L}&x=new` &&
@@ -168,7 +168,7 @@ const level = (l, parts) =>
       );
       await shot(shoham, "practice-02-points", { primary: PRIMARY });
       await noa.goto(`${mock.base}/?v=practice&l=${L}&x=new`);
-      await noa.getByRole("heading", { name: "קודם: הנקודות שצריך לדעת" }).waitFor({ timeout: 10000 });
+      await noa.getByRole("heading", { name: "קודם קוראים את הנקודות שצריך לדעת" }).waitFor({ timeout: 10000 });
       // Each part its own call on the server, six at once, slow: they end one by one, over about 18 s.
       P.pointsDelay = (l, i) => 3000 + 1500 * i;
       await shoham.getByRole("button", { name: "לקרוא את הנקודות" }).click();
@@ -184,7 +184,7 @@ const level = (l, parts) =>
           first.states.every((x) => x === "reading" || x === "waiting") &&
           first.bar === "קוראים את הנקודות…" &&
           (await shoham.locator(PRIMARY).isDisabled()) &&
-          (await shoham.locator(".pc-reading", { hasText: "הקריאה ממשיכה בשרת" }).count()) === 1,
+          (await shoham.locator(".pc-reading", { hasText: "הקריאה ממשיכה בינתיים" }).count()) === 1,
         JSON.stringify(first),
       );
       // Once the claim shows: the server calls six at once, in order; the last two wait their turn.
@@ -290,9 +290,9 @@ const level = (l, parts) =>
       check(
         "4 דוגמה ומיקוד: its URL, its back words, the count, the level and the cost (blind solver, the whole group, the month)",
         search(shoham) === `?v=practice&l=${L}&x=example` &&
-          norm(await shoham.locator(".ph-head .back").innerText()) === "→ מה ליצור" &&
+          norm(await shoham.locator(".ph-head .back").innerText()) === "→ שאלות חדשות" &&
           norm(await shoham.locator(".pc-cost").innerText()) ===
-            `${n} שאלות · כמו במבחן כ-$${(n * 0.025).toFixed(2)} כל שאלה נפתרת שוב בלי המפתח לפני שהיא נכנסת לבנק. נשמרות לכל הקבוצה. נוצלו החודש $12.40 מתוך $33.` &&
+            `${n} שאלות · כמו במבחן כ-$${(n * 0.025).toFixed(2)} כל שאלה נפתרת שוב בלי המפתח לפני שהיא נכנסת לבנק. השאלות נשמרות לכל הקבוצה. נוצלו החודש $12.40 מתוך $33.` &&
           norm(await shoham.locator(PRIMARY).innerText()) === `ליצור ${n} שאלות`,
         norm(await shoham.locator(".pc-cost").innerText()),
       );
@@ -349,7 +349,7 @@ const level = (l, parts) =>
         new RegExp(`^\\d+/${n}$`).test(writingChip) && /^עוד \d+ נכתבות…$/.test(more) && norm(await noa.locator(".practice-building").innerText()).startsWith("הבנק נבנה"),
         JSON.stringify({ writingChip, more }),
       );
-      await noa.getByRole("link", { name: "לבנק שנבנה" }).click();
+      await noa.getByRole("link", { name: "לעבור על השאלות" }).click();
       await noa.getByRole("heading", { name: "הבנק נבנה" }).waitFor({ timeout: 10000 });
       held.clear();
       const bs = () => P.batches.filter((b) => b.request_id === rq.id);
@@ -378,7 +378,7 @@ const level = (l, parts) =>
           pendingNow.length === n - dropped &&
           replacedLines === 1 &&
           dropped === 1 &&
-          unchecked.includes("הבדיקה לא הספיקה לבדוק אותה") &&
+          unchecked.includes("הבדיקה לא הגיעה לשאלה הזו") &&
           (await shoham.locator(".pb-verdict", { hasText: "נבדקה ✓" }).count()) === pendingNow.length - 1 &&
           (await shoham.locator(".pb-draft .a-tag").first().innerText()).startsWith("ש׳") &&
           norm(await shoham.locator(".pb-count").innerText()) === `${n - dropped}/${n}`,
@@ -400,7 +400,7 @@ const level = (l, parts) =>
       const rewordId = await firstDraft();
       await shoham.locator(`.pb-draft[data-draft="${rewordId}"]`).getByRole("button", { name: "↻ לנסח מחדש" }).click();
       const sheet = shoham.getByRole("dialog", { name: "לנסח מחדש" });
-      await sheet.getByLabel("מה לשנות? (רשות)").fill("שאלה על המנגנון ולא על השם");
+      await sheet.getByLabel("מה לשנות? (לא חובה)").fill("שאלה על המנגנון ולא על השם");
       // The toast of the removal is still up: it is drawn above the sheet, never over its cost line (review LOOK-7).
       const overlap = await shoham.evaluate(() => {
         const t = document.querySelector(".shell > .a-toast");
@@ -474,9 +474,9 @@ const level = (l, parts) =>
       const sources = (await shoham.locator(".pr-sources button").allInnerTexts()).map(norm);
       const startText = norm(await shoham.locator(PRIMARY).innerText());
       check(
-        "9 סבב חדש: the member's own counts, לא נענו and טעיתי chosen, 10 of them, practice mode",
+        "9 סבב חדש: the member's own counts, שלא עניתי and שטעיתי chosen, 10 of them, practice mode",
         search(shoham) === `?v=practice&l=${L}&x=round` &&
-          sources.join("|") === `✓ לא נענו · ${bankSize}|✓ טעיתי · 0|סימנתי · 0|הכול · ${bankSize}` &&
+          sources.join("|") === `✓ שלא עניתי · ${bankSize}|✓ שטעיתי · 0|שסימנתי לבדיקה · 0|הכול · ${bankSize}` &&
           (await shoham.locator(".pr-size [aria-checked=true]").innerText()) === "10" &&
           norm(await shoham.locator(".pr-size [role=radio]").last().innerText()) === `${bankSize} · הכול` &&
           (await shoham.locator(".pr-mode [aria-checked=true] b").innerText()) === "תרגול" &&
@@ -632,8 +632,8 @@ const level = (l, parts) =>
       const flagDialog = shoham.getByRole("dialog", { name: "מה לא בסדר בשאלה?" });
       await flagDialog.getByText("התשובה המסומנת שגויה").click();
       await shot(shoham, "practice-17-flag");
-      await flagDialog.getByRole("button", { name: "שליחה לקבוצה" }).click();
-      await shoham.locator(".a-toast", { hasText: "זה הדגל השני, אז השאלה יצאה מהתרגול של כולם" }).waitFor({ timeout: 10000 });
+      await flagDialog.getByRole("button", { name: "לשלוח לקבוצה" }).click();
+      await shoham.locator(".a-toast", { hasText: "זה הדיווח השני, אז השאלה יצאה מהתרגול של כולם" }).waitFor({ timeout: 10000 });
       check("13 the second member's counting flag hides the question for everyone (hidden_at), and the toast says so", Boolean(q3.q.hidden_at) && P.flags.filter((f) => f.question_id === q3.q.id).length === 2);
       // Out of every count while hidden: Noa's סבב חדש counts one fewer.
       await noa.goto(`${mock.base}/?v=practice&l=${L}&x=round`);
@@ -683,10 +683,10 @@ const level = (l, parts) =>
       const end = norm(await shoham.locator(".pq-end").innerText());
       const rows = (await shoham.locator(".pq-review-row").allInnerTexts()).map(norm);
       check(
-        "14 the end: 3 מתוך 5, רק לך, לחזור על the two, סבב נוסף and רק הטעויות מהסבב",
+        "14 the end: 3 מתוך 5, רק לך, הטעויות בסבב with the two, סבב נוסף and רק הטעויות מהסבב",
         (await shoham.locator(".pq-score b").innerText()) === "3 מתוך 5" &&
           end.includes("רק לך") &&
-          end.includes("לחזור על") &&
+          end.includes("הטעויות בסבב") &&
           rows.length === 2 &&
           norm(await shoham.locator(PRIMARY).innerText()) === "סבב נוסף" &&
           (await shoham.getByRole("button", { name: "רק הטעויות מהסבב" }).count()) === 1,
@@ -701,12 +701,12 @@ const level = (l, parts) =>
       await shoham.goto(`${mock.base}/?v=practice&l=${L}&x=round`);
       await shoham.locator(".pr-sources").waitFor({ timeout: 10000 });
       const sources2 = (await shoham.locator(".pr-sources button").allInnerTexts()).map(norm);
-      await shoham.locator(".pr-sources button", { hasText: "לא נענו" }).click(); // leaves טעיתי
+      await shoham.locator(".pr-sources button", { hasText: "שלא עניתי" }).click(); // leaves שטעיתי
       await shoham.locator(".pr-mode [role=radio]", { hasText: "מצב מבחן" }).click();
       const start2 = norm(await shoham.locator(PRIMARY).innerText());
       check(
-        "15 the counts after the round: לא נענו one fewer per answer, טעיתי the two, סימנתי the flag",
-        sources2.join("|") === `✓ לא נענו · ${bankSize - 5}|✓ טעיתי · 2|סימנתי · 1|הכול · ${bankSize}` && start2 === "להתחיל · 2 שאלות",
+        "15 the counts after the round: שלא עניתי one fewer per answer, שטעיתי the two, שסימנתי לבדיקה the flag",
+        sources2.join("|") === `✓ שלא עניתי · ${bankSize - 5}|✓ שטעיתי · 2|שסימנתי לבדיקה · 1|הכול · ${bankSize}` && start2 === "להתחיל · 2 שאלות",
         JSON.stringify({ sources2, start2 }),
       );
       await shoham.locator(PRIMARY).click();
@@ -748,9 +748,9 @@ const level = (l, parts) =>
       await chip.waitFor({ timeout: 10000 });
       check("16 library: the bank's chip opens the lecture's practice", (await chip.getAttribute("href")) === `/?v=practice&l=${L}`);
       await shoham.goto(`${mock.base}/?v=practice`);
-      const create2 = shoham.locator(".practice-row", { hasText: "משתנים: הרצאה שנייה" }).getByRole("link", { name: "יצירה" });
+      const create2 = shoham.locator(".practice-row", { hasText: "משתנים: הרצאה שנייה" }).getByRole("link", { name: "שאלות חדשות", exact: true });
       await create2.waitFor({ timeout: 10000 });
-      check("16 the hub: a lecture with no questions links 'יצירה' to מה ליצור", (await create2.getAttribute("href")) === `/?v=practice&l=${L2}&x=new`);
+      check("16 the hub: a lecture with no questions links 'שאלות חדשות' to מה ליצור", (await create2.getAttribute("href")) === `/?v=practice&l=${L2}&x=new`);
       await shot(shoham, "practice-22-hub");
 
       /* ── 17. A batch that fails: its reason and "להמשיך לכתוב"; the month's cap ── */
@@ -796,7 +796,7 @@ const level = (l, parts) =>
       await shot(shoham, "practice-22b-points-failed", { primary: PRIMARY });
       P.pointsFail = null;
       await shoham.locator(PRIMARY).click();
-      await shoham.locator(PRIMARY, { hasText: "המשך: דוגמה ומיקוד" }).waitFor({ timeout: 20000 });
+      await shoham.locator(PRIMARY, { hasText: "להמשיך לדוגמה ולמיקוד" }).waitFor({ timeout: 20000 });
       check("17 the part read on the second try: every part has its points", P.pointReads.at(-1).parts.join() === "2" && [...P.pointParts.values()].filter((x) => x.lecture_id === L2 && x.status === "ready").length === 8);
       await shoham.locator(".pc-levels").waitFor({ timeout: 20000 });
       await shoham.locator(".pc-levels [role=radio]", { hasText: "ממוקד" }).click();

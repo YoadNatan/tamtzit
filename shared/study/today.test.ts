@@ -131,7 +131,7 @@ test("the flame: lit from 4 of the last 7, its words", () => {
   assert.equal(flameLit(4), true);
   assert.equal(flameChip(4), "ימי למידה 4/7");
   assert.equal(flameChip(9), "ימי למידה 7/7", "never more than the window");
-  assert.equal(flameLine(4), "למדת 4 מתוך 7 הימים האחרונים. מ-4 ימים זה מסומן, ויום אחד בלי לימוד לא מוחק את זה. גלוי רק לך.");
+  assert.equal(flameLine(4), "למדת 4 מתוך 7 הימים האחרונים. מ-4 ימים הסמל נדלק, ויום אחד בלי ללמוד לא מאפס את הספירה. גלוי רק לך.");
 });
 
 test("the lines of התור שלי, in today.html s1's words", () => {
@@ -153,7 +153,7 @@ test("the lines of התור שלי, in today.html s1's words", () => {
       "פסקה שסימנת ׳לא ברור׳ | מהפגישה",
       "7 כרטיסיות | הגיע הזמן",
       "1 מהמבחן הקבוצתי | טעית לפני 3 ימים",
-      "תרגול קצר · Primaquine · התוויות נגד | חלש אצלך, ולא אצל הקבוצה",
+      "תרגול קצר · Primaquine · התוויות נגד | קשה לך, לא לקבוצה",
     ],
   );
   assert.equal(lines[0].example, "Miltefosine: עד מתי אמצעי מניעה?", "the first item's example");

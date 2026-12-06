@@ -158,7 +158,7 @@ const until = async (fn, ms, what) => {
       await go(s, "/?v=boss&new=1");
       await s.locator(".boss-meter").waitFor({ timeout: 15000 });
       const m1 = await s.locator(".boss-meter").innerText();
-      expect(/1 מתוך 8 נושאים קשים · עוד כ-6 תשובות לנושא הבא/.test(m1) && /האתגר נפתח משני נושאים קשים: עוד נושא אחד\./.test(m1), "one head: the meter and what the battle still needs");
+      expect(/1 מתוך 8 נושאים קשים · עוד כ-6 תשובות לנושא הבא/.test(m1) && /האתגר נפתח כשיש לפחות 2 נושאים קשים\. חסר עוד נושא אחד\./.test(m1), "one head: the meter and what the battle still needs");
       expect(await s.locator(PRIMARY, { hasText: "לפתוח את האתגר" }).isDisabled(), "no battle from one head");
       const b1 = await bar();
       steps.bar1 = b1;
@@ -268,7 +268,7 @@ const until = async (fn, ms, what) => {
       const moments = await s.locator(".boss-moment").allInnerTexts();
       expect(!moments.some((t) => OTHERS.test(t) || /שוהם/.test(t)), "no moment names anyone");
       const lootText = await s.locator(".boss-loot").innerText();
-      expect(/לחזרה שלך: טעות אחת, יום אחד/.test(lootText) && /מחר · /.test(lootText) && /רק לך/.test(lootText), `her own loot: one mistake, tomorrow (${lootText.replace(/\n/g, " | ")})`);
+      expect(/לחזרה שלך: טעות אחת, ביום אחד/.test(lootText) && /מחר · /.test(lootText) && /רק לך/.test(lootText), `her own loot: one mistake, tomorrow (${lootText.replace(/\n/g, " | ")})`);
       await shot(s, "h5-boss-end");
       await s.getByRole("button", { name: "לתוכנית שלי" }).click();
       await until(async () => B.loot.length === 1, 10000, "the loot saved");
@@ -303,7 +303,7 @@ const until = async (fn, ms, what) => {
       /* ── 8. the switch off ── */
       P.on = false;
       await go(s, "/?v=boss&new=1");
-      await s.getByText("התכונה הזו כבויה כרגע בשרת.").waitFor({ timeout: 15000 });
+      await s.getByText("התכונה הזו כבויה כרגע.").waitFor({ timeout: 15000 });
       await go(s, "/?v=group");
       await s.getByRole("heading", { name: "שאלות פתוחות" }).waitFor({ timeout: 15000 });
       await s.waitForTimeout(800);

@@ -217,7 +217,7 @@ const ID0 = "e0e00000-0000-4000-8000-000000000999";
       await shot("exams-review");
       await noSideScroll("exams-review");
       // The badly read item: its page beside the text, "לתקן טקסט" logged.
-      await page.getByRole("radio", { name: /^הכל/ }).click();
+      await page.getByRole("radio", { name: /^הכול/ }).click();
       await page.locator(".r-head", { hasText: "שאלה 10" }).click();
       const card = page.locator(".r-item");
       await card.waitFor({ timeout: 10000 });
@@ -230,14 +230,14 @@ const ID0 = "e0e00000-0000-4000-8000-000000000999";
       await card.getByRole("button", { name: "לשמור" }).click();
       await until(() => db.examsMock.itemLog.length === 1, "the item log");
       expect(q10.question.endsWith("(תוקן)") && db.examsMock.itemLog[0].field === "question", "the fix is saved and logged");
-      await card.getByRole("button", { name: /לסגור את שאלה 10/ }).click();
+      await card.getByRole("button", { name: /סגירת שאלה 10/ }).click();
       // Item 3: its crop (pg:3:…) beside the text.
       await page.locator(".r-head", { hasText: "שאלה 3" }).click();
       await page.locator(".r-item .x-crop.is-box img").waitFor({ timeout: 15000 });
       expect(true, "item 3's figure is a crop of its page");
       await shot("exams-review-item");
       await noSideScroll("exams-review-item");
-      await page.locator(".r-item").getByRole("button", { name: /לסגור את שאלה 3/ }).click();
+      await page.locator(".r-item").getByRole("button", { name: /סגירת שאלה 3/ }).click();
       // A suggested answer: "לאשר", then another answer and "לבטל".
       const sug = items.find((q) => db.practice.keys.get(q.id).origin === "solved" && q.form === "one");
       expect(Boolean(sug), `a suggested answer to confirm (item ${sug?.exam_no})`);
@@ -254,7 +254,7 @@ const ID0 = "e0e00000-0000-4000-8000-000000000999";
       await page.locator(".r-item").getByRole("button", { name: "לאשר" }).click();
       await until(() => db.practice.keys.get(sug.id).origin === "member", "the confirmation");
       expect(db.practice.keys.get(sug.id).answer === was && db.examsMock.keyLog.length === 1, "לאשר: the same answer, origin member, logged");
-      await page.getByRole("radio", { name: /^הכל/ }).click();
+      await page.getByRole("radio", { name: /^הכול/ }).click();
       // The item stays open after "לאשר" (under "הכל" now, no longer a suggested one).
       await page.locator(".r-item", { hasText: `שאלה ${sug.exam_no}` }).waitFor({ timeout: 10000 });
       await page.locator(".r-item").getByRole("button", { name: "לסמן תשובה אחרת" }).click();

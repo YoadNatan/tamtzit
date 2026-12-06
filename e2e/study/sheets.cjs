@@ -275,10 +275,10 @@ const DESK = { width: 1440, height: 900 };
       expect(its.length === 6 && nums[0] === 6 && nums[1] === 4 && nums[0] === nums[1] + nums[2], `the exam reader's 6 choice items (the 8-option one refused); 4 keyed by the answers file, the true/false and match ones to key by hand (${nums.join(", ")})`);
       const sum = norm(await page.locator(".r-sum").innerText());
       expect(sum.includes("4 שאלות פתוחות דולגו."), "the 4 open and numeric items are counted, not copied");
-      expect((await page.getByRole("link", { name: "לתרגל כמו בדף" }).count()) === 1, "לתרגל כמו בדף");
+      expect((await page.getByRole("link", { name: "לתרגל את הדף" }).count()) === 1, "לתרגל את הדף");
       expect((await page.getByRole("link", { name: "סימולציה מהמבחן" }).count()) === 0 && (await page.locator(".r-hide").count()) === 0, "a sheet: no simulation, no ״לא לכלול בחישוב הנושאים״");
       expect((await page.locator(".exam-review.is-wide").count()) === 0, "390 px: the list as on a phone");
-      await page.getByRole("radio", { name: /^הכל/ }).click();
+      await page.getByRole("radio", { name: /^הכול/ }).click();
       expect((await page.locator(".r-head .a-chip", { hasText: "לבדוק מול הדף" }).count()) === 0, "the exam reader's copies are all in their pages' text");
       await shot("sheets-review-phone");
       await noSideScroll("sheets-review-phone");
@@ -294,7 +294,7 @@ const DESK = { width: 1440, height: 900 };
       await rowOf(5).locator(".a-chip", { hasText: "לבדוק מול הדף" }).waitFor({ timeout: 10000 });
       await rowOf(5).click();
       await page.locator(".r-item .r-exact").waitFor({ timeout: 10000 });
-      expect(norm(await page.locator(".r-item .r-exact").innerText()) === "ההעתקה שונה מהטקסט בקובץ · כדאי לבדוק מול העמוד.", "a copy not in its page's text: לבדוק מול הדף, ההעתקה שונה מהטקסט בקובץ");
+      expect(norm(await page.locator(".r-item .r-exact").innerText()) === "ההעתקה שונה מהטקסט בקובץ. כדאי לבדוק מול העמוד.", "a copy not in its page's text: לבדוק מול הדף, ההעתקה שונה מהטקסט בקובץ");
       await shot("sheets-review-inexact");
       Object.assign(q5, was5);
       await page.reload();
@@ -307,7 +307,7 @@ const DESK = { width: 1440, height: 900 };
       ]) {
         await page.setViewportSize(vp);
         await page.locator(".exam-review.is-wide").waitFor({ timeout: 10000 });
-        await page.getByRole("radio", { name: /^הכל/ }).click();
+        await page.getByRole("radio", { name: /^הכול/ }).click();
         const cols = await page.evaluate(() => {
           const t = document.querySelector(".rw-text").getBoundingClientRect();
           const p = document.querySelector(".rw-page").getBoundingClientRect();
@@ -352,7 +352,7 @@ const DESK = { width: 1440, height: 900 };
         expect(true, `${dev}: K back, E opens ״לתקן טקסט״`);
         await page.screenshot({ path: path.join(out, `sheets-review-${dev}-edit.png`) });
         await page.locator(".r-item").getByRole("button", { name: "ביטול" }).click();
-        await page.locator(".r-item").getByRole("button", { name: /^לסגור את שאלה/ }).click();
+        await page.locator(".r-item").getByRole("button", { name: /^סגירת שאלה/ }).click();
       }
       await page.setViewportSize(PHONE);
       await page.waitForTimeout(300);
@@ -408,7 +408,7 @@ const DESK = { width: 1440, height: 900 };
       /* ── 7. keying a true/false item by hand ── */
       await open("נועה", `/?v=exams&e=${EID2}&c=${CID}`, { viewport: DESK });
       await page.locator(".r-sum").waitFor({ timeout: 15000 });
-      await page.getByRole("radio", { name: /^הכל/ }).click();
+      await page.getByRole("radio", { name: /^הכול/ }).click();
       const tf = items(EID2).find((q) => q.form === "tf");
       const tfKey = db.practice.keys.get(tf.id);
       const before = { seq: tfKey.seq ?? null, origin: tfKey.origin ?? null };
@@ -433,7 +433,7 @@ const DESK = { width: 1440, height: 900 };
       /* ── 8. "לתרגל כמו בדף": the printed order after the answer ── */
       await open("שוהם", `/?v=exams&e=${EID}&c=${CID}`);
       await page.locator(".r-sum").waitFor({ timeout: 15000 });
-      await page.getByRole("link", { name: "לתרגל כמו בדף" }).click();
+      await page.getByRole("link", { name: "לתרגל את הדף" }).click();
       await page.waitForURL(new RegExp(`s=e\\.${EID}`), { timeout: 15000 });
       await page.locator(".pq-options").waitFor({ timeout: 15000 });
       await page.waitForTimeout(500);

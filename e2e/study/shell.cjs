@@ -123,7 +123,7 @@ const COVERS = (spec, n) =>
       await bar.fill("");
       check(
         "ask bar",
-        empty.placeholder === "לשאול או לחפש בהרצאות…" && empty.label === "לשאול או לחפש בהרצאות" && empty.direction === "rtl" && latin === "ltr" && hebrew === "rtl",
+        empty.placeholder === "לשאול או לחפש בהרצאות" && empty.label === "לשאול או לחפש בהרצאות" && empty.direction === "rtl" && latin === "ltr" && hebrew === "rtl",
         JSON.stringify({ empty, latin, hebrew }),
       );
     }
@@ -482,7 +482,7 @@ const COVERS = (spec, n) =>
 
     // "יחד": who reads aloud, and the group's open questions (a tap opens the paragraph; its back arrow says "→ יחד")
     await shoham.goto(`${mock.base}/?v=group`);
-    await shoham.getByText("אין הקראה כרגע. פותחים הרצאה ולוחצים ״להקריא לקבוצה״.").waitFor({ timeout: 40000 });
+    await shoham.getByText("אין הקראה כרגע. פותחים הרצאה ולוחצים על ״להקריא לקבוצה״.").waitFor({ timeout: 40000 });
     await shoham.locator(".question-link").first().waitFor({ timeout: 10000 });
     a11y.push(...(await snap(shoham, out, "shell-7-group")));
     await shoham.locator(".question-link").first().click();
@@ -495,7 +495,7 @@ const COVERS = (spec, n) =>
     await shoham.goto(`${mock.base}/?v=me`);
     const spend = shoham.locator(".me-screen p", { hasText: "השימוש של הקבוצה החודש: $12.40 מתוך $33" });
     await spend.waitFor({ timeout: 10000 });
-    await shoham.getByText("נוצל על ידך החודש: $1.20").waitFor();
+    await shoham.getByText("השימוש שלך החודש: $1.20").waitFor();
     await shoham.locator(".members li").nth(11).waitFor({ timeout: 10000 });
     // On screen "(≈ ₪45)"; read aloud, "בערך".
     const spendShown = await spend.evaluate((el) => {
@@ -574,7 +574,7 @@ const COVERS = (spec, n) =>
     );
     // The upload row's second sentence, which W's slot turns to the server's once W1 writes there.
     const uploadRow = await shoham.locator("details", { has: shoham.locator("summary", { hasText: "העלאת הרצאה" }) }).evaluate((el) => el.querySelector("p").textContent);
-    check("D2 the upload row", uploadRow.includes("כדאי להשאיר את ההרצאה פתוחה עד שהסיכום נכתב.") && !uploadRow.includes("הסיכום נכתב בשרת"), uploadRow);
+    check("D2 the upload row", uploadRow.includes("כדאי להשאיר את ההרצאה פתוחה עד שהסיכום נכתב.") && !uploadRow.includes("והסיכום ממשיך להיכתב"), uploadRow);
     a11y.push(...(await snap(shoham, out, "shell-9-help")));
 
     // D3: Join from the invite link: the code is filled in, there is no "מה נשמר ואיפה",

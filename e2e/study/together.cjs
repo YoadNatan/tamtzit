@@ -165,7 +165,7 @@ const notesOf = (page, part, blk) =>
     await noa.locator(".a-sheet").waitFor({ state: "detached", timeout: 5000 });
 
     // Read marks
-    await shoham.getByRole("button", { name: "סימון שקראתי" }).click();
+    await shoham.getByRole("button", { name: "לסמן שקראתי" }).click();
     await shoham.getByRole("button", { name: "✓ קראתי" }).waitFor({ timeout: 5000 });
     await noa.getByText("קראו: שוהם").waitFor({ timeout: 10000 });
     steps.readMark = "Noa sees: קראו: שוהם";

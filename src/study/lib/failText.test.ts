@@ -294,17 +294,17 @@ test("the area decides, then the code, then the area's fallback (§6.3)", () => 
   assert.equal(failText("budget", "cards"), "הקבוצה הגיעה לתקרת התקציב של החודש.");
   assert.equal(failText("budget", "dispute"), "הקבוצה הגיעה לתקרת התקציב של החודש.", "VAR as every optional feature");
   assert.equal(failText("reserve", "traps"), "זה נעצר עד סוף החודש, כדי שיישאר תקציב לסיכומים של ההרצאות הבאות.");
-  assert.equal(failText("refusal", "ask"), "לא התקבלה תשובה לשאלה הזאת. אפשר לנסח אותה אחרת.");
-  assert.equal(failText("timeout", "mnemonic"), "לא הצלחנו ליצור עכשיו. אפשר לנסות שוב.");
-  assert.equal(failText("timeout", "museum"), "לא הצלחנו ליצור עכשיו. אפשר לנסות שוב.", "the plaque as the memory aids (fun §5.7)");
-  assert.equal(failText("api_529"), "Claude עמוס כרגע. אפשר ללחוץ ״המשך כתיבה״ בעוד דקה.");
+  assert.equal(failText("refusal", "ask"), "לא התקבלה תשובה לשאלה הזו. אפשר לנסח אותה אחרת.");
+  assert.equal(failText("timeout", "mnemonic"), "הכתיבה נעצרה באמצע. אפשר לנסות שוב.");
+  assert.equal(failText("timeout", "museum"), "הכתיבה נעצרה באמצע. אפשר לנסות שוב.", "the plaque as the memory aids (fun §5.7)");
+  assert.equal(failText("api_529"), "Claude עמוס כרגע. אפשר ללחוץ על ״המשך כתיבה״ בעוד דקה.");
   assert.equal(failText("api_500", "practice"), "יותר מדי בקשות בבת אחת. אפשר לנסות שוב בעוד דקה.");
   assert.equal(failText("rate_limited", "museum"), "יותר מדי בקשות בבת אחת. אפשר לנסות שוב בעוד דקה.");
-  assert.equal(failText("something new"), "הכתיבה נעצרה. אפשר ללחוץ ״המשך כתיבה״.");
+  assert.equal(failText("something new"), "הכתיבה נעצרה. אפשר ללחוץ על ״המשך כתיבה״.");
   assert.equal(failText("something new", "corrections"), "לא נשמר. כדאי לבדוק את החיבור ולנסות שוב.");
   assert.equal(failText("something new", "plan"), "התוכנית לא נשמרה. אפשר לנסות שוב.");
-  assert.equal(failText("something new", "cards"), "לא הצלחנו. אפשר לנסות שוב.");
-  assert.equal(failText("something new", "meeting"), "לא הצלחנו. אפשר לנסות שוב.");
+  assert.equal(failText("something new", "cards"), "משהו השתבש. אפשר לנסות שוב.");
+  assert.equal(failText("something new", "meeting"), "משהו השתבש. אפשר לנסות שוב.");
   assert.equal(failText("lecture not found", "plan"), "אחת ההרצאות כבר לא קיימת. כדאי לרענן.");
   assert.equal(failText("lecture not found"), "ההרצאה הזו נמחקה או לא נמצאה. אפשר לבדוק ב״נמחקו לאחרונה״.");
   assert.equal(failText("not signed in"), "הכניסה במכשיר הזה פגה. צריך להצטרף מחדש עם קוד הקבוצה.", "without flags.account, codes not known on");
@@ -331,7 +331,7 @@ test("the area decides, then the code, then the area's fallback (§6.3)", () => 
   assert.equal(failText("conflict", "meeting"), "הפגישה השתנתה בינתיים. הגרסה החדשה נטענה, ואפשר לערוך שוב.");
   assert.equal(failText("conflict", "plan"), "התוכנית השתנתה בינתיים. הגרסה החדשה נטענה, ואפשר לערוך שוב.");
   assert.equal(failText("member not found"), "רק מי שפתחו את הקבוצה יכולים לעשות את זה.", "the members' own row elsewhere");
-  assert.equal(failText("not found", "today"), "לא נמצא. כדאי לרענן.");
+  assert.equal(failText("not found", "today"), "זה כבר לא נמצא. כדאי לרענן.");
   assert.equal(failText("group not found", "today"), "הקבוצה לא נמצאה. כדאי לרענן.");
   assert.equal(failText("too long", "dispute"), "עד 200 תווים.");
   assert.equal(failText("too long", "practice"), "עד 300 תווים.");
@@ -344,23 +344,23 @@ test("the area decides, then the code, then the area's fallback (§6.3)", () => 
   assert.equal(failText("batch not found", "cards"), "החלק הזה לא נמצא. כדאי לרענן.");
   assert.equal(failText("batch not found", "practice"), "השאלה לא נמצאה. כדאי לרענן.");
   assert.equal(failText("timeout", "ask"), "התשובה נעצרה באמצע. אפשר לשאול שוב.", "a routing call stopped at its deadline");
-  assert.equal(failText("no claim", "cards"), "לא הצלחנו. אפשר לנסות שוב.", "an internal code gets the area's fallback");
+  assert.equal(failText("no claim", "cards"), "משהו השתבש. אפשר לנסות שוב.", "an internal code gets the area's fallback");
   assert.equal(failText("bad source", "practice"), "כדי להשאיר את השאלה צריך לבחור שקף שמראה שהמפתח נכון.");
   assert.equal(failText("bad source", "traps"), "צריך לבחור 1 עד 6 שקפים מההרצאה.");
   assert.equal(failText("bad source", "dispute"), "צריך מקור: שקף מההרצאה, דקה בהקלטה, או מקור חיצוני עם הסבר.");
   assert.equal(failText("daily_limit", "wall"), "אפשר להעלות עד 30 אסוציאציות ביום. מתחדש בחצות.");
   assert.equal(failText("daily_limit", "mnemonic"), "אפשר ליצור אסוציאציות עד 5 פעמים ביום. מתחדש בחצות.", "J's drafts: 5 a day (review F-19)");
-  assert.equal(failText("server off", "bank"), "הכתיבה בשרת עוד לא פועלת, אז השאלות ייכתבו מהטלפון אחרי הסיכום.");
+  assert.equal(failText("server off", "bank"), "השאלות ייכתבו מהטלפון אחרי הסיכום.");
 });
 
 test("the new-questions screen never shows the generic line: the wrappers' own codes, a second session expiring and practice's fallback", () => {
-  const OTHER = "לא הצלחנו. אפשר לנסות שוב.";
+  const OTHER = "משהו השתבש. אפשר לנסות שוב.";
   for (const c of ["server", "blocked", "bad reply", "session expiring", "session expired", "something new"]) {
     assert.notEqual(failText(c, "practice"), OTHER, c);
   }
-  assert.equal(failText("server", "practice"), "השרת לא הצליח לענות כרגע. אפשר לנסות שוב בעוד דקה.");
+  assert.equal(failText("server", "practice"), "משהו השתבש אצלנו. אפשר לנסות שוב בעוד דקה.");
   assert.equal(failText("bad reply", "practice"), failText("server", "practice"));
-  assert.equal(failText("blocked", "practice"), "הבקשה נחסמה בדרך לשרת. אפשר לנסות שוב בעוד דקה, או מרשת אחרת.");
+  assert.equal(failText("blocked", "practice"), "הבקשה נחסמה. אפשר לנסות שוב בעוד דקה, או מרשת אחרת.");
   assert.equal(failText("session expiring", "practice"), "הכניסה מתחדשת. אפשר לרענן את העמוד ולנסות שוב.");
   assert.notEqual(failText("session expiring", "cards"), failText("session expired", "cards"), "the session is alive: never the line that says to join again");
   assert.ok(!isInternal("session expiring"), "it has words now: a refresh that did not help");

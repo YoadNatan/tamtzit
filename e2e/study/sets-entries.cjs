@@ -231,7 +231,7 @@ const CODE = "ABCD-EFGH-JKLM-NPQR";
     await noa.goto(`${mock.base}/?v=sets&k=${open.id}`);
     await noa.locator(".mk-paused").waitFor({ timeout: 20000 });
     const paused = norm(await noa.locator(".mk-paused").innerText());
-    check("step 9 another member: 'היצירה נעצרה באמצע', 'להמשיך ליצור' and 'העלות נרשמת על מי שממשיך' (OD16)", /היצירה נעצרה באמצע/.test(paused) && /להמשיך ליצור/.test(paused) && /העלות נרשמת על מי שממשיך/.test(paused), paused);
+    check("step 9 another member: 'היצירה נעצרה באמצע', 'להמשיך ליצור' and 'העלות נרשמת על מי שממשיכים' (OD16)", /היצירה נעצרה באמצע/.test(paused) && /להמשיך ליצור/.test(paused) && /העלות נרשמת על מי שממשיכים/.test(paused), paused);
     await shot(noa, "setsc-08-paused");
     batch.status = "ready";
     batch.updated_at = new Date().toISOString();
@@ -276,7 +276,7 @@ const CODE = "ABCD-EFGH-JKLM-NPQR";
     P.inputs = null;
     check(
       "step 11 the caps: the 80% line, the 40% share, the sets line, the day's sets, each in its words with the button off",
-      caps.cap.text.startsWith("תקציב השאלות של הקבוצה לחודש הזה נגמר") && caps.capMine.text.startsWith("החלק האישי בתקציב החודשי נוצל") && caps.line.text.startsWith("הסטים של החודש הגיעו לתקרה שנקבעה") && caps.daily.text.startsWith("המכסה היומית של סטים חדשים נוצלה") && Object.values(caps).every((c) => c.off),
+      caps.cap.text.startsWith("תקציב השאלות של הקבוצה נגמר") && caps.capMine.text.startsWith("החלק האישי בתקציב נגמר החודש") && caps.line.text.startsWith("התקציב לסטים חדשים נגמר") && caps.daily.text.startsWith("המכסה היומית של סטים חדשים נגמרה") && Object.values(caps).every((c) => c.off),
       JSON.stringify(caps),
     );
 

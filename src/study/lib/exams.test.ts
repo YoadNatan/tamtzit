@@ -300,8 +300,8 @@ test("the review's words after the guidance review: a confirmation reads אוש�
   const exam = { questions: 12, minutes: 30, printed: 14 };
   const L = X.lengthsFor(exam);
   assert.deepEqual(L.map((l) => [l.key, l.minutes]), [["full", 26]]);
-  assert.equal(X.paceLine(exam, L), "26 דקות למלא: הקצב של המבחן, בלי 2 השאלות שלא נכנסו לסימולציה.");
-  assert.equal(X.paceLine({ questions: 13, minutes: 30, printed: 14 }, X.lengthsFor({ questions: 13, minutes: 30, printed: 14 })), "28 דקות למלא: הקצב של המבחן, בלי השאלה שלא נכנסה לסימולציה.");
+  assert.equal(X.paceLine(exam, L), "׳מלא׳ נמשך 26 דקות, לפי הקצב של המבחן ובלי 2 השאלות שלא נכנסו לסימולציה.");
+  assert.equal(X.paceLine({ questions: 13, minutes: 30, printed: 14 }, X.lengthsFor({ questions: 13, minutes: 30, printed: 14 })), "׳מלא׳ נמשך 28 דקות, לפי הקצב של המבחן ובלי השאלה שלא נכנסה לסימולציה.");
   assert.equal(X.paceLine({ questions: 14, minutes: 30, printed: 14 }, X.lengthsFor({ questions: 14, minutes: 30, printed: 14 })), "", "the whole exam: its own minutes");
   assert.equal(X.paceLine({ questions: 12, minutes: null, printed: 14 }, X.lengthsFor({ questions: 12, minutes: null, printed: 14 })), "", "no minutes of its own: nothing to explain");
 });

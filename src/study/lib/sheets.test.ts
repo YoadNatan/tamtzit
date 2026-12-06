@@ -72,8 +72,8 @@ test("the camera's checks: a sharp page passes, a flat (blurred) one and a dark 
   assert.equal(S.qualityProblem(flat), "blur");
   assert.equal(S.qualityProblem(dark), "dark");
   assert.equal(S.qualityProblem(null), "", "a photo the browser could not measure is not flagged");
-  assert.equal(S.qualityLine("blur", 3), "עמוד 3 נראה מטושטש · כדאי לצלם שוב");
-  assert.equal(S.qualityLine("dark", 4), "עמוד 4 חשוך מדי · כדאי לצלם שוב");
+  assert.equal(S.qualityLine("blur", 3), "עמוד 3 נראה מטושטש");
+  assert.equal(S.qualityLine("dark", 4), "עמוד 4 חשוך מדי");
 });
 
 test("the course page by kind: a row from before section O 1 is a past exam", () => {

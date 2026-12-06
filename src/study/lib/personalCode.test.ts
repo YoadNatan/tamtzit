@@ -71,12 +71,12 @@ test("the link and WhatsApp: #k= with the 16 characters, the text encoded once",
   assert.equal(codeLink("https://tamtzit.vercel.app/", CODE), "https://tamtzit.vercel.app/#k=K7QM3XRPW9TDH4NA");
   assert.ok(!codeLink("https://x", CODE).includes("code="), "never #code=: Auth's client would read it as a sign-in");
   const msg = selfMessage("https://tamtzit.vercel.app", CODE);
-  assert.equal(msg, "הקוד האישי שלי בתמצית: K7QM-3XRP-W9TD-H4NA\nכניסה בנגיעה: https://tamtzit.vercel.app/#k=K7QM3XRPW9TDH4NA\nלא להעביר לאף אחד.");
+  assert.equal(msg, "הקוד האישי שלי בתמצית: K7QM-3XRP-W9TD-H4NA\nכניסה בלחיצה: https://tamtzit.vercel.app/#k=K7QM3XRPW9TDH4NA\nלא להעביר לאף אחד.");
   const wa = waLink(msg);
   assert.ok(wa.startsWith("https://wa.me/?text="));
   assert.equal(decodeURIComponent(wa.slice("https://wa.me/?text=".length)), msg);
   assert.ok(wa.includes("%23k%3DK7QM3XRPW9TDH4NA"), "the # and = are encoded, so WhatsApp keeps the whole link");
-  assert.equal(issuedMessage("https://x", CODE, "דנה"), "דנה, זה הקוד האישי החדש שלך בתמצית: K7QM-3XRP-W9TD-H4NA\nכניסה בנגיעה: https://x/#k=K7QM3XRPW9TDH4NA\nכדאי לשמור את ההודעה. לא להעביר לאף אחד.");
+  assert.equal(issuedMessage("https://x", CODE, "דנה"), "דנה, זה הקוד האישי החדש שלך בתמצית: K7QM-3XRP-W9TD-H4NA\nכניסה בלחיצה: https://x/#k=K7QM3XRPW9TDH4NA\nכדאי לשמור את ההודעה. לא להעביר לאף אחד.");
 });
 
 function withLocation(href: string, run: (replaced: string[]) => void) {

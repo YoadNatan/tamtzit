@@ -139,7 +139,7 @@ const pdfName = (title) => `${title.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "-").
         Math.abs(until - 48 * 3600_000) < 5 * 60_000,
       JSON.stringify({ calls: q1.length, keys: q1[0] && Object.keys(q1[0].p_figures), stored, until }),
     );
-    check("A1 the server note", (await page.locator(".server-note").innerText()).startsWith("הסיכום נכתב בשרת, חלק אחרי חלק. אפשר לסגור את האפליקציה"), "");
+    check("A1 the server note", (await page.locator(".server-note").innerText()).startsWith("הסיכום נכתב חלק אחרי חלק. אפשר לסגור את האפליקציה"), "");
     await page.clock.fastForward(60_000);
     await page.waitForTimeout(1500);
     check("A1 no phone writes for 60 s", apiCalls("outline").length === 0 && apiCalls("section").length === 0, JSON.stringify(mock.calls.filter((c) => c.startsWith("api")).slice(-5)));
@@ -150,7 +150,7 @@ const pdfName = (title) => `${title.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "-").
     mock.notify("study_lectures", "UPDATE", l1);
     await page.locator(".part-wait p").first().waitFor({ timeout: 10000 });
     const planLine = (await page.locator(".part-wait p").first().innerText()).trim();
-    check("A2 the planning line, in the copy deck's words, says the server plans", planLine === "מתכננים את מבנה הסיכום לפי נושאי ההרצאה… (בשרת)", planLine);
+    check("A2 the planning line, in the copy deck's words", planLine === "מתכננים את מבנה הסיכום לפי נושאי ההרצאה…", planLine);
     const outline = [
       { heading: "מבוא: משתנים", from: 1, to: 8 },
       { heading: "Loop diuretics", from: 9, to: 16 },
@@ -194,13 +194,13 @@ const pdfName = (title) => `${title.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "-").
     await placeholder(p3, 1).waitFor({ timeout: 10000 });
     const line1 = await placeholder(p3, 1).innerText();
     const line2 = await placeholder(p3, 2).innerText();
-    check("A3 the part waiting for its retry says when", line1.includes("נעצר: Claude עמוס. ניסיון חוזר אוטומטי בעוד 4 דק׳."), line1);
-    check("A3 the refused part says why, and the button", line2.includes("המודל סירב לכתוב את החלק הזה. אפשר ללחוץ ״המשך כתיבה״."), line2);
+    check("A3 the part waiting for its retry says when", line1.includes("נעצר: Claude עמוס. מנסים שוב בעוד 4 דק׳."), line1);
+    check("A3 the refused part says why, and the button", line2.includes("המודל סירב לכתוב את החלק הזה. אפשר ללחוץ על ״המשך כתיבה״."), line2);
     check("A3 the note stays while a part waits for its automatic retry", (await p3.locator(".server-note").count()) === 1, "");
     a11y.push(...(await snap(p3, out, "writing-4-stopped")));
     const before = db.queueCalls.length;
     await p3.locator(".lecture-foot").getByRole("button", { name: "המשך כתיבה" }).click();
-    await p3.getByText("השרת ממשיך לכתוב.").waitFor({ timeout: 10000 });
+    await p3.getByText("הכתיבה ממשיכה.").waitFor({ timeout: 10000 });
     const tap = db.queueCalls.slice(before);
     check("A3 the tap restarts through study_queue, and the server goes on", tap.length === 1 && tap[0].p_retry_failed === true && tap[0].p_lecture === L2 && apiCalls("section").length === 0, JSON.stringify(tap));
     await p3.context().close();
@@ -263,8 +263,8 @@ const pdfName = (title) => `${title.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "-").
     );
     a11y.push(...(await snap(p7, out, "writing-5b-outline-stopped")));
     await p7.locator(".lecture-foot").getByRole("button", { name: "המשך כתיבה" }).click();
-    await p7.getByText("השרת ממשיך לכתוב.").waitFor({ timeout: 10000 });
-    await p7.getByText("מתכננים את מבנה הסיכום לפי נושאי ההרצאה… (בשרת)").waitFor({ timeout: 10000 });
+    await p7.getByText("הכתיבה ממשיכה.").waitFor({ timeout: 10000 });
+    await p7.getByText("מתכננים את מבנה הסיכום לפי נושאי ההרצאה…").waitFor({ timeout: 10000 });
     const q7 = db.queueCalls.filter((c) => c.p_lecture === L7);
     check(
       "A6 the tap starts the outline over on the server: planning, and the note again",
@@ -277,7 +277,7 @@ const pdfName = (title) => `${title.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "-").
     await placeholder(p8, 1).waitFor({ timeout: 10000 });
     check(
       "A6 a part that waits for a tap: its reason, and no note says writing goes on",
-      (await placeholder(p8, 1).innerText()).includes("המודל סירב לכתוב את החלק הזה. אפשר ללחוץ ״המשך כתיבה״.") && (await p8.locator(".server-note").count()) === 0,
+      (await placeholder(p8, 1).innerText()).includes("המודל סירב לכתוב את החלק הזה. אפשר ללחוץ על ״המשך כתיבה״.") && (await p8.locator(".server-note").count()) === 0,
       await placeholder(p8, 1).innerText(),
     );
     await p8.context().close();
@@ -301,7 +301,7 @@ const pdfName = (title) => `${title.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "-").
     const taps9 = db.queueCalls.slice(before9).filter((c) => c.p_lecture === L9);
     check(
       "R four taps on parts that only wait: each writes, and none is counted as a restart",
-      taps9.length === 4 && taps9.every((c) => c.p_retry_failed === false) && !db.retries[L9] && (await page.getByText(/הופעל כבר שלוש פעמים/).count()) === 0,
+      taps9.length === 4 && taps9.every((c) => c.p_retry_failed === false) && !db.retries[L9] && (await page.getByText(/כבר לחצו על ״המשך כתיבה״ 3 פעמים/).count()) === 0,
       JSON.stringify({ taps: taps9.map((c) => c.p_retry_failed), retries: db.retries[L9] }),
     );
     // A phone planning the outline itself: the same line, without "(בשרת)".
@@ -313,7 +313,7 @@ const pdfName = (title) => `${title.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "-").
     const L6 = lecture(26, "ארבעה ניסיונות", {}, [{ status: "ready", markdown: fx.parts[0] }, { status: "failed", error: "lost", attempts: 4 }, { status: "ready", markdown: fx.parts[2] }]);
     await page.goto(`${mock.base}/?l=${L6}`);
     await placeholder(page, 1).waitFor({ timeout: 10000 });
-    check("R a part that failed 4 times says so", (await placeholder(page, 1).innerText()).includes("נעצר אחרי 4 ניסיונות. אפשר ללחוץ ״המשך כתיבה״."), await placeholder(page, 1).innerText());
+    check("R a part that failed 4 times says so", (await placeholder(page, 1).innerText()).includes("נעצר אחרי 4 ניסיונות. אפשר ללחוץ על ״המשך כתיבה״."), await placeholder(page, 1).innerText());
     await page.locator(".lecture-foot").getByRole("button", { name: "המשך כתיבה" }).click();
     await page.locator('[data-part="1"]').waitFor({ timeout: 20000 });
     const r1 = db.queueCalls.filter((c) => c.p_lecture === L6);
@@ -326,7 +326,7 @@ const pdfName = (title) => `${title.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "-").
     await placeholder(page, 2).waitFor({ timeout: 10000 });
     const sectionsBefore = db.sectionCalls.length;
     await page.locator(".lecture-foot").getByRole("button", { name: "המשך כתיבה" }).click();
-    await page.getByText("״המשך כתיבה״ הופעל כבר שלוש פעמים היום בהרצאה הזו. אפשר לנסות שוב מחר.").waitFor({ timeout: 10000 });
+    await page.getByText("כבר לחצו על ״המשך כתיבה״ 3 פעמים היום בהרצאה הזו. אפשר שוב מחר.").waitFor({ timeout: 10000 });
     check("R a fourth tap in a day shows the retry limit, and nothing is written", db.sectionCalls.length === sectionsBefore, "");
     a11y.push(...(await snap(page, out, "writing-6-retry-limit")));
     db.serverOn = true;
@@ -366,7 +366,7 @@ const pdfName = (title) => `${title.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "-").
     a11y.push(...(await snap(h1, out, "writing-h1-lost")));
     const beforeH1 = db.queueCalls.length;
     await h1.locator(".lecture-foot").getByRole("button", { name: "המשך כתיבה" }).click();
-    await h1.getByText("השרת ממשיך לכתוב.").waitFor({ timeout: 10000 });
+    await h1.getByText("הכתיבה ממשיכה.").waitFor({ timeout: 10000 });
     await h1.locator(".server-note").waitFor({ timeout: 10000 });
     const tapH1 = db.queueCalls.slice(beforeH1);
     await h1.waitForFunction(() => document.querySelector("#part-1")?.textContent.includes("ממתין לתורו"), null, { timeout: 10000 }).catch(() => undefined);
@@ -387,7 +387,7 @@ const pdfName = (title) => `${title.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "-").
         return Boolean(b);
       }, times);
     const tapped = await Promise.all([tapIn(h2a, 1), tapIn(h2b, 2)]);
-    await Promise.all([h2a, h2b].map((pg) => pg.getByText("השרת ממשיך לכתוב.").waitFor({ timeout: 10000 })));
+    await Promise.all([h2a, h2b].map((pg) => pg.getByText("הכתיבה ממשיכה.").waitFor({ timeout: 10000 })));
     await h2b.waitForTimeout(800);
     await placeholder(h2b, 1).scrollIntoViewIfNeeded();
     a11y.push(...(await snap(h2b, out, "writing-h2-two-taps")));
@@ -417,7 +417,7 @@ const pdfName = (title) => `${title.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "-").
     await h3.clock.fastForward("02:00");
     await h3.waitForFunction(() => document.querySelector("#part-1")?.textContent.includes("בעוד 2 דק׳"), null, { timeout: 10000 }).catch(() => undefined);
     const at2 = await placeholder(h3, 1).innerText();
-    check("H3 the retry's minutes count down (4, then 2)", at4.includes("ניסיון חוזר אוטומטי בעוד 4 דק׳") && at2.includes("ניסיון חוזר אוטומטי בעוד 2 דק׳") && at2.includes("נעצר"), JSON.stringify({ at4, at2 }));
+    check("H3 the retry's minutes count down (4, then 2)", at4.includes("מנסים שוב בעוד 4 דק׳") && at2.includes("מנסים שוב בעוד 2 דק׳") && at2.includes("נעצר"), JSON.stringify({ at4, at2 }));
     await placeholder(h3, 1).scrollIntoViewIfNeeded();
     a11y.push(...(await snap(h3, out, "writing-h3-retry")));
     await h3.context().close();
@@ -446,9 +446,9 @@ const pdfName = (title) => `${title.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "-").
     // The footer of a deleted lecture: only the way to "נמחקו לאחרונה", nothing to mark, practise or delete again.
     const h4Foot = h4.locator(".lecture-foot");
     const footGone = async () =>
-      (await h4Foot.getByRole("button", { name: /סימון שקראתי|קראתי/ }).count()) +
+      (await h4Foot.getByRole("button", { name: /לסמן שקראתי|קראתי/ }).count()) +
       (await h4Foot.getByRole("button", { name: "מחיקת ההרצאה" }).count()) +
-      (await h4Foot.getByText("אחרי הקריאה: תרגול על ההרצאה").count());
+      (await h4Foot.getByText("סיימת לקרוא? לתרגל את ההרצאה").count());
     check(
       "H4 deleted: the footer offers only 'לספרייה · נמחקו לאחרונה' (no read mark, no practice, no delete)",
       (await footGone()) === 0 && (await h4Foot.getByRole("link", { name: "לספרייה · נמחקו לאחרונה" }).count()) === 1,

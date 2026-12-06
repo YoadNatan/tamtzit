@@ -196,7 +196,7 @@ function lastSixPm() {
     check("3. Noa saw the cards arrive live, on the same page load", (await no.evaluate(() => window.__sameLoad === 1)) && (await deckCount(no)) >= 4);
     // 15. A part another phone holds, and a part that failed.
     await sh.locator(".gen-parts li", { hasText: "Thiazides" }).getByText(/· נכתב במכשיר אחר…/).waitFor({ timeout: 10_000 });
-    await sh.getByText("החלק הזה לא נכתב. החלק לקח יותר מדי זמן. ״לנסות שוב״ יכתוב אותו מהר יותר.").waitFor({ timeout: 10_000 });
+    await sh.getByText("החלק הזה לא נכתב. החלק לקח יותר מדי זמן. אפשר לנסות שוב, והפעם זה יהיה מהיר יותר.").waitFor({ timeout: 10_000 });
     a11y.push(...(await snap(sh, out, "cards-15-failed")));
     const before = m.api.length;
     await sh.getByRole("button", { name: "לנסות שוב" }).click();
@@ -217,7 +217,7 @@ function lastSixPm() {
     await noaSheet.getByText("עריכת כרטיסייה").waitFor();
     a11y.push(...(await snap(no, out, "cards-4-edit")));
     await noaSheet.locator("label", { hasText: "תשובה" }).locator("input").fill("Proximal tubule, כ-65% מה-Na+.");
-    await noaSheet.getByRole("button", { name: "שמירה" }).click();
+    await noaSheet.getByRole("button", { name: "לשמור", exact: true }).click();
     await no.getByText("התיקון נשמר לכל הקבוצה.").waitFor();
     await openParts(sh);
     await row(sh, c1).getByText("נערכה ע״י נועה").waitFor({ timeout: 10_000 });
@@ -226,7 +226,7 @@ function lastSixPm() {
     await row(sh, c1).getByRole("button", { name: "היסטוריה" }).click();
     await sh.getByText(/תיקון · נועה · /).waitFor();
     a11y.push(...(await snap(sh, out, "cards-4-history")));
-    await sh.getByRole("button", { name: "החזרה לגרסה הקודמת" }).first().click();
+    await sh.getByRole("button", { name: "לחזור לגרסה הקודמת" }).first().click();
     await sh.getByText(/החזרת גרסה · שוהם/).waitFor({ timeout: 10_000 });
     await sh.keyboard.press("Escape");
     await row(sh, c1).getByText("Proximal tubule, כ-65%.", { exact: true }).waitFor({ timeout: 10_000 });
@@ -242,29 +242,29 @@ function lastSixPm() {
       await p.locator(".a-sheet").getByText("עריכת כרטיסייה").waitFor();
     }
     await no.locator(".a-sheet label", { hasText: "תשובה" }).locator("input").fill("עיכוב carbonic anhydrase בצינורית הקרובה.");
-    await no.locator(".a-sheet").getByRole("button", { name: "שמירה" }).click();
+    await no.locator(".a-sheet").getByRole("button", { name: "לשמור", exact: true }).click();
     await no.getByText("התיקון נשמר לכל הקבוצה.").waitFor();
     await sh.locator(".a-sheet label", { hasText: "תשובה" }).locator("input").fill("מעכבת את carbonic anhydrase.");
-    await sh.locator(".a-sheet").getByRole("button", { name: "שמירה" }).click();
+    await sh.locator(".a-sheet").getByRole("button", { name: "לשמור", exact: true }).click();
     await sh.getByText("הכרטיסייה נערכה בינתיים במכשיר אחר. הגרסה החדשה מוצגת עכשיו, ואפשר לערוך שוב.").waitFor();
     const newer = await sh.locator(".a-sheet .newer").innerText();
     const draft = await sh.locator(".a-sheet label", { hasText: "תשובה" }).locator("input").inputValue();
     check("5. a conflict: Noa's version shows, Shoham's draft stays in the field", newer.includes("בצינורית הקרובה") && draft === "מעכבת את carbonic anhydrase.", JSON.stringify({ newer, draft }));
     a11y.push(...(await snap(sh, out, "cards-5-conflict")));
-    await sh.locator(".a-sheet").getByRole("button", { name: "שמירה" }).click();
+    await sh.locator(".a-sheet").getByRole("button", { name: "לשמור", exact: true }).click();
     await sh.getByText("התיקון נשמר לכל הקבוצה.").waitFor();
     check("5. saving again goes on top of Noa's version", m.cards.find((c) => c.front === c2).back === "מעכבת את carbonic anhydrase." && m.cards.find((c) => c.front === c2).version === 3);
 
     /* ── 6. Delete a card, undo, delete again ── */
     const c3 = "איזו קבוצה היא החזקה ביותר בטבלת ההשוואה?";
     await expand(sh, c3);
-    await row(sh, c3).getByRole("button", { name: "מחיקה לכל הקבוצה" }).click();
+    await row(sh, c3).getByRole("button", { name: "למחוק לכל הקבוצה" }).click();
     await sh.getByText("הכרטיסייה נמחקה לכל הקבוצה.").waitFor();
     await sh.locator(".a-toast").getByRole("button", { name: "ביטול" }).click();
     await until(() => !m.cards.find((c) => c.front === c3).deleted_at, 5000, "the restore");
     await row(sh, c3).locator(".card-row-main").first().waitFor();
     await expand(sh, c3);
-    await row(sh, c3).getByRole("button", { name: "מחיקה לכל הקבוצה" }).click();
+    await row(sh, c3).getByRole("button", { name: "למחוק לכל הקבוצה" }).click();
     for (const p of [sh, no]) await p.locator(".deleted-cards summary", { hasText: "כרטיסייה אחת נמחקה" }).waitFor({ timeout: 10_000 });
     await no.locator(".deleted-cards summary").click();
     await no.getByText(/נמחקה ע״י שוהם · /).waitFor();
@@ -280,7 +280,7 @@ function lastSixPm() {
     check("7. before any part is added, the sheet offers no deck of one's own", (await exportSheet.getByText(/^החפיסה שלך/).count()) === 0);
     await exportSheet.getByText(/כ-0\.\dMB/).waitFor();
     a11y.push(...(await snap(sh, out, "cards-7-export")));
-    const [download] = await Promise.all([sh.waitForEvent("download", { timeout: 20_000 }), exportSheet.getByRole("button", { name: "ייצוא" }).click()]);
+    const [download] = await Promise.all([sh.waitForEvent("download", { timeout: 20_000 }), exportSheet.getByRole("button", { name: "לייצא", exact: true }).click()]);
     const file = path.join(out, "cards-export.apkg");
     await download.saveAs(file);
     await sh.getByText("הקובץ מוכן. פותחים אותו באפליקציית Anki.").waitFor();
@@ -354,7 +354,7 @@ function lastSixPm() {
     await mineSheet.getByText(`החפיסה שלך (${part0Cards === 1 ? "כרטיסייה אחת" : `${part0Cards} כרטיסיות`})`, { exact: true }).waitFor();
     await mineSheet.getByText("כל החפיסה (5 כרטיסיות)").waitFor();
     a11y.push(...(await snap(sh, out, "cards-c3-export")));
-    const [ownDownload] = await Promise.all([sh.waitForEvent("download", { timeout: 20_000 }), mineSheet.getByRole("button", { name: "ייצוא", exact: true }).click()]);
+    const [ownDownload] = await Promise.all([sh.waitForEvent("download", { timeout: 20_000 }), mineSheet.getByRole("button", { name: "לייצא", exact: true }).click()]);
     const ownFile = path.join(out, "cards-export-mine.apkg");
     await ownDownload.saveAs(ownFile);
     {
@@ -407,13 +407,13 @@ function lastSixPm() {
     /* ── release 5: "עיון בכרטיסיות", and no control opens a review session ── */
     await sh.getByRole("button", { name: "עיון בכרטיסיות" }).click();
     const browse = sh.locator(".browse");
-    await browse.getByRole("button", { name: "הצגת התשובה" }).waitFor();
+    await browse.getByRole("button", { name: "להציג את התשובה" }).waitFor();
     a11y.push(...(await snap(sh, out, "cards-r5-browse-front", { primary: ".browse .ph-foot .a-btn.primary" })));
-    await browse.getByRole("button", { name: "הצגת התשובה" }).click();
+    await browse.getByRole("button", { name: "להציג את התשובה" }).click();
     await browse.getByRole("button", { name: "לכרטיסייה הבאה" }).waitFor();
     a11y.push(...(await snap(sh, out, "cards-r5-browse-back", { primary: ".browse .ph-foot .a-btn.primary" })));
     await browse.getByRole("button", { name: "לכרטיסייה הבאה" }).click();
-    await browse.getByRole("button", { name: "הצגת התשובה" }).waitFor();
+    await browse.getByRole("button", { name: "להציג את התשובה" }).waitFor();
     await sh.keyboard.press("Escape");
     await browse.waitFor({ state: "detached" });
     check("r5. 'עיון בכרטיסיות': front, tap, back, next; it wrote nothing", m.reviews.length === 0 && m.states.size === 0);
@@ -447,14 +447,14 @@ function lastSixPm() {
       await sh.getByRole("button", { name: "ייצוא ל-Anki" }).first().click();
       const cancelSheet = sh.locator(".a-sheet", { hasText: "מה לייצא" });
       await cancelSheet.getByText("כל החפיסה (5 כרטיסיות)").waitFor();
-      await cancelSheet.getByRole("button", { name: "ייצוא", exact: true }).click();
+      await cancelSheet.getByRole("button", { name: "לייצא", exact: true }).click();
       await cancelSheet.getByRole("button", { name: "מכינים את החבילה…" }).waitFor({ state: "detached", timeout: 20_000 });
       await sh.waitForTimeout(500);
       const lastAfter = await sh.evaluate((k) => localStorage.getItem(k), exported);
       const readyToast = await sh.getByText("הקובץ מוכן. פותחים אותו באפליקציית Anki.").count();
       check(
         "ANKI-CANCEL: the share sheet closed: the export sheet stays, no 'הקובץ מוכן', the last export unchanged",
-        (await cancelSheet.count()) === 1 && (await cancelSheet.getByRole("button", { name: "ייצוא", exact: true }).isEnabled()) && readyToast === 0 && lastBefore !== null && lastAfter === lastBefore,
+        (await cancelSheet.count()) === 1 && (await cancelSheet.getByRole("button", { name: "לייצא", exact: true }).isEnabled()) && readyToast === 0 && lastBefore !== null && lastAfter === lastBefore,
         JSON.stringify({ lastBefore, lastAfter, readyToast }),
       );
       await sh.keyboard.press("Escape");
@@ -504,7 +504,7 @@ function lastSixPm() {
     await homeSheet.waitFor({ timeout: 10_000 });
     a11y.push(...(await snap(sh, out, "cards-c6-home")));
     await homeSheet.getByText(/^באפליקציה/).click();
-    await homeSheet.getByRole("button", { name: "שמירה" }).click();
+    await homeSheet.getByRole("button", { name: "לשמור", exact: true }).click();
     await homeSheet.waitFor({ state: "detached" });
     await until(() => m.settings.get(shohamId)?.home === "app", 5000, "the home");
     await sh.reload();
@@ -524,9 +524,9 @@ function lastSixPm() {
 
     /* ── 8. A review session on the lecture ── */
     await sh.goto(mock.base + `/?v=cards&s=l.${L}`);
-    await sh.getByRole("button", { name: "להציג תשובה" }).waitFor();
+    await sh.getByRole("button", { name: "להציג את התשובה" }).waitFor();
     a11y.push(...(await snap(sh, out, "cards-8-front", { primary: ".review .ph-foot .a-btn.primary" })));
-    await sh.getByRole("button", { name: "להציג תשובה" }).click();
+    await sh.getByRole("button", { name: "להציג את התשובה" }).click();
     const buttons = sh.locator(".card-btn");
     await buttons.first().waitFor();
     const boxes = await buttons.evaluateAll((els) => els.map((e) => ({ word: e.firstElementChild.textContent, ivl: e.querySelector(".ivl").textContent, label: e.getAttribute("aria-label"), x: e.getBoundingClientRect().x, h: e.getBoundingClientRect().height })));
@@ -553,7 +553,7 @@ function lastSixPm() {
     const s1 = m.states.get(`${shohamId}:${r1.card_id}`);
     check("9. the outbox sent study_card_review: prev reps 0, the next state learning", r1.state_before === 0 && s1.state === 1 && s1.reps === 1, JSON.stringify({ r1, s1 }));
     const answerWith = async (word) => {
-      await sh.getByRole("button", { name: "להציג תשובה" }).click();
+      await sh.getByRole("button", { name: "להציג את התשובה" }).click();
       await sh.getByRole("button", { name: new RegExp(`^${word}:`) }).click();
     };
     shown.push(await frontNow());
@@ -569,7 +569,7 @@ function lastSixPm() {
     const answered = () => m.reviews.length + (m.undone?.length ?? 0);
     const drained = () => sh.evaluate((u) => (localStorage.getItem(`study-cards-outbox:${u}`) || "[]") === "[]", shohamId);
     await until(drained, 10_000, "the answers so far sent");
-    await sh.getByRole("button", { name: "להציג תשובה" }).click();
+    await sh.getByRole("button", { name: "להציג את התשובה" }).click();
     await sh.locator(".card-btn").first().waitFor();
     const stage = await sh.locator(".card-stage").boundingBox();
     const y = stage.y + stage.height / 2;
@@ -600,7 +600,7 @@ function lastSixPm() {
     const lastId = swiped.id;
     await sh.getByRole("button", { name: "ביטול התשובה האחרונה" }).click();
     await sh.getByText("התשובה בוטלה.").waitFor();
-    await sh.getByRole("button", { name: "להציג תשובה" }).waitFor();
+    await sh.getByRole("button", { name: "להציג את התשובה" }).waitFor();
     check("11. undo: study_card_undo, the card shown again, unanswered", m.reviews.length === n0 - 1 && (m.undone ?? []).includes(lastId) && (await frontNow()) === m.cards.find((c) => c.id === swiped.card_id).front.replace(/\{\{.*\}\}/, "[…]"));
 
     /* ── 12. Offline: three answers wait, then arrive in order, once each ── */
@@ -609,7 +609,7 @@ function lastSixPm() {
     await ctxSh.setOffline(true);
     const waitingIds = [];
     for (let i = 0; i < 3; i++) {
-      await sh.getByRole("button", { name: "להציג תשובה" }).click();
+      await sh.getByRole("button", { name: "להציג את התשובה" }).click();
       await sh.getByRole("button", { name: /^טוב:/ }).click();
     }
     await sh.getByText("אין חיבור. התשובות נשמרות במכשיר ויישלחו כשהחיבור יחזור.").waitFor();
@@ -624,8 +624,8 @@ function lastSixPm() {
 
     /* ── 14. The end of the session ── */
     await sh.getByRole("button", { name: "עוד פעולות" }).click();
-    await sh.getByRole("button", { name: "סיום החזרה" }).click();
-    await sh.getByRole("heading", { name: /^סיום (החזרה|להיום)$/ }).waitFor();
+    await sh.getByRole("button", { name: "לסיים את החזרה" }).click();
+    await sh.getByRole("heading", { name: /^סיימת (את החזרה|להיום)$/ }).waitFor();
     await sh.getByText("גלוי רק לך.").waitFor();
     const endText = await sh.locator(".review-end").innerText();
     check("14. the end: the numbers, private, tomorrow", /\d+ כרטיסיות · \d+ נזכרו · \d+ ״שוב״ · \d+ דק׳/.test(endText) && /מחר: \d+ לחזרה\./.test(endText), endText);
@@ -636,19 +636,19 @@ function lastSixPm() {
     await sh.goto(mock.base + `/?v=cards&l=${L}`);
     await sh.getByRole("button", { name: "הוספת כרטיסייה" }).click();
     const add = sh.locator(".a-sheet", { hasText: "כרטיסייה חדשה" });
-    await add.getByText("כרטיסייה שנוספת ידנית מסומנת בשם מי שהוסיף אותה.").waitFor();
+    await add.getByText("השם שלך יופיע על הכרטיסייה.").waitFor();
     await add.getByRole("radio", { name: "השלמה" }).click();
     const sentence = add.locator("label", { hasText: "משפט" }).locator("textarea");
     await sentence.fill("Spironolactone היא mineralocorticoid receptor antagonist.");
     await sentence.evaluate((el) => el.setSelectionRange(el.value.indexOf("mineralocorticoid"), el.value.indexOf(".")));
-    await add.getByRole("button", { name: "סימון החלק להשלמה" }).click();
+    await add.getByRole("button", { name: "לסמן את החלק להשלמה" }).click();
     await add.getByText("תצוגה: Spironolactone היא […].").waitFor();
     // The mark puts the caret back in the sentence on the next frame; on a busy machine that frame can
     // land after the next fill has focused another field and steal its keystrokes. Wait for it first.
     await sh.waitForFunction((el) => document.activeElement === el, await sentence.elementHandle(), { timeout: 5000 });
     await add.locator("label", { hasText: "שקפים" }).locator("input").fill("12");
     a11y.push(...(await snap(sh, out, "cards-6-add")));
-    await add.getByRole("button", { name: "שמירה" }).click();
+    await add.getByRole("button", { name: "לשמור", exact: true }).click();
     await until(() => m.cards.some((c) => c.source === "member"), 10_000, "the member's card");
     const mineCard = m.cards.find((c) => c.source === "member");
     check("6. the cloze was marked from the selection", mineCard.front === "Spironolactone היא {{mineralocorticoid receptor antagonist}}." && mineCard.kind === "cloze" && mineCard.slides.join() === "12", JSON.stringify(mineCard));
@@ -661,11 +661,11 @@ function lastSixPm() {
     await sh.locator(".confirm").getByRole("button", { name: "להתחיל מחדש" }).click();
     await until(() => [...m.states.values()].filter((s) => s.user_id === shohamId).length === 0, 5000, "the reset");
     await sh.goto(mock.base + `/?v=cards&s=l.${L}`);
-    await sh.getByRole("heading", { name: /^סיום / }).waitFor({ timeout: 10_000 });
+    await sh.getByRole("heading", { name: /^סיימת / }).waitFor({ timeout: 10_000 });
     await sh.getByText(/נשארו \d+ חדשות\. המגבלה היא 5 חדשות ביום\./).waitFor();
     a11y.push(...(await snap(sh, out, "cards-14-limit")));
     await sh.getByRole("button", { name: "עוד 10 חדשות להיום" }).click();
-    await sh.getByRole("button", { name: "להציג תשובה" }).waitFor();
+    await sh.getByRole("button", { name: "להציג את התשובה" }).waitFor();
     check("14. the new-card limit: 'נשארו … חדשות' and 'עוד 10 חדשות להיום' goes on", true);
     // One card answered שוב: in learning, due within minutes, so Shoham's own chip counts it.
     await answerWith("שוב");
@@ -712,9 +712,9 @@ function lastSixPm() {
     await no.goto(mock.base + `/?v=cards&s=l.${L}`);
     const noaHome = no.locator(".a-sheet", { hasText: "איפה חוזרים על הכרטיסיות?" });
     await noaHome.waitFor({ timeout: 10_000 });
-    await noaHome.getByRole("button", { name: "שמירה" }).click();
+    await noaHome.getByRole("button", { name: "לשמור", exact: true }).click();
     await noaHome.waitFor({ state: "detached" });
-    await no.getByRole("button", { name: "להציג תשובה" }).waitFor();
+    await no.getByRole("button", { name: "להציג את התשובה" }).waitFor();
     const front1 = (await no.locator(".card-front").first().innerText()).trim();
     const badge1 = (await no.locator(".card-panel .card-badge").innerText()).trim();
     const nextLine = no.locator(".next-mine");
@@ -726,7 +726,7 @@ function lastSixPm() {
       front1 === mistake1.front && badge1 === "מטעות שלך · מהתרגול" && nextOrigin === "מהמבחן הקבוצתי" && m.settings.get(noaId)?.home === "app",
       JSON.stringify({ front1, badge1, nextOrigin, home: m.settings.get(noaId) }),
     );
-    await no.getByRole("button", { name: "להציג תשובה" }).click();
+    await no.getByRole("button", { name: "להציג את התשובה" }).click();
     await no.locator(".card-source").getByText("מאיפה זה?").waitFor({ timeout: 10_000 });
     a11y.push(...(await snap(no, out, "cards-c1-back", { primary: ".review .card-btn.good" })));
     await no.getByRole("button", { name: /^טוב:/ }).click();
@@ -734,9 +734,9 @@ function lastSixPm() {
     // The rest: the second private card, then part 1's cards but the marked one.
     const seen = [mistake1.front];
     for (let i = 0; i < 30; i++) {
-      if (!(await no.getByRole("button", { name: "להציג תשובה" }).count())) break;
+      if (!(await no.getByRole("button", { name: "להציג את התשובה" }).count())) break;
       seen.push((await no.locator(".card-front").first().innerText()).trim());
-      await no.getByRole("button", { name: "להציג תשובה" }).click();
+      await no.getByRole("button", { name: "להציג את התשובה" }).click();
       await no.getByRole("button", { name: /^טוב:/ }).click();
       await no.waitForTimeout(150);
     }
@@ -778,9 +778,9 @@ function lastSixPm() {
 
     /* ── 16. Dark mode: K2, K4 front and back, K5 (each snap above ran light and dark too) ── */
     const { page: dark } = await openAt("נועה", `/?v=cards&s=l.${L}`, { colorScheme: "dark" });
-    await dark.getByRole("button", { name: "להציג תשובה" }).waitFor();
+    await dark.getByRole("button", { name: "להציג את התשובה" }).waitFor();
     await dark.screenshot({ path: path.join(out, "cards-16-dark-front.png") });
-    await dark.getByRole("button", { name: "להציג תשובה" }).click();
+    await dark.getByRole("button", { name: "להציג את התשובה" }).click();
     await dark.locator(".card-btn").first().waitFor();
     const words = await dark.locator(".card-btn").evaluateAll((els) => els.map((e) => e.firstElementChild.textContent).join());
     await dark.screenshot({ path: path.join(out, "cards-16-dark-back.png") });

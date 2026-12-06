@@ -47,8 +47,8 @@ test("decision 3: the boss's meter, from the counts", () => {
   assert.equal(bossMeterLine({ hot: 3, topics: 8, answers_next: 20 }), "3 מתוך 8 נושאים קשים · עוד כ-20 תשובות לנושא הבא", "Yoad's approved example");
   assert.equal(bossMeterLine({ hot: 1, topics: 5, answers_next: 1 }), "1 מתוך 5 נושאים קשים · עוד תשובה אחת לנושא הבא");
   assert.equal(bossMeterLine({ hot: 4, topics: 4, answers_next: null }), "4 מתוך 4 נושאים קשים", "every topic weighed: no next");
-  assert.equal(headsNeedLine(0), "האתגר נפתח משני נושאים קשים: עוד 2 נושאים.");
-  assert.equal(headsNeedLine(1), "האתגר נפתח משני נושאים קשים: עוד נושא אחד.");
+  assert.equal(headsNeedLine(0), "האתגר נפתח כשיש לפחות 2 נושאים קשים. חסרים עוד 2 נושאים.");
+  assert.equal(headsNeedLine(1), "האתגר נפתח כשיש לפחות 2 נושאים קשים. חסר עוד נושא אחד.");
   assert.equal(headsNeedLine(2), "");
 });
 
@@ -86,8 +86,8 @@ test("the battle's words: heads, moments without names, the loot's days", () => 
   assert.equal(lootDay(1), "מחר");
   assert.equal(lootDay(2), "מחרתיים");
   assert.equal(lootDay(3), "בעוד 3 ימים");
-  assert.equal(lootTitle(4, 3), "לחזרה שלך: 4 טעויות, 3 ימים");
-  assert.equal(lootTitle(1, 1), "לחזרה שלך: טעות אחת, יום אחד");
+  assert.equal(lootTitle(4, 3), "לחזרה שלך: 4 טעויות, על פני 3 ימים");
+  assert.equal(lootTitle(1, 1), "לחזרה שלך: טעות אחת, ביום אחד");
   const days = lootDays(
     [
       { question_id: "a", topic: "איזו תרופה על איזה שלב", question: "q", slides: [23], due_on: "2026-11-18" },

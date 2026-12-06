@@ -79,7 +79,7 @@ test("the composer refuses an empty fact, a short body, a photo where none belon
   assert.equal(W.composerError({ body: "שרבוט של Queen", fact: "טינטון [ש׳ 27]", photo: false, kind: "sketch" }), "bad photo");
   assert.equal(W.composerError({ body: "Quinine = Queen", fact: "טינטון [ש׳ 27]", photo: false, kind: "line" }), null);
   for (const code of ["bad fact", "bad body", "bad photo", "too big", "own aid", "daily_limit"]) assert.ok(!failText(code, "wall").includes("משהו השתבש"), code);
-  assert.equal(failText("bad fact", "wall"), "חסרה שורת ׳על מה זה?׳: העובדה והשקף, שיהיה מובן גם למי שלא היה.");
+  assert.equal(failText("bad fact", "wall"), "חסרה שורת ״על מה זה?״: העובדה והשקף, שיהיה מובן גם למי שלא היה.");
   assert.equal(failText("daily_limit", "mnemonic"), "אפשר ליצור אסוציאציות עד 5 פעמים ביום. מתחדש בחצות.");
 });
 
@@ -100,7 +100,7 @@ test("the words: kinds, marks (by name, by the check, hidden for the author only
   assert.equal(W.kindChip(aid({ kind: "line" })), null);
   assert.equal(W.markLine(aid({ flag: "inaccurate", flagged_by: "מאיה" })), "סומן ׳לא מדויק׳ · מאיה");
   assert.equal(W.markLine(aid({ flag: "inaccurate", check_note: "ה-t½ הוא 7-31 ימים" })), "לא מדויק לפי הבדיקה: ה-t½ הוא 7-31 ימים");
-  assert.equal(W.markLine(aid({ flag: "not_ok", mine: true })), "מוסתר מהקיר: סומן ׳לא מתאים׳. אפשר לתקן או למחוק.");
+  assert.equal(W.markLine(aid({ flag: "not_ok", mine: true })), "מוסתר מהקיר כי סומן ׳לא מתאים׳. אפשר לתקן או למחוק.");
   assert.equal(W.markLine(aid({ flag: "not_ok" })), null);
   assert.deepEqual(W.drugChips("Miltefosine טרטוגנית (Black Box): t½ של Miltefosine [ש' 16]. Pentostam ו-Sb"), ["Miltefosine", "Black", "Pentostam"]);
   assert.equal(W.backLine({ body: "Quinine = Queen", author: "דניאל" }), "בגב: ׳Quinine = Queen׳ · דניאל");

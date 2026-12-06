@@ -206,7 +206,7 @@ const ITEMS = [
       const setupText = await textOf(shoham);
       check(
         "1 the setup: the lecture with its 12 questions, the default mode, no cost",
-        setupText.includes("המבחן לא עולה מהתקציב: השאלות כבר כתובות.") &&
+        setupText.includes("השאלות כבר כתובות, אז המבחן לא עולה מהתקציב.") &&
           (await shoham.locator(".quiz-mode[aria-checked=true]").innerText()).includes("כולנו נגד המבחן") &&
           setupText.includes("בלי טבלה: הניקוד שלך רק לך. 80% זה ׳עברנו׳.") &&
           setupText.includes("נקודות וטבלה לשחקני המירוץ, רק במשחק."),
@@ -224,8 +224,8 @@ const ITEMS = [
         JSON.stringify(counts),
       );
       a11y.push(...(await snap(shoham, out, "quiz-1-setup", { primary: PRIMARY })));
-      await shoham.locator(PRIMARY, { hasText: "פתיחת המבחן" }).click();
-      await see(shoham, "ממתינים להתחלה");
+      await shoham.locator(PRIMARY, { hasText: "לפתוח את המבחן" }).click();
+      await see(shoham, "מחכים להתחלה");
       const quiz = quizNow();
       check("1 the lobby: the quiz is open, Shoham manages it, no record yet", /[?&]q=/.test(shoham.url()) && (await shoham.locator(".quiz-people li", { hasText: "שוהם" }).innerText()).includes("ניהול") && !(await textOf(shoham)).includes("השיא"), shoham.url());
 
@@ -236,7 +236,7 @@ const ITEMS = [
       await until(async () => norm(await banner.innerText().catch(() => "")).includes("מבחן קבוצתי פתוח · בפנים: שוהם"), 6000, "Noa's banner");
       check("2 Noa's banner: \"מבחן קבוצתי פתוח · בפנים: שוהם\" (within 2 s of her page's start)", Date.now() - t2 < 4000, `${Date.now() - t2} ms`);
       await noa.locator(".live-banner a", { hasText: "להצטרף" }).click();
-      await see(noa, "ממתינים להתחלה");
+      await see(noa, "מחכים להתחלה");
       await until(async () => (await shoham.locator(".quiz-people li", { hasText: "נועה" }).count()) === 1, 5000, "Noa in Shoham's lobby");
       check("2 both lobbies list Noa", (await noa.locator(".quiz-people li", { hasText: "נועה" }).count()) === 1, "");
 
@@ -310,7 +310,7 @@ const ITEMS = [
       const tables = db.calls.filter((c) => /\/rest\/v1\/(study_quiz_rounds|study_quiz_answers|study_quiz_players|study_question_keys)/.test(c));
       check("5 before a reveal no response carries the key, the explanations or the counts, and no request reads the quiz's private tables", leaks.length === 0 && tables.length === 0, JSON.stringify({ leaks: leaks.length, tables }));
       await answer(roni, k1, "נראה לי");
-      await see(noa, "חצויה: 90 שניות לשכנע");
+      await see(noa, "הקבוצה חצויה · 90 שניות לשכנע");
       const argueText = await textOf(noa);
       const left = /הסבב השני נפתח בעוד (\d):(\d\d)/.exec(argueText);
       const argueLeaks = Z.bodies.map((b) => JSON.parse(b.body)).filter((s) => s && s.quiz && s.quiz.stage === "argue" && s.round && "answer" in s.round);
@@ -323,7 +323,7 @@ const ITEMS = [
       await shoham.locator(PRIMARY, { hasText: "לסבב 2" }).click();
       await see(noa, "סבב 2 · אחרי הוויכוח");
       await question(noa);
-      check("ZA-4 vote 2: no bet row, the note", (await noa.locator(".quiz-bets").count()) === 0 && (await textOf(noa)).includes("בסבב 2 לא מסמנים שוב: נספר מה שסימנת בסבב הראשון."));
+      check("ZA-4 vote 2: no bet row, the note", (await noa.locator(".quiz-bets").count()) === 0 && (await textOf(noa)).includes("בסבב 2 לא מסמנים שוב כמה בטוחים. נספר מה שסימנת בסבב הראשון."));
       for (const p of [noa, maya, shoham, yael, roni]) await answer(p, k1, null);
       await revealed(noa);
       const r1 = await textOf(noa);
@@ -334,7 +334,7 @@ const ITEMS = [
           r1.includes("100%, היה 60%") &&
           norm(await noa.locator("li.quiz-opt").nth(wrong1).innerText()).includes("הטעות הנפוצה בסבב") &&
           r1.includes("׳על בטוח׳: −6 · נשמר רק אצלך.") &&
-          r1.includes("בסבב 2: נכון · הבנתי בדיון"),
+          r1.includes("בסבב 2 ענית נכון, אחרי הוויכוח."),
         r1.slice(0, 500),
       );
       await see(maya, "׳נראה לי׳: −2 · נשמר רק אצלך.");
@@ -346,7 +346,7 @@ const ITEMS = [
       await noa.getByRole("button", { name: "משהו לא בסדר בשאלה?" }).click();
       const flagSheet = noa.getByRole("dialog", { name: "מה לא בסדר בשאלה?" });
       await flagSheet.locator("input[type=radio]").first().check();
-      await flagSheet.getByRole("button", { name: "שליחה לקבוצה" }).click();
+      await flagSheet.getByRole("button", { name: "לשלוח לקבוצה" }).click();
       await noa.locator(".a-toast", { hasText: "נשלח לקבוצה." }).waitFor({ timeout: 8000 });
       check("8 \"משהו לא בסדר בשאלה?\" → the flag goes to the group", P.flags.some((f) => f.question_id === roundNow().question_id && f.user_id === mock.people["נועה"].user.id));
 
@@ -386,7 +386,7 @@ const ITEMS = [
       for (const p of [noa, yael, maya, roni]) await answer(p, (k3 + 1) % 5, "ניחוש");
       await revealed(noa);
       await until(async () => (await noa.getByRole("dialog", { name: /שקף/ }).count()) === 1 && (await yael.getByRole("dialog", { name: /שקף/ }).count()) === 1, 8000, "the slide on every phone");
-      check("ZA-4 under 30%: \"רוב הקבוצה טעתה\" and the question's slide opens on every player's phone", (await textOf(noa)).includes("רוב הקבוצה טעתה: פותחים את השקף.") && (await dana.getByRole("dialog", { name: /שקף/ }).count()) === 0);
+      check("ZA-4 under 30%: \"רוב הקבוצה טעתה\" and the question's slide opens on every player's phone", (await textOf(noa)).includes("רוב הקבוצה טעתה, אז פותחים את השקף.") && (await dana.getByRole("dialog", { name: /שקף/ }).count()) === 0);
       a11y.push(...(await snap(yael, out, "quiz-6-source")));
 
       /* Round 4: nobody answers → "הזמן נגמר.", and the reveal comes by itself. The host closes
@@ -452,8 +452,8 @@ const ITEMS = [
       const k7 = keyNow();
       for (const p of [noa, yael, maya, roni]) await answer(p, k7, "ניחוש");
       await revealed(noa);
-      await noa.getByRole("button", { name: "ביטול השאלה" }).click();
-      await noa.getByRole("dialog", { name: "ביטול השאלה" }).getByRole("button", { name: "ביטול השאלה" }).click();
+      await noa.getByRole("button", { name: "לבטל את השאלה" }).click();
+      await noa.getByRole("dialog", { name: "ביטול השאלה" }).getByRole("button", { name: "לבטל את השאלה" }).click();
       for (const p of [noa, yael, maya, dana]) await see(p, "השאלה בוטלה · נועה", 8000);
       check("12 \"ביטול השאלה\": every phone shows \"השאלה בוטלה · נועה\"", true);
 
@@ -503,9 +503,9 @@ const ITEMS = [
       await noa.locator(".quiz-mode", { hasText: "מירוץ" }).click();
       await noa.locator('[aria-labelledby="qs-count"] button', { hasText: /^5$/ }).click();
       await noa.locator('[aria-labelledby="qs-time"] button', { hasText: /^20$/ }).click();
-      check("14 the setup again: the lecture chosen, \"מירוץ\" says who sees the points", (await noa.locator("label.a-choice input:checked").count()) === 1 && (await textOf(noa)).includes("במירוץ: נקודות וטבלה לשחקני המירוץ, רק במשחק."));
-      await noa.locator(PRIMARY, { hasText: "פתיחת המבחן" }).click();
-      await see(noa, "ממתינים להתחלה");
+      check("14 the setup again: the lecture chosen, \"מירוץ\" says who sees the points", (await noa.locator("label.a-choice input:checked").count()) === 1 && (await textOf(noa)).includes("במירוץ, הנקודות והטבלה גלויות רק לשחקנים, ורק במשחק."));
+      await noa.locator(PRIMARY, { hasText: "לפתוח את המבחן" }).click();
+      await see(noa, "מחכים להתחלה");
       const race = quizNow();
       await dana.goto(`${mock.base}/?v=library`);
       await until(async () => norm(await dana.locator(".live-banner .live-text").innerText().catch(() => "")).includes("מירוץ פתוח · בפנים: נועה"), 6000, "Dana's banner");
@@ -578,7 +578,7 @@ const ITEMS = [
       check("UX-5 a lecture without questions offers \"ליצור שאלות ולפתוח את המבחן\" with practice's estimate", cText.includes("אין עדיין שאלות") && /עלות משוערת: כ-\$\d+\.\d\d מהתקציב החודשי של הקבוצה\./.test(cText) && cText.includes("נוצלו החודש $12.40 מתוך $33."), cText.slice(-500));
       a11y.push(...(await snap(shoham2, out, "quiz-12-write", { primary: PRIMARY })));
       await shoham2.locator(PRIMARY, { hasText: "ליצור שאלות ולפתוח את המבחן" }).click();
-      await see(shoham2, "ממתינים להתחלה");
+      await see(shoham2, "מחכים להתחלה");
       await see(shoham2, "נכתבות שאלות:", 10000);
       const start = shoham2.locator(PRIMARY, { hasText: "להתחיל" });
       const readyNow = () => P.questions.filter((x) => x.lecture_id === L2).length;
@@ -592,14 +592,14 @@ const ITEMS = [
       const settles = db.calls.filter((c) => c.startsWith("ledger study_settle kind=practice")).length;
       const modelCalls = P.requests.filter((r) => r.status === 200).length;
       check("UX-5 one reservation and one settlement per model call, through Q's op \"questions\" (Z-6: the only Claude calls)", reserves === modelCalls && settles === modelCalls && modelCalls > 0 && aiBefore() - aiC === P.requests.length, JSON.stringify({ reserves, settles, modelCalls, ai: aiBefore() - aiC }));
-      await shoham2.getByRole("button", { name: "ביטול המבחן" }).click();
+      await shoham2.getByRole("button", { name: "לבטל את המבחן" }).click();
       await see(shoham2, "המבחן בוטל.");
 
       /* ═════════ D. Two answers; the lobby's record ═════════ */
       await shoham2.goto(`${mock.base}/?v=quiz&new=1&l=${L}`);
       await shoham2.locator('[aria-labelledby="qs-count"] button', { hasText: /^5$/ }).click();
-      await shoham2.locator(PRIMARY, { hasText: "פתיחת המבחן" }).click();
-      await see(shoham2, "ממתינים להתחלה");
+      await shoham2.locator(PRIMARY, { hasText: "לפתוח את המבחן" }).click();
+      await see(shoham2, "מחכים להתחלה");
       await see(shoham2, `השיא: ${pct}%`);
       check("ZA-4 the lobby shows the group's record", true);
       const two = quizNow();

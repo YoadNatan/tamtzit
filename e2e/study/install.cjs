@@ -43,7 +43,7 @@ const T = {
   rowHere: "תמצית פתוחה מהאייקון ✓",
   title: "תמצית במסך הבית",
   walk1: "ההוספה למסך הבית נמצאת ב״שלי״.",
-  walk2: "כאן. ההסבר מותאם לטלפון שלך.",
+  walk2: "מכאן מוסיפים. ההסבר מותאם לטלפון שלך.",
   make: "יצירת קוד אישי",
   copy: "העתקת הקוד",
   copied: "הקוד הועתק ✓",
@@ -127,7 +127,7 @@ const T = {
         check("iPhone: the guide's card has the step, second", items[1]?.trim() === T.step, JSON.stringify(items));
         check("iPhone: its line names the personal code", (await page.locator(".g-steps li", { hasText: T.step }).innerText()).includes("הקוד האישי"));
         check("iPhone: no install card while the guide's card is there", (await page.locator(".inst-card").count()) === 0);
-        await page.getByRole("button", { name: `להראות: ${T.step}` }).click();
+        await page.getByRole("button", { name: `לראות איך: ${T.step}` }).click();
         await waitBubble(page, T.walk1);
         check("walk: first to שלי's tab", true);
         await tab(page, "שלי").click();
@@ -207,7 +207,7 @@ const T = {
         check("לא עכשיו: gone", (await card.count()) === 0);
         await page.waitForTimeout(200);
         const focused = await page.evaluate(() => (document.activeElement && document.activeElement !== document.body ? document.activeElement.textContent.trim().slice(0, 20) : ""));
-        check("לא עכשיו: the focus goes on to what follows (התור שלי)", focused === "התור שלי", focused);
+        check("לא עכשיו: the focus goes on to what follows (החזרה של היום)", focused === "החזרה של היום", focused);
         await page.reload();
         await homeReady(page);
         await page.waitForTimeout(1000);

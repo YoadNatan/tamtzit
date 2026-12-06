@@ -120,14 +120,14 @@ const NAMES = new RegExp(`((?<!לפחות )\\d+ (מכם|אנשים|חברים|ת
       steps.feature = feat.replace(/\n/g, " | ");
       expect(/טעות מס׳ 4/.test(feat) && /חדש/.test(feat) && /׳ב-proximal tubule׳/.test(feat), "the newest exhibit: its number, \"חדש\", the claim");
       expect(/כמה מכם בחרו בזה ׳על בטוח׳ · שקף 6\./.test(feat), "the plaque's line from the exhibit's own slide (the op is deferred)");
-      expect(/האמת: ב-thick ascending limb, על NKCC2/.test(feat) && /ש׳ 6,7/.test(feat) && /מה בלבל: Acetazolamide/.test(feat), "\"האמת:\" with its slides, \"מה בלבל:\"");
+      expect(/נכון: ב-thick ascending limb, על NKCC2/.test(feat) && /ש׳ 6,7/.test(feat) && /מה בלבל: Acetazolamide/.test(feat), "\"נכון:\" with its slides, \"מה בלבל:\"");
       const more = await s.locator(".museum-list li").allInnerTexts();
       steps.more = more.map((r) => r.replace(/\n/g, " | "));
       expect(more.length === 3 && /עוד טועים בה/.test(more[0]) && /עדיין פתוחה/.test(more[1]) && /נסגרה/.test(more[2]), "\"עוד טעויות נפוצות\": falling, hanging, retired last");
       expect((await s.getByRole("heading", { name: "עוד טעויות נפוצות" }).count()) === 1 && (await s.getByText("נסגרו: כולם ענו נכון ביומיים שונים").count()) === 1, "the section and its line");
       const meter = await s.locator(".museum-meter").innerText();
       expect(/4 טעויות נפוצות · עוד 2 תשובות שגויות ׳על בטוח׳ לטעות הנפוצה הבאה/.test(meter), "decision 3's meter under the exhibits");
-      expect((await s.getByText("טעות חדשה מופיעה רק למחרת, כדי שאי אפשר יהיה לנחש מי.").count()) === 1, "the footer");
+      expect((await s.getByText("טעות חדשה מופיעה רק למחרת, כדי שאי אפשר יהיה לנחש מי טעה.").count()) === 1, "the footer");
       const text = await s.locator("main").innerText();
       expect(!NAMES.test(text), "no member's name and no count of people");
       await shot(s, "h5-museum");
@@ -151,7 +151,7 @@ const NAMES = new RegExp(`((?<!לפחות )\\d+ (מכם|אנשים|חברים|ת
       P.groupNeed = 1;
       await go(s, "/?v=museum");
       await s.locator(".museum-meter").waitFor({ timeout: 15000 });
-      expect(/הטעויות הנפוצות נפתחות מ-3 מתרגלים: עוד אדם אחד וזה נפתח\./.test(await s.locator(".museum-meter").innerText()), "a group below the floor: its meter");
+      expect(/טעויות נפוצות מופיעות רק כשיש לפחות 3 מתרגלים\. עוד אדם אחד וזה נפתח\./.test(await s.locator(".museum-meter").innerText()), "a group below the floor: its meter");
       P.groupNeed = 0;
       M.exhibits = kept;
       M.need = 2;
@@ -180,12 +180,12 @@ const NAMES = new RegExp(`((?<!לפחות )\\d+ (מכם|אנשים|חברים|ת
         M.traps = [{ card_id: c.id, trap_id: M.exhibits[0].trap_id, lecture_id: L, exhibit_no: 4, kind: "museum" }];
         db.cardsMock.settings.set(id("שוהם"), { new_per_day: 20, retention: 0.9, home: "app" });
         await go(s, `/?v=cards&s=l.${L}`);
-        await s.getByRole("button", { name: "להציג תשובה" }).waitFor({ timeout: 15000 });
+        await s.getByRole("button", { name: "להציג את התשובה" }).waitFor({ timeout: 15000 });
         await s.locator(".card-top").first().getByText("טעות נפוצה · לחזרה").waitFor({ timeout: 10000 }).catch(() => undefined);
         const top = await s.locator(".card-top").first().innerText();
         steps.badge = top.replace(/\n/g, " | ");
         expect(/טעות נפוצה · לחזרה/.test(top) && /טעות מס׳ 4/.test(top), `the vaccine's one chip (${steps.badge})`);
-        await s.getByRole("button", { name: "להציג תשובה" }).click();
+        await s.getByRole("button", { name: "להציג את התשובה" }).click();
         await s.locator(".museum-why").waitFor({ timeout: 15000 });
         expect(/למה זה כאן\?/.test(await s.locator(".museum-why").innerText()), "\"למה זה כאן?\" on its back");
         await shot(s, "h5-museum-vaccine");
@@ -207,7 +207,7 @@ const NAMES = new RegExp(`((?<!לפחות )\\d+ (מכם|אנשים|חברים|ת
         expect(/פותחים עם טעות נפוצה אחת/.test(exText) && /30 שניות/.test(exText) && /׳ב-proximal tubule׳/.test(exText), "MU4: the meeting opens with the newest exhibit, 30 seconds");
         await ex.scrollIntoViewIfNeeded();
         await shot(s, "h5-museum-meeting");
-        await ex.getByRole("button", { name: "ממשיכים בהקראה" }).click();
+        await ex.getByRole("button", { name: "להמשיך בהקראה" }).click();
         await s.waitForTimeout(500);
         expect(M.shown.has(M.exhibits[0].trap_id) && (await s.locator(".museum-opening").count()) === 0, "marked shown, then the reading");
       }
@@ -215,7 +215,7 @@ const NAMES = new RegExp(`((?<!לפחות )\\d+ (מכם|אנשים|חברים|ת
       /* ── 7. the switch off ── */
       P.on = false;
       await go(s, "/?v=museum");
-      await s.getByText("התכונה הזו כבויה כרגע בשרת.").waitFor({ timeout: 15000 });
+      await s.getByText("התכונה הזו כבויה כרגע.").waitFor({ timeout: 15000 });
       expect((await s.locator(".museum-feature").count()) === 0, "the switch off: no exhibit");
       await go(s, "/?v=group");
       await s.getByRole("heading", { name: "שאלות פתוחות" }).waitFor({ timeout: 15000 });

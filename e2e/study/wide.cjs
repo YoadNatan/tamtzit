@@ -164,7 +164,7 @@ const FRAME = () => {
     const wideNow = dev.viewport.width >= 760;
     const { page, ctx } = await open(dev, "שוהם", `/?v=exams&e=${sheetRow.id}&c=${cid}`);
     await page.locator(".r-sum").waitFor({ timeout: 20000 });
-    await page.getByRole("radio", { name: /^הכל/ }).click();
+    await page.getByRole("radio", { name: /^הכול/ }).click();
     await page.locator(".r-head", { hasText: "שאלה 6" }).click();
     await page.locator(".r-item").waitFor({ timeout: 10000 });
     await pause(700);

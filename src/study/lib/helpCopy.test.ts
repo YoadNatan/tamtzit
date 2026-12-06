@@ -193,17 +193,17 @@ test("the contradicted lines are gone: the race scores the bet, and a correction
   }
   const r6 = shown(flagSet(R6));
   assert.ok(r6.includes("״מירוץ״: ניקוד לפי כמה הייתם בטוחים, ומהירות רק שוברת שוויון"), "decision 2");
-  assert.ok(r6.includes("התיקון מתעדכן לכל הקבוצה אחרי אישור של עוד חבר או חברה, או אישור בקול בפגישה."), "decision 5");
+  assert.ok(r6.includes("התיקון מתעדכן לכל הקבוצה אחרי אישור של עוד אדם בקבוצה, או אישור בקול בפגישה."), "decision 5");
 });
 
 test("the gating rule: before release 8 no row promises in-app review's private cards or Today's queue (§12.7.6)", () => {
   for (const names of [R5, R6, R7]) {
     const text = shown(flagSet(names));
     assert.ok(!text.includes("הופכת לכרטיסייה פרטית"), "private cards wait for in-app review");
-    assert.ok(!text.includes("להיכנס לתור שלך"), "the queue waits for Today");
+    assert.ok(!text.includes("ככרטיסייה לחזרה שלך"), "the queue waits for Today");
   }
   const r8 = shown(flagSet(R8));
-  assert.ok(r8.includes("טעות שלך בתרגול או במבחן הקבוצתי הופכת לכרטיסייה פרטית, עם ההסבר בגב.") && r8.includes("כשמסמנים שנענתה, התשובה יכולה להיכנס לתור שלך ככרטיסייה."));
+  assert.ok(r8.includes("טעות שלך בתרגול או במבחן הקבוצתי הופכת לכרטיסייה פרטית, עם ההסבר בגב.") && r8.includes("כשמסמנים שנענתה, אפשר להוסיף את התשובה ככרטיסייה לחזרה שלך."));
 });
 
 test("every line is gender-neutral (§6.0 rule 1)", () => {
@@ -234,10 +234,12 @@ test("release 1: help is the spec's §6.2 for practice and cards, with nothing o
   // The spec's rows (§6.2's table), word for word, as their flags leave them.
   const spec = readFileSync(join(root, "docs", "study", "spec", "spec-final.md"), "utf8");
   const specRow = (title: string) => new RegExp(`^\\| ${title} \\| \\w+ \\| (.+) \\|$`, "m").exec(spec)?.[1] ?? "";
-  assert.equal(rows.find((r) => r.title === "תרגול")?.text, specRow("תרגול").replace(/ \*\(progress\)\*.*$/, ""));
-  assert.equal(rows.find((r) => r.title === "כרטיסיות")?.text, specRow("כרטיסיות").replace(/, \*\(cards review\)\*.*$/, "."));
+  // Where the copy pass reworded a row, docs/study/COPY.md's table says it as it is now.
+  const now = (t: string) => COPY_NOW.get(t) ?? t;
+  assert.equal(rows.find((r) => r.title === "תרגול")?.text, now(specRow("תרגול").replace(/ \*\(progress\)\*.*$/, "")));
+  assert.equal(rows.find((r) => r.title === "כרטיסיות")?.text, now(specRow("כרטיסיות").replace(/, \*\(cards review\)\*.*$/, ".")));
   const text = shown(f, R1_ENDS);
-  for (const ahead of ["הימור", "למה מה שבחרת", "מתי כן", "שני דגלים", "חלק אחרי חלק", "החפיסה שלך", "כרטיס פרטי", "Batch", "אוטומטית", "מבחן קבוצתי", "מבחן חי"]) {
+  for (const ahead of ["הימור", "למה מה שבחרת", "מתי כן", "שני דיווחים", "חלק אחרי חלק", "החפיסה שלך", "כרטיס פרטי", "Batch", "אוטומטית", "מבחן קבוצתי", "מבחן חי"]) {
     assert.ok(!text.includes(ahead), `release 1 says nothing of: ${ahead}`);
   }
   // With progress on and still no end, the spec's mistakes sentence joins the practice row.
@@ -257,7 +259,7 @@ test("release 2: Q's end is built, so practice's help row is the end's (the bet,
   for (const names of [R1, [...R1, "QUIZ"]]) {
     const f = flagSet(names);
     const practice = helpRows(f, W, R2_ENDS).find((r) => r.title === "תרגול")?.text ?? "";
-    assert.ok(practice.includes("מסמנים כמה בטוחים (ניחוש · נראה לי · על בטוח)") && practice.includes("׳מתי כן׳") && practice.includes("שני דגלים"), practice);
+    assert.ok(practice.includes("מסמנים כמה בטוחים (ניחוש · נראה לי · על בטוח)") && practice.includes("׳מתי כן׳") && practice.includes("שני דיווחים"), practice);
     const text = shown(f, R2_ENDS);
     for (const notYet of ["החפיסה שלך", "כרטיסייה פרטית", "שאלות שנכתבות מראש", "כתיבה מראש:"]) assert.ok(!text.includes(notYet), `release 2 says nothing of C's or B's ends: ${notYet}`);
   }
@@ -278,7 +280,7 @@ test("W2: every release says that taps at once count once, and that deleting sto
     const f = flagSet(names);
     const stuck = helpRows(f, W, ENDS).find((r) => r.title === "כשמשהו נתקע")?.text ?? "";
     assert.ok(stuck.includes("כמה טלפונים שלוחצים יחד על אותו חלק נספרים כלחיצה אחת."), `release ${release}: ${stuck}`);
-    assert.ok(stuck.includes("המחיקה עוצרת גם את כתיבת הסיכום, ואחרי ״שחזור״ ״המשך כתיבה״ ממשיך מאיפה שנעצר."), `release ${release}: ${stuck}`);
+    assert.ok(stuck.includes("המחיקה עוצרת גם את כתיבת הסיכום, ואחרי ״שחזור״ לוחצים על ״המשך כתיבה״ והכתיבה ממשיכה מאיפה שנעצרה."), `release ${release}: ${stuck}`);
   }
 });
 
@@ -319,12 +321,12 @@ test("T-1: Today's help names only the rows the build queues (each waits for its
   const all = today(["QUESTIONS", "PRACTICE", "QUIZ", "MEETING", "CARDS", "CARDS_REVIEW", "CORRECTIONS", "VAR", "PROGRESS", "TODAY"]);
   assert.equal(
     all,
-    "המסך הראשון: הפגישה של היום, ומתחת ״התור שלי״ לפי הזמן שיש (10, 20 או 45 דקות): כרטיסיות שהגיע זמנן, טעויות מהמבחן הקבוצתי, טעות ׳על בטוח׳ בניסוח חדש, פסקאות שסימנת ׳לא ברור׳ ועדכונים בסיכום. מה שלא נכנס עובר למחר. מ-4 ימי למידה מתוך 7 יש סימון. הכול גלוי רק לך.",
+    "המסך הראשון: הפגישה של היום, ומתחת ״החזרה של היום״ לפי הזמן שיש (10, 20 או 45 דקות): כרטיסיות שהגיע זמנן, טעויות מהמבחן הקבוצתי, טעות ׳על בטוח׳ בניסוח חדש, פסקאות שסימנת ׳לא ברור׳ ועדכונים בסיכום. מה שלא נכנס עובר למחר. מ-4 ימי למידה מתוך 7 יש סימון. הכול גלוי רק לך.",
   );
   // Production's set with Today and the review: cards only, no meeting, no quiz.
   assert.equal(
     today(["QUESTIONS", "PRACTICE", "CARDS", "CARDS_REVIEW", "TODAY"]),
-    "המסך הראשון: ״התור שלי״ לפי הזמן שיש (10, 20 או 45 דקות): כרטיסיות שהגיע זמנן. מה שלא נכנס עובר למחר. מ-4 ימי למידה מתוך 7 יש סימון. הכול גלוי רק לך.",
+    "המסך הראשון: ״החזרה של היום״ לפי הזמן שיש (10, 20 או 45 דקות): כרטיסיות שהגיע זמנן. מה שלא נכנס עובר למחר. מ-4 ימי למידה מתוך 7 יש סימון. הכול גלוי רק לך.",
   );
   assert.equal(today(["CARDS"]), "", "no Today, no row");
 });
@@ -334,7 +336,7 @@ test("question types: help says which types there are and where to choose and fi
   const row = helpRows(f, W, ALL_ENDS).find((r) => r.title === "סוגי שאלות");
   assert.equal(
     row?.text,
-    "יש כמה סוגים: אמריקאית, שאלה על תמונה, סימון על תמונה, התאמה, סידור, מקרה קליני בשלבים ונכון / לא נכון. איך עונים: בנכון / לא נכון מסמנים כל משפט; בהתאמה נוגעים במקום ואז בתשובה; בסידור נוגעים בשלבים מהראשון לאחרון, ו-↑ ↓ מזיזים; בסימון על תמונה בוחרים מה מסומן במספר, או נוגעים במספר שבשרטוט; במקרה בשלבים כל שלב הוא שאלה, והמקרה ממשיך. ב״סבב חדש״ בוחרים ״סוג שאלה״. סוגים חדשים נכתבים ב״שאלות חדשות״, מהתקציב של הקבוצה.",
+    "יש כמה סוגים: אמריקאית, שאלה על תמונה, סימון על תמונה, התאמה, סידור, מקרה קליני בשלבים ונכון / לא נכון. איך עונים: בנכון / לא נכון מסמנים כל משפט; בהתאמה לוחצים על מקום ואז על תשובה; בסידור לוחצים על השלבים מהראשון לאחרון, ו-↑ ↓ מזיזים; בסימון על תמונה בוחרים מה מסומן במספר, או לוחצים על המספר שבשרטוט; במקרה בשלבים כל שלב הוא שאלה, והמקרה ממשיך. ב״סבב חדש״ בוחרים ״סוג שאלה״. סוגים חדשים נכתבים כשיוצרים שאלות חדשות, מהתקציב של הקבוצה.",
   );
   assert.ok(!helpRows(flagSet(R9), W, ALL_ENDS).some((r) => r.title === "סוגי שאלות"), "not without the flag");
 });
@@ -369,7 +371,7 @@ test("the personal code's row: after the account's place, only when the server o
     const text = rows[at].text;
     assert.equal(
       text,
-      "כל מי שבקבוצה יכולים ליצור קוד אישי ב״שלי״. איתו נכנסים מכל טלפון או דפדפן, וגם מהאפליקציה שעל מסך הבית, עם אותו שם ואותה התקדמות, כולל התשובות והכרטיסיות. בכניסה: ״כניסה עם הקוד האישי״, או נוגעים בקישור השמור. ב״שלי״: הצגת הקוד, קוד חדש (הקודם מפסיק לעבוד) וניתוק מכשירים אחרים. קוד שאבד: מי שפתחו את הקבוצה יוצרים קוד חדש.",
+      "כל מי שבקבוצה יכולים ליצור קוד אישי ב״שלי״. איתו נכנסים מכל טלפון או דפדפן, וגם מהאפליקציה שעל מסך הבית, עם אותו שם ואותה התקדמות, כולל התשובות והכרטיסיות. בכניסה: ״כניסה עם הקוד האישי״, או לוחצים על הקישור השמור. ב״שלי״: הצגת הקוד, קוד חדש (הקודם מפסיק לעבוד) וניתוק מכשירים אחרים. קוד שאבד: מי שפתחו את הקבוצה יוצרים קוד חדש.",
     );
     assert.ok(!/מייל|סיסמה/.test(text), "no email, no password");
   }

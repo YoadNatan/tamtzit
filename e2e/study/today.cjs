@@ -197,7 +197,7 @@ const dayOf = (ms) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusal
       expect(/^היום · (יום [א-ו]׳|שבת)$/.test(title), `the title: ${title}`);
       expect((await noa.locator(".ph-tabs .ph-tab", { hasText: "היום" }).getAttribute("aria-current")) === "page", "the tab \"היום\" is current");
       await noa.locator(".m-band").first().waitFor({ timeout: 10000 });
-      expect((await noa.locator(".m-band").first().innerText()).includes("הקבוצה היום"), "the day's meeting on top (M's band)");
+      expect((await noa.locator(".m-band").first().innerText()).includes("הפגישה היום"), "the day's meeting on top (M's band)");
       const minutes = await noa.locator(".t-minutes button").allInnerTexts();
       expect(minutes.join(" · ") === "10 · 20 דק׳ · 45", `the minute chips: ${minutes.join(" · ")}`);
       expect((await noa.locator(".t-sec .a-chip", { hasText: "רק לך" }).count()) === 1, "\"רק לך\" beside \"התור שלי\"");
@@ -216,7 +216,7 @@ const dayOf = (ms) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusal
       }
       if (pulse) {
         const pulseRow = steps.rows.find((r) => r.startsWith("practice"));
-        expect(pulseRow.includes("תרגול קצר · Loop diuretics") && pulseRow.includes("חלש אצלך, ולא אצל הקבוצה"), `U-2's "רק אצלך חם" row: ${pulseRow}`);
+        expect(pulseRow.includes("תרגול קצר · Loop diuretics") && pulseRow.includes("קשה לך, לא לקבוצה"), `U-2's "רק אצלך חם" row: ${pulseRow}`);
       }
       const unclearRow = steps.rows.find((r) => r.startsWith("unclear"));
       expect(unclearRow.includes("פסקה שסימנת ׳לא ברור׳") && unclearRow.includes("מהפגישה") && unclearRow.includes("היפוקלמיה"), "the \"לא ברור\" paragraph from the meeting");
@@ -320,7 +320,7 @@ const dayOf = (ms) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusal
       if (flags.wall) {
         await noa.locator(".wall-hint").waitFor({ timeout: 10000 });
         await noa.locator(".review-top .ph-sub", { hasText: "שכחת את הכרטיסייה הזו פעמיים, אז מגיע רמז" }).waitFor({ timeout: 5000 });
-        expect((await noa.locator(".card-panel .a-chip.bad").innerText()).trim() === "נשכח פעמיים", "\"נשכח פעמיים\" and the wall's hint, with its line (cards.html s2)");
+        expect((await noa.locator(".card-panel .a-chip.bad").innerText()).trim() === "נשכחה פעמיים", "\"נשכחה פעמיים\" and the wall's hint, with its line (cards.html s2)");
       }
       await shot(noa, "today-5-card-hint", { primary: ".ph-foot .a-btn.primary" });
       let seenNext = false;
@@ -330,7 +330,7 @@ const dayOf = (ms) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusal
           seenNext = true;
           steps.nextMine = (await noa.locator(".next-mine").innerText()).replace(/\n/g, " | ");
         }
-        await noa.getByRole("button", { name: "להציג תשובה" }).click();
+        await noa.getByRole("button", { name: "להציג את התשובה" }).click();
         await noa.locator(".card-buttons").waitFor({ timeout: 5000 });
         if (i === 0) await shot(noa, "today-6-card-back", { primary: ".ph-foot .card-btn.good" });
         await noa.locator(".card-buttons .card-btn.easy").click();
@@ -347,7 +347,7 @@ const dayOf = (ms) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusal
       if (pulse) {
         // 3e'. U-2's topic: "לתרגל" opens the topic's practice; Back returns to the end.
         await noa.locator(".t-other").waitFor({ timeout: 15000 });
-        expect((await noa.locator(".t-session .ph-sub").innerText()).includes("חלש אצלך, ולא אצל הקבוצה") && (await noa.locator(".t-other").innerText()).includes("Loop diuretics"), "U-2's step, with its reason");
+        expect((await noa.locator(".t-session .ph-sub").innerText()).includes("קשה לך, לא לקבוצה") && (await noa.locator(".t-other").innerText()).includes("Loop diuretics"), "U-2's step, with its reason");
         await noa.getByRole("button", { name: "לתרגל" }).click();
         await noa.waitForURL((u) => u.search.includes("s=t.loop") && u.search.includes("n=5"), { timeout: 15000 });
         expect(true, "the topic's practice, five questions");
@@ -356,7 +356,7 @@ const dayOf = (ms) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusal
       }
       // 3f. The end.
       await noa.locator(".t-done").waitFor({ timeout: 15000 });
-      expect((await noa.locator(".t-done").innerText()).includes("התור של היום הושלם. מה שנשאר עובר למחר."), "the end's words");
+      expect((await noa.locator(".t-done").innerText()).includes("מה שלא נכנס היום עובר למחר."), "the end's words");
       expect(C.reviews.filter((r) => r.user_id === id("נועה")).length + C.myReviews.filter((r) => r.user_id === id("נועה")).length >= 1, "the answers went through the outbox");
       await shot(noa, "today-7-done", { primary: ".ph-foot .a-btn.primary" });
 
@@ -368,7 +368,7 @@ const dayOf = (ms) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusal
       steps.after = after;
       expect(!after.some((r) => /^(update|quiz|unclear|danger|again):/.test(r)), `the update, the return and the paragraph are done: ${after.join(" / ")}`);
       if (!after.length) {
-        expect((await noa.locator(".t-empty").innerText()).trim() === "אין כלום בתור כרגע.", "the empty queue's words");
+        expect((await noa.locator(".t-empty").innerText()).trim() === "אין כרגע מה לחזור עליו. הרשימה מתמלאת כשקוראים ומתרגלים.", "the empty queue's words");
         await shot(noa, "today-8-empty");
       }
 

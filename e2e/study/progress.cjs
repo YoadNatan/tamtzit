@@ -189,7 +189,7 @@ const NOTICES = ["התכונה הזו עוד לא פתוחה.", "״הטעויו�
       const bars = (await noa.locator(".pr-ready .a-bars .r").allInnerTexts()).map(norm);
       steps.bars = bars;
       expect(bars[0].includes("Carbonic anhydrase inhibitors") && bars[0].includes(`${ranged.lo}–${ranged.hi}%`), `the range as text: ${bars[0]}`);
-      expect(bars.some((b) => b.includes("Loop diuretics: עוד מעט תשובות") && b.includes("5/20")), "a part with 5 answers: \"עוד מעט תשובות\" and 5/20");
+      expect(bars.some((b) => b.includes("Loop diuretics: עדיין מעט תשובות") && b.includes("5/20")), "a part with 5 answers: \"עדיין מעט תשובות\" and 5/20");
       expect(text.includes("טווח מופיע מ-20 תשובות לנושא. הכי קרוב: Loop diuretics, עוד 15 תשובות."), "the meter: the nearest part and how many more");
       const iStyle = await noa.locator(".pr-ready .a-bars .r").first().locator(".pr-range > i").evaluate((el) => ({ m: el.style.marginInlineStart, w: el.style.width }));
       expect(iStyle.m === `${ranged.lo}%` && iStyle.w === `${ranged.hi - ranged.lo}%`, `the bar is the range (${JSON.stringify(iStyle)})`);
@@ -201,14 +201,14 @@ const NOTICES = ["התכונה הזו עוד לא פתוחה.", "״הטעויו�
       expect(dangerRows[0].includes("Hydrochlorothiazide") && dangerRows[0].includes("ענית ׳Hyperkalemia׳. נכון: Hypokalemia") && dangerRows[0].endsWith("היום"), `D1 due today: ${dangerRows[0]}`);
       expect(dangerRows.some((t) => t.includes("Thiazides בסוכרת") && t.endsWith("מחר")), "D4 tomorrow");
       expect(dangerRows.some((t) => t.includes("הסידן") && t.endsWith("עוד 2 ימים")), "D3 three days after its first right: in 2 days");
-      expect(text.includes("חוזרות בניסוח אחר, עד פעמיים נכון ׳על בטוח׳.") && text.includes("ענית ׳על בטוח׳ וטעית"), "the danger list's words");
+      expect(text.includes("הן חוזרות בניסוח אחר, עד שעונים עליהן נכון ׳על בטוח׳ פעמיים.") && text.includes("ענית ׳על בטוח׳ וטעית"), "the danger list's words");
       const aspectText = norm(await noa.locator(".pr-aspects").innerText());
       steps.aspects = aspectText;
       const asp = r.aspects(null);
-      expect(asp.filter((a) => a.bucket).every((a) => aspectText.includes(`${{ mechanism: "מנגנון פעולה", adverse: "תופעות לוואי", uses: "שימושים", contra: "התוויות נגד וזהירות" }[a.aspect]}: ${{ hot: "קשה", warm: "בינוני", cool: "יושב טוב" }[a.bucket]}`)), `"לפי היבט:" chips: ${aspectText}`);
+      expect(asp.filter((a) => a.bucket).every((a) => aspectText.includes(`${{ mechanism: "מנגנון פעולה", adverse: "תופעות לוואי", uses: "שימושים", contra: "התוויות נגד וזהירות" }[a.aspect]}: ${{ hot: "קשה", warm: "בינוני", cool: "יושב טוב" }[a.bucket]}`)), `"לפי תחום:" chips: ${aspectText}`);
       const waiting = asp.filter((a) => !a.bucket).sort((a, b) => b.questions - a.questions)[0];
       const AS = { mechanism: "מנגנון פעולה", contra: "התוויות נגד וזהירות", pk: "פרמקוקינטיקה" };
-      expect(waiting && aspectText.includes(`היבט מופיע מ-4 שאלות. הכי קרוב: ${AS[waiting.aspect]}, עוד ${4 - waiting.questions === 1 ? "שאלה אחת" : `${4 - waiting.questions} שאלות`}.`), `the aspect meter: ${waiting && waiting.aspect} has ${waiting && waiting.questions} of 4`);
+      expect(waiting && aspectText.includes(`תחום מופיע מ-4 שאלות. הכי קרוב: ${AS[waiting.aspect]}, עוד ${4 - waiting.questions === 1 ? "שאלה אחת" : `${4 - waiting.questions} שאלות`}.`), `the aspect meter: ${waiting && waiting.aspect} has ${waiting && waiting.questions} of 4`);
       const calText = norm(await noa.locator(".pr-calibration").innerText());
       steps.calibration = calText;
       expect(/^ב.*Carbonic anhydrase inhibitors, כשסימנת ׳על בטוח׳, צדקת ב-\d+% מהפעמים\./.test(calText.replace(/^\d+%\s*/, "")) && calText.includes("מופיע אחרי כ-20 תשובות."), `calibration names its part: ${calText}`);
@@ -275,7 +275,7 @@ const NOTICES = ["התכונה הזו עוד לא פתוחה.", "״הטעויו�
       steps.empty = empty;
       expect(empty.includes("עוד אין תשובות ב-28 הימים האחרונים.") && empty.includes("עוד 20 תשובות בנושא אחד וזה כאן."), "readiness empty with its meter");
       expect(empty.includes("אין כרגע טעויות ׳על בטוח׳."), "the danger list empty, with what fills it");
-      expect(empty.includes("עוד אין היבט עם 4 שאלות.") && empty.includes("כמה פעמים צדקת כשסימנת ׳על בטוח׳") && empty.includes("עוד 20."), "aspects and calibration say what they need");
+      expect(empty.includes("עוד אין תחום עם 4 שאלות.") && empty.includes("כמה פעמים צדקת כשסימנת ׳על בטוח׳") && empty.includes("עוד 20."), "aspects and calibration say what they need");
       expect((await shoham.locator(".pr-empty .a-btn", { hasText: "לתרגל" }).count()) === 1, "never a dead end: \"לתרגל\"");
       expect(!empty.includes("Hydrochlorothiazide") && !empty.includes("Carbonic anhydrase inhibitors"), "none of נועה's rows on שוהם's phone");
       a11y.push(...(await snap(shoham, out, "a-7-empty")));
