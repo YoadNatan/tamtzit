@@ -69,12 +69,12 @@ export function waLink(text: string): string {
 
 /** The message "שליחה לעצמי בוואטסאפ" sends. */
 export function selfMessage(origin: string, code: string): string {
-  return `הקוד האישי שלי בתמצית: ${formatCode(code)}\nכניסה בנגיעה: ${codeLink(origin, code)}\nלא להעביר לאף אחד.`;
+  return `הקוד האישי שלי בתמצית: ${formatCode(code)}\nכניסה בלחיצה: ${codeLink(origin, code)}\nלא להעביר לאף אחד.`;
 }
 
 /** The message the group's opener sends to the member. */
 export function issuedMessage(origin: string, code: string, name: string): string {
-  return `${name}, זה הקוד האישי החדש שלך בתמצית: ${formatCode(code)}\nכניסה בנגיעה: ${codeLink(origin, code)}\nכדאי לשמור את ההודעה. לא להעביר לאף אחד.`;
+  return `${name}, זה הקוד האישי החדש שלך בתמצית: ${formatCode(code)}\nכניסה בלחיצה: ${codeLink(origin, code)}\nכדאי לשמור את ההודעה. לא להעביר לאף אחד.`;
 }
 
 /* ── "חזרה לקבוצה בתור …" across the reload ──

@@ -115,7 +115,7 @@ export default function EveScreen({ route, ctx }: ScreenProps<"eve">) {
         <section className="a-stack" aria-labelledby="eve-aids-h">
           <div className="a-sec">
             <h2 id="eve-aids-h" className="a-h2">
-              האסוציאציות שלך
+              אסוציאציות
             </h2>
           </div>
           {aids.length ? (

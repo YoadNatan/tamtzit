@@ -155,7 +155,7 @@ export function todayItems(d: TodayData, cards: TodayCards | null): QueueItem[] 
       kind: "unclear",
       seconds: 0,
       at: t.tapped_at,
-      example: t.quote ? `${t.quote}${t.thread === "open" ? " · עוד פתוחה" : t.thread === "answered" ? " · נענתה" : ""}` : t.lecture_title,
+      example: t.quote ? `${t.quote}${t.thread === "open" ? " · יש עליה שאלה פתוחה" : t.thread === "answered" ? " · השאלה עליה נענתה" : ""}` : t.lecture_title,
       ref: { unclear: t },
     });
   if (cards)

@@ -24,10 +24,10 @@ Furosemide חוסמת את NKCC2 ב-Thick ascending limb, ולכן היא המש
 > שימו לב: hypokalemia היא תופעת הלוואי השכיחה, ולכן בודקים אשלגן. [ש' 8]`;
 
 const WHAT: Record<ParagraphAction, string> = {
-  comment: "כאן הייתה נפתחת תגובה או שאלה לקבוצה, וכל הקבוצה הייתה רואה אותה.",
-  edit: "כאן היה נפתח ״תיקון״, עם מקור. תיקון אמיתי מחכה לאישור מהקבוצה.",
-  mnemonic: "כאן הייתה נכתבת אסוציאציה לקיר של הקבוצה.",
-  ask: "כאן ״לשאול״ היה עונה מהשקפים, ונספר ב״נשארו היום״.",
+  comment: "בהרצאה אמיתית כותבים כאן תגובה או שאלה, וכל הקבוצה רואה אותה.",
+  edit: "בהרצאה אמיתית מציעים כאן תיקון עם מקור, והוא מחכה לאישור מהקבוצה.",
+  mnemonic: "בהרצאה אמיתית כותבים כאן אסוציאציה לקיר של הקבוצה.",
+  ask: "בהרצאה אמיתית מקבלים כאן תשובה מהשקפים, וכל שאלה נספרת במכסה היומית.",
 };
 
 const QUESTION = {
@@ -69,7 +69,7 @@ export default function TryScreen({ route, ctx }: ScreenProps<"try">) {
 
   return (
     <main className="try-screen">
-      <Head back={<BackLink go={ctx.go} fallback={{ v: "me" }} />} title="לנסות בלי לחץ" />
+      <Head back={<BackLink go={ctx.go} fallback={{ v: "me" }} />} title="לנסות על דוגמה" />
       <p className="a-callout quiet try-note">כאן הכול לדוגמה: שום דבר לא נשמר ולא נשלח לקבוצה.</p>
       {flags.practice ? (
         <div className="a-seg try-seg" role="tablist" aria-label="מה מנסים">
@@ -77,14 +77,14 @@ export default function TryScreen({ route, ctx }: ScreenProps<"try">) {
             פסקה
           </button>
           <button type="button" className="a-btn" role="tab" aria-selected={bets} onClick={() => ctx.go({ v: "try", s: "b" }, { replace: true })}>
-            שאלה עם ׳כמה בטוחים׳
+            שאלה עם ״כמה בטוחים?״
           </button>
         </div>
       ) : null}
 
       {bets ? (
         <>
-          <p className="a-small a-muted">בוחרים תשובה, ואז כמה בטוחים. ׳ניחוש׳ לא נחשב טעות.</p>
+          <p className="a-small a-muted">בוחרים תשובה ומסמנים כמה בטוחים. ׳ניחוש׳ לא נחשב טעות.</p>
           <PracticeQuestion
             q={QUESTION}
             picked={picked}
@@ -120,7 +120,7 @@ export default function TryScreen({ route, ctx }: ScreenProps<"try">) {
         </>
       ) : (
         <>
-          <p className="a-small a-muted">נוגעים בפסקה, והפעולות שלה נפתחות מתחתיה.</p>
+          <p className="a-small a-muted">לוחצים על פסקה, והפעולות שלה נפתחות מתחתיה.</p>
           <article className="lecture-body try-body">
             <section className="part" data-part={0}>
               <SummaryView
@@ -134,7 +134,7 @@ export default function TryScreen({ route, ctx }: ScreenProps<"try">) {
             </section>
           </article>
           <p className="a-callout try-what" role="status" aria-live="polite" hidden={!note}>
-            {note ? `${note} בניסיון שום דבר לא נשלח.` : ""}
+            {note ? `${note} זו רק דוגמה, ושום דבר לא נשלח.` : ""}
           </p>
         </>
       )}

@@ -294,7 +294,7 @@ export default function Me({ ctx }: ScreenProps<"me">) {
           {spend ? (
             <>
               <p>{spendLine(spend.group, spend.cap)}</p>
-              <p className="a-small a-muted">נוצל על ידך החודש: {usd(spend.mine)}</p>
+              <p className="a-small a-muted">השימוש שלך החודש: {usd(spend.mine)}</p>
             </>
           ) : (
             <p className="a-muted">טוען…</p>
@@ -312,7 +312,7 @@ export default function Me({ ctx }: ScreenProps<"me">) {
               <div className="a-li">
                 <span className="member-name">
                   {m.name}
-                  {m.user_id === ctx.userId ? <span className="a-small a-muted"> (החשבון שלך)</span> : null}
+                  {m.user_id === ctx.userId ? <span className="a-small a-muted"> (אני)</span> : null}
                   {saved[m.user_id] ? <span className="a-chip ok">יש קוד</span> : null}
                 </span>
                 {isCreator && m.user_id !== ctx.userId ? (

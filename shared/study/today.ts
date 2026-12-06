@@ -51,7 +51,7 @@ export const ROWS: ReadonlyArray<{ kind: Kind; step?: 1 | 2; flag: KindFlag; sec
   { kind: "card", flag: "cardsReview", seconds: 30, chip: "הגיע הזמן", tone: "busy" },
   { kind: "quiz", step: 2, flag: "quiz", seconds: 75, chip: "טעית לפני 3 ימים", tone: "bad" },
   { kind: "loot", flag: "boss", seconds: 75, chip: "מהאתגר", tone: "fun" },
-  { kind: "practice", flag: "pulse", seconds: 180, chip: "חלש אצלך, ולא אצל הקבוצה", tone: "warn" },
+  { kind: "practice", flag: "pulse", seconds: 180, chip: "קשה לך, לא לקבוצה", tone: "warn" },
   { kind: "lane", flag: "groupPlan", seconds: 0, chip: "מהמסלול שלך", tone: "busy" },
 ];
 
@@ -176,7 +176,7 @@ export function flameChip(days: number): string {
 }
 export function flameLine(days: number): string {
   const d = Math.max(0, Math.min(FLAME_WINDOW, days));
-  return `למדת ${d} מתוך ${FLAME_WINDOW} הימים האחרונים. מ-${FLAME_LIT} ימים זה מסומן, ויום אחד בלי לימוד לא מוחק את זה. גלוי רק לך.`;
+  return `למדת ${d} מתוך ${FLAME_WINDOW} הימים האחרונים. מ-${FLAME_LIT} ימים הסמל נדלק, ויום אחד בלי ללמוד לא מאפס את הספירה. גלוי רק לך.`;
 }
 export const flameLit = (days: number): boolean => days >= FLAME_LIT;
 
@@ -190,8 +190,8 @@ export function dayTitle(day: number): string {
 }
 
 /** The end of the session and the empty queue, in the spec's words. */
-export const DONE_LINE = "התור של היום הושלם. מה שנשאר עובר למחר.";
-export const EMPTY_LINE = "אין כלום בתור כרגע.";
+export const DONE_LINE = "מה שלא נכנס היום עובר למחר.";
+export const EMPTY_LINE = "אין כרגע מה לחזור עליו. הרשימה מתמלאת כשקוראים ומתרגלים.";
 
 /* ── T-2: "הקבוצה צריכה אותך" (spec §12.4.T's D11; decision 3) ──
  * Opt-in, off by default. An open question of another member, 2 hours to
@@ -227,13 +227,13 @@ export function masteryWords(pct: number = NEEDS_ME.MASTER_PCT): string {
 }
 
 /** Why the question came to her (only she sees it). */
-export const whyLine = (r: { topic: string; right: number; of: number }): string => `הגיעה אליך כי ענית נכון על ${r.right} מתוך ${r.of} שאלות על ${r.topic}. גלוי רק לך.`;
+export const whyLine = (r: { topic: string; right: number; of: number }): string => `קיבלת את השאלה כי ענית נכון על ${r.right} מתוך ${r.of} שאלות על ${r.topic}. גלוי רק לך.`;
 
 /** Decision 3's meter, when nothing waits for her: never a dead end, from her own counts. */
 export function needsMeLines(m: NeedsMeMeter): { head: string; line: string } {
   const head =
     m.topics === 0 ? "עוד אין שאלה בשבילך" : m.topics === 1 ? "נושא אחד שבו אפשר לעזור · אין עכשיו שאלה פתוחה בו" : `${m.topics} נושאים שבהם אפשר לעזור · אין עכשיו שאלה פתוחה בהם`;
   const rule = `שאלה פתוחה מגיעה למי שענו נכון על ${masteryWords()} לפחות בנושא שלה (${NEEDS_ME.MIN_ANSWERS} שאלות ומעלה).`;
-  const next = m.next ? ` עוד כ-${m.next.short} ${m.next.short === 1 ? "תשובה נכונה" : "תשובות נכונות"} על ${m.next.topic} לנושא הבא.` : "";
+  const next = m.next ? ` עוד כ-${m.next.short} ${m.next.short === 1 ? "תשובה נכונה" : "תשובות נכונות"} על ${m.next.topic}, ואפשר יהיה לעזור בנושא הזה.` : "";
   return { head, line: rule + next };
 }

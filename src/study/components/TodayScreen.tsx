@@ -143,7 +143,7 @@ function PracticeCard({ ctx, queue, sets }: { ctx: Ctx; queue: boolean; sets: To
         </div>
       ) : (
         <>
-          <p className="a-small a-muted">שאלות חדשות על הרצאה, נבדקות לפני הבנק</p>
+          <p className="a-small a-muted">שאלות חדשות על הרצאה, וכל אחת נבדקת לפני שהיא נכנסת לבנק</p>
           <div className="a-row t-practice-go">
             <RouteLink to={{ v: "practice", x: "new" }} go={ctx.go} className="a-btn t-make">
               <span aria-hidden="true">+ </span>סט חדש
@@ -233,7 +233,7 @@ function TodayHome({ ctx }: { ctx: Ctx }) {
 
       <div className="a-sec t-sec">
         <span className="a-row">
-          <h2 className="a-h2">התור שלי</h2>
+          <h2 className="a-h2">החזרה של היום</h2>
           <span className="a-chip">רק לך</span>
         </span>
         <span className="a-row t-minutes" role="group" aria-label="כמה זמן יש">
@@ -248,7 +248,7 @@ function TodayHome({ ctx }: { ctx: Ctx }) {
       {error && !data ? (
         <div className="a-card flat t-error">
           <p className="a-error" role="alert">
-            התור לא נטען. כדאי לבדוק את החיבור ולנסות שוב.
+            הרשימה לא נטענה. כדאי לבדוק את החיבור ולנסות שוב.
           </p>
           <button type="button" className="a-btn small" onClick={reload}>
             לנסות שוב

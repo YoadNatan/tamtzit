@@ -21,7 +21,7 @@ export default function DeepLinkCard({ onCode }: { onCode?: () => void }) {
       {how ? (
         <ol className="a-small join-deep-how">
           <li>לפתוח את תמצית מהאייקון שלה במסך הבית.</li>
-          <li>בעמוד הקורס, ״מבחנים ותרגילים״, ושם המבחן או הדף.</li>
+          <li>בעמוד הקורס, ב״מבחנים ותרגילים״, לבחור את המבחן או הדף.</li>
         </ol>
       ) : null}
       {onCode ? (

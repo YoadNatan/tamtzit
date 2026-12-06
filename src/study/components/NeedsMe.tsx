@@ -119,7 +119,7 @@ export function NeedsMeToggle({ ctx }: { ctx: Ctx }) {
     try {
       const { error } = await client().rpc("study_set_needs_me", { p_group: ctx.group.id, p_on: next });
       if (error) throw new Error(error.message);
-      ctx.say(next ? "״הקבוצה צריכה אותך״ פועל. מה שמגיע אליך גלוי רק לך." : "״הקבוצה צריכה אותך״ כבוי.");
+      ctx.say(next ? "״הקבוצה צריכה אותך״ פועל. מה שנשלח לך גלוי רק לך." : "״הקבוצה צריכה אותך״ כבוי.");
     } catch (e) {
       setOn(!next);
       ctx.say(failText(codeOf(e), "group"));
@@ -131,7 +131,7 @@ export function NeedsMeToggle({ ctx }: { ctx: Ctx }) {
     <label className="a-li setting-row setting-check t-needs-setting">
       <span className="a-stack">
         <span>הקבוצה צריכה אותך</span>
-        <span className="a-small a-muted">שאלה פתוחה בנושא שבו ענית נכון יכולה להגיע אליך, ורק אליך. כבוי עד שמפעילים.</span>
+        <span className="a-small a-muted">שאלה פתוחה בנושא שבו ענית נכון יכולה להישלח לך, ורק לך. כבוי עד שמפעילים.</span>
       </span>
       <input type="checkbox" checked={on === true} disabled={on === null} onChange={(e) => !busy && void change(e.target.checked)} />
     </label>

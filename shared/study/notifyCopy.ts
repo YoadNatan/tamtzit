@@ -164,7 +164,7 @@ export const KINDS: Record<string, Kind> = {
     title: ({ n }) => (n === 1 ? "יש תשובה לשאלה שלך" : `יש ${n} תשובות לשאלה שלך`),
     body: ({ a }) => join(str(a, "lecture"), num(a, "part") && `חלק ${num(a, "part")}`),
   },
-  credit_ask: { cat: "mine", title: () => "בקשה לקרדיט על דרך לזכור", body: ({ a }) => join(str(a, "lecture"), "לאשר או לדחות") },
+  credit_ask: { cat: "mine", title: () => "בקשה לקרדיט על אסוציאציה", body: ({ a }) => join(str(a, "lecture"), "לאשר או לדחות") },
   dispute: { cat: "mine", title: () => "נפתחה מחלוקת על תיקון שהצעת", body: ({ a }) => join(str(a, "lecture"), "אפשר להוסיף את הצד שלך") },
   dispute_done: { cat: "mine", title: () => "ההכרעה במחלוקת מוכנה", body: ({ a }) => str(a, "lecture") },
   needs_me: { cat: "mine", title: () => "שאלה פתוחה שאפשר לעזור בה", body: ({ a }) => str(a, "lecture") },
@@ -177,7 +177,7 @@ export const KINDS: Record<string, Kind> = {
     },
     body: ({ a }) => {
       const s = stopped(code(a, "why"));
-      return join(str(a, "lecture"), s === "budget" ? AGAIN_BUDGET : s === "daily" ? AGAIN_TOMORROW : "אפשר ללחוץ ״המשך כתיבה״");
+      return join(str(a, "lecture"), s === "budget" ? AGAIN_BUDGET : s === "daily" ? AGAIN_TOMORROW : "אפשר ללחוץ על ״המשך כתיבה״");
     },
   },
   exam_ready: {
@@ -230,9 +230,9 @@ export const KINDS: Record<string, Kind> = {
       const d = when(a, "at");
       return d ? `נכנסו עם הקוד האישי ${dayWord(d, now)}, בשעה ${CLOCK.format(d)}` : "נכנסו עם הקוד האישי";
     },
-    body: () => "אם זה המכשיר שלך, אין מה לעשות. אם לא: שלי ← ניתוק המכשירים האחרים",
+    body: () => "אם נכנסת בעצמך, הכול בסדר. אם לא: ״שלי״ ← ״ניתוק המכשירים האחרים״",
   },
-  test: { cat: "security", title: () => "התראת ניסיון", body: () => "ככה ייראו ההתראות מתמצית" },
+  test: { cat: "security", title: () => "התראת ניסיון", body: () => "ההתראות עובדות. זו כנראה ההתראה הכי רגועה שתגיע השנה." },
 
   /* ── L: practice sets (docs/study/sets.md; registered by section L) ──
    * set_shared: one row a member a day, coalesced ("3 סטים חדשים בקבוצה"),
@@ -273,7 +273,7 @@ export const KINDS: Record<string, Kind> = {
   },
 
   /* ── R: inbox only ── */
-  update: { cat: "inapp", title: () => "תיקון הגיע לשורה שלמדת", body: ({ a }) => str(a, "lecture") },
+  update: { cat: "inapp", title: () => "תיקון בשורה שכבר למדת", body: ({ a }) => str(a, "lecture") },
   edit_wait: { cat: "inapp", title: () => "תיקון מחכה לאישור", body: ({ a }) => str(a, "lecture") },
   lecture_new: { cat: "inapp", title: () => "סיכום חדש בספרייה", body: ({ a }) => str(a, "lecture") },
   meeting_set: {

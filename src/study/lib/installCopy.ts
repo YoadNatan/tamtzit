@@ -51,11 +51,11 @@ const q = (s: string) => `״${s}״`;
 
 export const INSTALL = {
   title: "תמצית במסך הבית",
-  intro: "ככה תמצית נפתחת מאייקון, כמו אפליקציה. לוקח חצי דקה.",
+  intro: "ככה תמצית נפתחת ישר מאייקון, ולא מתוך עשרים לשוניות בדפדפן. לוקח חצי דקה.",
 
   // Step 1 on an iPhone: the code, because the icon starts without this sign-in.
   codeTitle: "1. מעתיקים את הקוד האישי",
-  codeLine: "האייקון נפתח בלי הכניסה מכאן. הקוד מחזיר לקבוצה עם כל ההתקדמות.",
+  codeLine: "באייקון צריך להיכנס מחדש, והקוד האישי מחזיר לקבוצה עם כל ההתקדמות.",
   codeCopy: "העתקת הקוד",
   codeCopied: "הקוד הועתק ✓",
   codeByHand: "לא הצלחנו להעתיק. זה הקוד, אפשר לרשום אותו:",
@@ -66,27 +66,27 @@ export const INSTALL = {
   codeNewAsk: "ליצור קוד חדש? הקוד הקודם יפסיק לעבוד. מכשירים שכבר מחוברים יישארו מחוברים.",
   codeNewYes: "יצירה",
   cancel: "ביטול",
-  codeOff: "באייפון האייקון נפתח בלי הכניסה מכאן, ושם נכנסים שוב לקבוצה.",
+  codeOff: "באייפון האייקון לא זוכר את הכניסה מהדפדפן, אז שם נכנסים לקבוצה מחדש.",
   codeOffTitle: "1. לפני ההוספה",
   codeLabel: "הקוד האישי",
 
   // Step 2 on an iPhone: Safari's share sheet.
-  shareTitle: `2. ${OS.iosShare} ← ${OS.iosAddToHome}`,
+  shareTitle: `2. ״${OS.iosShare}״ ← ״${OS.iosAddToHome}״`,
   // "בפס של ספארי נוגעים ב־[⋯] ואז ב״שיתוף״.": the picture of "⋯" sits between the two.
-  shareMoreBefore: `בפס של ${OS.safari} נוגעים ב־`,
-  shareMoreAfter: ` ואז ב${q(OS.iosShare)}.`,
-  shareIconAlso: "הסמל כבר בפס? נוגעים בו ישר:",
-  shareIcon: `נוגעים בסמל ה${OS.iosShare} בפס של ${OS.safari}:`,
+  shareMoreBefore: `בפס של ${OS.safari} לוחצים על `,
+  shareMoreAfter: ` ואז על ${q(OS.iosShare)}.`,
+  shareIconAlso: "הסמל כבר בפס? לוחצים עליו ישר:",
+  shareIcon: `לוחצים על סמל ה${OS.iosShare} בפס של ${OS.safari}:`,
   shareScroll: `גוללים מטה ובוחרים ${q(OS.iosAddToHome)}.`,
   shareMissing: `אין ${q(OS.iosAddToHome)}? כנראה זה לא ${OS.safari}. פותחים ב${OS.safari} (סמל המצפן) ומנסים שוב.`,
-  shareOther: `נוגעים בסמל ה${OS.iosShare} (בשורת הכתובת או בתפריט) ובוחרים ${q(OS.iosAddToHome)}. לא מוצאים? פותחים ב${OS.safari}.`,
+  shareOther: `לוחצים על סמל ה${OS.iosShare} (בשורת הכתובת או בתפריט) ובוחרים ${q(OS.iosAddToHome)}. לא מוצאים? פותחים ב${OS.safari}.`,
 
   // Step 3 on an iPhone: add, then the icon.
   addTitle: `3. ${q(OS.iosAdd)}, ואז פותחים מהאייקון`,
   // iOS 26 (and a browser whose version is unknown) may show an "Open as Web App" switch; older iOS has none.
   addSwitch: "אם בחלון יש מתג, משאירים אותו דלוק.",
   addLine: `באייקון בוחרים ${q(CODE_ENTRY)} ומדביקים את הקוד.`,
-  addLineOff: `נוגעים ב${q(OS.iosAdd)} ופותחים מהאייקון.`,
+  addLineOff: `לוחצים על ${q(OS.iosAdd)} ופותחים מהאייקון.`,
   said: "הוספתי",
   saidDone: `מעכשיו נכנסים מהאייקון. אפשר לסגור את הלשונית ב${OS.safari}.`,
   saidDoneAndroid: "מעכשיו נכנסים מהאייקון.",
@@ -94,7 +94,7 @@ export const INSTALL = {
   // Another app's built-in browser.
   inAppTitle: (browser: string) => `פותחים ב${browser}`,
   inAppLine: "כאן, בתוך אפליקציה אחרת, אי אפשר להוסיף למסך הבית.",
-  inAppMember: (browser: string) => `ב${browser} מדביקים את הקוד שהועתק ב${q(CODE_ENTRY)}, ומשם מוסיפים למסך הבית.`,
+  inAppMember: (browser: string) => `ב${browser} בוחרים ${q(CODE_ENTRY)}, מדביקים את הקוד שהועתק, ומשם מוסיפים למסך הבית.`,
   openIn: (browser: string) => `פתיחה ב${browser}`,
   copyLink: "העתקת הקישור",
   linkCopied: (browser: string) => `הקישור הועתק. מדביקים אותו ב${browser}.`,
@@ -111,11 +111,11 @@ export const INSTALL = {
   chromeMenu: `בתפריט ${OS.androidMenu} בוחרים ${q(OS.androidInstall)} או ${q(OS.androidAddToHome)}.`,
   // A link opened from Gmail or Telegram runs in a Custom Tab: plain Chrome to detect(), with no install rows.
   chromeTab: `אין את זה בתפריט? בוחרים קודם ${q(OS.androidOpenInChrome)}.`,
-  samsungMenu: `בתפריט ${OS.samsungMenu} בוחרים ${q(OS.samsungAddPageTo)} ← ${q(OS.samsungHome)}. או נוגעים בסמל ההתקנה שבשורת הכתובת.`,
+  samsungMenu: `בתפריט ${OS.samsungMenu} בוחרים ${q(OS.samsungAddPageTo)} ← ${q(OS.samsungHome)}. או לוחצים על סמל ההתקנה שבשורת הכתובת.`,
   otherMenu: `בתפריט של הדפדפן בוחרים ${q(OS.androidAddToHome)} או ${q("התקנה")}.`,
   androidSafety: `נפתח מסך הצטרפות באייקון? בוחרים ${q(CODE_ENTRY)}. הקוד נמצא ב״שלי״, כאן בדפדפן.`,
   desktopTitle: "התקנה במחשב",
-  desktopLine: "תמצית נפתחת בחלון משלה, כמו תוכנה.",
+  desktopLine: "תמצית נפתחת בחלון משלה.",
   desktopNone: "במחשב אפשר פשוט להמשיך בדפדפן.",
 
   // In the app itself.
@@ -123,16 +123,16 @@ export const INSTALL = {
 
   // "שלי".
   rowTitle: "להוסיף את תמצית למסך הבית",
-  rowSub: "נפתחת מאייקון, כמו אפליקציה.",
+  rowSub: "נפתחת מאייקון, כמו כל אפליקציה.",
   rowStandalone: "תמצית פתוחה מהאייקון ✓",
   rowDone: "נוסף ✓",
 
   // The home's card.
   cardTitle: "תמצית במסך הבית",
-  cardLine: "פותחים מאייקון, כמו אפליקציה. חצי דקה.",
+  cardLine: "פותחים מאייקון, כמו כל אפליקציה. לוקח חצי דקה.",
   cardHow: "איך מוסיפים",
   cardLater: "לא עכשיו",
-  cardLaterSaid: "אפשר להוסיף מתי שרוצים: ״שלי״ ← להוסיף את תמצית למסך הבית.",
+  cardLaterSaid: "אפשר להוסיף מתי שרוצים: ״שלי״ ← ״להוסיף את תמצית למסך הבית״.",
 
   // The join screen.
   joinInApp: (browser: string, app: string) => `הקישור נפתח בתוך ${app}. עדיף לפתוח ב${browser} ולהצטרף שם.`,
@@ -149,16 +149,16 @@ export const INSTALL = {
 /** Help's row: where it is, and the iPhone's steps. */
 export function installHelp(codes: boolean): string {
   return [
-    `שלי ← ${q(INSTALL.rowTitle)}: ההסבר מותאם לטלפון.`,
+    `״שלי״ ← ${q(INSTALL.rowTitle)}: ההסבר מותאם לטלפון.`,
     codes
-      ? `באייפון: מעתיקים את הקוד האישי, ${OS.iosShare} ← ${OS.iosAddToHome}, ובאייקון ${q(CODE_ENTRY)} ומדביקים את הקוד.`
-      : `באייפון: ${OS.iosShare} ← ${OS.iosAddToHome}.`,
+      ? `באייפון: מעתיקים את הקוד האישי, ״${OS.iosShare}״ ← ״${OS.iosAddToHome}״, ובאייקון בוחרים ${q(CODE_ENTRY)} ומדביקים את הקוד.`
+      : `באייפון: ״${OS.iosShare}״ ← ״${OS.iosAddToHome}״.`,
     "באנדרואיד ובמחשב: ״התקנה״, ונשארים מחוברים.",
-    "הבחירה כאן (נוסף או לא עכשיו) נשמרת רק במכשיר הזה, ושום דבר לא נשלח.",
+    "הבחירה (״הוספתי״ או ״לא עכשיו״) נשמרת רק במכשיר הזה, ושום דבר לא נשלח.",
   ].join(" ");
 }
 
 /** The guide's how-to answer. */
 export function installHowTo(): string {
-  return `שלי ← ${q(INSTALL.rowTitle)}. באייפון: מעתיקים את הקוד האישי, ${OS.iosShare} ← ${OS.iosAddToHome}, ובאייקון מדביקים את הקוד.`;
+  return `״שלי״ ← ${q(INSTALL.rowTitle)}. באייפון: מעתיקים את הקוד האישי, ״${OS.iosShare}״ ← ״${OS.iosAddToHome}״, ובאייקון מדביקים את הקוד.`;
 }

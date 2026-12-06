@@ -40,7 +40,7 @@ const errText = (e: unknown) => failText(e instanceof Error ? e.message : String
 function Top({ ctx, done, total, chip }: { ctx: Ctx; done: number; total: number; chip?: string }) {
   return (
     <div className="ph-top t-top">
-      <Head back={<BackLink go={ctx.go} fallback={{ v: "today" }} />} title="התור שלי">
+      <Head back={<BackLink go={ctx.go} fallback={{ v: "today" }} />} title="החזרה של היום">
         <span className="a-chip busy t-progress" aria-label={`${done} מתוך ${total}`}>
           {done}/{total}
         </span>
@@ -301,7 +301,7 @@ export default function TodaySession({ ctx }: { ctx: Ctx }) {
         <Top ctx={ctx} done={0} total={0} />
         {error ? (
           <p className="a-error" role="alert">
-            התור לא נטען. כדאי לבדוק את החיבור ולנסות שוב.
+            הרשימה לא נטענה. כדאי לבדוק את החיבור ולנסות שוב.
           </p>
         ) : (
           <Loading />
@@ -315,7 +315,7 @@ export default function TodaySession({ ctx }: { ctx: Ctx }) {
       <main className="today t-session">
         <Top ctx={ctx} done={total} total={total} />
         <section className="a-card t-done" role="status">
-          <h1 className="a-h1">סיום להיום</h1>
+          <h1 className="a-h1">סיימת להיום</h1>
           <p>{DONE_LINE}</p>
           <p className="a-small a-muted">גלוי רק לך.</p>
         </section>

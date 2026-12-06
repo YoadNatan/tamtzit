@@ -359,10 +359,10 @@ export function LinkConfirm({
 export function noticeText(s: CodeStatus, onMe: boolean): string {
   const who = s.by_name ? `מי שפתחו את הקבוצה (${s.by_name})` : "מי שפתחו את הקבוצה";
   return [
-    `${who} יצרו לך קוד אישי חדש ב-${codeDate(s.created_at)}.`,
+    `נוצר לך קוד אישי חדש ב-${codeDate(s.created_at)}, על ידי ${who}.`,
     s.replaced ? "הקוד הקודם כבר לא עובד." : "",
     s.uses > 0 && s.used_at ? `הקוד החדש כבר שימש לכניסה ב-${codeWhen(s.used_at)}.` : "",
-    `אם זה לא היה בבקשתך: ${onMe ? "" : "ב״שלי״ ← "}״ניתוק המכשירים האחרים״.`,
+    `לא ביקשת קוד חדש? ${onMe ? "" : "ב״שלי״ ← "}״ניתוק המכשירים האחרים״.`,
   ]
     .filter(Boolean)
     .join(" ");

@@ -35,13 +35,13 @@ export default function GuideMe({ ctx }: { ctx: Ctx }) {
   let line: string;
   let action: { label: string; run: () => void };
   if (live) {
-    line = m.list.length ? `${done} מתוך ${m.list.length}, במסך הבית` : "במסך הבית";
-    action = { label: "למסך הבית", run: home };
+    line = m.list.length ? `${done} מתוך ${m.list.length}, במסך הראשון` : "במסך הראשון";
+    action = { label: "למסך הראשון", run: home };
   } else if (m.born && m.hidden && now - m.born <= 14 * 86_400_000) {
     line = "מוסתרים כרגע";
     action = { label: "להחזיר", run: () => (save({ hidden: false }), home()) };
   } else {
-    line = m.born ? "אפשר להתחיל שוב מההתחלה" : "כמה צעדים קצרים במסך הבית, כל אחד משהו אמיתי";
+    line = m.born ? "אפשר להתחיל מחדש" : "כמה דברים להתחלה, במסך הראשון";
     action = {
       label: m.born ? "מההתחלה" : "להתחיל",
       run: () => (save({ born: Date.now(), mode: m.mode ?? "join", views: 0, list: [], hidden: false, closed: false, known: m.known ?? hintFlags(flags) }), home()),
@@ -96,7 +96,7 @@ export default function GuideMe({ ctx }: { ctx: Ctx }) {
           איך עושים…?
         </a>
         <RouteLink to={{ v: "try" }} go={ctx.go} className="a-li row-link">
-          לנסות בלי לחץ
+          לנסות על דוגמה
         </RouteLink>
       </div>
     </section>

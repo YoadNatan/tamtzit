@@ -68,7 +68,7 @@ export async function shareInvite(groupId: string, groupName: string, say: (t: s
   try {
     const code = await groupCode(groupId);
     const link = shareUrl(`?join=${code}`);
-    const text = `מצטרפים ל"${groupName}" בתמצית: ${link} (קוד: ${code})`;
+    const text = `הזמנה ל״${groupName}״ בתמצית: ${link} (קוד: ${code})`;
     if (navigator.share) await navigator.share({ text }).catch(() => undefined);
     else {
       await navigator.clipboard.writeText(text);
