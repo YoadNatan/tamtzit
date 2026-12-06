@@ -407,7 +407,7 @@ export default function UploadMany({ ctx, courses, courseId }: { ctx: Ctx; cours
             <i style={{ width: `${Math.round(((done + frac) / Math.max(1, total)) * 100)}%` }} />
           </div>
           <p className="a-small a-muted">
-            כדאי להשאיר את המסך פתוח עד שכל הקבצים עולים.{serverWrites ? " את הסיכומים השרת ממשיך גם כשהטלפון סגור." : ""}
+            כדאי להשאיר את המסך פתוח עד שכל הקבצים עולים.{serverWrites ? " אחר כך הסיכומים ייכתבו גם כשהטלפון סגור." : ""}
           </p>
         </section>
       ) : null}
@@ -417,14 +417,14 @@ export default function UploadMany({ ctx, courses, courseId }: { ctx: Ctx; cours
           <span className="x-big">{done === 1 ? "הועלה קובץ אחד" : `הועלו ${done} קבצים`}</span>
           <p className="a-small a-muted">
             {failed.length
-              ? `${failed.length === 1 ? "קובץ אחד לא עלה" : `${failed.length} קבצים לא עלו`}. אפשר לנסות שוב, או לבחור אותם שוב אחר כך.`
+              ? `${failed.length === 1 ? "קובץ אחד לא עלה" : `${failed.length} קבצים לא עלו`}. אפשר לנסות שוב, או לבחור שוב אחר כך.`
               : serverWrites
-                ? "הסיכומים נכתבים בשרת. אפשר לסגור את האפליקציה."
-                : "כל הרצאה מסוכמת בפעם הראשונה שפותחים אותה, בכל טלפון בקבוצה. עד אז כתוב לידה ״ממתינה לכתיבה״."}
+                ? "הסיכומים ייכתבו גם אם סוגרים את האפליקציה."
+                : "כל הרצאה מסוכמת בפעם הראשונה שמישהו מהקבוצה פותח אותה. עד אז כתוב לידה ״ממתינה לכתיבה״."}
           </p>
           {later ? (
             <p className="a-small a-muted">
-              {later === 1 ? "הסיכום של הרצאה אחת יחכה לחודש הבא." : `הסיכומים של ${later} הרצאות יחכו לחודש הבא.`} הם יתחילו כשפותחים את הספרייה בטלפון הזה בחודש הבא.
+              {later === 1 ? "הסיכום של הרצאה אחת יחכה לחודש הבא." : `הסיכומים של ${later} הרצאות יחכו לחודש הבא.`} הכתיבה תתחיל מה-1 בחודש, כשפותחים את הספרייה בטלפון הזה.
             </p>
           ) : null}
           {flags.notify && done > 0 ? (
@@ -467,7 +467,7 @@ export default function UploadMany({ ctx, courses, courseId }: { ctx: Ctx; cours
             ))}
             {folded ? (
               <button type="button" className="a-link u-more" onClick={() => setAll(true)}>
-                {folded === 1 ? "ועוד קובץ אחד · להראות" : `ועוד ${folded} קבצים · להראות`}
+                {folded === 1 ? "ועוד קובץ אחד · להציג" : `ועוד ${folded} קבצים · להציג`}
               </button>
             ) : null}
           </section>

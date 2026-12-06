@@ -185,7 +185,7 @@ function AnswerCard({
           slides: citedSlides(`${front} ${back}`).filter((n) => have.has(n)).slice(0, 12),
           commentId: question.id,
         });
-        lc.ctx.say("נוספה כרטיסייה לתור שלך · רק לך");
+        lc.ctx.say("נוספה כרטיסייה לחזרה שלך · רק לך");
       }
       onDone();
     } catch (e) {
@@ -199,7 +199,7 @@ function AnswerCard({
       <div className="a-row between">
         <span className="a-row">
           <Icon name="cards" size={14} />
-          <b className="a-small">לסמן שנענתה, וכרטיסייה לתור שלך</b>
+          <b className="a-small">לסמן שנענתה, ולהוסיף כרטיסייה לחזרה שלך</b>
         </span>
         <span className="a-chip">רק לך</span>
       </div>
@@ -213,7 +213,7 @@ function AnswerCard({
       </label>
       <label className="a-choice">
         <input type="checkbox" checked={toQueue} onChange={(e) => setToQueue(e.target.checked)} />
-        <span>להוסיף לתור שלי</span>
+        <span>להוסיף לחזרה שלי</span>
       </label>
       {error ? (
         <p className="a-error a-small" role="alert">
@@ -222,7 +222,7 @@ function AnswerCard({
       ) : null}
       <div className="a-row sheet-actions">
         <button className="a-btn primary" disabled={busy || (toQueue && (front.trim().length < 3 || !back.trim()))} onClick={() => void save()}>
-          {busy ? "שומר…" : "לסמן שנענתה"}
+          {busy ? "שומרים…" : "לסמן שנענתה"}
         </button>
         <button className="a-btn ghost" onClick={onDone}>
           ביטול

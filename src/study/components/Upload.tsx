@@ -127,7 +127,7 @@ function UploadOne({ group, courses, ctx }: Props) {
           disabled={reading || !!progress}
         />
         {reading ? (
-          <span>קורא את המצגת…</span>
+          <span>קוראים את המצגת, כולל השקפים שדילגו עליהם בהרצאה…</span>
         ) : parsed ? (
           <span>
             <strong dir="auto">{parsed.name}</strong>

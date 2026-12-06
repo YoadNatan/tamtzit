@@ -460,7 +460,7 @@ export default function SheetUpload({ route, ctx }: ScreenProps<"exams">) {
     if (keySource === "separate" && !keyPages) {
       setFieldError({
         field: "key",
-        text: "צריך להוסיף את קובץ התשובות, או לבחור ״אין תשובות״.",
+        text: "צריך להוסיף את קובץ התשובות, או לבחור ׳אין תשובות׳.",
       });
       return false;
     }
@@ -952,7 +952,7 @@ export default function SheetUpload({ route, ctx }: ScreenProps<"exams">) {
       </fieldset>
       {confirm ? (
         <div className="a-callout warn sx-big" role="alertdialog" aria-label="הדף ארוך">
-          <span>{`הדף ארוך (${pages} עמודים) · ${priceText(price)} · להמשיך?`}</span>
+          <span>{`הדף ארוך: ${pages} עמודים, ${priceText(price)}. להמשיך?`}</span>
           <span className="a-row">
             <button ref={confirmRef} type="button" className="a-btn primary small" onClick={() => void upload(true)}>
               להמשיך
@@ -997,7 +997,7 @@ export default function SheetUpload({ route, ctx }: ScreenProps<"exams">) {
         <summary className="a-small">מה אפשר להעלות?</summary>
         <ul className="a-stack a-small a-muted">
           <li>מעלים רק חומר מצוות הקורס או חומר של הקבוצה.</li>
-          <li>קובץ מוואטסאפ: לשמור אותו בקבצים, ואז ״קובץ PDF״ כאן.</li>
+          <li>קובץ מוואטסאפ: שומרים אותו קודם בקבצים, ואז בוחרים כאן ״קובץ PDF״.</li>
           <li>{WORD}</li>
         </ul>
       </details>

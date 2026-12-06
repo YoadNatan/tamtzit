@@ -28,8 +28,8 @@ import SummaryView, { isolateLatin } from "./SummaryView";
  * attempt, through the op, which checks the answer's signature (K2, review
  * SEC-9). */
 
-const INTRO = "שואלים בשפה חופשית ומקבלים תשובה מתוך השקפים והסיכום של ההרצאה, עם מספרי השקפים. כשההרצאה לא עוסקת במשהו, התשובה אומרת את זה.";
-const NO_RECORDING = "מה נאמר בהרצאה? עוד אין הקלטה להרצאה הזו";
+const INTRO = "שואלים בשפה חופשית ומקבלים תשובה מתוך השקפים והסיכום של ההרצאה, עם מספרי השקפים. אם משהו לא מופיע בהרצאה, התשובה אומרת את זה.";
+const NO_RECORDING = "עוד אין הקלטה של ההרצאה, אז מה שנאמר בה לא נכנס לתשובות.";
 const TO_GROUP_NOTE = flags.meeting
   ? "השאלה עולה לפסקה, עם התשובה הזו. אם תישאר פתוחה 24 שעות, היא תעלה בפגישה."
   : "השאלה עולה לפסקה, עם התשובה הזו, וכל הקבוצה רואה אותה.";
@@ -218,7 +218,7 @@ function Conversation({ ctx, s, lectureId, onParagraph, onThread }: { ctx: Ctx; 
   return (
     <div className="a-stack k-ask">
       {!lectureId ? (
-        <div className="a-wrap" role="group" aria-label="היקף">
+        <div className="a-wrap" role="group" aria-label="על אילו הרצאות">
           <button type="button" className={`a-chip${s.course === null ? " busy" : ""}`} aria-pressed={s.course === null} onClick={() => s.setCourse(null)}>
             {s.course === null ? "✓ כל ההרצאות" : "כל ההרצאות"}
           </button>
@@ -294,7 +294,7 @@ function Conversation({ ctx, s, lectureId, onParagraph, onThread }: { ctx: Ctx; 
       ) : null}
       {s.pick ? (
         <div className="a-stack">
-          <p className="a-para">{s.pick.ok ? "לא נמצאה הרצאה של הקבוצה שעוסקת בזה. אפשר לבחור הרצאה ולשאול עליה:" : "לא הצלחנו לבחור הרצאה. אפשר לבחור אותה כאן:"}</p>
+          <p className="a-para">{s.pick.ok ? "לא מצאנו הרצאה שעוסקת בזה. אפשר לבחור הרצאה ולשאול עליה:" : "לא הצלחנו לבחור הרצאה. אפשר לבחור אותה כאן:"}</p>
           <div className="a-list">
             {s.pick.lectures.map((l) => (
               <button key={l.id} type="button" className="a-li" onClick={() => ctx.go({ v: "ask", l: l.id })}>
@@ -497,7 +497,7 @@ function Composer({ s, lectureId }: { s: AskState; lectureId: string | null }) {
         value={s.text}
         enterKeyHint="send"
         aria-label="השאלה"
-        placeholder={lectureId ? "לשאול על ההרצאה…" : "לשאול על כל ההרצאות…"}
+        placeholder={lectureId ? "לשאול על ההרצאה" : "לשאול על כל ההרצאות"}
         onChange={(e) => s.setText(e.target.value)}
       />
       <button type="submit" className="a-btn primary icon" disabled={!s.text.trim() || Boolean(s.live)} aria-label="לשאול">

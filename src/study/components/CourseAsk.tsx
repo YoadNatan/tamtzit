@@ -29,7 +29,7 @@ import "../styles/courses.css";
  * to its paragraph in that lecture ("מקורות"). One answer is one of the day's
  * questions, as a lecture's. The conversation stays on this phone (14 days). */
 
-const INTRO = "שואלים על כל הקורס. לכל שאלה נבחרות הפסקאות הכי קרובות מהסיכומים של ההרצאות, והתשובה מפנה להרצאה ולשקף.";
+const INTRO = "שואלים על כל הקורס. לכל שאלה נבחרות הפסקאות הכי רלוונטיות מהסיכומים של ההרצאות, והתשובה מפנה להרצאה ולשקף.";
 
 function askError(code: string): string {
   if (!code || code === "Failed to fetch" || code === "network" || code === "TypeError") return "אין חיבור. השאלה לא נשלחה.";
@@ -196,7 +196,7 @@ export default function CourseAsk({ route, ctx }: ScreenProps<"ask">) {
             value={text}
             enterKeyHint="send"
             aria-label="השאלה"
-            placeholder="לשאול על כל הקורס…"
+            placeholder="לשאול על כל הקורס"
             onChange={(e) => setText(e.target.value)}
           />
           <button type="submit" className="a-btn primary icon" disabled={!text.trim() || Boolean(live)} aria-label="לשאול">

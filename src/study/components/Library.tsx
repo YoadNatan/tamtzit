@@ -36,10 +36,10 @@ import { timeAgo } from "./Together";
 
 const STATUS: Record<LectureRow["status"], { label: string; cls: string }> = {
   new: { label: "ממתינה לכתיבה", cls: "a-chip" },
-  outlining: { label: "מתכנן את הסיכום", cls: "a-chip busy" },
-  writing: { label: "נכתב עכשיו", cls: "a-chip busy" },
-  ready: { label: "מוכן", cls: "a-chip ok" },
-  failed: { label: "נתקע", cls: "a-chip bad" },
+  outlining: { label: "בתכנון", cls: "a-chip busy" },
+  writing: { label: "בכתיבה", cls: "a-chip busy" },
+  ready: { label: "מוכנה", cls: "a-chip ok" },
+  failed: { label: "נתקעה", cls: "a-chip bad" },
 };
 
 function formatDate(d: string | null): string {
@@ -199,7 +199,7 @@ export default function Library({ ctx }: { ctx: Ctx }) {
             value={query}
             maxLength={500}
             className="a-input"
-            placeholder="לשאול או לחפש בהרצאות…"
+            placeholder="לשאול או לחפש בהרצאות"
             aria-label="לשאול או לחפש בהרצאות"
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={(e) => {
@@ -263,8 +263,7 @@ export default function Library({ ctx }: { ctx: Ctx }) {
         <section className="a-card dashed empty">
           <h2 className="a-h2">עוד אין כאן הרצאות</h2>
           <p className="a-para a-muted">
-            מעלים מצגת של הרצאה (PowerPoint או PDF), ובתוך כמה דקות יש סיכום מלא שכל הקבוצה רואה. הסיכום נשמר כאן, אז
-            כל הרצאה מסוכמת פעם אחת בשביל כל הקבוצה.
+            מעלים מצגת (PowerPoint או PDF), ותוך כמה דקות יש סיכום מלא לכל הקבוצה. עד אז, רגע נדיר בסמסטר: אין מה לקרוא.
           </p>
           <div className="a-row">
             <button className="a-btn primary" onClick={upload}>
@@ -280,7 +279,7 @@ export default function Library({ ctx }: { ctx: Ctx }) {
             </div>
             <ul className="a-stack lecture-list">
               {list.map((l) => {
-                const status = l.status === "new" && l.queued_at ? { label: "ממתינה לשרת", cls: "a-chip" } : STATUS[l.status];
+                const status = l.status === "new" && l.queued_at ? { label: "ממתינה בתור", cls: "a-chip" } : STATUS[l.status];
                 const who = reads.filter((r) => r.lecture_id === l.id).map((r) => nameOf(r.user_id)).filter(Boolean);
                 const open = questions[l.id] ?? 0;
                 const p = practiceChip(l.id, l.status === "ready");
@@ -294,7 +293,7 @@ export default function Library({ ctx }: { ctx: Ctx }) {
                         <bdi>{softBreaks(l.title, `lt${l.id}`)}</bdi>
                       </span>
                       <span className="lc-meta a-small a-muted">
-                        {[l.lecturer, formatDate(l.lecture_date), nameOf(l.created_by) && `הועלה ע״י ${nameOf(l.created_by)}`].filter(Boolean).join(" · ")}
+                        {[l.lecturer, formatDate(l.lecture_date), nameOf(l.created_by) && `הועלתה ע״י ${nameOf(l.created_by)}`].filter(Boolean).join(" · ")}
                       </span>
                       <span className="lc-state">
                         <span className={status.cls}>{status.label}</span>

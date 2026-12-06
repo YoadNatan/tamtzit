@@ -26,7 +26,7 @@ import "../styles/meeting.css";
  * study day, at the meeting's time (review SEC-12). Decision 1 (17 Nov
  * 2026): open without an account, behind VITE_STUDY_GUESS (M-2). */
 
-const DONE_LINE = "ההשלמה הושלמה. מחר ההרצאה תסומן כנקראה, בשעת הפגישה.";
+const DONE_LINE = "סיימת את ההשלמה. מחר, בשעת הפגישה, ההרצאה תסומן כנקראה, כאילו היית שם.";
 
 export default function CatchupScreen({ route, ctx }: ScreenProps<"catchup">) {
   const [meetingId, setMeetingId] = useState<string | null | undefined>(route.m);
@@ -215,7 +215,7 @@ export default function CatchupScreen({ route, ctx }: ScreenProps<"catchup">) {
       {head}
       {empty ? (
         <p className="a-card flat">
-          בפגישה הזו לא נשמר דבר מעבר לקריאה. אפשר לקרוא את החלקים: {slideRange(parts.find((s) => s.idx === pack.meeting.part_from)?.slide_from, parts.find((s) => s.idx === pack.meeting.part_to)?.slide_to) || "בהרצאה"}.
+          מהפגישה הזו נשמרה רק הקריאה. אפשר לקרוא את החלקים: {slideRange(parts.find((s) => s.idx === pack.meeting.part_from)?.slide_from, parts.find((s) => s.idx === pack.meeting.part_to)?.slide_to) || "בהרצאה"}.
         </p>
       ) : null}
       {pack.stops.map((s) => (
@@ -284,7 +284,7 @@ export default function CatchupScreen({ route, ctx }: ScreenProps<"catchup">) {
               setStep("check");
             }}
           >
-            להתחיל השלמה
+            להתחיל את ההשלמה
           </button>
         ) : (
           <button type="button" className="a-btn primary wide" disabled={busy} onClick={() => void finish()}>

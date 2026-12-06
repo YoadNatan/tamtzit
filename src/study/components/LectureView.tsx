@@ -909,7 +909,7 @@ function Reader({ route, ctx, lecture, sections, refresh, patchSection, together
             {writing.running || lecture.status === "outlining" ? (
               <>
                 <p className="writing-note">
-                  <span className="dot" /> מתכננים את מבנה הסיכום לפי נושאי ההרצאה…{lecture.queued_at ? " (בשרת)" : ""}
+                  <span className="dot" /> מתכננים את מבנה הסיכום לפי נושאי ההרצאה…{lecture.queued_at ? "" : ""}
                 </p>
                 {/* Notifications: the uploader may ask to hear when it is ready (once on a device). */}
                 {lecture.created_by === ctx.userId ? <NotifyOffer ctx={ctx} /> : null}
@@ -966,7 +966,7 @@ function Reader({ route, ctx, lecture, sections, refresh, patchSection, together
                   {(s.status === "failed" && !startedOver(s)) || lecture.deleted_at ? (
                     <span className="a-chip warn">נעצר</span>
                   ) : s.status === "writing" && !isStuck(s) ? (
-                    <span className="a-chip busy">נכתב</span>
+                    <span className="a-chip busy">בכתיבה</span>
                   ) : (
                     <span className="a-chip">בתור</span>
                   )}
@@ -1012,16 +1012,16 @@ function Reader({ route, ctx, lecture, sections, refresh, patchSection, together
             {readyCount > 0 ? (
               <div className="a-row read-mark">
                 <button className={`a-btn${iRead ? "" : " primary"}`} onClick={() => void toggleRead()} aria-pressed={iRead}>
-                  {iRead ? "✓ קראתי" : "סימון שקראתי"}
+                  {iRead ? "✓ קראתי" : "לסמן שקראתי"}
                 </button>
-                <span className="a-small a-muted">{readers.length ? `קראו: ${readers.join(", ")}` : "עוד אין סימוני קריאה"}</span>
+                <span className="a-small a-muted">{readers.length ? `קראו: ${readers.join(", ")}` : "עוד לא סימנו שקראו"}</span>
               </div>
             ) : null}
             {after && readyCount > 0 && flags.make ? (
               <MakeLectureRow ctx={ctx} lectureId={lectureId} />
             ) : after && readyCount > 0 ? (
               <RouteLink to={after} go={ctx.go} className="a-btn after-reading">
-                אחרי הקריאה: תרגול על ההרצאה
+                סיימת לקרוא? לתרגל את ההרצאה
               </RouteLink>
             ) : null}
             <SheetsLectureRow ctx={ctx} lectureId={lectureId} course={lecture.course} />
@@ -1032,7 +1032,7 @@ function Reader({ route, ctx, lecture, sections, refresh, patchSection, together
             ) : null}
             {confirmDelete ? (
               <div className="a-callout warn confirm">
-                <span>למחוק את ההרצאה לכל הקבוצה? הסיכום, השאלות, הכרטיסיות וההתקדמות של כל חברי הקבוצה בהרצאה יוסתרו. אפשר לשחזר עד 30 יום ב״נמחקו לאחרונה״.</span>
+                <span>למחוק את ההרצאה לכל הקבוצה? הסיכום, השאלות, הכרטיסיות וההתקדמות של כולם בהרצאה יוסתרו. אפשר לשחזר עד 30 יום ב״נמחקו לאחרונה״.</span>
                 <div className="a-row">
                   <button
                     className="a-btn danger"

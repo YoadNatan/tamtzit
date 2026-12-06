@@ -208,7 +208,7 @@ export default function SummaryView({
           type="button"
           className={`a-chip note-dot${n.open ? " warn" : ""}`}
           onClick={() => onNotes(a, quote())}
-          aria-label={n.open ? `${n.total} תגובות, ${n.open} שאלות פתוחות` : `${n.total} תגובות`}
+          aria-label={n.open ? `תגובות: ${n.total}, שאלות פתוחות: ${n.open}` : `תגובות: ${n.total}`}
         >
           {NOTE_ICON}
           <bdi dir="ltr">{n.total}</bdi>

@@ -244,7 +244,7 @@ export default function ReaderCard({ lc }: { lc: LectureCtx }) {
 
   return (
     <>
-      <span className="a-chip group m-followers">{n === 1 ? "עוקב אחד" : `${n} עוקבים`}</span>
+      <span className="a-chip group m-followers">{n === 1 ? "מישהו עוקב" : `${n} עוקבים`}</span>
       {taps.map((t) => (
         <button key={keyOf(t)} type="button" className="a-chip warn m-tap-link" onClick={() => toTap(t)}>
           {tapLine(t)}
@@ -252,7 +252,7 @@ export default function ReaderCard({ lc }: { lc: LectureCtx }) {
       ))}
       {atPartEnd ? (
         <button type="button" className="a-chip busy m-part-stop" disabled={c.busy} onClick={() => void stopQuiz()}>
-          עצירה: שאלה אחת על החלק
+          לעצור לשאלה אחת על החלק
         </button>
       ) : null}
       {c.error && c.errorAt === "bar" ? (

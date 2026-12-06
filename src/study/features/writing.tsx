@@ -93,7 +93,7 @@ export function useWriting(lc: LectureCtx): Writing {
         onLive: (idx, text) => setLive((m) => ({ ...m, [idx]: text })),
         onChange: () => void refresh().catch(() => undefined),
       });
-      if (failed) setError(`${failed === 1 ? "חלק אחד לא נכתב" : `${failed} חלקים לא נכתבו`}. אפשר ללחוץ ${BUTTON}.`);
+      if (failed) setError(`${failed === 1 ? "חלק אחד לא נכתב" : `${failed} חלקים לא נכתבו`}. אפשר ללחוץ על ${BUTTON}.`);
     } catch (e) {
       setError(failText(codeOf(e), "writing"));
     } finally {
@@ -125,7 +125,7 @@ export function useWriting(lc: LectureCtx): Writing {
       }
       busy.current = false;
       if (queued) {
-        say("השרת ממשיך לכתוב.");
+        say("הכתיבה ממשיכה.");
         void refresh().catch(() => undefined);
         return;
       }
@@ -159,11 +159,11 @@ export function useWriting(lc: LectureCtx): Writing {
     if (startedOver(s)) return "ממתין לתורו";
     if (s.status === "failed") {
       const code = s.error ?? "";
-      if ((s.attempts ?? 0) >= 4 || code === "lost") return `נעצר אחרי 4 ניסיונות. אפשר ללחוץ ${BUTTON}.`;
+      if ((s.attempts ?? 0) >= 4 || code === "lost") return `נעצר אחרי 4 ניסיונות. אפשר ללחוץ על ${BUTTON}.`;
       const at = s.retry_at ? Date.parse(s.retry_at) : NaN;
-      if (server && Number.isFinite(at) && at > now) return `נעצר: ${failShort(code)}. ניסיון חוזר אוטומטי בעוד ${Math.max(1, Math.ceil((at - now) / 60_000))} דק׳.`;
+      if (server && Number.isFinite(at) && at > now) return `נעצר: ${failShort(code)}. מנסים שוב בעוד ${Math.max(1, Math.ceil((at - now) / 60_000))} דק׳.`;
       const text = code && hasText(code) ? failText(code, "writing") : "החלק הזה לא נכתב.";
-      return text.includes(BUTTON) ? text : `${text} אפשר ללחוץ ${BUTTON}.`;
+      return text.includes(BUTTON) ? text : `${text} אפשר ללחוץ על ${BUTTON}.`;
     }
     if (s.status === "writing" && !isStuck(s, now)) return "נכתב עכשיו במכשיר אחר…";
     return "ממתין לתורו";
@@ -310,7 +310,7 @@ export function useLectureW(lc: LectureCtx): LectureExt {
               <Icon name="pen" size={14} />
             </span>
             <p className="a-small">
-              <b>הסיכום נכתב בשרת, חלק אחרי חלק.</b> אפשר לסגור את האפליקציה: הכתיבה ממשיכה, וכל הקבוצה תראה כאן כל חלק שנגמר.
+              <b>הסיכום נכתב חלק אחרי חלק.</b> אפשר לסגור את האפליקציה: הכתיבה ממשיכה, וכל הקבוצה תראה כאן כל חלק שנגמר.
             </p>
           </div>
           {sections.length ? (

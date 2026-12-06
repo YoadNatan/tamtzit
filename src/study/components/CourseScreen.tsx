@@ -22,10 +22,10 @@ import "../styles/courses.css";
 
 const STATUS: Record<LectureRow["status"], { label: string; cls: string }> = {
   new: { label: "ממתינה לכתיבה", cls: "a-chip" },
-  outlining: { label: "מתכנן את הסיכום", cls: "a-chip busy" },
-  writing: { label: "נכתב עכשיו", cls: "a-chip busy" },
-  ready: { label: "מוכן", cls: "a-chip ok" },
-  failed: { label: "נתקע", cls: "a-chip bad" },
+  outlining: { label: "בתכנון", cls: "a-chip busy" },
+  writing: { label: "בכתיבה", cls: "a-chip busy" },
+  ready: { label: "מוכנה", cls: "a-chip ok" },
+  failed: { label: "נתקעה", cls: "a-chip bad" },
 };
 
 const EXAM_STATUS: Record<string, { label: string; cls: string }> = {
@@ -211,7 +211,7 @@ export default function CourseScreen({ route, ctx }: ScreenProps<"course">) {
               {`לתרגל מה שכבר יש · ${free === 1 ? "שאלה אחת" : `${free} שאלות`} · בחינם`}
             </RouteLink>
           ) : (
-            <p className="a-small a-muted c-free-none">עוד אין שאלות בהרצאות של הקורס. בתרגול של כל הרצאה, ״שאלות חדשות״ כותב אותן לכל הקבוצה, מהתקציב החודשי.</p>
+            <p className="a-small a-muted c-free-none">עוד אין שאלות בהרצאות של הקורס. בתרגול של כל הרצאה אפשר ליצור שאלות לכל הקבוצה, מהתקציב החודשי.</p>
           )
         ) : null}
         {flags.ask ? (
@@ -231,7 +231,7 @@ export default function CourseScreen({ route, ctx }: ScreenProps<"course">) {
           )
         ) : null}
         {/* No ready past exam yet: where the simulation and the replay come from. */}
-        {flags.exams && !simulation ? <p className="a-small a-muted c-sim-none">״סימולציה״ ו״לתרגל מבחן קודם״ נפתחים אחרי שמבחן קודם מועתק, ב״מבחנים קודמים״ למטה.</p> : null}
+        {flags.exams && !simulation ? <p className="a-small a-muted c-sim-none">״סימולציה״ ו״לתרגל מבחן קודם״ נפתחים אחרי שמבחן קודם מועתק. מעלים אותו בלשונית המבחנים למטה.</p> : null}
       </div>
 
       {flags.exams ? (
@@ -298,7 +298,7 @@ export default function CourseScreen({ route, ctx }: ScreenProps<"course">) {
           ) : list.length ? (
             <ul className="a-list">
               {list.map((l, i) => {
-                const status = l.status === "new" && l.queued_at ? { label: "ממתינה לשרת", cls: "a-chip" } : STATUS[l.status];
+                const status = l.status === "new" && l.queued_at ? { label: "ממתינה בתור", cls: "a-chip" } : STATUS[l.status];
                 return (
                   <li key={l.id}>
                     <RouteLink to={{ v: "lecture", l: l.id }} go={ctx.go} className="a-li c-row">
