@@ -1,12 +1,196 @@
 # תמצית's copy: plain words (the glossary)
 
+## The voice (Dec 2026)
+
+Yoad asked (Dec 2026) for copy that is natural and professional across the
+whole app, with jokes only where they are actually witty, in Hebrew that
+reads as if a native speaker wrote it. November took the metaphors out (the
+rule below still holds); this section is how the app talks. Where anything
+further down disagrees with it, this section wins.
+
+### Principles
+
+- **A classmate who knows the app.** Write what a 3rd-year student would
+  type to a friend on WhatsApp and then read over once: spoken Hebrew,
+  written correctly. Not officialese, not slang, not marketing.
+- **Read it aloud.** If a native speaker would not say it, or it only makes
+  sense as a translation of an English UI string, rewrite it. ״נוגעים
+  בפסקה״ fails (it is *tap*); ״לוחצים על פסקה״ passes.
+- **What happened, or what to do, comes first**; the reason or the way out
+  comes after it.
+- **One idea per sentence.** Two short sentences beat one long one strung
+  together with commas. Buttons, chips and titles are 1 to 3 words.
+- **Name what the reader sees, not the machinery.** No server, database,
+  check or status code in copy: ״סוגי השאלות החדשים עוד לא זמינים.״, not
+  ״…לא הופעלו במסד הנתונים.״
+- **Verbs for what people did.** ״סיימת את ההשלמה״, not ״ההשלמה הושלמה״;
+  ״השימוש שלך החודש״, not ״נוצל על ידך החודש״.
+- **Professional means exact and consistent.** One term per concept (the
+  glossary below), the same verb for the same act everywhere, and facts that
+  stay exact: numbers, prices, limits, dates, who sees what, what a button
+  does. A rewrite that changes a fact is a bug.
+- **Warm by being useful.** Kindness is the right detail and a clear next
+  step, not cheering or apologising: no ״כל הכבוד!״, ״מעולה!״, ״אופס!״.
+
+### Addressing
+
+- **The reader** is never addressed in a gendered singular: no ״אתה/את״,
+  no ״לחץ/לחצי״ or ״תבחר/תבחרי״, no ״מוכן/מוכנה״ about the reader. Use,
+  in this order:
+  - the impersonal plural present for how things work and what to do:
+    ״לוחצים על פסקה, והפעולות שלה נפתחות מתחתיה.״, ״בוחרים תשובה ומסמנים
+    כמה בטוחים.״
+  - ״אפשר״, ״כדאי״, ״צריך״ for options, advice and requirements: ״אפשר שוב
+    מחר.״, ״צריך חיבור כדי להריץ השוואה.״
+  - the infinitive on buttons and steps: ״לראות איך״, ״לנסות על דוגמה״,
+    ״להתחיל את החזרה״. Titles are infinitives or noun phrases (״החזרה של
+    היום״, ״טעויות נפוצות״).
+  - the 2nd-person past for what the reader did, which is not marked for
+    gender when unvocalised: ״ענית נכון על…״, ״סיימת להיום״, ״שכחת את
+    הכרטיסייה הזו פעמיים״.
+  - ״לך״, ״שלך״, ״אצלך״, also unmarked in writing. Not ״אליך״ or ״עליך״,
+    which read masculine in full spelling: ״מה שמגיע לכאן גלוי רק לך.״
+  - plural address where the app already uses it, to the group as a group
+    or as a short question before an instruction: ״עברתם את האתגר!״, ״לא
+    הצלחתם?״, ״מצאתם טעות?״.
+- **First person** only where the reader is the one speaking: ״שלי״,
+  ״לתוכנית שלי״, the filters ״שלא עניתי · שטעיתי״, and ״(אני)״ beside one's
+  own name in a list.
+- **Other people:** ״מישהו מהקבוצה״, the plural (״מי שפתחו את הקבוצה״, ״מי
+  קראו״, ״מי שיוצאים מהספירה״), or a form that is not marked. People are
+  they/them; never ״חבר או חברה״.
+- **The app** never says "I" and is never a masculine subject. Its work is
+  in the impersonal plural (״קוראים את המצגת…״, ״שומרים…״) or a state
+  (״בתכנון״, ״בכתיבה״); a noun may carry its own passive (״הבנק נבנה״).
+  ״טוען…״ is the one loading word. A button is never the subject of a
+  sentence: ״אפשר ליצור שאלות…״, rather than the button ״שאלות חדשות״ being
+  the one that writes them.
+- **Things keep their gender:** הרצאה, שאלה and כרטיסייה are feminine
+  (״מוכנה״, ״נתקעה״); סיכום and מבחן are masculine (״מוכן״, ״נתקע״). A chip
+  agrees with what it describes.
+
+### Punctuation and spelling
+
+- ״…״ (gershayim) around the name of a thing in the app: a screen, tab,
+  button or section (״שלי״, ״יחד״, ״ניתוק המכשירים האחרים״). ׳…׳ (geresh)
+  only around a value the reader picks (׳ניחוש׳, ׳על בטוח׳). Never ASCII
+  quotes in copy.
+- A path is written ״שלי״ ← ״הגדרות התראות״. Back labels carry →, and ✓
+  marks something done.
+- ״ · ״ separates facets on one line (״11 שאלות · 5 עמודים״), never two
+  sentences.
+- A colon introduces a value or a list (״נכון: …״, ״בכל פסקה: …״), not a
+  dramatic pause.
+- The en dash only inside a range of numbers; spans of time in words
+  (״דקה-שתיים״, ״כמה דקות״).
+- Numbers in digits (״3 ניסיונות״), except one: ״שאלה אחת״, ״כרטיסייה
+  אחת״. Money as ״כ-$0.40״ in an LTR `<bdi>`.
+- The ellipsis only for work in progress (״טוען…״, ״קוראים את המצגת…״).
+- Full spelling ״הכול״; ״הזו״, never ״הזאת״; ״כרטיסייה״.
+- No exclamation mark except a real win (״עברתם את האתגר!״); no emoji in
+  copy (✓, ← and → are marks, not emoji).
+
+### Humour
+
+The app may smile, rarely. A line is funny because it is true about student
+life, never because of a pun.
+
+- **Where:** rare empty states (a screen before anything is in it),
+  one-time finishes (the last first step, a catch-up), waits that show
+  progress (an upload being read), the test notification, and the
+  associations wall, which is made for it.
+- **Never:** errors and refusals; money, budgets, limits and the daily ask
+  limit; privacy, the personal code, devices and the notification settings;
+  medical content; anyone's mistakes, score, rank, presence or name; stress
+  moments (the night before an exam, a missed plan day, the simulation, the
+  line about a lost challenge, the minute before a group quiz, a destructive
+  confirm); buttons, titles, chips and aria labels; the guide's
+  instructions; anything a member sees every day.
+- **How:** the fact first and the joke last, so that deleting the joke
+  leaves a complete line. About student life (8 a.m. lectures, slides nobody
+  opened, twenty open tabs, the first bad rhyme), never about the reader,
+  the group or medicine. No ״!״, emoji, medical puns, memes or references
+  that date.
+- **Test:** still fine the fifth time, on a screen seen at most once a week.
+- **Cap:** one per screen, none on a screen that shows an error, and these
+  ten in the whole app. A new joke replaces one of them.
+
+| Where | The line |
+|---|---|
+| Join, under the name (only if the entry chunk has room: +32 bytes) | סיכום מלא לכל הרצאה. גם לזו של 8 בבוקר. |
+| The library, empty | מעלים מצגת (PowerPoint או PDF), ותוך כמה דקות יש סיכום מלא לכל הקבוצה. עד אז, רגע נדיר בסמסטר: אין מה לקרוא. |
+| First steps, while the first summary is written | הסיכום יהיה מוכן בספרייה תוך כמה דקות, ואפשר להמשיך בינתיים. עדיין מהר יותר מלמצוא את המצגת במודל. |
+| Upload, reading the file | קוראים את המצגת, כולל השקפים שדילגו עליהם בהרצאה… |
+| The last first step | ✓ סיימת את כל הצעדים. נשאר רק כל החומר. |
+| Install, the reason | ככה תמצית נפתחת ישר מאייקון, ולא מתוך עשרים לשוניות בדפדפן. לוקח חצי דקה. |
+| The test notification | ההתראות עובדות. זו כנראה ההתראה הכי רגועה שתגיע השנה. |
+| The wall, empty | עוד אין אסוציאציות בהרצאה הזו. לוחצים על פסקה ואז ״אסוציאציה״, או ״תנו לי 3 מצחיקות״. החרוז הגרוע הראשון עדיין פנוי. |
+| Catch-up, done | סיימת את ההשלמה. מחר, בשעת הפגישה, ההרצאה תסומן כנקראה, כאילו היית שם. |
+| A challenge with no mistakes (private) | לא טעית באתגר הזה, אז אין מה לחזור עליו. שווה צילום מסך. |
+
+Warm lines that stay as they are (plain sentences, not jokes, not counted):
+״יש הזמנה. נשאר רק להקליד שם.״ · ״קישור אחד בוואטסאפ, וכולם בפנים. בלי
+הרשמה.״ · ״מתווכחים בקול.״ · ״במבחן הקבוצתי הבנת בדיון. עכשיו לבד.״ ·
+״שכחת את הכרטיסייה הזו פעמיים, אז מגיע רמז״ · ״בסדר, בלי השם.״ · ״עוד אדם
+אחד וזה נפתח״ · ״מחפשים משהו שאי אפשר לשכוח…״.
+
+### Never write
+
+| Don't write | Write | Why |
+|---|---|---|
+| נוגעים ב…, לגעת ב…, נגיעה, כניסה בנגיעה | לוחצים על…, ללחוץ על…, לחיצה, כניסה בלחיצה | ״לגעת״ is a calque of *tap*; on a phone Hebrew says לחיצה. The phones' own menu words stay as the phone shows them. |
+| קחו אותי, הראו לי, להראות (the reader's button) | לעבור לשם, לראות איך | A button is what the reader does, in the infinitive, not an order to the app. |
+| לנסות בלי לחץ, להציץ ב… | לנסות על דוגמה, להיכנס ל…, לפתוח את… | Say what happens, not how it should feel. |
+| כל הצעדים בוצעו, ההשלמה הושלמה, התור של היום הושלם | סיימת את כל הצעדים, סיימת את ההשלמה, סיימת להיום | A passive report on the reader's own action reads like a log. A one-word status for screen readers (״בוצע״ beside ✓) is fine. |
+| נוצל על ידך, נוצר על ידך | השימוש שלך, יצרת | A passive with the reader as the agent is translated English. |
+| אליך, עליך, מה שמגיע אליך | לך, לכאן, אצלך | In full spelling they read masculine. |
+| חבר או חברה, מי שממשיך, מי קרא | מישהו מהקבוצה, מי שממשיכים, מי קראו | One neutral form, not two genders and not the masculine. |
+| רוב צדקו, חלק צדקו | רובם צדקו, חלקם צדקו | Before a verb, רוב and חלק need their pronoun. |
+| אם זה לא היה בבקשתך, אין גישה … מהחשבון הזה | לא ביקשת קוד חדש?, אין לך גישה להרצאה הזו. | Officialese: ask, or say it to the reader. |
+| הינו, על מנת, במידה ו…, כעת, אנא, האם ברצונך…? | הוא (or nothing), כדי, אם, עכשיו, nothing, the question itself (״למחוק את הסט?״) | Officialese. None of it is in the app; keep it that way. |
+| לא נמצא. (no subject) | התוכנית לא נמצאה. | Name the thing. |
+| לא שונה דבר, לא נשמר דבר | התיקון זהה לנוסח הקיים, מהפגישה הזו נשמרה רק הקריאה | Literary negation; say what is true. |
+| …בשרת, …במסד הנתונים, לא אומתו, ממתינה לשרת | כבויה כרגע, עוד לא זמינים, משהו השתבש ב…, ממתינה בתור | The machinery means nothing to the reader. |
+| צ׳יפ, באנר and other names of UI parts | the thing itself, or nothing | Students don't name UI parts. |
+| דגל, שני דגלים | דיווח, שני דיווחים | ״דגל״ collides with medicine's red flags. |
+| היבט | תחום | A textbook word. |
+| האמת: | נכון: | A fact line, not a reveal. |
+| התור שלי, לתור שלך | החזרה של היום, לחזרה שלך | ״תור״ reads as "my turn" or a clinic appointment. |
+| מסך הבית (the app's first screen) | המסך הראשון | ״מסך הבית״ is the phone's. |
+| לא מחובר (about a person) | לא כאן | It is presence, not the network. |
+| ״…״ כותב אותן (a button as the subject) | אפשר ליצור… | Buttons don't act; people do. |
+| עוד מעט תשובות | עדיין מעט תשובות | ״עוד מעט״ also means "soon". |
+| דינג!, יאללה, וואו, emoji | nothing | Noise, and it dates. |
+| כל הכבוד!, מעולה!, בהצלחה! | the fact (״ענית נכון על 8 מתוך 10.״) | Generic praise says nothing. |
+| הזאת, הכל | הזו, הכול | One spelling. |
+
+### Before and after
+
+| Where | Before | After |
+|---|---|---|
+| First steps, S2 (`guide.ts`) | לגעת בפסקה · כל פסקה נפתחת: תגובה או שאלה לקבוצה, תיקון, אסוציאציה, לשאול. | ללחוץ על פסקה · בכל פסקה: להגיב או לשאול את הקבוצה, להציע תיקון, להוסיף אסוציאציה, לקבל תשובה מהשקפים. |
+| First steps, the welcome line | {name}, ככה נכנסים לעניינים. כל צעד הוא משהו אמיתי באפליקציה. | {name}, כמה דברים להתחלה. כל אחד מסומן ברגע שעושים אותו. |
+| Steps that open a screen | להציץ ב״יחד״ · להציץ בעמוד הקורס | להיכנס ל״יחד״ · לפתוח את עמוד הקורס |
+| The guide card's buttons | להראות · לנסות בלי לחץ · קחו אותי | לראות איך · לנסות על דוגמה · לעבור לשם |
+| Today, the title and the empty line | התור שלי · אין כלום בתור כרגע. | החזרה של היום · אין כרגע מה לחזור עליו. הרשימה מתמלאת כשקוראים ומתרגלים. |
+| The last first step | ✓ כל הצעדים! מכאן זה שלכם. | ✓ סיימת את כל הצעדים. נשאר רק כל החומר. |
+| Why a question came (`today.ts`) | הגיעה אליך כי ענית נכון על… | קיבלת את השאלה כי ענית נכון על… |
+| A lecture's chips (the library) | מתכנן את הסיכום · נכתב עכשיו · מוכן · נתקע | בתכנון · בכתיבה · מוכנה · נתקעה |
+| Refusals (`failText.ts`) | התכונה הזו כבויה כרגע בשרת. · אין גישה להרצאה הזו מהחשבון הזה. | התכונה הזו כבויה כרגע. · אין לך גישה להרצאה הזו. |
+| The member's share of the budget | השימוש שלך החודש הגיע לחלק האישי בתקציב (40%). | ניצלת החודש את החלק האישי שלך בתקציב (40%). |
+| Catch-up, done | ההשלמה הושלמה. מחר ההרצאה תסומן כנקראה, בשעת הפגישה. | סיימת את ההשלמה. מחר, בשעת הפגישה, ההרצאה תסומן כנקראה, כאילו היית שם. |
+| The personal-code notice | מי שפתחו את הקבוצה ({name}) יצרו לך קוד אישי חדש ב-{date}. … אם זה לא היה בבקשתך: … | נוצר לך קוד אישי חדש ב-{date}, על ידי מי שפתחו את הקבוצה ({name}). … לא ביקשת קוד חדש? … |
+| A shared set's results | רוב צדקו · חלק צדקו · רוב טעו | רובם צדקו · חלקם צדקו · רובם טעו |
+| The quiz's players | · לא מחובר | · לא כאן |
+| ״שלי״, the month's use | נוצל על ידך החודש: | השימוש שלך החודש: |
+
+## The rule (Nov 2026)
+
 Yoad asked (Nov 2026) for "normal copywriting": the app had started to name
 its own mechanics with medical and game metaphors (a pulse, a vaccine, a trap
 museum, a boss with heads and HP, VAR and a yellow card, an autopsy). This
 page is the rule, the one word each concept has now, and what the old word
 was, so that new copy stays plain.
-
-## The rule
 
 - **Say what it is.** A screen, a button or a toast names the thing the way a
   3rd-year student would say it to a friend: "מה קשה לקבוצה", not "דופק
@@ -19,8 +203,8 @@ was, so that new copy stays plain.
 - **One term per concept**, everywhere: screens, sheets, toasts, empty and
   error states, help, the guide, server-made titles and the
   route's Back words. The table below is the list.
-- **Short and friendly.** Plural, gender-neutral forms where the app already
-  uses them ("מי שיוצאים מהספירה", "לא הצלחתם?").
+- **How it sounds** (addressing, gender-neutral forms, punctuation, humour):
+  the voice above.
 - Ids, routes (`?v=pulse`, `?v=museum`, `?v=boss`), flags
   (`VITE_STUDY_PULSE`, `VITE_STUDY_VAR`, …), class names, SQL names and code
   identifiers keep their old English names: they are not copy.
@@ -56,7 +240,7 @@ was, so that new copy stays plain.
 | Claude's check of both claims | VAR | בדיקה מול השקפים (the button: ״לבדוק מול השקפים״) |
 | Its outcome | פסיקה, פסיקת VAR | הכרעה, הכרעה מול השקפים |
 | Pinned in the summary | הפסיקה ננעצת בסיכום | ההכרעה מוצמדת לסיכום |
-| The card it may add | כרטיס מלכודת | כרטיס על הטעות |
+| The card it may add | כרטיס מלכודת, כרטיס על הטעות | כרטיסייה על הטעות (a card is כרטיסייה, as everywhere) |
 | A slip in the slides themselves (the log) | כרטיס צהוב לשקף | טעות בשקף |
 | After answering, why the choice was right or wrong | הנתיחה | ההסבר / למה מה שבחרת נכון או לא |
 | A member's own question for the bank (`?v=trap`) | מלכודת משלי, מה המלכודת? | שאלה משלי, מה מבלבל בה? |
@@ -76,10 +260,31 @@ was, so that new copy stays plain.
 | The question bank's check (the blind solver) | פותר עיוור, הפותר העיוור, הפותר טעה | כל שאלה נפתרת שוב בלי המפתח; the chip ״הבדיקה ענתה אחרת״ |
 | A topic that improved this week | החור שנסגר השבוע | השתפר השבוע |
 | A flashcard (one word, feminine everywhere) | כרטיס, כרטיסים, עד 20 חדשים ביום | כרטיסייה, כרטיסיות, עד 20 כרטיסיות חדשות ביום |
-| The guess's answer while following | דינג! התשובה לניחוש 1 | התשובה לניחוש 1 |
+| The guess's answer while following | דינג! התשובה לניחוש 1; נדלקה, יידלק | התשובה לניחוש 1; when it shows: נחשפה, ייחשף בהקראה |
 | Catching up on a missed meeting | בפרק הקודם של תמצית… | מה היה בפגישה |
 | The question count chosen by number | משלי | מספר אחר (״משלי״ stays the wall's button for writing one's own) |
 | The app tour | סיור באפליקציה | סיור קצר באפליקציה (one name: the offer, שלי, help and the running tour) |
+| Tapping, in any instruction | לגעת ב…, נוגעים ב…, נגיעה, כניסה בנגיעה | ללחוץ על…, לוחצים על…, לחיצה, כניסה בלחיצה (the phones' own menu words stay as the phone shows them) |
+| A member's review for the day (`?v=today`) | התור שלי, התור של היום, התור, לתור שלך, התור האישי | החזרה של היום; in a sentence החזרה (״נכנסו לחזרה שלך״); the list itself הרשימה (״הרשימה לא נטענה.״). ״בתור״ for the writing queue and ״הבא בתור״ stay |
+| The guide card's buttons | להראות, הראו לי · קחו אותי · לנסות בלי לחץ | לראות איך · לעבור לשם · לנסות על דוגמה (a ״להראות״ that unfolds a list, a case or a solution stays) |
+| The first steps that open a screen | להציץ ב״יחד״, להציץ בעמוד הקורס | להיכנס ל״יחד״, לפתוח את עמוד הקורס |
+| A report on a question | דגל, שני דגלים, הדגל השני | דיווח, שני דיווחים, הדיווח השני |
+| What a question tests (progress) | היבט, לפי היבט | תחום, לפי תחום |
+| A common mistake's fact line | האמת: | נכון: (as the night before already says) |
+| Past exams in the plan | שחזורים | מבחנים קודמים (as everywhere else) |
+| Replaying a race | עוד סיבוב | עוד מירוץ (a round is always סבב) |
+| The app at work | קורא…, שומר…, מתכנן את הסיכום, טוען את… | קוראים…, שומרים…, בתכנון, טוענים את…; ״טוען…״ alone stays the loading word, and a noun's own passive stays (״הבנק נבנה״, ״נכתבות שאלות״) |
+| A lecture's status chips (library, course page) | ממתינה לשרת · מתכנן את הסיכום · נכתב עכשיו · מוכן · נתקע | ממתינה לכתיבה · ממתינה בתור · בתכנון · בכתיבה · מוכנה · נתקעה (a lecture: feminine; an exam's chips keep מוכן · נתקע, and the summary itself keeps ״נכתב עכשיו…״) |
+| The app's first screen | מסך הבית | המסך הראשון (״מסך הבית״ is only the phone's, as in ״להוסיף למסך הבית״) |
+| To the reader | אליך, עליך, נוצל על ידך | לך, לכאן, אצלך; ״השימוש שלך״ |
+| Other members | חבר או חברה, מי קרא, עלה במקום / ירד במקום | מישהו מהקבוצה, מי קראו, עלייה בדירוג / ירידה בדירוג |
+| A member who is not in the quiz | לא מחובר | לא כאן (presence, not the network) |
+| Oneself in a list of members | (החשבון שלך) | (אני) |
+| Hard for the member, not for the group (a chip) | חלש אצלך, ולא אצל הקבוצה | קשה לך, לא לקבוצה |
+| Practice's source filters | לא נענו · טעיתי · סימנתי · הכול | שלא עניתי · שטעיתי · שסימנתי לבדיקה · הכול (one set, as in the round's own filter) |
+| A credit request's notification | בקשה לקרדיט על דרך לזכור | בקשה לקרדיט על אסוציאציה |
+| The daily ask limit, in a sentence | as a noun, ונספר ב״נשארו היום״ | המכסה היומית (the counter keeps ״נשארו היום 18״) |
+| People waiting | ממתינים להתחלה | מחכים להתחלה (a lecture keeps the status ממתינה לכתיבה) |
 
 ### New words: courses (`sources.md`, phase 1)
 
@@ -100,12 +305,12 @@ these and no other.
 | A course's link in the library and its page's head | the course's name; under it: 25 הרצאות · 5 מבחנים קודמים (no past exam yet: 25 הרצאות alone; the segment says it) |
 | The exam's date and what is left | המבחן ב-12.2 · עוד 23 ימים (the day itself: המבחן היום; past: המבחן היה ב-12.2) |
 | The exam's length | 100 שאלות · 3 שעות |
-| Practising a course's questions | לתרגל מה שכבר יש · 184 שאלות · בחינם (one: שאלה אחת); none yet: עוד אין שאלות בהרצאות של הקורס. בתרגול של כל הרצאה, ״שאלות חדשות״ כותב אותן לכל הקבוצה, מהתקציב החודשי. |
+| Practising a course's questions | לתרגל מה שכבר יש · 184 שאלות · בחינם (one: שאלה אחת); none yet: עוד אין שאלות בהרצאות של הקורס. בתרגול של כל הרצאה אפשר ליצור שאלות לכל הקבוצה, מהתקציב החודשי. |
 | No ready past exam yet, under the course's actions | ״סימולציה״ ו״לתרגל מבחן קודם״ נפתחים אחרי שמבחן קודם מועתק, ב״מבחנים קודמים״ למטה. |
 | What each file of a batch becomes (above the files) | כל קובץ נהיה הרצאה בקורס, בשם של הקובץ ובלי מרצה ותאריך, לפי סדר השמות. את השם אי אפשר לשנות אחר כך, אז כדאי לתת לקבצים שמות ברורים לפני שבוחרים. כל הקבוצה רואה אותן בספרייה. |
 | Summaries that wait for next month (the price card) | 12 סיכומים יחכו לחודש הבא. ההרצאות עצמן עולות עכשיו, והסיכומים יתחילו מה-1 בחודש, כשפותחים את הספרייה בטלפון הזה. (one: סיכום אחד יחכה…, והסיכום יתחיל…; the list of waiting summaries is kept on the phone that uploaded, and the library or the course page hands them over; the done card: הם יתחילו כשפותחים את הספרייה בטלפון הזה בחודש הבא.) |
 | The batch's done card, when the phone writes the summaries | כל הרצאה מסוכמת בפעם הראשונה שפותחים אותה, בכל טלפון בקבוצה. עד אז כתוב לידה ״ממתינה לכתיבה״. |
-| A lecture's status chip, waiting | ממתינה לכתיבה; queued for the server: ממתינה לשרת (a lecture: feminine) |
+| A lecture's status chip, waiting | ממתינה לכתיבה; queued for the server: ממתינה בתור (not ממתינה לשרת); then בתכנון · בכתיבה · מוכנה · נתקעה (a lecture: feminine) |
 | A lecture row in the course page | הרצאה 2 · its date · its lecturer; no "הרצאה N" when the title has its own number ("הרצאה 3 - משתנים") |
 | The course's sheet | first: מה שמשנים כאן משתנה לכל הקבוצה.; under "השם": השם משתנה בכל ההרצאות של הקורס. |
 | The batch upload's price card | המחיר מראש · סיכומים ל-8 הרצאות: כ-$7 · נשארו החודש $24 |
@@ -198,24 +403,24 @@ member's own code is "הקוד האישי", never "סיסמה", "חשבון" or 
 | The code's failures | הקוד הזה לא נמצא. כדאי לבדוק אותו שוב, או לבקש קוד חדש ממי שפתחו את הקבוצה. · היו יותר מדי ניסיונות. אפשר לנסות שוב בעוד רבע שעה. · כניסה עם קוד אישי לא זמינה כרגע. אפשר לנסות שוב מאוחר יותר. · הכניסה לא הושלמה. אפשר לנסות שוב. · אי אפשר ליצור כאן קוד אישי. · הכניסה במכשיר הזה נותקה. נכנסים שוב עם הקוד האישי. (a session "ניתוק" ended) |
 | Signed out, without accounts | codes on (this session's health): הכניסה במכשיר הזה פגה. נכנסים שוב עם הקוד האישי, או מצטרפים מחדש עם קוד הקבוצה.; codes off or unknown: הכניסה במכשיר הזה פגה. צריך להצטרף מחדש עם קוד הקבוצה. |
 | The sheet after joining | הקוד האישי שלך · עם הקוד הזה נכנסים מכל טלפון או דפדפן, עם אותו שם ואותה התקדמות. כדאי לשמור אותו עכשיו, למשל בהודעה לעצמך בוואטסאפ. · לא מעבירים אותו לאף אחד: מי שמחזיקים בו נכנסים בשמך. · שליחה לעצמי בוואטסאפ · העתקה (then הועתק) · שיתוף · שמרתי, ממשיכים; copying by hand: אפשר לסמן את הקוד ולהעתיק. |
-| The WhatsApp message to oneself | הקוד האישי שלי בתמצית: {CODE} / כניסה בנגיעה: {link} / לא להעביר לאף אחד. |
+| The WhatsApp message to oneself | הקוד האישי שלי בתמצית: {CODE} / כניסה בלחיצה: {link} / לא להעביר לאף אחד. |
 | "שלי", the card הקוד האישי | none: עוד אין קוד אישי. בלעדיו, טלפון חדש או דפדפן אחר מתחילים מאפס. · יצירת קוד אישי; one: יש קוד אישי מ-{date}. with ••••-••••-••••-{last4} · הצגה (הסתרה) · קוד חדש · ניתוק המכשירים האחרים; not on this device: יש קוד אישי מ-{date}. הוא לא שמור במכשיר הזה. אם הוא אבד: ״קוד חדש״.; once used: כניסה אחרונה עם הקוד: {date}, {time}. |
 | Its confirms | ליצור קוד חדש? הקוד הקודם יפסיק לעבוד. מכשירים שכבר מחוברים יישארו מחוברים. · יצירה; לנתק את כל המכשירים האחרים? הם ייצאו, וגם ייווצר קוד חדש. המכשיר הזה נשאר מחובר. · ניתוק, then המכשירים האחרים נותקו. הקוד החדש מוצג כאן. (or הקוד הוחלף, אבל הניתוק לא הושלם. אפשר לנסות שוב.) |
-| The opener's notice | מי שפתחו את הקבוצה ({name}) יצרו לך קוד אישי חדש ב-{date}. + when it replaced one: הקוד הקודם כבר לא עובד. + once used: הקוד החדש כבר שימש לכניסה ב-{date}, {time}. + on "שלי": אם זה לא היה בבקשתך: ״ניתוק המכשירים האחרים״. / on the home and the library: אם זה לא היה בבקשתך: ב״שלי״ ← ״ניתוק המכשירים האחרים״. · הבנתי |
+| The opener's notice | נוצר לך קוד אישי חדש ב-{date}, על ידי מי שפתחו את הקבוצה ({name}). + when it replaced one: הקוד הקודם כבר לא עובד. + once used: הקוד החדש כבר שימש לכניסה ב-{date}, {time}. + on "שלי": לא ביקשת קוד חדש? ״ניתוק המכשירים האחרים״. / on the home and the library: לא ביקשת קוד חדש? ב״שלי״ ← ״ניתוק המכשירים האחרים״. · הבנתי |
 | Signing out | with a code: לצאת מהמכשיר הזה? כדי לחזור צריך את הקוד האישי. · יציאה; without: לצאת מהמכשיר הזה? בלי קוד אישי אי אפשר לחזור לשם הזה ולהתקדמות. כדאי ליצור קוד קודם. · יצירת קוד · יציאה בכל זאת |
 | A #k= link where another member is in | במכשיר הזה כבר יש כניסה בשם {name}. להיכנס במקום זה עם הקוד האישי? + when {name} has no code: לכניסה בשם {name} אין קוד אישי, ואי אפשר יהיה לחזור אליה. · כניסה עם הקוד · יצירת קוד קודם (no code only) · ביטול; the code this device holds, or the same member: הכניסה כבר פעילה במכשיר הזה. |
 | The prompt for members without a code (home and library) | חדש: קוד אישי. איתו נכנסים מכל טלפון או דפדפן, עם אותו שם ואותה התקדמות. · יצירת הקוד · אחר כך |
-| The opener's side | קוד אישי חדש; its confirm: ליצור ל{name} קוד אישי חדש? (+ when {name} has one: הקוד הקודם של {name} יפסיק לעבוד.) שולחים אותו רק ל{name}, בהודעה פרטית. · יצירה; the sheet: הקוד האישי של {name} · להעביר רק ל{name}, בהודעה פרטית. הקוד מוצג רק עכשיו. · שליחה בוואטסאפ · העתקה · סגירה; its message: {name}, זה הקוד האישי החדש שלך בתמצית: {CODE} / כניסה בנגיעה: {link} / כדאי לשמור את ההודעה. לא להעביר לאף אחד. |
+| The opener's side | קוד אישי חדש; its confirm: ליצור ל{name} קוד אישי חדש? (+ when {name} has one: הקוד הקודם של {name} יפסיק לעבוד.) שולחים אותו רק ל{name}, בהודעה פרטית. · יצירה; the sheet: הקוד האישי של {name} · להעביר רק ל{name}, בהודעה פרטית. הקוד מוצג רק עכשיו. · שליחה בוואטסאפ · העתקה · סגירה; its message: {name}, זה הקוד האישי החדש שלך בתמצית: {CODE} / כניסה בלחיצה: {link} / כדאי לשמור את ההודעה. לא להעביר לאף אחד. |
 | The chip beside a name | יש קוד (was שמור) |
-| Help and the guide | the row הקוד האישי: כל מי שבקבוצה יכולים ליצור קוד אישי ב״שלי״. איתו נכנסים מכל טלפון או דפדפן, וגם מהאפליקציה שעל מסך הבית, עם אותו שם ואותה התקדמות, כולל התשובות והכרטיסיות. … ; the how-to להיכנס מטלפון אחר: בכניסה ← ״כניסה עם הקוד האישי״, או נוגעים בקישור השמור. הקוד ב״שלי״. |
+| Help and the guide | the row הקוד האישי: כל מי שבקבוצה יכולים ליצור קוד אישי ב״שלי״. איתו נכנסים מכל טלפון או דפדפן, וגם מהאפליקציה שעל מסך הבית, עם אותו שם ואותה התקדמות, כולל התשובות והכרטיסיות. … ; the how-to להיכנס מטלפון אחר: בכניסה ← ״כניסה עם הקוד האישי״, או לוחצים על הקישור השמור. הקוד ב״שלי״. |
 
 ### New words: answering the question types (`question-types.md`)
 
 | Concept | Words |
 |---|---|
 | נכון / לא נכון, until every row is marked | מסמנים כל משפט: נכון או לא נכון. ״לבדוק״ נפתח כשכולם מסומנים. (in a simulation, which checks at the end: the first sentence) |
-| סידור | נוגעים בשלבים לפי הסדר, מהראשון לאחרון. ↑ ↓ מזיזים, ✕ מחזיר. (it stays while ordering; "השלבים" goes once every step is placed) |
-| התאמה | נוגעים במקום ואז בתשובה, או בתשובה ואז במקום.; then: עכשיו נוגעים במקום. / עכשיו נוגעים בתשובה. (never "לגעת…") |
+| סידור | לוחצים על השלבים לפי הסדר, מהראשון לאחרון. ↑ ↓ מזיזים, ✕ מחזיר. (it stays while ordering; "השלבים" goes once every step is placed) |
+| התאמה | לוחצים על מקום ואז על תשובה, או להפך.; then: עכשיו לוחצים על מקום. / עכשיו לוחצים על תשובה. (never "לגעת…" or "נוגעים…") |
 | A staged case's story so far | המקרה עד כאן; folded: המקרה עד כאן (להראות), with a chevron |
 
 ### New words: notifications (`DECISIONS-2026-11-26.md`; the bell and the inbox)
@@ -257,7 +462,7 @@ menu words come from `installCopy.ts` `OS` (unchecked on a device).
 | Blocked: where to allow them | באייפון / באייפד: הגדרות ← עדכונים ← תמצית ← אפשר עדכונים. · באנדרואיד (the home-screen app): לחיצה ארוכה על האייקון של תמצית ← פרטי האפליקציה ← התראות ← לאפשר. · בכרום: הסמל שליד הכתובת ← הגדרות אתר ← התראות ← לאפשר. · any other browser: בהגדרות האתר בדפדפן ← התראות ← לאפשר. Each ends: אחר כך חוזרים לכאן. |
 | A device's remove button, for a screen reader | להסיר: {device} (המכשיר הזה) |
 | Today's card, the first launch from the icon | תמצית פתוחה מהאייקון ✓ · עכשיו אפשר גם לקבל התראות: כשמבחן קבוצתי נפתח, כשעונים בשרשור שלך וכשהסיכום מוכן. |
-| After an upload | להודיע כשהסיכום מוכן? · אפשר לבחור מה מקבלים בשלי ← הגדרות התראות. |
+| After an upload | להודיע כשהסיכום מוכן? · אפשר לבחור מה מקבלים ב״שלי״ ← ״הגדרות התראות״. |
 | The asks' buttons | להפעיל התראות · לא עכשיו |
 | The inbox's line | ההתראות לא פועלות במכשיר הזה. · להפעיל |
 | The quiz setup | להודיע לקבוצה · התראה לחברי הקבוצה כשהמבחן נפתח |
@@ -319,11 +524,11 @@ exams' in `failText`.
 | Where the answers are | התשובות: מסומנות במבחן · בקובץ נפרד · אין תשובות | איפה התשובות? · מסומנות על הדף · בקובץ נפרד · אין תשובות |
 | The camera | — | עמוד {n} נראה מטושטש · כדאי לצלם שוב / עמוד {n} חשוך מדי · כדאי לצלם שוב · לצלם שוב |
 | A cover page | — | עמוד 1 נראה כמו דף שער, עם שם או ת״ז. · להוריד אותו · להשאיר |
-| A page of an upload | דפים (the review's head) | עמודים: "11 שאלות · 5 עמודים" (a "דף" is the sheet itself: "דף תרגילים", "לתרגל כמו בדף") |
+| A page of an upload | דפים (the review's head) | עמודים: "11 שאלות · 5 עמודים" (a "דף" is the sheet itself: "דף תרגילים", "לתרגל את הדף") |
 | The button | להעלות ולהעתיק את השאלות · כ-$… | להעלות ולהעתיק · כ-$… (under it: "{n} עמודים · לרוב {a}–{b} דקות") |
 | A long sheet | — | הדף ארוך ({n} עמודים) · כ-$… · להמשיך? |
 | Refusals | — | אפשר עד 40 עמודים בדף תרגילים… · התקציב לדפי תרגילים נגמר החודש. מתחדש ב-1 בחודש. · העלאת דפי תרגילים עוד לא פתוחה בקבוצה. |
-| Practising an upload | לתרגל את המבחן | a sheet: לתרגל כמו בדף (a past exam keeps its own) |
+| Practising an upload | לתרגל את המבחן; a sheet: לתרגל כמו בדף | a sheet: לתרגל את הדף (a past exam keeps its own) |
 | Exactness | — | ההעתקה שונה מהטקסט בקובץ · כדאי לבדוק מול העמוד. (row chip: לבדוק מול הדף) |
 | The wide review's keys | — | מקשים: J ו-K (או החצים ברשימה), השאלה הבאה או הקודמת · E: לתקן טקסט. |
 | A link without a member | — | הקישור נפתח בדפדפן, לא באפליקציה. · לפתוח את תמצית מהאייקון במסך הבית · להמשיך כאן: כניסה עם הקוד האישי · אין קוד אישי? הקישור הוא לחברי הקבוצה. |
@@ -402,13 +607,13 @@ refusals `SIMILAR_FAIL`), the notice in `shared/study/notifyCopy.ts`.
 | Where | Now |
 |---|---|
 | After a wrong answer | {n} שאלות דומות · לתרגל (one: שאלה דומה אחת · לתרגל) · עוד שאלות כמוה |
-| The bottom sheet | שאלות כמו שאלה {label} · אותו נושא ואותה רמה, מקרה חדש. · ליצור 2 כמוה · כ-$… (one more fits: ליצור עוד אחת כמוה) · לשאלה הזאת יש כבר 6 שאלות דומות |
+| The bottom sheet | שאלות כמו שאלה {label} · אותו נושא ואותה רמה, מקרה חדש. · ליצור 2 כמוה · כ-$… (one more fits: ליצור עוד אחת כמוה) · לשאלה הזו יש כבר 6 שאלות דומות |
 | While it runs | יוצרים 2 שאלות ובודקים אותן… · אפשר להמשיך לתרגל · כבר מכינים שאלות כמו זו · יופיעו כאן בעוד כחצי דקה |
-| Its end (the polite line) | נוצרו {n} / נוצרה שאלה אחת · אחת לא עברה בדיקה / {k} לא עברו בדיקה · {k} שאלות עם איור דולגו (הקישורים לעמודים פגו) · הפעם אף שאלה לא עברה בדיקה. אפשר לנסות שוב מחר. · עלה כ-$… · יצירת השאלות נעצרה. מה שכבר נוצר נשמר. · לתרגל עכשיו · השאלות הדומות נוספו לסבב, מיד אחרי השאלה הזאת. |
+| Its end (the polite line) | נוצרו {n} / נוצרה שאלה אחת · אחת לא עברה בדיקה / {k} לא עברו בדיקה · {k} שאלות עם איור דולגו (העמודים כבר לא זמינים) · הפעם אף שאלה לא עברה בדיקה. אפשר לנסות שוב מחר. · עלה כ-$… · יצירת השאלות נעצרה. מה שכבר נוצר נשמר. · לתרגל עכשיו · השאלות הדומות נוספו לסבב, מיד אחרי השאלה הזו. |
 | A twin | דומה לשאלה {label} ב{title} · נבדקה (its peek: השאלה המקורית · סגירה) |
 | The whole sheet | שאלות דומות לכל הדף · כ-$… · שאלה דומה אחת לכל אחת מ-{n} השאלות שעוד אין להן דומה. זה לוקח כמה דקות; אפשר לסגור. / שאלה דומה ל-24 השאלות הראשונות שאין להן עדיין דומה. … · הן יופיעו ב״סטים של הקבוצה״, לכל הקבוצה. · מתחילים ליצור שאלות דומות לדף. הן יופיעו ב״סטים של הקבוצה״. · יוצרים שאלות דומות לדף · זה לוקח כמה דקות, ואפשר לסגור. · נוצרו {n} שאלות דומות · לפתור · היום כבר נוצרו שאלות דומות לדף הזה · לפתור · לכל השאלות בדף כבר יש שאלות דומות. |
 | The review's head | ⋯ (label: עוד פעולות לדף) |
-| Refusals | שאלות דומות עוד לא פתוחות בקבוצה. · התקציב לשאלות דומות נגמר החודש. מתחדש ב-1 בחודש. (every budget code but the member's share) · החלק האישי בתקציב השאלות הדומות נגמר החודש. מתחדש ב-1 בחודש. (member_share) · היום כבר נוצרו הרבה שאלות דומות. אפשר שוב מחר. · לשאלה הזאת אי אפשר ליצור שאלות דומות: היא פתוחה, או שאין לה עדיין תשובה בדוקה. |
+| Refusals | שאלות דומות עוד לא פתוחות בקבוצה. · התקציב לשאלות דומות נגמר החודש. מתחדש ב-1 בחודש. (every budget code but the member's share) · החלק האישי בתקציב השאלות הדומות נגמר החודש. מתחדש ב-1 בחודש. (member_share) · היום כבר נוצרו הרבה שאלות דומות. אפשר שוב מחר. · לשאלה הזו אי אפשר ליצור שאלות דומות: היא פתוחה, או שאין לה עדיין תשובה בדוקה. |
 | The notice (similar_ready) | השאלות הדומות מוכנות · {course} · {n} שאלות · אפשר לפתור מ״סטים של הקבוצה״ (the lock screen: the course only, never the sheet's title or a name) |
 | Help (מבחנים ותרגילים) | אחרי תשובה לא נכונה בדף תרגילים, ״עוד שאלות כמוה״ יוצר 2 שאלות דומות … ונספרות בתקציב חודשי משלהן. |
 
@@ -438,11 +643,11 @@ results' picker, "מי כותב מה" and every sheet.
 | The tabs and the line | השוואות · תוצאות · מי כותב מה · השוואות החודש: {$x} מתוך {$y} · עוד {n} היום / עוד אחת היום / אין עוד היום |
 | The owner's home | עוד אין השוואות. השוואה שולחת את אותו חומר לכמה מודלים ומציגה את התשובות בלי שמות, כדי לדרג אותן בלי לדעת מי כתב. · השוואה ראשונה מומלצת · {model} מול {model} · עד {$x} · להתחיל · השוואה חדשה · השוואות כבויות כרגע. |
 | A new comparison | השוואה חדשה · מה להשוות? · על איזה חומר? · אילו מודלים? (2 עד 4) · שאלות אחרות · היום · מחיר לא נבדק · יקר · עוד {n} מודלים / פחות מודלים · ספקים נוספים: ב״מי כותב מה״ · ≈ המחיר הגבוה ביותר של כל מודל על החומר הזה. בפועל לרוב פחות. · להריץ (עד {$x}) · נשארו {$z} להשוואות החודש |
-| Why it cannot run | ההשוואה הזאת עלולה לעלות {$x}, יותר מ-{$y}. אפשר להוריד מודל או לבחור חומר קצר יותר. · התקציב להשוואות החודש נגמר. אפשר שוב מה-1 בחודש. · נשארו {$x} להשוואות החודש, פחות מההשוואה הזאת. אפשר להוריד מודל. · היום כבר היו {n} השוואות. אפשר שוב מחר. · צריך לבחור לפחות 2 מודלים. · צריך חיבור כדי להריץ השוואה. · אין עדיין שאלות בבנק עם מפתח / תיקון שהוחלט / מבחן שנבדק / דף תרגילים שנבדק |
+| Why it cannot run | ההשוואה הזו עלולה לעלות {$x}, יותר מ-{$y}. אפשר להוריד מודל או לבחור חומר קצר יותר. · התקציב להשוואות החודש נגמר. אפשר שוב מה-1 בחודש. · נשארו {$x} להשוואות החודש, פחות מההשוואה הזו. אפשר להוריד מודל. · היום כבר היו {n} השוואות. אפשר שוב מחר. · צריך לבחור לפחות 2 מודלים. · צריך חיבור כדי להריץ השוואה. · אין עדיין שאלות בבנק עם מפתח / תיקון שהוחלט / מבחן שנבדק / דף תרגילים שנבדק |
 | A run | החומר · {k} מתוך {n} תשובות מוכנות · אפשר לצאת מהמסך: ההשוואה ממשיכה גם בלי הטלפון. · לעצור את ההשוואה (confirm: תשובות שעוד נכתבות ייעצרו, ומה שכבר נוצל ייספר. · לעצור · ביטול) · ההשוואה נעצרה. · מוכנה · נקטעה באמצע · המודל סירב · לא הספיקה בזמן · משהו השתבש · לא התחילה · לנסות שוב · רק תשובה אחת הגיעה, אין מה להשוות. · אף תשובה לא הגיעה. |
 | Blind, then names | התשובות בלי שמות. השמות, הזמן והעלות יופיעו אחרי ״הצגת השמות והעלות״. · תשובה {א} · להציג את התשובה / להסתיר את התשובה · הצגת השמות והעלות · אחרי ההצגה התוצאות נכנסות ל״תוצאות״. בסוג הזה אין דירוג של הקבוצה: הבדיקה מול המפתח היא התוצאה. |
 | The checks | {a}/{b} תואמות למפתח · שאלה נכונה אחת נפסלה / {n} שאלות נכונות נפסלו · {a}/{b} שאלות הועתקו נכון · מסכים / לא מסכים עם ההחלטה של הקבוצה · התשובה לא נקראה · שאלה אחת לא נענתה / {n} שאלות לא נענו |
-| After the names | איכות מול מחיר בהשוואה הזאת · איכות · מחיר · זול פי {k} / יקר פי {k} · {s} שניות · {n} טוקנים · בחודש בקצב הנוכחי: בערך {$m} · הערכה גסה · לתוצאות של ״{name}״ |
+| After the names | איכות מול מחיר בהשוואה הזו · איכות · מחיר · זול פי {k} / יקר פי {k} · {s} שניות · {n} טוקנים · בחודש בקצב הנוכחי: בערך {$m} · הערכה גסה · לתוצאות של ״{name}״ |
 | The results | של איזה סוג? · {model} זול פי {k}, ותאם למפתח ב-{a}% מתוך {n} שאלות (היום: {b}%). · בסיס קטן · להשתמש בו ל״{name}״ · לקריאה · סירובים · נפסלו בטעות · השוואות · זמן · נבדקו רק {n} שאלות מתוך 20 שצריך כדי להמליץ: מוקדם להחליט · עוד אין השוואות של ״{name}״. · השוואה חדשה של ״{name}״ · ״בחודש״: מה הסוג הזה עלה ב-30 הימים האחרונים, אילו נכתב כולו במודל הזה, כולל הרצות חוזרות אחרי סירוב. |
 | מי כותב מה | כל סוג עבודה נכתב במודל אחד. מה שלא שונה נכתב ב-Claude Opus 5.5. · ברירת מחדל · שונה ב-{date} · ≈{$x} בחודש · בדיקות ופעולות פנימיות · המעבר בין מודלים כבוי כרגע: הכול נכתב ב-Claude Opus 5.5. |
 | The route sheet | מי כותב ״{name}״ · המחיר לחודש לפי 30 הימים האחרונים. · ״{name}״: מעכשיו ב-{model}. לפי 30 הימים האחרונים: בערך {$new} בחודש במקום {$old}. אפשר לחזור לברירת המחדל מכאן בכל רגע. · מ-{date} המחיר של {model} עולה: בערך {$x} בחודש. · הרצאות שנכתבות עכשיו ימשיכו במודל הקודם עד שהכתיבה תסתיים. · {model} יקר בערך פי {k} מהמודל של היום: בערך {$x} בחודש. להחליף בכל זאת? · החלפה / להחליף · ביטול · חזרה לברירת המחדל · המודל של ״{name}״ הוחלף. · ״{name}״ חוזר ל-Claude Opus 5.5. |
@@ -450,14 +655,14 @@ results' picker, "מי כותב מה" and every sheet.
 | The reviews' fixes (27 Nov 2026) | the route sheet's provider line: …והקבוצה תראה את זה ב״עזרה״, בשורה האחרונה. · the toast after החלפה or חזרה לברירת המחדל: ביטול (back to the model the kind had) · a model production cannot take, on its results card instead of להשתמש בו: המחיר עוד לא נבדק, אי אפשר להעביר אליו עבודה / אי אפשר להעביר אליו את סוג העבודה הזה · a model's worst case on a new comparison: עד {$x} (priceNote: ״עד״ הוא המחיר הגבוה ביותר…) · a provider's group: {Provider} · {n} מודלים, מחיר לא נבדק once on the group · a run with no answer yet: בדרך כלל עד 2-3 דקות. · an answer-key answer in words: שאלה {n}: תשובה {k} / תשובות {list} / בלי תשובה · המודל סימן שהשאלה לא חד-משמעית · התיקון תואם / לא תואם את השקפים · {no}. {question} · {n} אפשרויות; its JSON under התשובה כפי שהגיעה (JSON) · the switcher's names: תשובה {א} · דורגה / עוד לא דורגה · a long answer side by side: תשובה ארוכה: גלילה בתוכה לעוד · a member's run chips: דורגה / דולגה (the list's header stays דורגו) · a rated card: {x}/5 · {n} השוואות · an amount under a tenth of a cent: <$0.001, left to right |
 | A member | השוואות לדירוג · אין כרגע השוואות לדירוג. · לדרג · דורגו · דולגו |
 | A new comparison, the kinds rated by people (WP8) | נבדק מול מפתח · הקבוצה מדרגת · את הסיכומים מדרגים רק מי שפתחו את הקבוצה. · השאלה (עד 500 תווים) · אותה שאלה תישלח לכל המודלים, בלי השאלות הקודמות של הקבוצה ובלי התיקונים. · צריך לכתוב שאלה. · עוד אפשרויות · גם ציון של AI · מודל נוסף בודק כל תשובה. הציון שלו מסומן ״ציון AI״ ונשמר בנפרד מהדירוג של הקבוצה. · עוד עד {$x} · אין עדיין הרצאה עם סיכום |
-| How a run's request differs | בהשוואה הזאת כל מודל כתב פחות פריטים מבדרך כלל, כדי שהדירוג יהיה קצר. · בהשוואה הזאת אורך התשובה הוגבל, ולכן סיכום ארוך עלול להיקטע באמצע. · בהשוואה הזאת המודלים לא קיבלו את השאלות הקודמות של הקבוצה ואת התיקונים. |
-| The blind rating | התשובות בלי שמות. השמות, הזמן והעלות יופיעו אחרי הדירוג. · the switcher התשובות (buttons, `aria-pressed`; ✓ דורגה) · כמה טובה תשובה {א}? · 1 · לא שמיש / 2 · חלש / 3 · סביר / 4 · טוב / 5 · מצוין · יש כאן טעות עובדתית · מה לא נכון? (לא חובה) · דירוג מפורט (the owner): דיוק: אין טעות מול השקפים / עברית: ברורה וטבעית / מבנה: אורך, סדר, הפניות לשקפים · לתשובה {ב} › · לבחירה האחרונה › · איזו תשובה הכי טובה? · תשובה {א} · אין הבדל · שמירה והצגת השמות · חסר דירוג לתשובה {ב} · חסרה בחירה: איזו תשובה הכי טובה, או ״אין הבדל״. · לדלג על ההשוואה הזאת (confirm: השמות יוצגו, והדירוג בהשוואה הזאת לא ייספר. · לדלג · ביטול) · אין חיבור. הדירוג יישמר כשהחיבור יחזור. · הדירוג נשמר. · התשובה הנכונה · דגל אדום · צד א · צד ב |
+| How a run's request differs | בהשוואה הזו כל מודל כתב פחות פריטים מבדרך כלל, כדי שהדירוג יהיה קצר. · בהשוואה הזו אורך התשובה הוגבל, ולכן סיכום ארוך עלול להיקטע באמצע. · בהשוואה הזו המודלים לא קיבלו את השאלות הקודמות של הקבוצה ואת התיקונים. |
+| The blind rating | התשובות בלי שמות. השמות, הזמן והעלות יופיעו אחרי הדירוג. · the switcher התשובות (buttons, `aria-pressed`; ✓ דורגה) · כמה טובה תשובה {א}? · 1 · לא שמיש / 2 · חלש / 3 · סביר / 4 · טוב / 5 · מצוין · יש כאן טעות עובדתית · מה לא נכון? (לא חובה) · דירוג מפורט (the owner): דיוק: אין טעות מול השקפים / עברית: ברורה וטבעית / מבנה: אורך, סדר, הפניות לשקפים · לתשובה {ב} › · לבחירה האחרונה › · איזו תשובה הכי טובה? · תשובה {א} · אין הבדל · שמירה והצגת השמות · חסר דירוג לתשובה {ב} · חסרה בחירה: איזו תשובה הכי טובה, או ״אין הבדל״. · לדלג על ההשוואה הזו (confirm: השמות יוצגו, והדירוג בהשוואה הזו לא ייספר. · לדלג · ביטול) · אין חיבור. הדירוג יישמר כשהחיבור יחזור. · הדירוג נשמר. · התשובה הנכונה · דגל אדום · צד א · צד ב |
 | The rated kinds' checks | {a}/{b} שאלות / נקודות / כרטיסיות עברו בדיקה · הבדיקה ענתה כמו המפתח בכל השאלות · הבדיקה ענתה אחרת בשאלה אחת / ב-{n} שאלות · הבדיקה בתשלום עוד לא רצה · הבדיקה בתשלום רצה עכשיו · הפניה אחת לשקפים / {n} הפניות לשקפים · בלי הפניות לשקפים · הפניה לשקף שאין · {a}/{b} מספרים מהשקפים · דגל אדום אחד / {n} דגלים אדומים |
-| After the reveal, a rated kind | הדירוג שלי {x} · הקבוצה {y} (דירוג אחד / {n} דירגו) · עוד אין דירוגים של הקבוצה · סימון אחד של טעות / {n} סימנו טעות · ציון AI: {z}/5 · ה-AI מצא טעות אחת / {n} טעויות · הבחירה שלי: תשובה {א} / אין הבדל · ההשוואה הזאת דולגה: הדירוג בה לא נספר. ("שלי", first person, as "שליחה לעצמי"; never "שלך" or "בחרת") |
+| After the reveal, a rated kind | הדירוג שלי {x} · הקבוצה {y} (דירוג אחד / {n} דירגו) · עוד אין דירוגים של הקבוצה · סימון אחד של טעות / {n} סימנו טעות · ציון AI: {z}/5 · ה-AI מצא טעות אחת / {n} טעויות · הבחירה שלי: תשובה {א} / אין הבדל · ההשוואה הזו דולגה: הדירוג בה לא נספר. ("שלי", first person, as "שליחה לעצמי"; never "שלך" or "בחרת") |
 | The owner's steps after a run | לשלוח לקבוצה לדירוג (the sheet: יש השוואה חדשה לדירוג בתמצית (בערך 2 דקות): {link} · לשלוח בוואטסאפ · שיתוף בדרך אחרת · להעתיק את ההודעה · ההודעה הועתקה. אפשר להדביק בוואטסאפ של הקבוצה. · גם בלי ההודעה, מי שבקבוצה רואים את ההשוואה בפעמון וב״שלי״ ← ״השוואות לדירוג״.) · הבדיקה בתשלום (פתרון השאלות בלי המפתח) עוד לא רצה בחלק מהתשובות. · לבדוק עכשיו · בודקים… |
 | Help | the row השוואת מודלים (`MODELS_HELP`, helpCopy.ts) and, in the footer, the line on the companies the material is sent to (OD21, `providersLine`): החומר של הקבוצה נשלח לכתיבה ל-Anthropic (Claude)[ ו-{routed}][, ובהשוואת מודלים גם ל-{approved}]. אף אחד מהם לא מקבל שמות של חברי הקבוצה. (Anthropic alone: …ל-Anthropic (Claude), בלי שמות של חברי הקבוצה.) (Never "לאן החומר הולך": the privacy note Yoad removed on 19 Nov stays removed.) |
 | The notice (R's `lab_new`) | השוואה חדשה לדירוג / {n} השוואות מחכות לדירוג · לדרג תשובות בלי לדעת מי כתב (the inbox; never a model's name) |
-| Refusals (`MODELS_FAIL`) | as in `modelsCopy.ts`: צריך לבחור 2 עד 4 מודלים שונים. · היום כבר רצו כל ההשוואות של היום. אפשר שוב מחר. · ההשוואה הזאת כבר נעצרה. · המחיר של המודל הזה עוד לא נבדק מול הספק, ולכן אי אפשר להעביר אליו עבודה. · … (every code section Y and the op raise) |
+| Refusals (`MODELS_FAIL`) | as in `modelsCopy.ts`: צריך לבחור 2 עד 4 מודלים שונים. · היום כבר רצו כל ההשוואות של היום. אפשר שוב מחר. · ההשוואה הזו כבר נעצרה. · המחיר של המודל הזה עוד לא נבדק מול הספק, ולכן אי אפשר להעביר אליו עבודה. · … (every code section Y and the op raise) |
 
 **Copy that named Claude as the writer (WP9).** Once a kind may be written
 by another provider's model, member copy names no model as the writer:
@@ -489,6 +694,12 @@ never "מעבדה", no model's name in a refusal, one name a kind);
   technique): a mnemonic technique, not a metaphor for an app mechanic; the
   SQL checks the technique's name in stored rows.
 - **״עברנו״, ״ניצחון״, ״שיא״**: the quiz's own plain words.
+- **״טוען…״**: the one loading word, on every screen; with an object it is
+  plural (״טוענים את הטעויות שלך…״).
+- **״בלמידה״** (cards still in their learning steps): students know it from
+  Anki, and ״בדרך״ does not work as a chip or a count.
+- **״נשארו היום 18״** (the ask counter): natural as a counter; only as a noun
+  inside a sentence is it ״המכסה היומית״.
 
 ### The home screen (docs/study/install.md)
 
