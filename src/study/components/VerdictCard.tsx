@@ -69,10 +69,10 @@ export default function VerdictCard({ verdict, id }: { verdict: Verdict; id: str
 /** "אחרי ׳לקבל׳": what accepting does, with the trap card it adds (corrections.html s2). */
 export function AfterAccept({ verdict, id, done }: { verdict: Verdict; id: string; done?: boolean }) {
   return (
-    <section className="a-card flat" aria-label="אחרי לקבל">
+    <section className="a-card flat" aria-label="אחרי ״לקבל״">
       <div className="a-row between">
-        <b className="a-small">{done ? "התקבלה" : "אחרי ׳לקבל׳"}</b>
-        {verdict.trap ? <span className="a-chip group">לתור של כולם</span> : null}
+        <b className="a-small">{done ? "התקבלה" : "אחרי ״לקבל״"}</b>
+        {verdict.trap ? <span className="a-chip group">לחזרה של כולם</span> : null}
       </div>
       <p className="a-small a-muted">{verdict.trap ? (done ? "ההכרעה הוצמדה לסיכום, ונוספה כרטיסייה על הטעות:" : "ההכרעה תוצמד לסיכום, ותתווסף כרטיסייה על הטעות:") : done ? "ההכרעה הוצמדה לסיכום." : "ההכרעה תוצמד לסיכום."}</p>
       {verdict.trap ? (

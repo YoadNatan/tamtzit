@@ -41,7 +41,7 @@ type Loaded = { state: DisputeState; row: DisputeRow | null; partTitle: string; 
 const codeOf = (e: unknown) => (e instanceof Error ? e.message : "");
 function words(e: unknown): string {
   const c = codeOf(e);
-  if (!c || c === "Failed to fetch" || c === "TypeError") return "לא נשמר. כדאי לבדוק את החיבור ולנסות שוב.";
+  if (!c || c === "Failed to fetch" || c === "TypeError") return "אין חיבור כרגע. כדאי לבדוק את החיבור ולנסות שוב.";
   return failText(c, "dispute");
 }
 
@@ -199,7 +199,7 @@ export default function DisputeScreen({ route, ctx }: ScreenProps<"dispute">) {
         <section className="a-card flat a-stack v-var" aria-label="בדיקה מול השקפים">
           {busy === "var" || judging ? (
             <p className="a-small" role="status">
-              {busy === "var" ? "בודקים מול השקפים…" : "נבדק עכשיו במכשיר אחר. התוצאה תופיע כאן."}
+              {busy === "var" ? "בודקים מול השקפים…" : "כבר בודקים מול השקפים. התוצאה תופיע כאן."}
             </p>
           ) : (
             <>
@@ -310,7 +310,7 @@ export function ClaimForm({ slides: offered, busy, onSend, label = "לכתוב �
       </div>
       <div className="a-row">
         <button className="a-btn primary" disabled={busy || claim.trim().length < 5 || !slides.length} onClick={() => onSend(claim.trim(), slides)}>
-          {busy ? "שומר…" : "לשלוח"}
+          {busy ? "שומרים…" : "לשלוח"}
         </button>
         <button className="a-btn ghost" onClick={() => setOpen(false)}>
           ביטול
@@ -336,7 +336,7 @@ function Decide({ busy, onDecide }: { busy: string; onDecide: (d: "accept" | "ov
             ביטול
           </button>
           <button className="a-btn primary wide" disabled={Boolean(busy)} onClick={() => onDecide("override", note.trim())}>
-            {busy === "decide" ? "שומר…" : "לשמור: בהרצאה נאמר אחרת"}
+            {busy === "decide" ? "שומרים…" : "לשמור: בהרצאה נאמר אחרת"}
           </button>
         </StickyActions>
       </div>
@@ -347,7 +347,7 @@ function Decide({ busy, onDecide }: { busy: string; onDecide: (d: "accept" | "ov
         בהרצאה נאמר אחרת
       </button>
       <button className="a-btn primary wide" disabled={Boolean(busy)} onClick={() => onDecide("accept", "")}>
-        {busy === "decide" ? "שומר…" : "לקבל"}
+        {busy === "decide" ? "שומרים…" : "לקבל"}
       </button>
     </StickyActions>
   );

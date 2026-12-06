@@ -61,14 +61,14 @@ const TEXT: Record<string, string> = {
   // worked (one that fails is "session expired" or "network": authHeader), so the session is alive.
   "session expiring": "הכניסה מתחדשת. אפשר לרענן את העמוד ולנסות שוב.",
   schema: "העדכון של האפליקציה עוד לא הושלם. כדאי לנסות שוב בעוד כמה דקות.",
-  off: "התכונה הזו כבויה כרגע בשרת.",
-  forbidden: "אין גישה להרצאה הזו מהחשבון הזה.",
+  off: "התכונה הזו כבויה כרגע.",
+  forbidden: "אין לך גישה להרצאה הזו.",
   network: "אין חיבור כרגע. כדאי לבדוק את החיבור ולנסות שוב.",
   // A wrapper's own codes for an answer that is no JSON (practice2.ts action()):
   // a 5xx or an empty 200 (bad reply), a 403 or 429 from the way to the server.
-  server: "השרת לא הצליח לענות כרגע. אפשר לנסות שוב בעוד דקה.",
-  "bad reply": "השרת לא הצליח לענות כרגע. אפשר לנסות שוב בעוד דקה.",
-  blocked: "הבקשה נחסמה בדרך לשרת. אפשר לנסות שוב בעוד דקה, או מרשת אחרת.",
+  server: "משהו השתבש אצלנו. אפשר לנסות שוב בעוד דקה.",
+  "bad reply": "משהו השתבש אצלנו. אפשר לנסות שוב בעוד דקה.",
+  blocked: "הבקשה נחסמה. אפשר לנסות שוב בעוד דקה, או מרשת אחרת.",
   "unknown op": "משהו השתבש בבקשה. כדאי לרענן את העמוד ולנסות שוב.",
   "bad json": "משהו השתבש בבקשה. כדאי לרענן את העמוד ולנסות שוב.",
   "bad request": "משהו השתבש בבקשה. כדאי לרענן את העמוד ולנסות שוב.",
@@ -99,40 +99,40 @@ const TEXT: Record<string, string> = {
   "link host": "אפשר לקשר רק להקלטה באתר של האוניברסיטה.",
 
   // the budget
-  member_share: "השימוש שלך החודש הגיע לחלק האישי בתקציב (40%). אפשר להמשיך בחודש הבא, וכל השאר בקבוצה ממשיכים כרגיל.",
+  member_share: "ניצלת החודש את החלק האישי שלך בתקציב (40%). אפשר להמשיך בחודש הבא, וכל השאר בקבוצה ממשיכים כרגיל.",
   "writing:budget": "הקבוצה הגיעה לתקרת התקציב של החודש. אפשר להעלות אותה ב-Vercel (STUDY_MONTHLY_USD).",
   budget: "הקבוצה הגיעה לתקרת התקציב של החודש.",
   reserve: "זה נעצר עד סוף החודש, כדי שיישאר תקציב לסיכומים של ההרצאות הבאות.",
 
   // writing the summary
-  "writing:retry limit": "״המשך כתיבה״ הופעל כבר שלוש פעמים היום בהרצאה הזו. אפשר לנסות שוב מחר.",
-  "writing:lost": "הכתיבה של החלק נקטעה ארבע פעמים. אפשר ללחוץ ״המשך כתיבה״.",
-  "writing:bad figures": "התמונות של ההרצאה לא אומתו. ״המשך כתיבה״ ירענן אותן.",
+  "writing:retry limit": "כבר לחצו על ״המשך כתיבה״ 3 פעמים היום בהרצאה הזו. אפשר שוב מחר.",
+  "writing:lost": "כתיבת החלק נקטעה 4 פעמים. אפשר ללחוץ על ״המשך כתיבה״.",
+  "writing:bad figures": "משהו השתבש בתמונות של ההרצאה. אפשר ללחוץ על ״המשך כתיבה״ כדי לרענן אותן.",
   "writing:rate_limited": "יותר מדי בקשות בבת אחת. אפשר להמשיך בעוד דקה.",
-  "writing:overloaded": "Claude עמוס כרגע. אפשר ללחוץ ״המשך כתיבה״ בעוד דקה.",
-  "writing:api_<status>": "Claude עמוס כרגע. אפשר ללחוץ ״המשך כתיבה״ בעוד דקה.",
-  "writing:empty": "Claude עמוס כרגע. אפשר ללחוץ ״המשך כתיבה״ בעוד דקה.",
-  "writing:timeout": "החלק לקח יותר מדי זמן לשרת. ״המשך כתיבה״ יכתוב אותו שוב, מהר יותר.",
+  "writing:overloaded": "Claude עמוס כרגע. אפשר ללחוץ על ״המשך כתיבה״ בעוד דקה.",
+  "writing:api_<status>": "Claude עמוס כרגע. אפשר ללחוץ על ״המשך כתיבה״ בעוד דקה.",
+  "writing:empty": "Claude עמוס כרגע. אפשר ללחוץ על ״המשך כתיבה״ בעוד דקה.",
+  "writing:timeout": "החלק לקח יותר מדי זמן. אפשר ללחוץ על ״המשך כתיבה״, והפעם הוא ייכתב מהר יותר.",
   "writing:refusal": "המודל סירב לכתוב את החלק הזה.",
   "writing:truncated": "החלק נקטע באמצע.",
   "writing:busy": "נכתב עכשיו במכשיר אחר…",
   // Not in §6.3: another writer holds the part, as with busy.
   "writing:lease_lost": "נכתב עכשיו במכשיר אחר…",
-  "writing:figures_expired": "התמונות של ההרצאה צריכות רענון. ״המשך כתיבה״ ירענן אותן.",
+  "writing:figures_expired": "צריך לרענן את התמונות של ההרצאה. אפשר ללחוץ על ״המשך כתיבה״.",
   "writing:no slides": "לא נמצא טקסט בשקפים.",
-  "writing:too many slides": "יותר מ-250 שקפים: כדאי לפצל את המצגת.",
-  "writing:outline": "תכנון מבנה הסיכום נכשל. ״המשך כתיבה״ ינסה שוב.",
+  "writing:too many slides": "יותר מ-250 שקפים. כדאי לפצל את המצגת.",
+  "writing:outline": "תכנון הסיכום נכשל. אפשר ללחוץ על ״המשך כתיבה״ כדי לנסות שוב.",
 
   // the optional features (questions, past exams, cards, לשאול, memory aids)
   ...each(OPTIONAL, "rate_limited", "יותר מדי בקשות בבת אחת. אפשר לנסות שוב בעוד דקה."),
   ...each(OPTIONAL, "overloaded", "יותר מדי בקשות בבת אחת. אפשר לנסות שוב בעוד דקה."),
   ...each(OPTIONAL, "api_<status>", "יותר מדי בקשות בבת אחת. אפשר לנסות שוב בעוד דקה."),
-  ...each(["practice", "exam", "cards"], "timeout", "החלק לקח יותר מדי זמן. ״לנסות שוב״ יכתוב אותו מהר יותר."),
+  ...each(["practice", "exam", "cards"], "timeout", "החלק לקח יותר מדי זמן. אפשר לנסות שוב, והפעם זה יהיה מהיר יותר."),
   "ask:timeout": "התשובה נעצרה באמצע. אפשר לשאול שוב.",
   "ask:network": "התשובה נעצרה באמצע. אפשר לשאול שוב.",
-  ...each(["mnemonic", "museum"], "timeout", "לא הצלחנו ליצור עכשיו. אפשר לנסות שוב."),
-  ...each(["mnemonic", "museum"], "network", "לא הצלחנו ליצור עכשיו. אפשר לנסות שוב."),
-  "ask:daily_limit": "אפשר לשאול עד 20 שאלות ביום. השאלות מתחדשות בחצות.",
+  ...each(["mnemonic", "museum"], "timeout", "הכתיבה נעצרה באמצע. אפשר לנסות שוב."),
+  ...each(["mnemonic", "museum"], "network", "הכתיבה נעצרה באמצע. אפשר לנסות שוב."),
+  "ask:daily_limit": "אפשר לשאול עד 20 שאלות ביום. מתחדש בחצות.",
   // Past exams (sources.md B8): 3 exams started a day per member (POLICY.exam).
   "exam:daily_limit": "אפשר להתחיל עד 3 מבחנים ביום. מתחדש בחצות.",
   // J's drafts: 5 paid requests a day (POLICY, review F-19); the line says the number POLICY sets.
@@ -140,13 +140,13 @@ const TEXT: Record<string, string> = {
   "practice:refusal": "המודל סירב לכתוב שאלות על החלק הזה.",
   "exam:refusal": "המודל סירב לקרוא את הדפים האלה.",
   "cards:refusal": "המודל סירב לכתוב כרטיסיות על החלק הזה.",
-  "ask:refusal": "לא התקבלה תשובה לשאלה הזאת. אפשר לנסח אותה אחרת.",
-  "mnemonic:refusal": "לא התקבלו אסוציאציות לפסקה הזאת.",
+  "ask:refusal": "לא התקבלה תשובה לשאלה הזו. אפשר לנסח אותה אחרת.",
+  "mnemonic:refusal": "לא התקבלו אסוציאציות לפסקה הזו.",
   // J's drafts: none passed the checks, so nothing was saved (the call was paid).
-  "mnemonic:empty": "הפעם לא יצאו טיוטות מדויקות לפסקה הזאת. אפשר לכתוב אחת משלך.",
+  "mnemonic:empty": "הפעם לא יצאו טיוטות מדויקות לפסקה הזו. אפשר לכתוב אחת משלך.",
   // J's drafts: another phone's request holds this paragraph's text (review SEC4-3); its drafts follow here.
-  "mnemonic:busy": "הטיוטות לפסקה הזאת נכתבות עכשיו בטלפון אחר. הן יופיעו כאן בעוד רגע.",
-  ...each(["practice", "cards"], "gave up", "החלק הזה נכשל שלוש פעמים, ולכן הוא נעצר. אפשר ליצור סבב חדש."),
+  "mnemonic:busy": "הטיוטות לפסקה הזו נכתבות עכשיו בטלפון אחר. הן יופיעו כאן בעוד רגע.",
+  ...each(["practice", "cards"], "gave up", "החלק הזה נכשל 3 פעמים, אז הוא נעצר. אפשר ליצור סבב חדש."),
   ...each(["practice", "cards"], "busy", "נכתב במכשיר אחר…"),
   "practice:empty": "לא נכתבו שאלות תקינות לחלק הזה.",
   "cards:empty": "לא נכתבו כרטיסיות תקינות לחלק הזה.",
@@ -176,7 +176,7 @@ const TEXT: Record<string, string> = {
   "course:bad date": "התאריך לא תקין.",
   "course:bad minutes": "משך המבחן הוא בין 10 ל-600 דקות.",
   "course:bad questions": "מספר השאלות במבחן הוא בין 5 ל-300.",
-  "course:off": "עמודי הקורסים כבויים כרגע בשרת.",
+  "course:off": "עמודי הקורסים כבויים כרגע.",
 
   // memory aids (not in §6.3: the corrections' words name a correction)
   "mnemonic:part not found": "החלק הזה לא נמצא בסיכום. כדאי לרענן.",
@@ -185,9 +185,9 @@ const TEXT: Record<string, string> = {
   // practice and past exams
   "practice:retired": "השאלה הוצאה מהתרגול.",
   // server design §9.1, with §12.7.4's rows
-  "practice:bad bet": "אפשר לסמן ניחוש, נראה לי או על בטוח.",
-  "practice:hidden": "השאלה הוסתרה מהתרגול אחרי שני דגלים, עד שתיבדק מול השקף.",
-  "practice:not flagged": "השאלה הזו לא הוסתרה, אז אין מה לבדוק. שאלה נכנסת לבדיקה אחרי שני דגלים.",
+  "practice:bad bet": "אפשר לסמן ׳ניחוש׳, ׳נראה לי׳ או ׳על בטוח׳.",
+  "practice:hidden": "השאלה הוסתרה מהתרגול אחרי שני דיווחים, עד שתיבדק מול השקף.",
+  "practice:not flagged": "השאלה הזו לא הוסתרה, אז אין מה לבדוק. שאלה נכנסת לבדיקה אחרי שני דיווחים.",
   "practice:bad source": "כדי להשאיר את השאלה צריך לבחור שקף שמראה שהמפתח נכון.",
   "practice:too long": "עד 300 תווים.",
   "practice:question not found": "השאלה לא נמצאה. כדאי לרענן.",
@@ -204,15 +204,15 @@ const TEXT: Record<string, string> = {
   "exam:bad pages": "משהו השתבש בעמודים שהועלו. כדאי להעלות את המבחן שוב.",
   "exam:missing pages": "חלק מהעמודים לא עלו. כדאי לנסות שוב.",
   "exam:bad urls": "הקישורים לעמודים לא תקינים. כדאי לרענן ולנסות שוב.",
-  "exam:pages_expired": "הקישורים לעמודים פגו. ״לנסות שוב״ ירענן אותם.",
+  "exam:pages_expired": "הקישורים לעמודים פגו. אפשר לנסות שוב.",
   "exam:unreadable": "לא הצלחנו לקרוא את העמודים האלה. אפשר לנסות שוב.",
   "exam:truncated": "ההעתקה נקטעה באמצע. אפשר לנסות שוב.",
   "exam:lost": "ההעתקה נקטעה כמה פעמים. אפשר לנסות שוב.",
-  "exam:retry limit": "אפשר לנסות שוב עד 3 פעמים ביום בכל מבחן. אפשר לחזור לזה מחר.",
-  "exam:nothing to retry": "אין עמודים שצריך לנסות שוב.",
+  "exam:retry limit": "היום כבר היו 3 קריאות חוזרות למבחן הזה. אפשר שוב מחר.",
+  "exam:nothing to retry": "אין עמודים לקרוא שוב.",
   "exam:question not found": "השאלה לא נמצאה. כדאי לרענן.",
   "exam:in quiz": "השאלה הזו נמצאת עכשיו במבחן קבוצתי. אפשר לחזור אליה אחרי החשיפה.",
-  "exam:bad text": "שאלה היא באורך 5 עד 600 תווים, ותשובה עד 400.",
+  "exam:bad text": "שאלה: 5 עד 600 תווים. תשובה: עד 400 תווים.",
   "exam:set question": "בשאלת נכון או לא נכון ובשאלת התאמה עוד אי אפשר לסמן תשובה ביד.",
   // Uploaded sheets (section O 1, docs/study/sheets.md): a sheet's name, a key that does not fit its question.
   "exam:bad sheet": "כדאי לבדוק את שם הדף: עד 120 תווים.",
@@ -232,11 +232,11 @@ const TEXT: Record<string, string> = {
   "exam:answered": "כבר ענו על השאלה: אפשר לתקן רק טקסט.",
   "exam:label taken": "יש כבר שאלה עם המספור הזה.",
   "exam:bad item": "משהו בשאלה לא תקין. כדאי לבדוק את הטקסט והאפשרויות.",
-  "exam:nothing to resume": "אין מה להמשיך: ההעתקה כבר ממשיכה.",
+  "exam:nothing to resume": "ההעתקה כבר ממשיכה.",
   "exam:nothing to copy": "אין שאלות פתוחות להעתיק.",
   // The review's fixes: the sheets line held per sheet, a held sheet's retry, a sheet's hiding.
   "exam:sheets_cap": "התקציב לדפי תרגילים נגמר החודש. מתחדש ב-1 בחודש.",
-  "exam:paused": "ההעתקה מחכה לתקציב. ״להמשיך״ שבכרטיס למעלה ימשיך אותה כשיש מקום.",
+  "exam:paused": "ההעתקה מחכה לתקציב. כשהוא יתחדש, אפשר ללחוץ על ״להמשיך״ בכרטיס למעלה.",
   "exam:not an exam": "דף תרגילים לא נכנס לחישוב הנושאים של הקורס.",
 
   // practice 2.0 (docs/study/practice-2-api.md): the points to know, a request's
@@ -256,7 +256,7 @@ const TEXT: Record<string, string> = {
   "practice:draft not found": "השאלה הזו לא נמצאה. כדאי לרענן.",
   "practice:not pending": "השאלה כבר לא ממתינה: היא נוספה לבנק, הורדה או נוסחה מחדש. כדאי לרענן.",
   "practice:not checked": "אפשר להוסיף לבנק רק שאלה שעברה בדיקה. שאלה שהבדיקה ענתה בה אחרת אפשר לנסח מחדש או להוריד.",
-  "practice:reword limit": "השאלה הזו כבר נוסחה מחדש ארבע פעמים. אפשר להשאיר אותה או להוריד.",
+  "practice:reword limit": "השאלה הזו כבר נוסחה מחדש 4 פעמים. אפשר להשאיר אותה או להוריד.",
   // question types (docs/study/question-types.md)
   "practice:not for steps": "מקרה בשלבים לא מנסחים מחדש. אפשר להשאיר אותו או להוריד.",
   "practice:not a set question": "השאלה הזו לא נתמכת עדיין בגרסה שלך. כדאי לרענן.",
@@ -265,13 +265,13 @@ const TEXT: Record<string, string> = {
   "practice:round full": "בסבב אחד אפשר לבחור עד 5 הרצאות.",
   "practice:too few questions": "בסבב על כמה הרצאות בוחרים לפחות 4 שאלות מכל הרצאה.",
   "practice:bad plan": "הסבב הזה לא נמצא. כדאי להתחיל אותו שוב.",
-  "practice:schema": "סוגי השאלות החדשים עוד לא הופעלו במסד הנתונים. אפשר לבחור שאלות אמריקאיות בינתיים.",
+  "practice:schema": "סוגי השאלות החדשים עוד לא זמינים. בינתיים אפשר לבחור שאלות אמריקאיות.",
   "practice:bad geometry": "לא הצלחנו לקרוא את הסימונים מהקובץ. אפשר לנסות קובץ אחר.",
   "practice:request not found": "הבקשה הזו לא נמצאה. כדאי לרענן.",
   // Practice sets (section L 1): the sets line also stops the older generator
   // screens (OD22). The set screens' own codes are worded in setsCopy.ts
   // (setFail), a lazy chunk, so they stay out of the entry chunk.
-  "practice:sets_line": "הסטים של החודש הגיעו לתקרה שנקבעה. אפשר לפתור סטים קיימים, ומתחדש ב-1 בחודש.",
+  "practice:sets_line": "התקציב לסטים חדשים נגמר, ומתחדש ב-1 בחודש. בינתיים אפשר לפתור סטים קיימים.",
   // Not in §6.3: worded as "question not found".
   "exam:exam not found": "המבחן לא נמצא. כדאי לרענן.",
 
@@ -279,8 +279,8 @@ const TEXT: Record<string, string> = {
   "cards:card not found": "הכרטיסייה לא נמצאה. כדאי לרענן.",
   // server design §9.1: the deck part by part, private cards
   "cards:bad parts": "החלקים שנבחרו לא נמצאו בהרצאה.",
-  "cards:already": "כבר נוסף כרטיס מהשאלה הזו.",
-  "cards:not yours": "אפשר להוסיף כרטיס רק מהשאלה שלך.",
+  "cards:already": "כבר נוספה כרטיסייה מהשאלה הזו.",
+  "cards:not yours": "אפשר להוסיף כרטיסייה רק מהשאלה שלך.",
   "cards:comment not found": "השאלה הזו כבר לא בשרשור. כדאי לרענן.",
   "cards:nothing to revert": "אין גרסה קודמת לחזור אליה.",
   "cards:enough cards": "להרצאה הזו יש כבר 150 כרטיסיות.",
@@ -292,7 +292,7 @@ const TEXT: Record<string, string> = {
   "cards:conflict": "הכרטיסייה נערכה בינתיים במכשיר אחר. הגרסה החדשה מוצגת עכשיו, ואפשר לערוך שוב.",
   "cards:card deleted": "הכרטיסייה נמחקה בינתיים.",
   "cards:stale": "התשובה לכרטיסייה הזו נשמרה כבר ממכשיר אחר.",
-  "cards:not the latest": "אי אפשר לבטל: הכרטיסייה נענתה כבר שוב.",
+  "cards:not the latest": "אפשר לבטל רק את התשובה האחרונה לכרטיסייה.",
 
   // corrections (§12.7.4: a proposal with a source and a second approval, the undo of the latest)
   "corrections:link": "אי אפשר להוסיף קישור בתיקון. אפשר לכתוב את שם האתר במילים.",
@@ -301,12 +301,12 @@ const TEXT: Record<string, string> = {
   "corrections:edit not found": "אי אפשר לבטל את התיקון הזה. כדאי לרענן.",
   ...each(["corrections", "dispute"], "bad source", "צריך מקור: שקף מההרצאה, דקה בהקלטה, או מקור חיצוני עם הסבר."),
   "corrections:pending exists": "לפסקה הזו כבר יש הצעת תיקון שממתינה. אפשר לאשר אותה או לפתוח מחלוקת.",
-  "corrections:own proposal": "אי אפשר לאשר הצעה שלך. אישור מגיע מחבר או חברה אחרים בקבוצה, בלחיצה או בקול בפגישה.",
+  "corrections:own proposal": "אי אפשר לאשר הצעה שלך. צריך אישור נוסף מהקבוצה, בלחיצה או בקול בפגישה.",
   ...each(["corrections", "dispute"], "not pending", "ההצעה כבר לא ממתינה. כדאי לרענן."),
   ...each(["meeting", "corrections"], "not the reader", "רק במסך ההקראה, בזמן הפגישה."),
   "corrections:not live": "אישור בקול נשמר רק בזמן הקראה חיה בפגישה, כשעוד שניים מהקבוצה עוקבים.",
   // the check of a correction (K-2's fix_check), server design §9.1
-  "corrections:refusal": "לא התקבלה בדיקה הפעם. אפשר לנסח אחרת.",
+  "corrections:refusal": "הבדיקה לא הצליחה הפעם. אפשר לנסח אחרת.",
   // Not in the designs' tables: the check cut short, in VAR's words for its own check (meeting §8.1).
   ...each(["corrections"], "timeout", "הבדיקה נעצרה באמצע. אפשר לנסות שוב."),
   ...each(["corrections"], "truncated", "הבדיקה נעצרה באמצע. אפשר לנסות שוב."),
@@ -317,7 +317,7 @@ const TEXT: Record<string, string> = {
   "ask:bad parts": "הפסקה הזו לא נמצאה. כדאי לרענן.",
   "ask:bad turn": "התשובה הזו כבר לא נמצאת. אפשר לשאול שוב ואז לשתף.",
   "corrections:bad block": "התיקון משנה את מבנה הסיכום (כותרת, רשימה או טבלה חדשה). אפשר לשנות רק את הטקסט של החלק הזה.",
-  "corrections:no change": "לא שונה דבר.",
+  "corrections:no change": "התיקון זהה לנוסח הקיים.",
   "corrections:too long": "התיקון ארוך מדי.",
   ...each(["corrections", "mnemonic"], "part busy", "החלק הזה נכתב מחדש עכשיו. אפשר לתקן אחרי שהכתיבה תסתיים."),
   ...each(["corrections", "mnemonic"], "part rewritten", "החלק נכתב מחדש מאז שהעריכה התחילה, ולכן התיקון לא נשמר. הנוסח שלך נשאר כאן להעתקה."),
@@ -330,9 +330,9 @@ const TEXT: Record<string, string> = {
 
   // the group's marathon plan (G, server design §9.1; A2 builds no private plan) and marathons
   "plan:plan not found": "התוכנית הזו לא נמצאה. כדאי לרענן.",
-  "marathon:plan not found": "לא נמצא. כדאי לרענן.",
-  ...each(["plan", "marathon"], "marathon not found", "לא נמצא. כדאי לרענן."),
-  ...each(["plan", "marathon"], "no agenda", "לא נמצא. כדאי לרענן."),
+  "marathon:plan not found": "התוכנית לא נמצאה. כדאי לרענן.",
+  ...each(["plan", "marathon"], "marathon not found", "מפגש הלמידה לא נמצא. כדאי לרענן."),
+  ...each(["plan", "marathon"], "no agenda", "סדר היום לא נמצא. כדאי לרענן."),
   "plan:bad date": "התאריך מחוץ לתוכנית, או שהמבחן כבר עבר.",
   "plan:bad title": "מה שם המבחן?",
   "plan:lecture not found": "אחת ההרצאות כבר לא קיימת. כדאי לרענן.",
@@ -355,8 +355,8 @@ const TEXT: Record<string, string> = {
   "meeting:conflict": "הפגישה השתנתה בינתיים. הגרסה החדשה נטענה, ואפשר לערוך שוב.",
   "meeting:meeting started": "הפגישה כבר התחילה, ולכן אי אפשר לבטל אותה או להחליף את היום, ההרצאה או החלקים.",
   "meeting:not live": "אין עכשיו הקראה בפגישה.",
-  "meeting:reading": "ההקראה פעילה בטלפון אחר. אפשר לעקוב אחריה.",
-  "meeting:released": "התשובה לניחוש כבר נדלקה.",
+  "meeting:reading": "כבר מקריאים מטלפון אחר. אפשר לעקוב אחרי ההקראה.",
+  "meeting:released": "התשובה לניחוש כבר נחשפה.",
   "meeting:bad choice": "צריך לבחור אחת מהתשובות.",
   "meeting:not over": "ההשלמה נפתחת אחרי הפגישה.",
 
@@ -367,29 +367,29 @@ const TEXT: Record<string, string> = {
   "dispute:too long": "עד 200 תווים.",
   "dispute:sides taken": "למחלוקת הזו כבר יש שני צדדים. אפשר לגבות אחד מהם.",
   "dispute:a side cannot back": "צד במחלוקת לא מגבה. הגיבוי הוא של שאר הקבוצה.",
-  "dispute:not ready": "בדיקה מול השקפים צריכה שני צדדים, ורק פעם אחת למחלוקת.",
+  "dispute:not ready": "בודקים מול השקפים רק כשיש שני צדדים, ורק פעם אחת למחלוקת.",
   "dispute:not judged": "עוד אין הכרעה, או שכבר הוחלט.",
-  ...each(["dispute", "today"], "dispute not found", "לא נמצא. כדאי לרענן."),
-  ...each(["dispute", "today"], "flag not found", "לא נמצא. כדאי לרענן."),
-  ...each(["dispute", "today"], "not found", "לא נמצא. כדאי לרענן."),
+  ...each(["dispute", "today"], "dispute not found", "המחלוקת לא נמצאה. כדאי לרענן."),
+  ...each(["dispute", "today"], "flag not found", "הסימון לא נמצא. כדאי לרענן."),
+  ...each(["dispute", "today"], "not found", "זה כבר לא נמצא. כדאי לרענן."),
   "dispute:bad note": "צריך לכתוב מה לא תקין בשקף (5 עד 300 תווים).",
   "dispute:daily_limit": "אפשר לבקש בדיקה מול השקפים עד 3 פעמים ביום.",
-  "dispute:refusal": "לא התקבלה הכרעה במחלוקת הזאת. אפשר לנסח את הטענות אחרת.",
+  "dispute:refusal": "לא התקבלה הכרעה במחלוקת הזו. אפשר לנסח את הטענות אחרת.",
   ...each(["dispute"], "truncated", "הבדיקה נעצרה באמצע. אפשר לנסות שוב."),
   ...each(["dispute"], "timeout", "הבדיקה נעצרה באמצע. אפשר לנסות שוב."),
   ...each(["dispute"], "network", "הבדיקה נעצרה באמצע. אפשר לנסות שוב."),
-  "dispute:busy": "נבדק עכשיו במכשיר אחר. התוצאה תופיע כאן.",
+  "dispute:busy": "כבר בודקים מול השקפים. התוצאה תופיע כאן.",
   // A correction's paragraph that is gone (the collab line of server design §9.1, for the same moment).
   ...each(["dispute", "wall", "traps"], "part not found", "הפסקה הזו לא נמצאה. כדאי לרענן."),
 
   // the association wall (fun design §5.7; §12.7.4)
   "wall:bad body": "האסוציאציה צריכה להיות בין 3 ל-500 תווים.",
-  "wall:bad fact": "חסרה שורת ׳על מה זה?׳: העובדה והשקף, שיהיה מובן גם למי שלא היה.",
+  "wall:bad fact": "חסרה שורת ״על מה זה?״: העובדה והשקף, שיהיה מובן גם למי שלא היה.",
   "wall:unknown slide": "אין שקף כזה בהרצאה.",
-  "wall:bad photo": "אפשר לצרף רק תמונה שהועלתה מהחשבון הזה, ולאסוציאציה אחת בלבד.",
+  "wall:bad photo": "אפשר לצרף רק תמונה שהעלית, ורק לאסוציאציה אחת.",
   "wall:bad figure": "התמונה מהשקף לא נמצאה. אפשר לנעוץ בלי התמונה.",
   "wall:bad credit": "קרדיט אפשר לתת רק למי שבקבוצה, ולא לעצמך.",
-  "wall:aid not found": "האסוציאציה לא נמצאה, או שאינה שלך. כדאי לרענן.",
+  "wall:aid not found": "האסוציאציה לא נמצאה, או שהיא לא שלך. כדאי לרענן.",
   "wall:own aid": "על אסוציאציה שלך אי אפשר להצביע.",
   "wall:not yours": "את הסימון מסירים מי שסימנו אותו או מי שכתבו את האסוציאציה. סימון של הבדיקה יורד כשמתקנים.",
   "wall:credit not found": "בקשת הקרדיט כבר נענתה.",
@@ -408,7 +408,7 @@ const TEXT: Record<string, string> = {
   "boss:revenge not yet": "הסבב החוזר נפתח מחר.",
 
   // the bank written ahead (server design §9.1, its "upload" line)
-  "bank:server off": "הכתיבה בשרת עוד לא פועלת, אז השאלות ייכתבו מהטלפון אחרי הסיכום.",
+  "bank:server off": "השאלות ייכתבו מהטלפון אחרי הסיכום.",
 
   // a member's own trap (server design §9.1)
   "traps:bad source": "צריך לבחור 1 עד 6 שקפים מההרצאה.",
@@ -417,7 +417,7 @@ const TEXT: Record<string, string> = {
   "traps:bad answer": "צריך לסמן את התשובה הנכונה.",
   "traps:daily_limit": "אפשר לכתוב עד 10 שאלות משלך ביום, ולבדוק עד 5.",
   "traps:draft not found": "הטיוטה הזו לא נמצאה. כדאי לרענן.",
-  "traps:refusal": "לא התקבלה בדיקה הפעם. אפשר לנסח אחרת.",
+  "traps:refusal": "הבדיקה לא הצליחה הפעם. אפשר לנסח אחרת.",
   ...each(["traps"], "truncated", "הבדיקה נעצרה באמצע. אפשר לנסות שוב."),
   ...each(["traps"], "timeout", "הבדיקה נעצרה באמצע. אפשר לנסות שוב."),
   // The paragraph of the trap is gone (the collab line of server design §9.1, for the same moment).
@@ -429,12 +429,12 @@ const TEXT: Record<string, string> = {
 export const BOSS_NOT_COUNTED = "האתגר נבנה מ״מה קשה לקבוצה״, שמוצג רק למי שנספרים בו.";
 
 const FALLBACK: Partial<Record<Area, string>> = {
-  writing: "הכתיבה נעצרה. אפשר ללחוץ ״המשך כתיבה״.",
+  writing: "הכתיבה נעצרה. אפשר ללחוץ על ״המשך כתיבה״.",
   corrections: "לא נשמר. כדאי לבדוק את החיבור ולנסות שוב.",
   plan: "התוכנית לא נשמרה. אפשר לנסות שוב.",
   practice: "משהו השתבש בתרגול. אפשר לנסות שוב.",
 };
-const OTHER_FALLBACK = "לא הצלחנו. אפשר לנסות שוב.";
+const OTHER_FALLBACK = "משהו השתבש. אפשר לנסות שוב.";
 
 /** Codes the screens never show as words: either no screen can meet them
  *  (input the app never sends, the server's own bookkeeping), or a screen

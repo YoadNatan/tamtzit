@@ -164,7 +164,7 @@ export default function ShareSheet({ lecture, sections, groupName, say, hasNotes
                 <button type="button" className="a-li share-option" onClick={print} disabled={!ready || printing}>
                   <div>
                     <b className="share-title">הדפסה מהמכשיר</b>
-                    <span className="m share-sub">{ready ? "בלי שרת. באייפון בלי מספרי העמודים." : "ההדפסה תהיה זמינה כשכל החלקים ייכתבו."}</span>
+                    <span className="m share-sub">{ready ? "ישר מהדפדפן. באייפון בלי מספרי עמודים." : "ההדפסה תהיה זמינה כשכל החלקים ייכתבו."}</span>
                   </div>
                   {!ready ? <span className="a-chip">ממתין</span> : null}
                 </button>
@@ -182,7 +182,7 @@ export default function ShareSheet({ lecture, sections, groupName, say, hasNotes
                 <span>לכלול את ההערות מההקלטה</span>
               </label>
             ) : null}
-            {flags.pdf ? <p className="share-foot a-small a-muted">קובץ PDF שנשלח יוצא מהאפליקציה: כל מי שמקבלים אותו יכולים לקרוא אותו.</p> : null}
+            {flags.pdf ? <p className="share-foot a-small a-muted">קובץ PDF שנשלח יוצא מהאפליקציה, וכל מי שמקבלים אותו יכולים לקרוא אותו.</p> : null}
           </div>
         )}
       </Sheet>

@@ -289,7 +289,7 @@ export default function EditPanel({ lc, spot }: { lc: LectureCtx; spot: Spot }) 
               <SummaryView markdown={original} compact />
               {!open && original !== block.text ? (
                 <button className="a-link" onClick={() => setEditing({ text: original, note: "" })}>
-                  החזרה לנוסח הזה
+                  לחזור לנוסח הזה
                 </button>
               ) : null}
             </li>
@@ -363,7 +363,7 @@ function HistoryRow({
     }
   };
   const line = isUndo
-    ? `ביטול: ${name(e.author_id)} · של התיקון של ${name(undone?.author_id ?? null)}`
+    ? `ביטול: ${name(e.author_id)} · התיקון של ${name(undone?.author_id ?? null)}`
     : [`תיקון: ${name(e.author_id)}`, e.aloud ? "אישור: בקול בפגישה" : `אישור: ${name(e.approved_by)}`, source].filter(Boolean).join(" · ");
   return (
     <li className={`a-card flat k-row${isUndo ? " undo" : ""}`}>
@@ -385,7 +385,7 @@ function HistoryRow({
           ) : null}
           {canRestore ? (
             <button className="a-link" onClick={onRestore}>
-              החזרה לנוסח הזה
+              לחזור לנוסח הזה
             </button>
           ) : null}
         </div>
@@ -515,7 +515,7 @@ function ProposalView({
               <span className="k-ok">
                 <Icon name="check" size={14} />
               </span>
-              <span>גם השאלות והכרטיסיות שעל הפסקה</span>
+              <span>השאלות והכרטיסיות שלה עוברות לבדיקה</span>
             </div>
           ) : null}
           {flags.var && flags.today ? (
@@ -523,7 +523,7 @@ function ProposalView({
               <span className="k-ok">
                 <Icon name="check" size={14} />
               </span>
-              <span>׳עדכון׳ ב׳היום׳, אם הישן כבר נלמד</span>
+              <span>עדכון ב״היום״ למי שכבר תרגלו אותן</span>
             </div>
           ) : null}
         </div>
@@ -542,7 +542,7 @@ function ProposalView({
         {p.state === "pending" && !mine ? (
           <button className="a-btn primary wide" disabled={Boolean(busy)} onClick={() => void approve()}>
             <Icon name="check" size={14} />
-            {busy === "approve" ? "שומר…" : "לאשר"}
+            {busy === "approve" ? "שומרים…" : "לאשר"}
           </button>
         ) : null}
         {mine && (p.state === "pending" || p.state === "conflict") ? (
@@ -730,7 +730,7 @@ function Editor({
         note: note.trim(),
         source,
       });
-      lc.ctx.say("ההצעה נשמרה. התיקון יתעדכן לכולם אחרי אישור נוסף.");
+      lc.ctx.say("ההצעה נשמרה. אחרי אישור נוסף, התיקון יופיע אצל כולם.");
       onDone();
     } catch (e) {
       if (codeOf(e) === "edit conflict") setConflict(nowText ?? "");
@@ -786,7 +786,7 @@ function Editor({
       ) : null}
       {block.kind === "table" && table ? (
         <div className="a-stack k-table-edit">
-          <p className="a-small a-muted">אפשר לתקן תאים. הוספה או מחיקה של שורות ועמודות אינה אפשרית כאן.</p>
+          <p className="a-small a-muted">אפשר לתקן תאים, אבל לא להוסיף או למחוק שורות ועמודות.</p>
           {cells.map((row, r) => (
             <fieldset key={r} className="a-card flat a-stack k-cells">
               <legend className="a-small">{r === 0 ? "כותרות" : `שורה ${r}`}</legend>
@@ -853,7 +853,7 @@ function Editor({
         </div>
         {kind === "slide" ? (
           <>
-            <div className="a-wrap" role="group" aria-label="שקף">
+            <div className="a-wrap" role="group" aria-label="שקפים">
               {offered.map((n) => (
                 <button
                   key={n}
@@ -889,7 +889,7 @@ function Editor({
       ) : null}
       <div className="a-row sheet-actions">
         <button className="a-btn primary wide" disabled={busy || !changed || !source} onClick={() => void submit()}>
-          {busy ? "שומר…" : "להציע לקבוצה"}
+          {busy ? "שומרים…" : "להציע לקבוצה"}
         </button>
         <button className="a-btn ghost" onClick={onDone}>
           ביטול

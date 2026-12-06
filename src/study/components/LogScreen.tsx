@@ -123,12 +123,12 @@ export default function LogScreen({ route, ctx }: ScreenProps<"log">) {
             ) : e.kind === "verdict" ? (
               <VerdictRow key={e.id} e={e} go={ctx.go} />
             ) : (
-              <SlideRow key={e.id} e={e} onToggle={(remove) => void run(() => removeSlideFlag(e.id, remove), remove ? "הסימון ׳טעות בשקף׳ הוסר." : "הסימון ׳טעות בשקף׳ חזר.")} />
+              <SlideRow key={e.id} e={e} onToggle={(remove) => void run(() => removeSlideFlag(e.id, remove), remove ? "הסימון ״טעות בשקף״ הוסר." : "הסימון ״טעות בשקף״ חזר.")} />
             ),
           )}
         </ul>
       )}
-      <p className="a-small a-muted">כל שינוי ביומן: עם מקור, היסטוריה וביטול בלחיצה.</p>
+      <p className="a-small a-muted">לכל שינוי ביומן יש מקור, היסטוריה וביטול בלחיצה.</p>
       {flagging ? (
         <SlideFlagForm
           last={lastSlide}
@@ -213,12 +213,12 @@ function SlideFlagForm({ last, onSend, onCancel }: { last: number; onSend: (slid
   return (
     <section className="a-card flat a-stack v-flag-form" aria-label="טעות בשקף">
       <b>טעות בשקף</b>
-      <p className="a-small a-muted">טעות בשקפים עצמם: היא נשמרת ביומן של ההרצאה, והסיכום לא משתנה.</p>
+      <p className="a-small a-muted">כשהטעות בשקפים עצמם, רושמים אותה כאן. היא נשמרת ביומן של ההרצאה, והסיכום לא משתנה.</p>
       <label className="a-field">
-        <span>{last ? `שקף (1-${last}; עד 4, בפסיקים)` : "שקף (עד 4, בפסיקים)"}</span>
+        <span>{last ? `מספרי שקפים בין 1 ל-${last} (עד 4, עם פסיק ביניהם)` : "מספרי שקפים (עד 4, עם פסיק ביניהם)"}</span>
         <input className="a-input" inputMode="numeric" dir="ltr" value={spec} onChange={(e) => setSpec(e.target.value)} />
       </label>
-      {bad ? <p className="a-small a-error">צריך שקף אחד עד ארבעה מההרצאה.</p> : null}
+      {bad ? <p className="a-small a-error">צריך 1 עד 4 שקפים מההרצאה.</p> : null}
       <label className="a-field">
         <span>מה לא תקין בשקף</span>
         <textarea className="a-input" dir="auto" rows={3} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
@@ -235,7 +235,7 @@ function SlideFlagForm({ last, onSend, onCancel }: { last: number; onSend: (slid
             void onSend(slides.slice(0, 4), note.trim()).finally(() => setBusy(false));
           }}
         >
-          {busy ? "שומר…" : "להוסיף ליומן"}
+          {busy ? "שומרים…" : "להוסיף ליומן"}
         </button>
       </StickyActions>
     </section>

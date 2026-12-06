@@ -35,7 +35,7 @@ export default function FlagSheet({ myFlag, onSend, onDelete, onHide, onClose }:
         myFlag ? (
           <div className="flag-mine">
             <p dir="rtl">
-              {richText(`הסימון שלך: ${REASONS[myFlag.reason] ?? REASONS.other}.${myFlag.note.trim() ? ` ״${myFlag.note.trim()}״` : ""}`, "mine")}
+              {richText(`הדיווח שלך: ${REASONS[myFlag.reason] ?? REASONS.other}.${myFlag.note.trim() ? ` ״${myFlag.note.trim()}״` : ""}`, "mine")}
             </p>
             <div className="a-row sheet-actions">
               <button
@@ -54,7 +54,7 @@ export default function FlagSheet({ myFlag, onSend, onDelete, onHide, onClose }:
                   }
                 }}
               >
-                מחיקת הסימון
+                למחוק את הדיווח
               </button>
               <button type="button" className="a-btn ghost" onClick={() => sheet.closeThen(onHide)}>
                 להסתיר ממני
@@ -103,7 +103,7 @@ export default function FlagSheet({ myFlag, onSend, onDelete, onHide, onClose }:
             {error ? <p className="a-error">{error}</p> : null}
             <div className="a-row sheet-actions">
               <button type="submit" className="a-btn primary" disabled={!reason || busy}>
-                שליחה לקבוצה
+                לשלוח לקבוצה
               </button>
               <button type="button" className="a-btn ghost" onClick={() => sheet.closeThen(onHide)}>
                 להסתיר ממני

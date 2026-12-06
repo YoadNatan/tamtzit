@@ -61,7 +61,7 @@ export default function FixSheet({ q, slideCount, onClose, onDone }: { q: Public
         };
         return (
           <>
-            <p className="a-small a-muted">שניים מהקבוצה סימנו את השאלה, ולכן היא יצאה מהתרגול של כולם. אחרי הבדיקה היא חוזרת, או יוצאת לגמרי.</p>
+            <p className="a-small a-muted">שניים מהקבוצה דיווחו על השאלה, אז היא יצאה מהתרגול של כולם. אחרי הבדיקה היא חוזרת לתרגול, או יוצאת ממנו לגמרי.</p>
             {q.vignette.trim() ? (
               <p className="a-para" dir="rtl">
                 {richText(q.vignette, "fv")}
@@ -85,7 +85,7 @@ export default function FixSheet({ q, slideCount, onClose, onDone }: { q: Public
                   ))}
                 </ol>
                 <div className="a-sec">
-                  <h3>הסימונים</h3>
+                  <h3>הדיווחים</h3>
                 </div>
                 <ul className="a-stack fix-flags">
                   {view.flags.map((f, i) => (

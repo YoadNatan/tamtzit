@@ -288,9 +288,9 @@ export async function updateSeen(id: string): Promise<void> {
 
 /** The words of a certainty, with its chip's colour (corrections.html s2: "ודאות: פרשנות"). */
 export const CERTAINTY: Record<Certainty, { label: string; chip: string; short: string }> = {
-  slide: { label: "ודאות: כתוב בשקף", chip: "ok", short: "כתוב בשקף" },
-  interpretation: { label: "ודאות: פרשנות", chip: "warn", short: "פרשנות" },
-  unclear: { label: "ודאות: לא חד-משמעי", chip: "", short: "לא חד-משמעי" },
+  slide: { label: "כתוב במפורש בשקף", chip: "ok", short: "כתוב בשקף" },
+  interpretation: { label: "תלוי בפרשנות", chip: "warn", short: "פרשנות" },
+  unclear: { label: "השקפים לא מכריעים", chip: "", short: "לא חד-משמעי" },
 };
 
 /** What the backing part of a card shows (review SEC-10): while open, the
@@ -301,10 +301,10 @@ export function backingView(s: Pick<DisputeState, "backing_open" | "backers" | "
   | { kind: "hidden"; line: string } {
   if (s.backing_open) {
     const n = s.backers === 0 ? "עוד אין גיבויים" : s.backers === 1 ? "גיבוי אחד" : `${s.backers} גיבו`;
-    return { kind: "open", line: `${n} · הגיבוי יוצג אחרי הבדיקה, מ-3` };
+    return { kind: "open", line: `${n}. אחרי הבדיקה תוצג החלוקה בין הצדדים, אם יהיו לפחות 3 מגבים.` };
   }
   if (s.backs) return { kind: "bars", a: s.backs.a, b: s.backs.b };
-  return { kind: "hidden", line: "הגיבוי יוצג מ-3" };
+  return { kind: "hidden", line: "החלוקה בין הצדדים מוצגת רק כשיש לפחות 3 מגבים." };
 }
 
 /** A bar's width in percent of the two sides' backers. */
@@ -356,6 +356,6 @@ export function dayWords(at: string, now = new Date()): string {
 /** Why an update reached her (corrections.html s3). */
 export function reasonLine(u: Pick<UpdateRow, "reason" | "reason_at">, now = new Date()): string {
   const when = u.reason_at ? dayWords(u.reason_at, now) : "";
-  const what = u.reason === "card" ? "חזרת על כרטיסייה שנשענה" : "ענית על שאלה שנשענה";
-  return `הגיע אליך כי ${when ? when + " " : ""}${what} על השורה הישנה.`;
+  const what = u.reason === "card" ? "חזרת על כרטיסייה שהתבססה" : "ענית על שאלה שהתבססה";
+  return `קיבלת את העדכון כי ${when ? when + " " : ""}${what} על הנוסח הקודם.`;
 }
