@@ -1388,7 +1388,7 @@ $$;
 -- ── C5: the card a mistake becomes (the database writes it, $0) ──
 -- Front: the teaser, else the case and the lead-in (at most 400 characters,
 -- cut at a word). Back: the right option and why (at most 300). Extra: the
--- autopsy of the option the member chose ("ענית X: …").
+-- autopsy of the option the member chose ("ענית ׳X׳: …").
 create or replace function study_private.mistake_card(p_user uuid, p_question uuid, p_choice int, p_origin text)
 returns uuid language plpgsql volatile security definer set search_path = public as $$
 declare
@@ -1433,7 +1433,7 @@ begin
       b := case frm
              when 'tf' then (select string_agg(case when sq[j] = 1 then 'נכון' else 'לא נכון' end || ': ' || q.options[j], ' · ' order by j)
                                from generate_subscripts(sq, 1) j)
-             when 'match' then (select string_agg(coalesce(lay -> 'prompts' ->> (j - 1), '') || ' – ' || q.options[sq[j] + 1], ' · ' order by j)
+             when 'match' then (select string_agg(coalesce(lay -> 'prompts' ->> (j - 1), '') || ': ' || q.options[sq[j] + 1], ' · ' order by j)
                                   from generate_subscripts(sq, 1) j)
              else (select string_agg(j || '. ' || q.options[sq[j] + 1], ' → ' order by j) from generate_subscripts(sq, 1) j)
            end;
@@ -1442,7 +1442,7 @@ begin
       f := 'נכון או לא נכון: ' || q.options[i];
       b := case when sq[i] = 1 then 'נכון' else 'לא נכון' end || coalesce(': ' || nullif(k.explanations[i], ''), '');
     elsif frm = 'match' then
-      f := coalesce(nullif(lay -> 'prompts' ->> (i - 1), ''), q.question) || ' – מה מתאים?';
+      f := coalesce(nullif(lay -> 'prompts' ->> (i - 1), ''), q.question) || ': מה מתאים?';
       b := q.options[sq[i] + 1] || coalesce(': ' || nullif(k.explanations[sq[i] + 1], ''), '');
     else
       f := btrim(case when q.vignette <> '' then q.vignette || E'\n' else '' end || q.question);
@@ -1462,7 +1462,7 @@ begin
       b := q.options[k.answer + 1] || coalesce(': ' || nullif(k.explanations[k.answer + 1], ''), '');
     end if;
     if p_choice is not null and p_choice <> k.answer and p_choice < cardinality(q.options) then
-      x := 'ענית ' || q.options[p_choice + 1] || coalesce(': ' || nullif(k.explanations[p_choice + 1], ''), '');
+      x := 'ענית ׳' || q.options[p_choice + 1] || '׳' || coalesce(': ' || nullif(k.explanations[p_choice + 1], ''), '');
     elsif p_choice is null then
       x := coalesce(nullif(k.takeaway, ''), '');
     end if;
