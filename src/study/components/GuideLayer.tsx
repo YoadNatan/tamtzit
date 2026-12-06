@@ -261,7 +261,7 @@ export default function GuideLayer({ route, ctx }: { route: Route; ctx: Ctx }) {
       return b.top >= 0 && b.bottom <= innerHeight;
     });
     if (!g || !steps.length) {
-      ctxRef.current.say("אין כאן מה להראות כרגע. ״כל העזרה״ ב״שלי״.");
+      ctxRef.current.say("אין כאן כרגע מה להראות. כל ההסברים ב״שלי״ ← ״עזרה״.");
       return;
     }
     focusNext.current = true;

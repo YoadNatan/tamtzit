@@ -195,8 +195,8 @@ function andList(parts: Array<string | false>): string {
 
 /** "תגובה או שאלה לקבוצה, תיקון, אסוציאציה": what a paragraph opens under these flags. */
 export function paragraphActions(f: Flags): string {
-  const more = [f.corrections && "תיקון", f.wall && "אסוציאציה", f.ask && "לשאול"].filter(Boolean) as string[];
-  return ["תגובה או שאלה לקבוצה", ...more].join(", ");
+  const more = [f.corrections && "להציע תיקון", f.wall && "להוסיף אסוציאציה", f.ask && "לקבל תשובה מהשקפים"].filter(Boolean) as string[];
+  return ["להגיב או לשאול את הקבוצה", ...more].join(", ");
 }
 
 /** Each first step under these flags and facts, or null when it does not apply now. */
@@ -204,9 +204,9 @@ function step(id: StepId, f: Flags, x: Facts, creator: boolean): FirstStep | nul
   switch (id) {
     case "S1":
       if (x.ready.length)
-        return { id, title: "לפתוח סיכום", line: "כל הרצאה שהקבוצה העלתה, מסוכמת עם מספרי השקפים.", walk: "read", doneBy: DONE_BY.S1 };
+        return { id, title: "לפתוח סיכום", line: "בספרייה יש סיכום לכל הרצאה שהקבוצה העלתה, עם מספרי השקפים.", walk: "read", doneBy: DONE_BY.S1 };
       if (x.writing)
-        return { id, title: "להעלות הרצאה ראשונה", chip: "נכתב", line: "הסיכום נכתב כמה דקות. אפשר להמשיך בינתיים, הוא יחכה בספרייה.", doneBy: DONE_BY.S1 };
+        return { id, title: "להעלות הרצאה ראשונה", chip: "בכתיבה", line: "הסיכום יהיה מוכן בספרייה תוך כמה דקות, ואפשר להמשיך בינתיים. עדיין מהר יותר מלמצוא את המצגת במודל.", doneBy: DONE_BY.S1 };
       return {
         id,
         title: "להעלות הרצאה ראשונה",
@@ -215,14 +215,14 @@ function step(id: StepId, f: Flags, x: Facts, creator: boolean): FirstStep | nul
         doneBy: DONE_BY.S1,
       };
     case "S2":
-      return x.ready.length ? { id, title: "לגעת בפסקה", line: `כל פסקה נפתחת: ${paragraphActions(f)}.`, walk: "read", doneBy: DONE_BY.S2 } : null;
+      return x.ready.length ? { id, title: "ללחוץ על פסקה", line: `בכל פסקה: ${paragraphActions(f)}.`, walk: "read", doneBy: DONE_BY.S2 } : null;
     case "S4":
       return f.practice && x.practiceLecture
-        ? { id, title: "לענות ולסמן כמה בטוחים", line: "בוחרים תשובה, ואז כמה בטוחים. התשובות גלויות רק לך.", walk: "practice", doneBy: DONE_BY.S4 }
+        ? { id, title: "לענות ולסמן כמה בטוחים", line: "בוחרים תשובה ומסמנים כמה בטוחים. התשובות גלויות רק לך.", walk: "practice", doneBy: DONE_BY.S4 }
         : null;
     case "S5":
       return f.today && (x.queue ?? 0) > 0
-        ? { id, title: "להתחיל את התור", line: "התור שלי לפי הזמן שיש: 10, 20 או 45 דקות.", walk: "today", doneBy: DONE_BY.S5 }
+        ? { id, title: "להתחיל את החזרה", line: "בוחרים 10, 20 או 45 דקות, ומה שלא נכנס עובר למחר.", walk: "today", doneBy: DONE_BY.S5 }
         : null;
     case "S6":
       return creator || x.members < 3
@@ -231,15 +231,15 @@ function step(id: StepId, f: Flags, x: Facts, creator: boolean): FirstStep | nul
     case "S7": {
       if (!f.meeting && !f.quiz) return null;
       const what = ["מי מקריאים עכשיו", f.meeting && "הפגישה הבאה", f.quiz && "מבחן קבוצתי"].filter(Boolean) as string[];
-      return { id, title: "להציץ ב״יחד״", line: `${what.join(", ")} ושאלות פתוחות.`, walk: "group", doneBy: DONE_BY.S7 };
+      return { id, title: "להיכנס ל״יחד״", line: `${what.join(", ")} ושאלות פתוחות.`, walk: "group", doneBy: DONE_BY.S7 };
     }
     case "S8":
       // The course page (docs/study/sources.md): only once the library has a course to open.
       return f.courses && x.courses > 0
         ? {
             id,
-            title: "להציץ בעמוד הקורס",
-            line: f.exams ? "תאריך המבחן, מבחנים קודמים וסימולציה, לכל קורס." : f.practice ? "תאריך המבחן ותרגול של כל הקורס." : "תאריך המבחן וכל ההרצאות, לכל קורס.",
+            title: "לפתוח את עמוד הקורס",
+            line: f.exams ? "לכל קורס יש עמוד: תאריך המבחן, מבחנים קודמים וסימולציה." : f.practice ? "לכל קורס יש עמוד: תאריך המבחן ותרגול על כל הקורס." : "לכל קורס יש עמוד: תאריך המבחן וכל ההרצאות.",
             walk: "course",
             doneBy: DONE_BY.S8,
           }
@@ -254,10 +254,10 @@ function step(id: StepId, f: Flags, x: Facts, creator: boolean): FirstStep | nul
             title: "להוסיף למסך הבית",
             line:
               x.install === "ios"
-                ? "תמצית נפתחת מאייקון, כמו אפליקציה. באייפון ההסבר מתחיל מהקוד האישי."
+                ? "תמצית נפתחת מאייקון, כמו כל אפליקציה. באייפון ההסבר מתחיל מהקוד האישי."
                 : x.install === "prompt"
-                  ? "תמצית נפתחת מאייקון, כמו אפליקציה. התקנה בלחיצה אחת."
-                  : "תמצית נפתחת מאייקון, כמו אפליקציה. ההסבר מותאם לטלפון.",
+                  ? "תמצית נפתחת מאייקון, כמו כל אפליקציה. התקנה בלחיצה אחת."
+                  : "תמצית נפתחת מאייקון, כמו כל אפליקציה. ההסבר מותאם לטלפון.",
             walk: "install",
             doneBy: DONE_BY.S9,
           }
@@ -265,7 +265,7 @@ function step(id: StepId, f: Flags, x: Facts, creator: boolean): FirstStep | nul
     case "S10":
       // Notifications (docs/study/notify.md): only where this device can turn them on now.
       return f.notify && x.notify === "ask"
-        ? { id, title: "לקבל התראות", line: "התראה כשמבחן קבוצתי נפתח, כשעונים בשרשור שלך וכשהסיכום מוכן. רק מה שבוחרים.", walk: "notify", doneBy: DONE_BY.S10 }
+        ? { id, title: "לקבל התראות", line: "התראה כשנפתח מבחן קבוצתי, כשעונים בשרשור שלך וכשהסיכום מוכן. מקבלים רק את מה שבוחרים.", walk: "notify", doneBy: DONE_BY.S10 }
         : null;
   }
 }
@@ -342,12 +342,12 @@ export const DONE_BY: Record<StepId, DoneEvent[]> = {
 const EVENT_TITLE: Record<DoneEvent, string> = {
   upload: "להעלות הרצאה ראשונה",
   open: "לפתוח סיכום",
-  para: "לגעת בפסקה",
+  para: "ללחוץ על פסקה",
   bet: "לענות ולסמן כמה בטוחים",
-  run: "להתחיל את התור",
+  run: "להתחיל את החזרה",
   invite: "להזמין את הקבוצה",
-  group: "להציץ ב״יחד״",
-  course: "להציץ בעמוד הקורס",
+  group: "להיכנס ל״יחד״",
+  course: "לפתוח את עמוד הקורס",
   install: "להוסיף למסך הבית",
   notify: "לקבל התראות",
 };
@@ -422,10 +422,10 @@ export type WalkStep = {
 export type Walk = { id: WalkId; title: string; steps: WalkStep[] };
 
 export const STOP_LINE = {
-  group: "לחיצה כאן נראית לכל הקבוצה, אז רק כשבאמת רוצים.",
-  cost: "לחיצה כאן עולה מהתקציב של הקבוצה, אז רק כשבאמת רוצים.",
+  group: "לחיצה כאן נראית לכל הקבוצה, אז ההחלטה שלך.",
+  cost: "לחיצה כאן נספרת בתקציב של הקבוצה, אז ההחלטה שלך.",
 } as const;
-export const MISSING_LINE = "לא מוצאים את זה כרגע. ננסה בפעם אחרת.";
+export const MISSING_LINE = "זה לא מופיע כרגע במסך. ננסה בפעם אחרת.";
 
 /** The controls the guide never takes a member past: seen live by the whole
  *  group, or paid from the group's budget (docs/study/guide.md, "STOP"). */
@@ -590,14 +590,14 @@ const LECTURE_EMPTY = "עוד אין הרצאה מוכנה. אפשר להעלו�
 function readSteps(f: Flags, x: Facts, last: string): WalkStep[] {
   const lecture: Route = x.ready[0] ? { v: "lecture", l: x.ready[0] } : { v: "library" };
   return [
-    toLibrary(f, f.today ? "הסיכומים גרים בספרייה." : "הסיכומים גרים כאן, בספרייה."),
-    { at: onLibrary, place: "הספרייה", go: { v: "library" }, target: sel(T.lectureCard, "ready"), say: "נוגעים בהרצאה כדי לפתוח את הסיכום.", until: "route", empty: LECTURE_EMPTY },
+    toLibrary(f, f.today ? "כל הסיכומים בספרייה." : "כל הסיכומים כאן, בספרייה."),
+    { at: onLibrary, place: "הספרייה", go: { v: "library" }, target: sel(T.lectureCard, "ready"), say: "לוחצים על הרצאה כדי לפתוח את הסיכום.", until: "route", empty: LECTURE_EMPTY },
     {
       at: onLecture,
       place: "ההרצאה",
       go: lecture,
       target: sel(T.paragraph, "inView"),
-      say: "נוגעים בפסקה, והפעולות נפתחות מתחתיה. רק נגיעה, שום דבר לא נשלח.",
+      say: "לוחצים על פסקה, והפעולות שלה נפתחות מתחתיה. הלחיצה עצמה לא שולחת כלום.",
       until: "select",
       select: T.paragraphActions,
     },
@@ -611,17 +611,17 @@ export function walkOf(id: WalkId, f: Flags, x: Facts): Walk | null {
   const lecture: Route | null = x.ready[0] ? { v: "lecture", l: x.ready[0] } : null;
   switch (id) {
     case "read":
-      return { id, title: "לקרוא הרצאה", steps: readSteps(f, x, "״תגובה או שאלה״ נראית לכל הקבוצה. שום דבר לא נשלח עד שלוחצים לשלוח.") };
+      return { id, title: "לקרוא הרצאה", steps: readSteps(f, x, "מה שכותבים ב״תגובה או שאלה״ נראה לכל הקבוצה. שום דבר לא נשלח עד שלוחצים לשלוח.") };
     case "correct":
       return f.corrections
-        ? { id, title: "לתקן טעות בסיכום", steps: readSteps(f, x, "״תיקון״ מחכה לאישור מהקבוצה, ואפשר לבטל אותו. שום דבר לא נשלח עד שלוחצים לשלוח.") }
+        ? { id, title: "לתקן טעות בסיכום", steps: readSteps(f, x, "תיקון שמציעים מחכה לאישור מהקבוצה, ואפשר לבטל אותו. שום דבר לא נשלח עד שלוחצים לשלוח.") }
         : null;
     case "upload":
       return {
         id,
         title: "להעלות הרצאה",
         steps: [
-          toLibrary(f, "ההרצאות והעלאה בספרייה."),
+          toLibrary(f, "מעלים הרצאות מהספרייה."),
           { at: onLibrary, place: "הספרייה", go: { v: "library" }, target: sel(T.uploadButton), say: "מכאן מעלים.", until: "route" },
           { at: onUpload, place: "העלאה", go: { v: "upload" }, target: sel(T.drop), say: "בוחרים pptx או PDF.", until: "select", select: T.uploadForm },
           { at: onUpload, place: "העלאה", go: { v: "upload" }, target: sel(T.uploadForm), say: "השם, המרצה והקורס הם מה שהקבוצה תראה בספרייה.", until: "next" },
@@ -630,7 +630,7 @@ export function walkOf(id: WalkId, f: Flags, x: Facts): Walk | null {
             place: "העלאה",
             go: { v: "upload" },
             target: sel(T.uploadStart),
-            say: x.serverWrites ? "״יצירת סיכום״: הסיכום נכתב כמה דקות, ואפשר לצאת בינתיים." : "״יצירת סיכום״: כדאי להשאיר פתוח עד שהסיכום נכתב.",
+            say: x.serverWrites ? "״יצירת סיכום״: הכתיבה לוקחת כמה דקות, ואפשר לצאת בינתיים." : "״יצירת סיכום״: כדאי להשאיר את המסך פתוח עד שהסיכום נכתב.",
             until: "end",
             stop: "cost",
           },
@@ -643,7 +643,7 @@ export function walkOf(id: WalkId, f: Flags, x: Facts): Walk | null {
         id,
         title: "לתרגל",
         steps: [
-          { at: (r) => r.v === "lecture", place: "ההרצאה", go: { v: "lecture", l }, target: sel(T.practiceChip), say: "תרגול על ההרצאה הזו.", until: "route" },
+          { at: (r) => r.v === "lecture", place: "ההרצאה", go: { v: "lecture", l }, target: sel(T.practiceChip), say: "כאן מתרגלים את ההרצאה הזו.", until: "route" },
           {
             at: (r) => r.v === "practice" && Boolean(r.l) && !r.s && !r.x,
             place: "התרגול של ההרצאה",
@@ -651,14 +651,14 @@ export function walkOf(id: WalkId, f: Flags, x: Facts): Walk | null {
             target: sel(T.roundLink),
             say: "״סבב חדש״: שאלות שכבר יש, בחינם.",
             until: "route",
-            empty: "עוד אין שאלות להרצאה הזו. ״שאלות חדשות״ נכתבות בעזרת AI מהתקציב, אז זו החלטה של הקבוצה.",
+            empty: "עוד אין שאלות להרצאה הזו. שאלות חדשות נכתבות בעזרת AI ונספרות בתקציב החודשי, אז זו החלטה של הקבוצה.",
           },
           {
             at: (r) => r.v === "practice" && r.x === "round",
             place: "סבב חדש",
             go: { v: "practice", l, x: "round" },
             target: sel(T.roundStart),
-            say: "בוחרים מאיפה ומתחילים. הסבב רק שלך, ובחינם.",
+            say: "בוחרים אילו שאלות ומתחילים. הסבב בחינם, וגלוי רק לך.",
             until: "route",
           },
           {
@@ -666,7 +666,7 @@ export function walkOf(id: WalkId, f: Flags, x: Facts): Walk | null {
             place: "התרגול",
             go: { v: "practice", l },
             target: sel(T.bets),
-            say: "לפני ״לבדוק״: כמה בטוחים? ׳ניחוש׳ לא נחשב טעות.",
+            say: "לפני ״לבדוק״ מסמנים כמה בטוחים. ׳ניחוש׳ לא נחשב טעות.",
             until: "end",
           },
         ],
@@ -677,7 +677,7 @@ export function walkOf(id: WalkId, f: Flags, x: Facts): Walk | null {
         id,
         title: "להזמין לקבוצה",
         steps: [
-          toLibrary(f, "ההזמנה בספרייה."),
+          toLibrary(f, "את ההזמנה שולחים מהספרייה."),
           { at: onLibrary, place: "הספרייה", go: { v: "library" }, target: sel(T.inviteButton), say: "שולחים לקבוצה. מי שפותחים את הקישור נכנסים ישר.", until: "click" },
         ],
       };
@@ -685,16 +685,16 @@ export function walkOf(id: WalkId, f: Flags, x: Facts): Walk | null {
       return f.today
         ? {
             id,
-            title: "להתחיל את התור",
+            title: "להתחיל את החזרה",
             steps: [
               {
                 at: onToday,
                 place: "היום",
                 go: { v: "today" },
                 target: sel(T.todayStart),
-                say: "כאן מתחילים. התור נחתך לפי הזמן שבחרתם, ומה שלא נכנס עובר למחר.",
+                say: "כאן מתחילים. החזרה מותאמת לזמן שבחרת, ומה שלא נכנס עובר למחר.",
                 until: "route",
-                empty: "התור ריק כרגע. הוא מתמלא כשמתרגלים וקוראים.",
+                empty: "אין כרגע מה לחזור עליו. הרשימה מתמלאת כשקוראים ומתרגלים.",
               },
             ],
           }
@@ -703,15 +703,15 @@ export function walkOf(id: WalkId, f: Flags, x: Facts): Walk | null {
       if (!f.meeting && !f.quiz) return null;
       return {
         id,
-        title: "להציץ ב״יחד״",
+        title: "להיכנס ל״יחד״",
         steps: [
-          { at: tabbedBut(f, "group"), place: "יחד", go: { v: "group" }, target: sel(T.groupTab), say: "״יחד״ הוא מה שהקבוצה עושה עכשיו.", until: "route" },
+          { at: tabbedBut(f, "group"), place: "יחד", go: { v: "group" }, target: sel(T.groupTab), say: "ב״יחד״ רואים מה הקבוצה עושה עכשיו.", until: "route" },
           {
             at: onGroup,
             place: "יחד",
             go: { v: "group" },
             target: sel(T.nowHead),
-            say: `מי מקריאים עכשיו, ו״לעקוב״. מתחת: ${andList([f.meeting && "הפגישה", f.quiz && "המבחן הקבוצתי", "השאלות הפתוחות"])}.`,
+            say: `כאן רואים מי מקריאים עכשיו, ואפשר ״לעקוב״. מתחת: ${andList([f.meeting && "הפגישה", f.quiz && "המבחן הקבוצתי", "השאלות הפתוחות"])}.`,
             until: "end",
           },
         ],
@@ -722,7 +722,7 @@ export function walkOf(id: WalkId, f: Flags, x: Facts): Walk | null {
         ? {
             id,
             title: "לחזור על כרטיסיות",
-            steps: [{ at: onLecture, place: "ההרצאה", go: lecture, target: sel(T.cardsChip), say: "״כרטיסיות״ של ההרצאה. נוגעים כדי להפוך, ומדרגים כמה קל היה.", until: "end" }],
+            steps: [{ at: onLecture, place: "ההרצאה", go: lecture, target: sel(T.cardsChip), say: "כאן הכרטיסיות של ההרצאה. לוחצים על כרטיסייה כדי להפוך אותה, ומדרגים כמה קל היה.", until: "end" }],
           }
         : null;
     case "readaloud":
@@ -730,7 +730,7 @@ export function walkOf(id: WalkId, f: Flags, x: Facts): Walk | null {
         ? {
             id,
             title: "להקריא לקבוצה",
-            steps: [{ at: onLecture, place: "ההרצאה", go: lecture, target: sel(T.readAloud), say: "״להקריא לקבוצה״ מתחיל מיד אצל כולם.", until: "end", stop: "group" }],
+            steps: [{ at: onLecture, place: "ההרצאה", go: lecture, target: sel(T.readAloud), say: "ההקראה מתחילה אצל כולם ברגע שלוחצים על ״להקריא לקבוצה״.", until: "end", stop: "group" }],
           }
         : null;
     case "readmark":
@@ -738,7 +738,7 @@ export function walkOf(id: WalkId, f: Flags, x: Facts): Walk | null {
         ? {
             id,
             title: "לסמן שקראתי",
-            steps: [{ at: onLecture, place: "ההרצאה", go: lecture, target: sel(T.readMark), say: "״סימון שקראתי״ בסוף הסיכום. כל הקבוצה רואה מי קראו.", until: "end", stop: "group" }],
+            steps: [{ at: onLecture, place: "ההרצאה", go: lecture, target: sel(T.readMark), say: "״לסמן שקראתי״ נמצא בסוף הסיכום. כל הקבוצה רואה מי קראו.", until: "end", stop: "group" }],
           }
         : null;
     case "quizopen":
@@ -747,8 +747,8 @@ export function walkOf(id: WalkId, f: Flags, x: Facts): Walk | null {
             id,
             title: "לפתוח מבחן קבוצתי",
             steps: [
-              { at: onLecture, place: "ההרצאה", go: lecture, target: sel(T.quizChip), say: "״מבחן קבוצתי״ פותח קודם הגדרות. שום דבר עוד לא נפתח לקבוצה.", until: "route" },
-              { at: (r) => r.v === "quiz" && Boolean(r.isNew), place: "מבחן חדש", go: { v: "quiz", isNew: true, l: lecture.l }, target: sel(T.quizOpen), say: "״לפתוח״ נפתח לכולם מיד.", until: "end", stop: "group" },
+              { at: onLecture, place: "ההרצאה", go: lecture, target: sel(T.quizChip), say: "ב״מבחן קבוצתי״ קובעים קודם את ההגדרות. לקבוצה עוד לא נפתח כלום.", until: "route" },
+              { at: (r) => r.v === "quiz" && Boolean(r.isNew), place: "מבחן חדש", go: { v: "quiz", isNew: true, l: lecture.l }, target: sel(T.quizOpen), say: "המבחן נפתח לכולם ברגע שלוחצים על ״לפתוח את המבחן״.", until: "end", stop: "group" },
             ],
           }
         : null;
@@ -758,13 +758,13 @@ export function walkOf(id: WalkId, f: Flags, x: Facts): Walk | null {
             id,
             title: "לקבוע פגישה",
             steps: [
-              { at: tabbedBut(f, "group"), place: "יחד", go: { v: "group" }, target: sel(T.groupTab), say: "הפגישות ב״יחד״.", until: "route" },
+              { at: tabbedBut(f, "group"), place: "יחד", go: { v: "group" }, target: sel(T.groupTab), say: "את הפגישה קובעים ב״יחד״.", until: "route" },
               {
                 at: onGroup,
                 place: "יחד",
                 go: { v: "group" },
                 target: sel(T.newMeeting),
-                say: "קובעים מתי נפגשים ומה קוראים. הפגישה מופיעה אצל כל הקבוצה, ומי שלוחצים ״להקריא לקבוצה״ מקריאים.",
+                say: "קובעים מתי נפגשים ומה קוראים. הפגישה מופיעה אצל כל הקבוצה, ומי שלוחצים על ״להקריא לקבוצה״ מקריאים.",
                 until: "end",
               },
             ],
@@ -776,8 +776,8 @@ export function walkOf(id: WalkId, f: Flags, x: Facts): Walk | null {
             id,
             title: "לשאול את החומר",
             steps: [
-              toLibrary(f, "״לשאול״ בספרייה."),
-              { at: onLibrary, place: "הספרייה", go: { v: "library" }, target: sel(T.askBar), say: "חיפוש בכל ההרצאות בחינם. ״לשאול״ עונה מהשקפים ונספר ב״נשארו היום״.", until: "end" },
+              toLibrary(f, "שואלים את החומר מהספרייה."),
+              { at: onLibrary, place: "הספרייה", go: { v: "library" }, target: sel(T.askBar), say: "החיפוש בכל ההרצאות בחינם. ב״לשאול״ מקבלים תשובה מהשקפים, וכל שאלה נספרת במכסה היומית.", until: "end" },
             ],
           }
         : null;
@@ -797,7 +797,7 @@ export function walkOf(id: WalkId, f: Flags, x: Facts): Walk | null {
             place: "הספרייה",
             go: { v: "library" },
             target: sel(T.courseLink),
-            say: "נוגעים בשם הקורס.",
+            say: "לוחצים על שם הקורס.",
             until: "route",
             empty: "עוד אין קורס. קורס נוצר כשמעלים הרצאה עם שם של קורס.",
           },
@@ -819,7 +819,7 @@ export function walkOf(id: WalkId, f: Flags, x: Facts): Walk | null {
             go: { v: "library" },
             target: sel(acts ? T.courseActions : T.courseExam),
             say: f.exams
-              ? `${doHere ? `כאן ${doHere} על כל הקורס. ` : ""}״סימולציה״ מופיעה כאן כשיש מבחן קודם מוכן, ב״מבחנים קודמים״ למטה.`
+              ? `${doHere ? `כאן ${doHere} על כל הקורס. ` : ""}״סימולציה״ מופיעה כאן כשיש מבחן קודם מוכן. את המבחנים מעלים בלשונית שלמטה.`
               : acts
                 ? `כאן ${doHere} על כל הקורס.`
                 : "כאן תאריך המבחן, וההרצאות של הקורס למטה.",
@@ -842,7 +842,7 @@ export function walkOf(id: WalkId, f: Flags, x: Facts): Walk | null {
                 place: "שלי",
                 go: { v: "me" },
                 target: sel(T.installRow),
-                say: "כאן. ההסבר מותאם לטלפון שלך.",
+                say: "מכאן מוסיפים. ההסבר מותאם לטלפון שלך.",
                 until: "click",
                 empty: "כאן אין מה להוסיף: תמצית כבר פתוחה מהאייקון, או שהדפדפן הזה לא מציע התקנה.",
               },
@@ -864,7 +864,7 @@ export function walkOf(id: WalkId, f: Flags, x: Facts): Walk | null {
                 target: sel(T.notifyRow),
                 say: "כאן בוחרים מה מקבלים, ומפעילים במכשיר הזה.",
                 until: "click",
-                empty: "כאן אין עדיין הגדרות התראות: הן יופיעו כשההתראות יגיעו לקבוצה.",
+                empty: "עדיין אין כאן הגדרות התראות. הן יופיעו כשההתראות יגיעו לקבוצה.",
               },
             ],
           }
@@ -887,8 +887,8 @@ export function screenGuide(r: Route, f: Flags): MiniGuide | null {
       return {
         screen: "היום",
         steps: [
-          m(T.todayMinutes, "בוחרים כמה זמן יש היום, והתור נחתך בהתאם. התור גלוי רק לך."),
-          m(T.todayQueue, "התור שלי: מה כדאי לחזור עליו עכשיו. כשהוא ריק, הוא מתמלא כשמתרגלים וקוראים."),
+          m(T.todayMinutes, "בוחרים כמה זמן יש היום, ומה שלא נכנס עובר למחר. החזרה גלויה רק לך."),
+          m(T.todayQueue, "״החזרה של היום״: מה כדאי לחזור עליו עכשיו. הרשימה מתמלאת כשקוראים ומתרגלים."),
           ...(f.meeting ? [m(T.meetingBand, "הפגישה של היום: מתי ומה קוראים.")] : []),
           m(
             T.libraryTab,
@@ -900,32 +900,32 @@ export function screenGuide(r: Route, f: Flags): MiniGuide | null {
       return {
         screen: "הספרייה",
         steps: [
-          m(T.libraryCards, "כל הרצאה מסוכמת פעם אחת לכל הקבוצה. נוגעים כדי לקרוא, או מעלים מצגת ותוך כמה דקות יש סיכום."),
+          m(T.libraryCards, "כל הרצאה מסוכמת פעם אחת לכל הקבוצה. לוחצים על הרצאה כדי לקרוא, או מעלים מצגת ותוך כמה דקות יש סיכום."),
           ...(f.courses
             ? [
                 m(
                   T.courseLink,
                   f.exams
-                    ? "נוגעים בשם הקורס לעמוד שלו: תאריך המבחן, מבחנים קודמים, סימולציה ותרגול של כל הקורס."
+                    ? "לוחצים על שם הקורס, ונפתח העמוד שלו: תאריך המבחן, מבחנים קודמים, סימולציה ותרגול של כל הקורס."
                     : f.practice
-                      ? "נוגעים בשם הקורס לעמוד שלו: תאריך המבחן ותרגול של כל הקורס."
-                      : "נוגעים בשם הקורס לעמוד שלו: תאריך המבחן וכל ההרצאות שלו.",
+                      ? "לוחצים על שם הקורס, ונפתח העמוד שלו: תאריך המבחן ותרגול של כל הקורס."
+                      : "לוחצים על שם הקורס, ונפתח העמוד שלו: תאריך המבחן וכל ההרצאות שלו.",
                 ),
               ]
             : []),
           ...(f.questions || f.cards || f.corrections ? [m(T.lectureChips, `מתחת להרצאה: ${andList([f.questions && "התרגול", f.cards && "הכרטיסיות", f.corrections && "התיקונים"])} שלה.`)] : []),
-          ...(f.ask ? [m(T.askBar, "חיפוש בכל ההרצאות בחינם. ״לשאול״ עונה מהשקפים ונספר ב״נשארו היום״.")] : []),
-          m(T.libActions, "״הזמנה לקבוצה״ שולח קישור. נכנסים בלי סיסמה, רק עם שם."),
+          ...(f.ask ? [m(T.askBar, "החיפוש בכל ההרצאות בחינם. ב״לשאול״ מקבלים תשובה מהשקפים, וכל שאלה נספרת במכסה היומית.")] : []),
+          m(T.libActions, "ב״הזמנה לקבוצה״ שולחים קישור. נכנסים בלי סיסמה, רק עם שם."),
         ],
       };
     case "lecture":
       return {
         screen: "ההרצאה",
         steps: [
-          m(T.headTools, "׳תוכן׳ קופץ לחלק, ׳א-׳ ו׳א+׳ משנים את גודל הטקסט, רק אצלך."),
-          m(T.paragraph, `נוגעים בפסקה: ${paragraphActions(f)}.`, "inView"),
-          ...(f.anchor ? [m(T.chipRow, "הצ׳יפים מתחת לפסקה: שאלות, כרטיסיות ותגובות שכבר קשורות אליה.")] : []),
-          m(T.roomBar, "רואים מי בהרצאה. ״להקריא לקבוצה״ מתחיל מיד אצל כולם, אז רק כשבאמת מקריאים."),
+          m(T.headTools, "ב״תוכן״ עוברים לחלק אחר, וב״א-״ וב״א+״ משנים את גודל הטקסט, רק אצלך."),
+          m(T.paragraph, `לחיצה על פסקה פותחת את הפעולות שלה: ${paragraphActions(f)}.`, "inView"),
+          ...(f.anchor ? [m(T.chipRow, "מתחת לפסקה: השאלות, הכרטיסיות והתגובות שכבר קשורות אליה.")] : []),
+          m(T.roomBar, "רואים מי בהרצאה. לחיצה על ״להקריא לקבוצה״ מתחילה הקראה מיד אצל כולם."),
         ],
       };
     case "upload":
@@ -938,7 +938,7 @@ export function screenGuide(r: Route, f: Flags): MiniGuide | null {
             m(T.batchCourse, "הקורס שאליו נכנסים כל הקבצים."),
             m(T.drop, "בוחרים עד 30 מצגות או PDF. כל קובץ נהיה הרצאה, בשם של הקובץ."),
             m(T.batchCost, "המחיר מראש: כמה יעלו הסיכומים ומה נשאר החודש. מה שלא נכנס מחכה לחודש הבא."),
-            m(T.uploadStart, "״העלאה״ מעלה את כל הקבצים לקבוצה. כדאי להשאיר את המסך פתוח עד שכל הקבצים עולים. הסיכומים נכתבים מהתקציב החודשי."),
+            m(T.uploadStart, "לחיצה על ״העלאה״ מעלה את כל הקבצים לקבוצה. כדאי להשאיר את המסך פתוח עד שכולם עולים. הסיכומים נכתבים מהתקציב החודשי."),
             // While the files go up, and once they are up: the progress card (the steps above are gone then).
             m(T.batchProgress, "כאן רואים כמה קבצים כבר עלו. עד שכולם עולים, כדאי להשאיר את המסך פתוח. הסיכומים נכתבים לכל הקבוצה."),
           ],
@@ -947,9 +947,9 @@ export function screenGuide(r: Route, f: Flags): MiniGuide | null {
         screen: "העלאה",
         steps: [
           m(T.drop, "בוחרים pptx או PDF."),
-          ...(f.courses ? [m(T.uploadMany, "יש כמה מצגות של אותו קורס? ״העלאה של כמה קבצים״ מעלה עד 30 יחד, עם המחיר מראש.")] : []),
+          ...(f.courses ? [m(T.uploadMany, "יש כמה מצגות של אותו קורס? ב״העלאה של כמה קבצים״ מעלים עד 30 יחד, עם המחיר מראש.")] : []),
           m(T.uploadForm, "השם, המרצה והקורס הם מה שהקבוצה תראה בספרייה."),
-          m(T.uploadStart, "״יצירת סיכום״ כותב את הסיכום לכל הקבוצה, מהתקציב החודשי."),
+          m(T.uploadStart, "״יצירת סיכום״: הסיכום נכתב לכל הקבוצה, מהתקציב החודשי."),
         ],
       };
     case "practice":
@@ -958,15 +958,15 @@ export function screenGuide(r: Route, f: Flags): MiniGuide | null {
           screen: "התרגול של ההרצאה",
           steps: [
             ...(f.practice ? [m(T.roundLink, "״סבב חדש״: שאלות שכבר יש, בחינם.")] : []),
-            m(T.practiceMore, "״שאלות חדשות״ נכתבות בעזרת AI לכל הקבוצה, ונספרות בתקציב החודשי."),
-            m(T.practiceEmptyMore, "עוד אין כאן שאלות. ״שאלות חדשות״ נכתבות בעזרת AI לכל הקבוצה, ונספרות בתקציב החודשי."),
+            m(T.practiceMore, "שאלות חדשות נכתבות בעזרת AI לכל הקבוצה, ונספרות בתקציב החודשי."),
+            m(T.practiceEmptyMore, "עוד אין כאן שאלות. שאלות חדשות נכתבות בעזרת AI לכל הקבוצה, ונספרות בתקציב החודשי."),
           ],
           tryIt: f.practice ? { v: "try", s: "b" } : undefined,
         };
       return {
         screen: "תרגול",
         steps: [
-          m(T.practiceLead, "התשובות והציונים כאן רק לך."),
+          m(T.practiceLead, "התשובות והציונים כאן גלויים רק לך."),
           m(T.practiceRow, f.exams ? "בוחרים הרצאה או קורס שלם. מבחנים קודמים וסימולציה נמצאים בעמוד הקורס, בספרייה." : "בוחרים הרצאה או קורס שלם."),
         ],
         tryIt: f.practice ? { v: "try", s: "b" } : undefined,
@@ -975,29 +975,29 @@ export function screenGuide(r: Route, f: Flags): MiniGuide | null {
       return {
         screen: "יחד",
         steps: [
-          m(T.nowHead, "מי מקריאים עכשיו, ו״לעקוב״."),
+          m(T.nowHead, "כאן רואים מי מקריאים עכשיו, ואפשר ״לעקוב״."),
           ...(f.meeting ? [m(T.meetingCard, "קובעים פגישה, ובה שאלות פתיחה, סדר יום והקראה.")] : []),
-          ...(f.quiz ? [m(T.quizCard, "׳כולנו נגד המבחן׳: בלי נקודות אישיות, ו-80% זה ׳עברנו׳.")] : []),
-          ...(f.pulse ? [m(T.pulseCard, "מה קשה לקבוצה: הנושאים שהכי מכשילים עכשיו, בלי שמות.")] : []),
-          ...(f.boss ? [m(T.bossCard, "אתגר קבוצתי: כל הקבוצה ביחד מול הנושאים שהכי מכשילים אותה.")] : []),
-          ...(f.museum ? [m(T.museumCard, "טעויות נפוצות: התשובות השגויות שהכי הרבה בחרו, בלי שמות.")] : []),
+          ...(f.quiz ? [m(T.quizCard, "״כולנו נגד המבחן״: בלי נקודות אישיות, ו-80% זה ׳עברנו׳.")] : []),
+          ...(f.pulse ? [m(T.pulseCard, "״מה קשה לקבוצה״: הנושאים שהכי מכשילים עכשיו, בלי שמות.")] : []),
+          ...(f.boss ? [m(T.bossCard, "״אתגר קבוצתי״: כל הקבוצה ביחד מול הנושאים שהכי מכשילים אותה.")] : []),
+          ...(f.museum ? [m(T.museumCard, "״טעויות נפוצות״: התשובות השגויות שהכי הרבה אנשים בקבוצה בחרו, בלי שמות.")] : []),
         ],
       };
     case "wall":
       return {
         screen: "קיר האסוציאציות",
-        steps: [m(T.wallTabs, "הכי טובות, חדשות, ושלי."), m(T.wallFoot, "״תנו לי 3 מצחיקות״ מציע טיוטות בעזרת AI, עד 5 ביום, ונספר בתקציב.")],
+        steps: [m(T.wallTabs, "מסננים את הקיר בלשוניות, למשל ״הכי טובות״ או ״שלי״."), m(T.wallFoot, "״תנו לי 3 מצחיקות״: שלוש טיוטות בעזרת AI. אפשר לבקש עד 5 פעמים ביום, וזה נספר בתקציב.")],
       };
     case "me":
       return {
         screen: "שלי",
-        steps: [m(T.guideRows, "״מדריך לאפליקציה״: הסיור הקצר, הצעדים הראשונים והטיפים."), m(T.settings, "״א-״ ו״א+״ משנים את גודל הטקסט, רק במכשיר הזה.")],
+        steps: [m(T.guideRows, "״מדריך לאפליקציה״: הסיור הקצר, הצעדים הראשונים והטיפים."), m(T.settings, "ב״א-״ וב״א+״ משנים את גודל הטקסט, רק במכשיר הזה.")],
       };
     case "course":
       return {
         screen: "עמוד הקורס",
         steps: [
-          m(T.courseExam, "תאריך המבחן ואורכו, אחד לכל הקבוצה. ״להוסיף תאריך״ או ״לשנות״ משנים אותם לכולם."),
+          m(T.courseExam, "תאריך המבחן ואורכו, אחד לכל הקבוצה. מה שמשנים ב״להוסיף תאריך״ או ב״לשנות״ משתנה לכולם."),
           ...(f.exams
             ? [
                 m(T.courseSim, "״סימולציה״: מבחן קודם עם שעון, כמו במבחן האמיתי. בחינם, והציון רק לך."),
@@ -1014,10 +1014,10 @@ export function screenGuide(r: Route, f: Flags): MiniGuide | null {
                 ),
               ]
             : []),
-          ...(f.ask ? [m(T.courseAsk, "״לשאול על כל הקורס״ עונה מהסיכומים של כל ההרצאות, עם הרצאה ושקף. כל שאלה נספרת ב״נשארו היום״ ובתקציב החודשי של הקבוצה.")] : []),
-          ...(f.exams ? [m(T.courseSeg, "״מבחנים קודמים״: מעלים מבחן משנים קודמות, והשאלות שלו נכנסות לתרגול ולסימולציה של כל הקבוצה.")] : []),
+          ...(f.ask ? [m(T.courseAsk, "״לשאול על כל הקורס״: תשובה מהסיכומים של כל ההרצאות, עם הרצאה ושקף. כל שאלה נספרת במכסה היומית ובתקציב החודשי של הקבוצה.")] : []),
+          ...(f.exams ? [m(T.courseSeg, "בלשונית המבחנים מעלים מבחן משנים קודמות, והשאלות שלו נכנסות לתרגול ולסימולציה של כל הקבוצה.")] : []),
           m(T.courseMany, "״העלאה של כמה קבצים״: עד 30 מצגות לקורס בבת אחת, עם המחיר מראש."),
-          m(T.courseMenu, "⋯ הוא ״הגדרות הקורס״: לשנות את השם, או לאחד שני קורסים שהם אותו קורס. מה שמשנים שם משתנה לכל הקבוצה."),
+          m(T.courseMenu, "״הגדרות הקורס״ (⋯): משנים את השם, או מאחדים שני קורסים שהם אותו קורס. השינוי הוא לכל הקבוצה."),
         ],
       };
     case "exams":
@@ -1028,10 +1028,10 @@ export function screenGuide(r: Route, f: Flags): MiniGuide | null {
           screen: "העלאת מבחן או דף תרגילים",
           steps: [
             m(T.sheetZone, "קובץ PDF, או צילום של הדפים: עמוד אחד בכל תמונה, ישר ובאור טוב. במחשב אפשר גם לגרור לכאן קבצים, או להדביק. קובץ Word צריך קודם לשמור כ-PDF."),
-            m(T.sheetPages, "הדפים לפי הסדר: מזיזים, מסובבים או מסירים. דף מטושטש או חשוך מסומן, ו״לצלם שוב״ מחליף אותו."),
+            m(T.sheetPages, "הדפים לפי הסדר: מזיזים, מסובבים או מסירים. דף מטושטש או חשוך מסומן, ואפשר להחליף אותו ב״לצלם שוב״."),
             m(T.sheetKinds, "מבחן קודם (עם שנה ומועד, גם לסימולציה), או דף תרגילים (עם שם והרצאה, לא חובה). מאגר שאלות הוא דף תרגילים בלי הרצאה."),
             m(T.examKeys, "איפה התשובות: מסומנות על הדף, בקובץ נפרד, או אין. בלי תשובות, האפליקציה מציעה תשובה לרוב השאלות, והקבוצה בודקת אותן. זה עולה קצת יותר."),
-            m(T.examGo, "המחיר על הכפתור, ומתחתיו כמה עמודים וכמה זמן זה לוקח. נספר בתקציב החודשי של הקבוצה. מעלים רק חומר מצוות הקורס או חומר של הקבוצה."),
+            m(T.examGo, "המחיר על הכפתור, והוא נספר בתקציב החודשי של הקבוצה. מתחתיו: כמה עמודים וכמה זמן זה לוקח. מעלים רק חומר מצוות הקורס או חומר של הקבוצה."),
           ],
         };
       if (r.isNew && r.c && !r.e)
@@ -1051,19 +1051,19 @@ export function screenGuide(r: Route, f: Flags): MiniGuide | null {
           m(T.examStalled, "ההעלאה נעצרה לפני שכל הדפים עלו. מעלים את המבחן שוב מעמוד הקורס."),
           m(T.examError, "כאן כתוב מה לא הצליח. מעמוד הקורס אפשר להעלות את המבחן שוב."),
           m(T.examProg, "כאן רואים כמה מהדפים כבר הועתקו. בסוף יופיע כאן כמה שאלות נמצאו."),
-          m(T.examUnits, "כל שורה היא כמה דפים. דפים שלא נקראו: ״לנסות שוב״, מהתקציב החודשי של הקבוצה."),
+          m(T.examUnits, "כל שורה היא כמה דפים. דף שלא נקרא אפשר לקרוא שוב ב״לנסות שוב״, מהתקציב החודשי של הקבוצה."),
           m(T.examSum, "״לתרגל את המבחן״: השאלות שיש להן תשובה, בסדר של המבחן. בחינם, והתשובות רק לך."),
           m(T.examSim, "״סימולציה מהמבחן״: אותו מבחן עם שעון. בחינם, והציון רק לך."),
-          m(T.examFilters, "״לבדיקה״: שאלות שלא נקראו טוב, בלי תשובה, או עם תשובה מוצעת שעוד לא נבדקה. נוגעים בשאלה כדי לבדוק אותה מול הדף."),
-          m(T.examSuggested, "״תשובה מוצעת״: האפליקציה פתרה, ועוד לא בדקו. פותחים שאלה, ו״לאשר״ אם התשובה נכונה."),
+          m(T.examFilters, "״לבדיקה״: שאלות שלא נקראו טוב, בלי תשובה, או עם תשובה מוצעת שעוד לא נבדקה. לוחצים על שאלה כדי לבדוק אותה מול הדף."),
+          m(T.examSuggested, "״תשובה מוצעת״: האפליקציה פתרה, והתשובה עוד לא נבדקה. פותחים את השאלה, ולוחצים על ״לאשר״ אם היא נכונה."),
           m(T.examNokey, "״בלי תשובה״: אין תשובה, גם לא מוצעת, אז השאלה לא בתרגול. מסמנים לה תשובה ב״לסמן תשובה״."),
           m(T.examActs, "סימון או אישור של תשובה משנה אותה לכל הקבוצה, עם השם שלך. אפשר לבטל."),
           ...(f.sheets
-            ? [m(T.sheetSplit, "העמוד עצמו, ליד ההעתקה. נוגעים באיור כדי לפתוח את השאלה שלו. חצים למעלה ולמטה עוברים בין השאלות, ו-E פותח ״לתקן טקסט״.")]
+            ? [m(T.sheetSplit, "העמוד עצמו, ליד ההעתקה. לוחצים על איור כדי לפתוח את השאלה שלו. בחצים למעלה ולמטה עוברים בין השאלות, וב-E פותחים את ״לתקן טקסט״.")]
             : []),
           ...(f.sheetForms
             ? [
-                m(T.sheetMore, "״לתקן טקסט״ מתקן את השאלה (מספור, סוג, טקסט ואפשרויות); ב״⋯ עוד״ לסמן איור על העמוד, או להוציא את השאלה. כל שינוי הוא לכל הקבוצה."),
+                m(T.sheetMore, "ב״לתקן טקסט״ מתקנים את השאלה (מספור, סוג, טקסט ואפשרויות). ב״⋯ עוד״ אפשר לסמן איור על העמוד או להוציא את השאלה. כל שינוי הוא לכל הקבוצה."),
                 m(T.sheetAdd, "שאלה שלא הועתקה: מוסיפים אותה כאן, עם העמוד שלה."),
               ]
             : []),
@@ -1073,11 +1073,11 @@ export function screenGuide(r: Route, f: Flags): MiniGuide | null {
       return {
         screen: "סימולציה",
         steps: [
-          m(T.simOpen, "סימולציה שעוד לא הוגשה: השעון שלה ממשיך לרוץ. ״להמשיך״ חוזר אליה."),
+          m(T.simOpen, "סימולציה שעוד לא הוגשה: השעון שלה ממשיך לרוץ, וב״להמשיך״ חוזרים אליה."),
           m(T.simSource, "בוחרים מבחן קודם. השאלות והתשובות כמו שהיו בו."),
           m(T.simLength, "מלא, וגם קצר (20 שאלות) וחצי (50) כשהמבחן ארוך מזה. הזמן לפי הקצב של המבחן."),
           m(T.simUnseen, "קודם שאלות שעוד לא עניתם עליהן, בתרגול או בסימולציה קודמת."),
-          m(T.simStart, "״להתחיל״ מפעיל את השעון מיד, והוא ממשיך גם כשיוצאים מהמסך או נועלים את הטלפון. בחינם, והציון רק לך."),
+          m(T.simStart, "השעון מתחיל ברגע שלוחצים על ״להתחיל״, וממשיך גם כשיוצאים מהמסך או נועלים את הטלפון. בחינם, והציון רק לך."),
           m(T.simEmpty, "סימולציה נבנית ממבחן קודם של הקורס. מכאן מעלים אחד."),
         ],
       };
@@ -1086,9 +1086,9 @@ export function screenGuide(r: Route, f: Flags): MiniGuide | null {
       return {
         screen: "לשאול על כל הקורס",
         steps: [
-          m(T.caComposer, "כותבים שאלה על החומר של כל הקורס. כל שאלה נספרת ב״נשארו היום״ ובתקציב החודשי של הקבוצה."),
-          m(T.caSources, "המקורות פותחים את הפסקה בהרצאה, כדי לבדוק את התשובה מול הסיכום."),
-          m(T.caLeft, "השיחה רק במכשיר הזה, ונשמרת 14 יום. הקבוצה לא רואה אותה."),
+          m(T.caComposer, "כותבים שאלה על החומר של כל הקורס. כל שאלה נספרת במכסה היומית ובתקציב החודשי של הקבוצה."),
+          m(T.caSources, "לחיצה על מקור פותחת את הפסקה בהרצאה, כדי לבדוק את התשובה מול הסיכום."),
+          m(T.caLeft, "השיחה נשמרת 14 יום, רק במכשיר הזה. הקבוצה לא רואה אותה."),
         ],
       };
     default:
@@ -1106,14 +1106,14 @@ export function appTour(f: Flags, x: { codes?: boolean } = {}): MiniGuide {
   const m = (target: string, say: string): MiniStep => ({ target: sel(target), say });
   // A new group's first need is the upload: it stays in the line with the course pages too.
   const library = f.courses
-    ? `בספרייה כל ההרצאות, מסוכמות, לפי קורס. מעלים מצגת או PDF ותוך כמה דקות יש סיכום לכולם. שם הקורס פותח את העמוד שלו${f.exams ? ", עם מבחנים קודמים." : "."}`
+    ? `בספרייה כל ההרצאות מסוכמות, לפי קורס. מעלים מצגת או PDF, ותוך כמה דקות יש סיכום לכולם. לחיצה על שם הקורס פותחת את העמוד שלו${f.exams ? ", עם מבחנים קודמים." : "."}`
     : "בספרייה כל ההרצאות של הקבוצה, מסוכמות. מעלים מצגת או PDF, ותוך כמה דקות יש סיכום לכולם.";
   // "תרגול" is a tab only without Today (with Today its screens are under "היום").
   const practice = f.today ? "" : f.questions ? `בתרגול: ${andList(["שאלות", f.cards && "כרטיסיות"])} לכל הרצאה. התשובות גלויות רק לך.` : f.cards ? "כאן הכרטיסיות של כל הרצאה." : "";
   return {
     screen: COPY.tourTitle,
     steps: [
-      ...(f.today ? [m(T.todayTab, "״היום״ הוא מסך הבית: מה כדאי לחזור עליו עכשיו, לפי הזמן שיש.")] : []),
+      ...(f.today ? [m(T.todayTab, "״היום״ הוא המסך הראשון: מה כדאי לחזור עליו עכשיו, לפי הזמן שיש.")] : []),
       m(T.libraryTab, library),
       ...(practice ? [m(T.practiceTab, practice)] : []),
       m(T.groupTab, `ב״יחד״: ${andList(["מי מקריאים עכשיו", f.meeting && "הפגישה הבאה", f.quiz && "מבחן קבוצתי", "שאלות פתוחות"])}.`),
@@ -1140,34 +1140,34 @@ export type HowTo = {
  *  `codes`: the server offers the personal code (health's "codes"). */
 export function howTos(f: Flags, x: { codes?: boolean } = {}): HowTo[] {
   const list: Array<HowTo & { on: boolean }> = [
-    { on: true, key: "read", title: "לקרוא הרצאה", answer: "בספרייה נוגעים בהרצאה. כל פסקה נפתחת בנגיעה.", words: "סיכום קריאה לפתוח הרצאה", walk: "read" },
-    { on: true, key: "upload", title: "להעלות הרצאה", answer: "ספרייה ← ״העלאת הרצאה״. pptx או PDF, והסיכום מוכן תוך כמה דקות.", words: "העלאה מצגת קובץ פאוורפוינט pptx pdf סיכום חדש", walk: "upload" },
-    { on: true, key: "invite", title: "להזמין לקבוצה", answer: "ספרייה או שלי ← ״הזמנה לקבוצה״. נכנסים עם שם, בלי סיסמה.", words: "קישור קוד וואטסאפ חברים להצטרף", walk: "invite" },
-    { on: true, key: "comment", title: "לשאול את הקבוצה על פסקה", answer: "נוגעים בפסקה ← ״תגובה או שאלה״. כל הקבוצה רואה.", words: "תגובה שאלה הערה פסקה", walk: "read" },
+    { on: true, key: "read", title: "לקרוא הרצאה", answer: "בספרייה לוחצים על הרצאה. לחיצה על פסקה פותחת את הפעולות שלה.", words: "סיכום קריאה לפתוח הרצאה", walk: "read" },
+    { on: true, key: "upload", title: "להעלות הרצאה", answer: "״ספרייה״ ← ״העלאת הרצאה״. pptx או PDF, והסיכום מוכן תוך כמה דקות.", words: "העלאה מצגת קובץ פאוורפוינט pptx pdf סיכום חדש", walk: "upload" },
+    { on: true, key: "invite", title: "להזמין לקבוצה", answer: "״ספרייה״ או ״שלי״ ← ״הזמנה לקבוצה״. נכנסים עם שם, בלי סיסמה.", words: "קישור קוד וואטסאפ חברים להצטרף", walk: "invite" },
+    { on: true, key: "comment", title: "לשאול את הקבוצה על פסקה", answer: "לוחצים על פסקה ← ״תגובה או שאלה״. כל הקבוצה רואה.", words: "תגובה שאלה הערה פסקה", walk: "read" },
     { on: f.questions, key: "practice", title: "לתרגל", answer: f.practice ? "בהרצאה ← ״תרגול״ ← ״סבב חדש״. התשובות רק לך." : "בהרצאה ← ״תרגול״. התשובות רק לך.", words: "שאלות אמריקאיות מבחן תרגול", walk: "practice" },
     {
       on: f.practice,
       key: "bet",
       title: "מה זה ״על בטוח״",
-      answer: "אחרי שבוחרים תשובה מהמרים כמה בטוחים. ככה רואים איפה הביטחון מטעה.",
+      answer: "אחרי שבוחרים תשובה, מסמנים כמה בטוחים. ככה רואים איפה הביטחון מטעה.",
       words: "כמה בטוחים ביטחון ניחוש נראה לי הימור",
       open: { label: "לנסות", route: { v: "try", s: "b" } },
     },
-    { on: f.cards, key: "cards", title: "לחזור על כרטיסיות", answer: "בהרצאה ← ״כרטיסיות״. נוגעים כדי להפוך, ומדרגים כמה קל היה.", words: "כרטיסים anki חזרה", walk: "cards" },
-    { on: true, key: "follow", title: "לעקוב אחרי ההקראה", answer: "כשמקריאים בקבוצה מופיע למעלה פס עם ״לעקוב״. גלילה עצמאית עוצרת את המעקב.", words: "מעקב הקראה ביחד" },
-    { on: true, key: "readaloud", title: "להקריא לקבוצה", answer: "בהרצאה ← ״להקריא לקבוצה״. מתחיל מיד אצל כולם.", words: "הקראה להקריא ביחד", walk: "readaloud" },
-    { on: f.corrections, key: "correct", title: "לתקן טעות בסיכום", answer: "נוגעים בפסקה ← ״תיקון״. התיקון מחכה לאישור מהקבוצה, ואפשר לבטל.", words: "טעות תיקון שגיאה", walk: "correct" },
-    { on: f.quiz, key: "quiz", title: "לפתוח מבחן קבוצתי", answer: "בהרצאה ← ״מבחן קבוצתי״. נפתח לכולם רק כשלוחצים לפתוח.", words: "מבחן קבוצתי חידון ביחד", walk: "quizopen" },
-    { on: f.meeting, key: "meeting", title: "לקבוע פגישה", answer: "יחד ← ״לקבוע פגישה״: מתי ומה קוראים. מי שלוחצים ״להקריא לקבוצה״ מקריאים.", words: "פגישה מפגש זום", walk: "meeting" },
-    { on: f.ask, key: "ask", title: "לשאול את החומר", answer: "בספרייה כותבים בשורת החיפוש. ״לשאול״ עונה מהשקפים ונספר ב״נשארו היום״.", words: "חיפוש לחפש שאלה בינה", walk: "ask" },
-    { on: f.today, key: "today", title: "התור של היום", answer: "היום ← בוחרים 10, 20 או 45 דקות ← ״להתחיל״. מה שלא נכנס עובר למחר.", words: "תור חזרה היום דקות", walk: "today" },
-    { on: true, key: "readmark", title: "לסמן שקראתי", answer: "בסוף הסיכום ״סימון שקראתי״. כל הקבוצה רואה מי קראו.", words: "קראתי סימון קריאה", walk: "readmark" },
+    { on: f.cards, key: "cards", title: "לחזור על כרטיסיות", answer: "בהרצאה ← ״כרטיסיות״. לוחצים על כרטיסייה כדי להפוך אותה, ומדרגים כמה קל היה.", words: "כרטיסים anki חזרה", walk: "cards" },
+    { on: true, key: "follow", title: "לעקוב אחרי ההקראה", answer: "כשמקריאים בקבוצה, למעלה מופיע ״לעקוב״. גלילה עצמאית עוצרת את המעקב.", words: "מעקב הקראה ביחד" },
+    { on: true, key: "readaloud", title: "להקריא לקבוצה", answer: "בהרצאה ← ״להקריא לקבוצה״. ההקראה מתחילה מיד אצל כולם.", words: "הקראה להקריא ביחד", walk: "readaloud" },
+    { on: f.corrections, key: "correct", title: "לתקן טעות בסיכום", answer: "לוחצים על פסקה ← ״תיקון״. התיקון מחכה לאישור מהקבוצה, ואפשר לבטל.", words: "טעות תיקון שגיאה", walk: "correct" },
+    { on: f.quiz, key: "quiz", title: "לפתוח מבחן קבוצתי", answer: "בהרצאה ← ״מבחן קבוצתי״. המבחן נפתח לכולם רק אחרי ״לפתוח את המבחן״.", words: "מבחן קבוצתי חידון ביחד", walk: "quizopen" },
+    { on: f.meeting, key: "meeting", title: "לקבוע פגישה", answer: "״יחד״ ← ״לקבוע את הפגישה הבאה״: מתי ומה קוראים. מי שלוחצים על ״להקריא לקבוצה״ מקריאים.", words: "פגישה מפגש זום", walk: "meeting" },
+    { on: f.ask, key: "ask", title: "לשאול את החומר", answer: "בספרייה כותבים בשורת החיפוש ובוחרים ״לשאול״. התשובה מהשקפים, וכל שאלה נספרת במכסה היומית.", words: "חיפוש לחפש שאלה בינה", walk: "ask" },
+    { on: f.today, key: "today", title: "החזרה של היום", answer: "״היום״ ← בוחרים 10, 20 או 45 דקות ← ״להתחיל״. מה שלא נכנס עובר למחר.", words: "תור חזרה היום דקות", walk: "today" },
+    { on: true, key: "readmark", title: "לסמן שקראתי", answer: "״לסמן שקראתי״ נמצא בסוף הסיכום. כל הקבוצה רואה מי קראו.", words: "קראתי סימון קריאה", walk: "readmark" },
     {
       // The personal code (docs/study/personal-code.md), after "readmark" so the first six stay.
       on: x.codes === true,
       key: "code",
       title: "להיכנס מטלפון אחר",
-      answer: "בכניסה ← ״כניסה עם הקוד האישי״, או נוגעים בקישור השמור. הקוד ב״שלי״.",
+      answer: "בכניסה ← ״כניסה עם הקוד האישי״, או לוחצים על הקישור השמור. הקוד ב״שלי״.",
       words: "קוד אישי טלפון חדש מכשיר אחר דפדפן התנתקתי נמחק התחברות חשבון סיסמה מסך הבית",
     },
     {
@@ -1184,17 +1184,17 @@ export function howTos(f: Flags, x: { codes?: boolean } = {}): HowTo[] {
       on: f.notify,
       key: "notify",
       title: "להפעיל התראות",
-      answer: "שלי ← ״הגדרות התראות״ ← ״להפעיל התראות במכשיר הזה״. באייפון רק כשפותחים את תמצית מהאייקון במסך הבית.",
+      answer: "״שלי״ ← ״הגדרות התראות״ ← ״להפעיל התראות במכשיר הזה״. באייפון זה עובד רק כשפותחים את תמצית מהאייקון במסך הבית.",
       words: "התראה התראות פעמון הודעה נוטיפיקציה להודיע תזכורת שקט לילה שבת",
       open: { label: "להגדרות ההתראות", route: { v: "notify", x: "set" } },
       walk: "notify",
     },
-    { on: f.wall, key: "wall", title: "לכתוב אסוציאציה", answer: "נוגעים בפסקה ← ״אסוציאציה״, או ביחד ← ״קיר האסוציאציות״.", words: "אסוציאציה זכירה מצחיק קיר" },
+    { on: f.wall, key: "wall", title: "לכתוב אסוציאציה", answer: "לוחצים על פסקה ← ״אסוציאציה״. את כל הקיר של ההרצאה פותחים ב״אסוציאציות״.", words: "אסוציאציה זכירה מצחיק קיר" },
     {
       on: f.courses,
       key: "course",
       title: "עמוד של קורס",
-      answer: `בספרייה נוגעים בשם הקורס. בעמוד הקורס: ${andList(["תאריך המבחן ואורכו (״להוסיף תאריך״)", "כל ההרצאות שלו", f.practice && "תרגול של כל הקורס", f.ask && "שאלה על כל הקורס"])}.${f.exams ? " גם מבחנים קודמים וסימולציה." : ""}`,
+      answer: `בספרייה לוחצים על שם הקורס. בעמוד הקורס: ${andList(["תאריך המבחן ואורכו (״להוסיף תאריך״)", "כל ההרצאות שלו", f.practice && "תרגול של כל הקורס", f.ask && "שאלה על כל הקורס"])}.${f.exams ? " גם מבחנים קודמים וסימולציה." : ""}`,
       words: "קורס בלוק מבחן תאריך אורך שאלות דקות עמוד להוסיף לקבוע מתי",
       walk: "course",
     },
@@ -1217,7 +1217,7 @@ export function howTos(f: Flags, x: { codes?: boolean } = {}): HowTo[] {
       on: f.courses && f.ask,
       key: "courseask",
       title: "לשאול על כל הקורס",
-      answer: "בעמוד הקורס ← ״לשאול על כל הקורס״. התשובה מהסיכומים של כל ההרצאות, עם הרצאה ושקף, ונספרת ב״נשארו היום״.",
+      answer: "בעמוד הקורס ← ״לשאול על כל הקורס״. התשובה מהסיכומים של כל ההרצאות, עם הרצאה ושקף, ונספרת במכסה היומית.",
       words: "שאלה קורס כל ההרצאות בינה בלוק",
       walk: "course",
     },
@@ -1239,7 +1239,7 @@ export function howTos(f: Flags, x: { codes?: boolean } = {}): HowTo[] {
       on: f.exams,
       key: "examupload",
       title: "להעלות מבחן קודם",
-      answer: "ספרייה ← נוגעים בשם הקורס ← ״מבחנים קודמים״ ← ״העלאת מבחן קודם״. PDF או צילום של הדפים. המחיר על הכפתור, מהתקציב החודשי.",
+      answer: "בספרייה לוחצים על שם הקורס, ובלשונית המבחנים מעלים מבחן קודם: PDF או צילום של הדפים. המחיר על הכפתור, מהתקציב החודשי.",
       words: "להעלות העלאה מעלים מעלה מבחן מבחנים קודמים קודם ישנים שנים קודמות שנה שעברה מועד pdf צילום לצלם דפים סריקה תשובות דף תשובות",
       walk: "course",
     },
@@ -1247,7 +1247,7 @@ export function howTos(f: Flags, x: { codes?: boolean } = {}): HowTo[] {
       on: f.exams,
       key: "examcheck",
       title: "לאשר תשובה במבחן קודם",
-      answer: "במבחן ← ״לבדיקה״ ← נוגעים בשאלה ← ״לאשר״ או ״לסמן תשובה אחרת״. התשובה משתנה לכל הקבוצה, עם השם שלך, ואפשר לבטל.",
+      answer: "במבחן ← ״לבדיקה״ ← לוחצים על השאלה ← ״לאשר״ או ״לסמן תשובה אחרת״. התשובה משתנה לכל הקבוצה, עם השם שלך, ואפשר לבטל.",
       words: "לאשר אישור תשובה מוצעת לא נבדקה בדיקה לבדוק אחרת טעות שגויה שגוי נכונה מפתח לתקן טקסט לא נקראה טוב",
     },
     {
@@ -1270,26 +1270,26 @@ export function howTos(f: Flags, x: { codes?: boolean } = {}): HowTo[] {
       on: f.qtypes,
       key: "qtypes",
       title: "איך עונים על סוגי השאלות",
-      answer: `נכון / לא נכון: מסמנים כל משפט. התאמה: נוגעים במקום ואז בתשובה. סידור: נוגעים בשלבים מהראשון לאחרון.${f.practice ? " בוחרים סוג ב״סבב חדש״ ← ״סוג שאלה״." : ""}`,
+      answer: `נכון / לא נכון: מסמנים כל משפט. התאמה: לוחצים על מקום ואז על תשובה. סידור: לוחצים על השלבים מהראשון לאחרון.${f.practice ? " בוחרים סוג ב״סבב חדש״ ← ״סוג שאלה״." : ""}`,
       words: "נכון לא נכון התאמה סידור סדר שלבים סוגי שאלות סוג שאלה איפה",
     },
     {
       on: f.qtypes,
       key: "qimage",
       title: "שאלה על תמונה ומקרה בשלבים",
-      answer: "סימון על תמונה: בוחרים מה מסומן במספר, או נוגעים במספר שבשרטוט. מקרה בשלבים: כל שלב הוא שאלה, והמקרה ממשיך.",
+      answer: "סימון על תמונה: בוחרים מה מסומן במספר, או לוחצים על המספר שבשרטוט. מקרה בשלבים: כל שלב הוא שאלה, והמקרה ממשיך.",
       words: "תמונה שרטוט סימון מספר מקרה קליני שלבים",
     },
     {
       on: true,
       key: "cost",
       title: "מה עולה מהתקציב",
-      answer: `מהתקציב החודשי של הקבוצה: ${andList(["סיכום של הרצאה", f.questions && "״שאלות חדשות״", f.exams && "העלאת מבחן קודם", f.ask && "״לשאול״"])}. בחינם: ${andList(["קריאה", f.ask && "חיפוש", f.questions && "תרגול", f.exams && "סימולציה"])}. בהעלאה, המחיר מופיע לפני שמתחילים.`,
+      answer: `מהתקציב החודשי של הקבוצה: ${andList(["סיכום של הרצאה", f.questions && "שאלות חדשות", f.exams && "העלאת מבחן קודם", f.ask && "״לשאול״"])}. בחינם: ${andList(["קריאה", f.ask && "חיפוש", f.questions && "תרגול", f.exams && "סימולציה"])}. בהעלאה, המחיר מופיע לפני שמתחילים.`,
       words: "כמה עולה מחיר כסף תקציב חינם בחינם עלות דולר",
     },
-    { on: f.progress, key: "progress", title: "לראות את ההתקדמות שלי", answer: "שלי ← ״ההתקדמות שלי״. גלוי רק לך.", words: "התקדמות ציונים טעויות" },
-    { on: true, key: "size", title: "להגדיל את הטקסט", answer: "בהרצאה ׳א+׳, או שלי ← ״גודל הטקסט״. רק במכשיר הזה.", words: "גודל גופן טקסט קטן גדול" },
-    { on: true, key: "try", title: "לנסות בלי לחץ", answer: "פסקה ושאלה לדוגמה. שום דבר לא נשמר ולא נשלח.", words: "ניסיון דוגמה לנסות", open: { label: "לנסות", route: { v: "try" } } },
+    { on: f.progress, key: "progress", title: "לראות את ההתקדמות שלי", answer: "״שלי״ ← ״ההתקדמות שלי״. גלוי רק לך.", words: "התקדמות ציונים טעויות" },
+    { on: true, key: "size", title: "להגדיל את הטקסט", answer: "בהרצאה ״א+״, או ״שלי״ ← ״גודל הטקסט״. רק במכשיר הזה.", words: "גודל גופן טקסט קטן גדול" },
+    { on: true, key: "try", title: "לנסות על דוגמה", answer: "פסקה ושאלה לדוגמה. שום דבר לא נשמר ולא נשלח.", words: "ניסיון דוגמה לנסות", open: { label: "לנסות", route: { v: "try" } } },
   ];
   return list.filter((h) => h.on).map(({ on: _on, ...h }) => h);
 }
@@ -1360,24 +1360,24 @@ export type Hint = { flag: keyof Flags; title: string; say: string; walk?: WalkI
 
 /** One line for each feature a member may meet after it is turned on. */
 export const HINTS: Hint[] = [
-  { flag: "today", title: "היום", say: "המסך הראשון הוא עכשיו ״היום״: התור שלי לפי הזמן שיש.", go: { v: "today" } },
-  { flag: "practice", title: "תרגול", say: "אפשר לתרגל כל הרצאה, ולסמן כמה בטוחים בכל תשובה. התשובות רק לך.", go: { v: "try", s: "b" } },
+  { flag: "today", title: "היום", say: "המסך הראשון הוא עכשיו ״היום״: מה לחזור עליו, לפי הזמן שיש.", go: { v: "today" } },
+  { flag: "practice", title: "תרגול", say: "אפשר לתרגל כל הרצאה, ולסמן כמה בטוחים בכל תשובה. התשובות גלויות רק לך.", go: { v: "try", s: "b" } },
   { flag: "cards", title: "כרטיסיות", say: "לכל הרצאה יש כרטיסיות לחזרה.", walk: "cards" },
   { flag: "quiz", title: "מבחן קבוצתי", say: "״כולנו נגד המבחן״: מבחן לכל הקבוצה, בלי נקודות אישיות.", walk: "quizopen" },
-  { flag: "meeting", title: "הפגישה היומית", say: "קובעים ב״יחד״ פגישה: מתי ומה קוראים.", walk: "meeting" },
+  { flag: "meeting", title: "הפגישה היומית", say: "ב״יחד״ קובעים את הפגישה הבאה: מתי ומה קוראים.", walk: "meeting" },
   { flag: "anchor", title: "מה יושב על הפסקה", say: "מתחת לכל פסקה רואים את השאלות, הכרטיסיות והתגובות שלה.", walk: "read" },
-  { flag: "corrections", title: "תיקון בסיכום", say: "מצאתם טעות? נוגעים בפסקה ← ״תיקון״.", walk: "correct" },
+  { flag: "corrections", title: "תיקון בסיכום", say: "מצאתם טעות? לוחצים על הפסקה ← ״תיקון״.", walk: "correct" },
   { flag: "var", title: "מחלוקות", say: "על תיקון שלא מסכימים עליו אפשר לפתוח מחלוקת ולבדוק אותה מול השקפים.", go: { v: "group" } },
-  { flag: "wall", title: "קיר האסוציאציות", say: "אסוציאציות של הקבוצה לכל מונח, ב״יחד״.", go: { v: "wall" } },
+  { flag: "wall", title: "קיר האסוציאציות", say: "לכל הרצאה יש קיר של אסוציאציות מהקבוצה. נכנסים אליו מ״אסוציאציות״ בהרצאה.", go: { v: "wall" } },
   { flag: "ask", title: "לשאול את החומר", say: "שאלה על החומר? בשורת החיפוש בספרייה.", walk: "ask" },
   { flag: "progress", title: "ההתקדמות שלי", say: "ב״שלי״: מה כבר יושב ומה עוד לא, גלוי רק לך.", go: { v: "progress" } },
   { flag: "pulse", title: "מה קשה לקבוצה", say: "ב״יחד״: מה הכי קשה לקבוצה עכשיו, בלי שמות.", go: { v: "pulse" } },
-  { flag: "museum", title: "טעויות נפוצות", say: "התשובות השגויות שהכי הרבה בחרו, בלי שמות.", go: { v: "museum" } },
+  { flag: "museum", title: "טעויות נפוצות", say: "התשובות השגויות שהכי הרבה אנשים בקבוצה בחרו, בלי שמות.", go: { v: "museum" } },
   { flag: "boss", title: "אתגר קבוצתי", say: "כל הקבוצה ביחד מול הנושאים שהכי מכשילים אותה, ב״יחד״.", go: { v: "boss" } },
   { flag: "groupPlan", title: "תוכנית עד המבחן", say: "תוכנית של הקבוצה עד המבחן, ב״יחד״.", go: { v: "plan" } },
   { flag: "traps", title: "שאלה משלי", say: "בפסקה אפשר לכתוב שאלה משלך ולבדוק אותה מול השקפים.", walk: "read" },
   { flag: "blankTable", title: "טבלה ריקה", say: "טבלה מהשקפים למילוי מהזיכרון, בתרגול.", go: { v: "practice" } },
-  { flag: "courses", title: "עמוד לכל קורס", say: "בספרייה נוגעים בשם הקורס: תאריך המבחן, כל ההרצאות שלו, והעלאה של כמה קבצים יחד.", go: { v: "library" } },
+  { flag: "courses", title: "עמוד לכל קורס", say: "בספרייה לוחצים על שם הקורס: תאריך המבחן, כל ההרצאות שלו, והעלאה של כמה קבצים יחד.", go: { v: "library" } },
   { flag: "exams", title: "מבחנים קודמים", say: "בעמוד הקורס מעלים מבחן משנים קודמות, מתרגלים אותו בסדר המקורי, ועושים סימולציה עם שעון.", go: { v: "library" } },
   { flag: "qtypes", title: "סוגי שאלות", say: "שאלות על תמונות מהשקפים, התאמה, סידור ונכון / לא נכון. בתרגול: ״סבב חדש״ ← ״סוג שאלה״.", go: { v: "practice" } },
 ];
@@ -1403,33 +1403,33 @@ export function nextHint(m: Memory, f: Flags, today: string, now: number): Hint 
 
 export const COPY = {
   cardTitle: "הצעדים הראשונים",
-  joinLine: (name: string) => `${name}, ככה נכנסים לעניינים. כל צעד הוא משהו אמיתי באפליקציה.`,
-  createLine: "הקבוצה מוכנה. קודם מעלים הרצאה ומזמינים את כולם.",
-  show: "להראות",
+  joinLine: (name: string) => `${name}, כמה דברים להתחלה. כל צעד מסומן ברגע שעושים אותו.`,
+  createLine: "הקבוצה נפתחה. עכשיו מעלים הרצאה ראשונה ומזמינים את כולם.",
+  show: "לראות איך",
   skipped: "דולג",
-  tryIt: "לנסות בלי לחץ",
+  tryIt: "לנסות על דוגמה",
   hide: "להסתיר",
-  hidden: "הצעדים הראשונים מחכים ב״שלי״.",
+  hidden: "אפשר להחזיר את הצעדים מ״שלי״.",
   undo: "ביטול",
-  allDone: "כל הצעדים בוצעו.",
+  allDone: "סיימת את כל הצעדים.",
   close: "סגירה",
-  tick: (done: number, total: number, title: string) => (done >= total ? "✓ כל הצעדים! מכאן זה שלכם." : `✓ ${done} מתוך ${total}: ${title}`),
+  tick: (done: number, total: number, title: string) => (done >= total ? "✓ סיימת את כל הצעדים. נשאר רק כל החומר." : `✓ ${done} מתוך ${total}: ${title}`),
   first: (place: string) => `קודם: ${place}`,
-  takeMe: "קחו אותי",
+  takeMe: "לעבור לשם",
   next: "הבא",
   prev: "הקודם",
   done: "סיום",
   gotIt: "הבנתי",
-  allHelp: "כל העזרה",
-  guideButton: "איך זה עובד? מדריך קצר למסך",
+  allHelp: "לכל ההסברים",
+  guideButton: "הסבר קצר על המסך",
   readerChip: "איך קוראים כאן?",
   newKicker: (title: string) => `חדש · ${title}`,
-  showMe: "הראו לי",
+  showMe: "לראות איך",
   guideTitle: "מדריך לאפליקציה",
   tourTitle: "סיור קצר באפליקציה",
-  offerLine: "דקה-שתיים: מה יש בכל לשונית. רק מראים, שום דבר לא נלחץ ולא נשלח.",
+  offerLine: "דקה-שתיים על מה שיש בכל לשונית. הסיור רק מראה: הוא לא לוחץ ולא שולח כלום.",
   tourStart: "להתחיל סיור",
   offerLater: "לא עכשיו",
   offerWhere: "אפשר לחזור לסיור מתי שרוצים: ״שלי״ ← ״מדריך לאפליקציה״.",
-  meTourLine: "דקה-שתיים, במסכים האמיתיים",
+  meTourLine: "דקה-שתיים על כל הלשוניות",
 } as const;

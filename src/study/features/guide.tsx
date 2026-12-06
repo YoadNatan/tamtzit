@@ -42,7 +42,7 @@ export function GuideButton() {
   const r = shownRoute();
   if (!hasScreenGuide(r.v, r as Omit<MiniRoute, "v">)) return null;
   return (
-    <button type="button" className="a-btn ghost icon guide-btn" aria-label="איך זה עובד? מדריך קצר למסך" onClick={(e) => guideSend({ type: "screen", opener: e.currentTarget })}>
+    <button type="button" className="a-btn ghost icon guide-btn" aria-label="הסבר קצר על המסך" onClick={(e) => guideSend({ type: "screen", opener: e.currentTarget })}>
       ?
     </button>
   );
