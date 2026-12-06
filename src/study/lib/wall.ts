@@ -111,7 +111,7 @@ export function kindChip(a: Pick<Aid, "kind" | "draft_id">): string | null {
 
 /** The mark's line (W-6), or null. */
 export function markLine(a: Pick<Aid, "flag" | "flagged_by" | "check_note" | "mine">): string | null {
-  if (a.flag === "not_ok") return a.mine ? "מוסתר מהקיר: סומן ׳לא מתאים׳. אפשר לתקן או למחוק." : null;
+  if (a.flag === "not_ok") return a.mine ? "מוסתר מהקיר כי סומן ׳לא מתאים׳. אפשר לתקן או למחוק." : null;
   if (a.flag === "inaccurate") return a.flagged_by ? `סומן ׳לא מדויק׳ · ${a.flagged_by}` : `לא מדויק לפי הבדיקה: ${a.check_note}`;
   return null;
 }

@@ -53,7 +53,7 @@ export function MarathonsCard({ ctx }: { ctx: Ctx }) {
           {next ? "למפגש הלמידה" : "מפגש למידה חדש"}
         </RouteLink>
       </div>
-      <p className="a-small a-muted">{next ? `${next.line} · ${next.inN} בפנים` : "קובעים מפגש למידה, בוחרים הרצאות, ומסמנים מי בפנים."}</p>
+      <p className="a-small a-muted">{next ? `${next.line} · ${next.inN} בפנים` : "קובעים מפגש למידה, בוחרים הרצאות ומסמנים מי בפנים."}</p>
     </section>
   );
 }

@@ -119,8 +119,8 @@ export default function TrapScreen({ route, ctx }: ScreenProps<"trap">) {
   const here = mine.filter((m) => m.lecture_id === lectureId);
   const filled = options.map((o) => o.trim());
   const problems = [
-    question.trim().length < TRAPS.QUESTION_MIN || !/\?\s*$/.test(question.trim()) ? "השאלה צריכה להסתיים בסימן שאלה." : "",
-    filled.filter(Boolean).length < options.length ? "כל התשובות צריכות טקסט." : "",
+    question.trim().length < TRAPS.QUESTION_MIN || !/\?\s*$/.test(question.trim()) ? "צריך לכתוב שאלה שלמה, שמסתיימת בסימן שאלה." : "",
+    filled.filter(Boolean).length < options.length ? "צריך למלא את כל התשובות." : "",
     new Set(filled.map((o) => o.toLowerCase())).size < filled.length ? "התשובות צריכות להיות שונות זו מזו." : "",
     answer === null ? "צריך לסמן את התשובה הנכונה." : "",
     !slides.length ? "צריך לבחור לפחות שקף אחד." : "",
@@ -196,7 +196,7 @@ export default function TrapScreen({ route, ctx }: ScreenProps<"trap">) {
           <h2 id="trap-done-h" className="a-h2" tabIndex={-1} ref={top as RefObject<HTMLHeadingElement>}>
             <span className="a-chip ok">✓ נבדקה מול השקפים</span>
           </h2>
-          <p className="a-para">השאלה נכנסה לבנק של כולם. השם שלך יופיע אחרי שתישאל במבחן קבוצתי.</p>
+          <p className="a-para">השאלה נכנסה לבנק של כולם. השם שלך יופיע אחרי שהיא תעלה במבחן קבוצתי.</p>
           <div className="a-row">
             <button type="button" className="a-btn" onClick={fresh}>
               עוד שאלה
@@ -324,7 +324,7 @@ export default function TrapScreen({ route, ctx }: ScreenProps<"trap">) {
               {fail}
             </p>
           ) : null}
-          <p className="a-small a-muted">הטיוטה גלויה רק לך. אחרי הבדיקה היא נכנסת לבנק של כולם בלי שם, והשם מופיע רק אחרי שהשאלה נשאלה במבחן קבוצתי.</p>
+          <p className="a-small a-muted">הטיוטה גלויה רק לך. אם היא עוברת את הבדיקה, היא נכנסת לבנק של כולם בלי שם. השם שלך מופיע רק אחרי שהשאלה עולה במבחן קבוצתי.</p>
         </form>
       ) : null}
 

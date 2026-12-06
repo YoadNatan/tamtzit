@@ -134,7 +134,7 @@ export function ComposerForm({ ctx, lecture, sections, part, anchor, seed, live,
       const slides = (factSlides.length ? factSlides : paraSlides).slice(0, 6);
       if (mode === "edit" && seed.editId) {
         await editAid(seed.editId, body, fact, slides);
-        ctx.say("נשמר. הסימונים והבדיקה מתחילים מחדש.");
+        ctx.say("נשמר. הסימונים והבדיקה מתאפסים.");
         onDone({ id: seed.editId, credit: null });
         return;
       }
@@ -194,13 +194,13 @@ export function ComposerForm({ ctx, lecture, sections, part, anchor, seed, live,
             rows={3}
             maxLength={500}
             readOnly={locked}
-            placeholder={isPhoto ? "" : "משפט, חרוז או סצנה שנדבקת"}
+            placeholder={isPhoto ? "" : "משפט, חרוז או סצנה שנתקעים בראש"}
             value={body}
             onChange={(e) => setBody(e.target.value)}
           />
         </label>
         <label className="a-field">
-          <span>על מה זה? (חובה, שיהיה מובן גם בלי הפגישה)</span>
+          <span>על מה זה? (חובה, כדי שכולם יבינו)</span>
           <input className="a-input" dir="rtl" maxLength={300} value={fact} onChange={(e) => setFact(e.target.value)} />
         </label>
         {mode !== "edit" ? (
@@ -232,7 +232,7 @@ export function ComposerForm({ ctx, lecture, sections, part, anchor, seed, live,
                 בלי שם
               </button>
             </div>
-            {!named ? <p className="a-small a-muted">בלי שם: השם נשמר רק כדי שאפשר יהיה למחוק.</p> : null}
+            {!named ? <p className="a-small a-muted">אף אחד בקבוצה לא יראה של מי זה. השם נשמר רק כדי שאפשר יהיה לערוך ולמחוק.</p> : null}
             {credit ? (
               <label className="a-choice wall-credit">
                 <input type="checkbox" checked={creditOn} onChange={(e) => setCreditOn(e.target.checked)} />
@@ -255,14 +255,14 @@ export function ComposerForm({ ctx, lecture, sections, part, anchor, seed, live,
             {figure && !isPhoto ? (
               <div className="a-row between wall-figure">
                 <span className="a-small a-muted">
-                  גם בשקף: {richText(figure.title, "ft")} <span className="a-tag src-tag">ש׳ {figure.n}</span>
+                  תמונה מהשקף: {richText(figure.title, "ft")} <span className="a-tag src-tag">ש׳ {figure.n}</span>
                 </span>
                 <button type="button" className="a-btn ghost small" aria-pressed={withFigure} onClick={() => setWithFigure((w) => !w)}>
                   <Icon name="image" size={12} /> {withFigure ? "מצורף ✓" : "לצרף"}
                 </button>
               </div>
             ) : null}
-            {withFigure && figure && figureUrl?.(figure.path) ? <img className="wall-photo" src={figureUrl(figure.path)} alt={`מהשקף ${figure.n}`} /> : null}
+            {withFigure && figure && figureUrl?.(figure.path) ? <img className="wall-photo" src={figureUrl(figure.path)} alt={`תמונה משקף ${figure.n}`} /> : null}
           </>
         ) : null}
         <p className="a-small a-muted wall-rule">
@@ -303,7 +303,7 @@ export default function ComposerScreen({ route, ctx, lecture, sections, figureUr
         actions={(post, busy, label) => (
           <StickyActions>
             <button className="a-btn primary wide" disabled={busy} onClick={post}>
-              {busy ? "שומר…" : label}
+              {busy ? "שומרים…" : label}
             </button>
           </StickyActions>
         )}
@@ -343,7 +343,7 @@ export function MomentSheet({ ctx, lecture, sections, part, anchor, figureUrl, o
           actions={(post, busy, label) => (
             <div className="a-row sheet-actions">
               <button className="a-btn primary wide" disabled={busy} onClick={post}>
-                {busy ? "שומר…" : label}
+                {busy ? "שומרים…" : label}
               </button>
             </div>
           )}

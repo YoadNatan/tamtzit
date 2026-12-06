@@ -67,7 +67,7 @@ export function TrapChip({ ctx, questionId, source, chip = true }: { ctx: Ctx; q
     };
   }, [questionId, source, known]);
   if (!flags.traps || !who?.member) return null;
-  const name = who.author ? ctx.nameOf(who.author) || "חבר בקבוצה" : "";
+  const name = who.author ? ctx.nameOf(who.author) || "מישהו מהקבוצה" : "";
   const text = who.author ? `נכתבה ע״י ${name} · נבדקה מול השקפים` : "שאלה של מישהו מהקבוצה";
   return chip ? <span className="a-chip fun trap-chip">{text}</span> : <p className="a-small a-muted trap-author">{text}</p>;
 }

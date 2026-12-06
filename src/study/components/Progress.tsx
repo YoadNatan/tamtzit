@@ -155,7 +155,7 @@ export default function Progress({ route, ctx }: ScreenProps<"progress">) {
                 <div key={`${r.lecture_id}:${r.part_idx}`} className="r" title={data.titles[r.lecture_id] ?? undefined}>
                   <span>
                     <bdi>{barLabel(name)}</bdi>
-                    {ranged ? null : <span className="a-muted">: עוד מעט תשובות</span>}
+                    {ranged ? null : <span className="a-muted">: עדיין מעט תשובות</span>}
                   </span>
                   <span
                     className="a-bar pr-range"
@@ -189,7 +189,7 @@ export default function Progress({ route, ctx }: ScreenProps<"progress">) {
       ) : (
         <div className="a-card dashed empty pr-empty">
           <p>עוד אין תשובות ב-28 הימים האחרונים.</p>
-          <p className="a-small a-muted">טווח מוכנות מופיע מ-{READINESS_MIN} תשובות לנושא: עוד {READINESS_MIN} תשובות בנושא אחד וזה כאן.</p>
+          <p className="a-small a-muted">טווח מוכנות מופיע מ-{READINESS_MIN} תשובות לנושא. עוד {READINESS_MIN} תשובות בנושא אחד וזה כאן.</p>
           {flags.questions ? (
             <RouteLink to={practice} go={ctx.go} className="a-btn small">
               לתרגל
@@ -249,7 +249,7 @@ export default function Progress({ route, ctx }: ScreenProps<"progress">) {
           <p className="a-small a-muted">תשובה שגויה אחרי ׳על בטוח׳ נכנסת לכאן, וחוזרת למחרת בניסוח אחר.</p>
         </div>
       )}
-      {data.danger.length ? <p className="a-small a-muted">חוזרות בניסוח אחר, עד פעמיים נכון ׳על בטוח׳.</p> : null}
+      {data.danger.length ? <p className="a-small a-muted">הן חוזרות בניסוח אחר, עד שעונים עליהן נכון ׳על בטוח׳ פעמיים.</p> : null}
       {flags.mistakes && againCount ? (
         <RouteLink to={{ v: "practice", s: AGAIN_KEY(groupId) }} go={ctx.go} className="a-btn primary wide pr-again">
           לתרגל את מה שחוזר היום ({againCount})
@@ -263,19 +263,19 @@ export default function Progress({ route, ctx }: ScreenProps<"progress">) {
   const aMeter = aspectMeter(data.aspects);
   const aspectName = (a: string) => ASPECTS[a as keyof typeof ASPECTS] ?? ASPECTS.other;
   const aspects = (
-    <section className="a-stack pr-aspects" aria-label="לפי היבט">
+    <section className="a-stack pr-aspects" aria-label="לפי תחום">
       <div className="a-wrap">
-        <b className="a-small">לפי היבט:</b>
+        <b className="a-small">לפי תחום:</b>
         {bucketed.map((a) => (
           <span key={a.aspect} className={`a-chip ${a.bucket ? BUCKET_CHIP[a.bucket] : ""}`.trim()}>
             {aspectName(a.aspect)}: {a.bucket ? BUCKET_TEXT[a.bucket] : ""}
           </span>
         ))}
-        {!bucketed.length ? <span className="a-small a-muted">עוד אין היבט עם {ASPECT_MIN} שאלות.</span> : null}
+        {!bucketed.length ? <span className="a-small a-muted">עוד אין תחום עם {ASPECT_MIN} שאלות.</span> : null}
       </div>
       {aMeter ? (
         <p className="a-small a-muted pr-meter">
-          היבט מופיע מ-{ASPECT_MIN} שאלות. הכי קרוב: {aspectName(aMeter.aspect)}, עוד {aMeter.left === 1 ? "שאלה אחת" : `${aMeter.left} שאלות`}.
+          תחום מופיע מ-{ASPECT_MIN} שאלות. הכי קרוב: {aspectName(aMeter.aspect)}, עוד {aMeter.left === 1 ? "שאלה אחת" : `${aMeter.left} שאלות`}.
         </p>
       ) : null}
     </section>
@@ -285,7 +285,7 @@ export default function Progress({ route, ctx }: ScreenProps<"progress">) {
   const cal = calibrationPick(data.calibration);
   const calibration =
     "row" in cal ? (
-      <section className="a-row pr-calibration" aria-label="כשסימנת ׳על בטוח׳">
+      <section className="a-row pr-calibration" aria-label="כמה פעמים צדקת כשסימנת ׳על בטוח׳">
         <span className="a-ring" style={{ "--p": `${cal.row.pct}%` } as CSSProperties} aria-hidden="true">
           <span>
             <bdi dir="ltr">{cal.row.pct}%</bdi>
@@ -304,7 +304,7 @@ export default function Progress({ route, ctx }: ScreenProps<"progress">) {
         </span>
       </section>
     ) : (
-      <section className="a-row pr-calibration" aria-label="כשסימנת ׳על בטוח׳">
+      <section className="a-row pr-calibration" aria-label="כמה פעמים צדקת כשסימנת ׳על בטוח׳">
         <span className="a-ring pr-ring-wait" style={{ "--p": `${Math.round((100 * (CALIBRATION_MIN - cal.left)) / CALIBRATION_MIN)}%` } as CSSProperties} aria-hidden="true">
           <span>
             <bdi dir="ltr">

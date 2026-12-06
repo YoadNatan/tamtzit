@@ -84,7 +84,7 @@ export default function BlankTable({ ctx, lectureId, slide }: { ctx: Ctx; lectur
         <section className="a-card dashed blank-empty">
           <h2 className="a-h2">בשקף {slide} אין טבלה למילוי</h2>
           <p className="a-small a-muted">
-            {others.length ? `בהרצאה הזו יש ${others.length === 1 ? "טבלה אחת" : `${others.length} טבלאות`} למילוי.` : "טבלה ריקה נפתחת על טבלה בשקף עם 2 שורות לפחות מתחת לכותרת."}
+            {others.length ? `בהרצאה הזו יש ${others.length === 1 ? "טבלה אחת" : `${others.length} טבלאות`} למילוי.` : "״טבלה ריקה״ צריכה טבלה בשקף, עם 2 שורות לפחות מתחת לכותרת."}
           </p>
           {others.length ? (
             <RouteLink to={{ v: "practice", l: lectureId, s: blankKey(lectureId, others[0].slide) }} go={ctx.go} className="a-btn">

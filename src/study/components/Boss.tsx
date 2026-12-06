@@ -99,7 +99,7 @@ export default function BossScreen({ route, ctx }: ScreenProps<"boss">) {
       {open?.state === "off" ? <p className="a-card flat a-muted boss-state">{failText("off", "boss")}</p> : null}
       {open?.state === "out" ? (
         <div className="a-card flat boss-state">
-          <p>התשובות שלך לא נספרות, ולכן גם הנושאים של האתגר לא מוצגים לך. אפשר לחזור לספירה ב׳שלי׳.</p>
+          <p>התשובות שלך לא נספרות, ולכן גם הנושאים של האתגר לא מוצגים לך. אפשר לחזור לספירה ב״שלי״.</p>
           <RouteLink to={{ v: "me" }} go={ctx.go} className="a-btn small">
             לשלי
           </RouteLink>
@@ -116,7 +116,7 @@ export default function BossScreen({ route, ctx }: ScreenProps<"boss">) {
         <>
           <section className="a-stack" aria-labelledby="boss-on-h">
             <div className="a-sec">
-              <h2 id="boss-on-h">על אילו הרצאות</h2>
+              <h2 id="boss-on-h">על אילו הרצאות?</h2>
             </div>
             <div className="a-wrap boss-lectures" role="radiogroup" aria-label="ההרצאות">
               <button type="button" role="radio" aria-checked={pick === null} className={`a-chip${pick === null ? " fun" : ""}`} onClick={() => setPick(null)}>
@@ -155,7 +155,7 @@ export default function BossScreen({ route, ctx }: ScreenProps<"boss">) {
               </div>
               {headsNeedLine(open.hot) ? (
                 <p className="a-small a-muted">
-                  {headsNeedLine(open.hot)} {practice ? "תרגול מגלה אותם." : ""}
+                  {headsNeedLine(open.hot)} {practice ? "הנושאים הקשים מתגלים בתרגול." : ""}
                 </p>
               ) : null}
               {!canStart ? practice : null}

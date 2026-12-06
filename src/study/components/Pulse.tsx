@@ -111,7 +111,7 @@ export default function PulseScreen({ route, ctx }: ScreenProps<"pulse">) {
       <p className="ph-sub">
         <span>מתעדכן בלילה</span>
         <span aria-hidden="true">·</span>
-        <span>בלי שמות, רק איפה ש-3 לפחות תרגלו</span>
+        <span>בלי שמות · רק נושאים שלפחות 3 מכם תרגלו</span>
       </p>
     </>
   );
@@ -162,7 +162,7 @@ export default function PulseScreen({ route, ctx }: ScreenProps<"pulse">) {
 
       {meter.state === "waiting" || meter.state === "out" ? <MineOnly ctx={ctx} rows={data.mine} titles={titles} perLecture={!route.l} practise={practise} /> : null}
 
-      {meter.state === "open" ? <p className="a-small a-muted">אפשר לצאת מהספירה ב׳שלי׳.</p> : null}
+      {meter.state === "open" ? <p className="a-small a-muted">אפשר לצאת מהספירה ב״שלי״.</p> : null}
       {slide !== null && lecture ? <SlideSheet lecture={lecture} slide={slide} onClose={() => setSlide(null)} go={ctx.go} /> : null}
     </main>
   );
@@ -219,7 +219,7 @@ function LectureBody({
         ) : lm && lm.need != null ? (
           <div className="a-card flat pulse-state" data-meter="lecture">
             <p className="a-small">
-              <b>{needLine(lm.need)}</b> <span className="a-muted">· הנושא הקרוב ביותר נפתח מ-{PULSE.FLOOR} מתרגלים.</span>
+              <b>{needLine(lm.need)}</b> <span className="a-muted">· נושא נפתח כשלפחות {PULSE.FLOOR} מתרגלים אותו.</span>
             </p>
             <MeterBar done={PULSE.FLOOR - lm.need} of={PULSE.FLOOR} label={`${PULSE.FLOOR - lm.need} מתוך ${PULSE.FLOOR} מתרגלים`} />
           </div>
@@ -300,7 +300,7 @@ function PulseLine({ row, to, go, onSlide }: { row: MergedRow; to: Route | null;
             </>
           ) : null}
         </b>
-        {row.alone ? <span className="m">קשה רק לך, אז זה נכנס לתור האישי</span> : null}
+        {row.alone ? <span className="m">קשה רק לך, אז זה נכנס לחזרה של היום</span> : null}
         {row.closedNote ? (
           <span className="m">
             <Icon name="award" size={11} /> השתפר השבוע
@@ -321,7 +321,7 @@ function LectureList({ ctx, data, titles }: { ctx: ScreenProps<"pulse">["ctx"]; 
   if (!ids.length && !waiting.length)
     return (
       <>
-        <p className="a-card dashed empty">עוד אין מספיק תשובות. זה מופיע בכל הרצאה שלפחות {PULSE.FLOOR} מכם מתרגלים, ומתעדכן בלילה.</p>
+        <p className="a-card dashed empty">עוד אין מספיק תשובות. הנושאים מופיעים בכל הרצאה שלפחות {PULSE.FLOOR} מכם מתרגלים, ומתעדכנים בלילה.</p>
         {meter && meter.group_need > 0 ? <p className="a-small a-muted">{groupNeedLine(meter.group_need)}</p> : null}
       </>
     );

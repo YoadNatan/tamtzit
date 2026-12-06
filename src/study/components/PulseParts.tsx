@@ -46,7 +46,7 @@ export function PulseCardBody({ ctx }: { ctx: Ctx }) {
       else if (rows.length) lines.push({ key: "c", to: { v: "pulse" }, text: "הכול יושב טוב" });
       else {
         const close = meter.lectures.filter((m) => m.need != null).sort((a, b) => (a.need ?? 9) - (b.need ?? 9))[0];
-        lines.push({ key: "m", to: close ? { v: "pulse", l: close.lecture_id } : { v: "pulse" }, title: close ? titles[close.lecture_id] ?? "" : undefined, text: close ? needLine(close.need ?? PULSE.FLOOR) : `עוד אין מספיק תשובות. זה מופיע כשלפחות ${PULSE.FLOOR} מכם מתרגלים הרצאה.` });
+        lines.push({ key: "m", to: close ? { v: "pulse", l: close.lecture_id } : { v: "pulse" }, title: close ? titles[close.lecture_id] ?? "" : undefined, text: close ? needLine(close.need ?? PULSE.FLOOR) : `עוד אין מספיק תשובות. הנושאים יופיעו כשלפחות ${PULSE.FLOOR} מכם יתרגלו את אותה הרצאה.` });
       }
     }
   }
@@ -96,7 +96,7 @@ export function PulseSettingBody({ ctx }: { ctx: Ctx }) {
     setOut(next); // at once: the box follows the tap, and goes back if the write fails
     try {
       await setOptOut(ctx.group.id, next);
-      ctx.say(next ? "יצאת מהספירה. מהלילה הבא התשובות שלך לא נספרות, ו״מה קשה לקבוצה״ לא מוצג לך." : "חזרת לספירה. ״מה קשה לקבוצה״ יחזור אחרי הספירה של הלילה.");
+      ctx.say(next ? "יצאת מהספירה. ״מה קשה לקבוצה״ כבר לא מוצג לך, ומהלילה הבא התשובות שלך לא ייספרו." : "חזרת לספירה. ״מה קשה לקבוצה״ יחזור אחרי הספירה של הלילה.");
     } catch {
       setOut(!next);
       ctx.say("ההגדרה לא נשמרה. כדאי לבדוק את החיבור.");

@@ -106,7 +106,7 @@ export default function WallEntry({ ctx, aid, figureUrl, onChange, showLecture }
         {richText(aid.body, `b${aid.id}`)}
       </p>
       {photo ? <img className="wall-photo" src={photo} alt={`צילום: ${aid.body}`} /> : null}
-      {pic ? <img className="wall-photo" src={pic} alt={`מהשקף: ${aid.body}`} /> : null}
+      {pic ? <img className="wall-photo" src={pic} alt={`תמונה מהשקף: ${aid.body}`} /> : null}
       <p className="a-small wall-fact" dir="rtl">
         <b>על מה זה:</b> {richText(aid.fact, `f${aid.id}`)}
       </p>
@@ -148,8 +148,8 @@ export default function WallEntry({ ctx, aid, figureUrl, onChange, showLecture }
             {menu ? (
               <ul>
                 <li>
-                  <button onClick={() => void act(() => pinAid(aid.id, !aid.pinned), aid.pinned ? "הורד מ׳שלי׳." : "ננעץ ב׳שלי׳: רק אצלך, בכרטיסייה ובחזרה.")}>
-                    {aid.pinned ? "להוריד מ׳שלי׳" : "שלי"}
+                  <button onClick={() => void act(() => pinAid(aid.id, !aid.pinned), aid.pinned ? "הורד מ״שלי״." : "ננעץ ב״שלי״: רק אצלך, בכרטיסייה ובחזרה.")}>
+                    {aid.pinned ? "להוריד מ״שלי״" : "שלי"}
                   </button>
                 </li>
                 <li>

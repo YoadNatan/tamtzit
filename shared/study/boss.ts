@@ -67,7 +67,7 @@ export function bossMeterLine(o: Pick<BossOpen, "hot" | "topics" | "answers_next
 export function headsNeedLine(hot: number): string {
   const need = Math.max(0, BOSS.MIN_HEADS - hot);
   if (!need) return "";
-  return need === 1 ? "האתגר נפתח משני נושאים קשים: עוד נושא אחד." : `האתגר נפתח משני נושאים קשים: עוד ${need} נושאים.`;
+  return need === 1 ? "האתגר נפתח כשיש לפחות 2 נושאים קשים. חסר עוד נושא אחד." : `האתגר נפתח כשיש לפחות 2 נושאים קשים. חסרים עוד ${need} נושאים.`;
 }
 
 /** The meter's bar, on the same counts as the line above it (review UI-2):
@@ -90,8 +90,8 @@ export function headsChip(n: number): string {
 export const SUB_LINE = `באתגר רק נושאים שלפחות ${FLOOR} מכם מתקשים בהם`;
 export const NO_HEADS_LINE = `עוד אין נושא קשה. האתגר בנוי מנושאים שלפחות ${FLOOR} מכם מתקשים בהם, וזה מתעדכן בלילה.`;
 export const RULE_LINE = "תשובה נכונה מקרבת לסגירת הנושא. טעות מורידה נקודות לקבוצה, אף פעם לא לאדם אחד.";
-export const LOST_LINE = "ואם לא מצליחים? למחרת נפתח ׳סבב חוזר׳, בלי מסך הפסד.";
-export const PLAYERS_LINE = `אתגר צריך לפחות ${BOSS.PLAYERS} משתתפים: עם פחות, כל טעות הייתה מגלה מי טעה.`;
+export const LOST_LINE = "ואם לא מצליחים? למחרת נפתח ״סבב חוזר״, בלי מסך הפסד.";
+export const PLAYERS_LINE = `אתגר צריך לפחות ${BOSS.PLAYERS} משתתפים, כדי שאי אפשר יהיה לדעת מי טעה.`;
 
 /** "נושא 3/4": the head on screen. */
 export function headChip(b: Pick<BossState, "head" | "heads">): string {
@@ -125,7 +125,7 @@ export function momentText(m: Moment): { title: string; chip: string; tone: stri
     case "last":
       return { title: `הנושא האחרון: ${h}`, chip: "ניצחון", tone: "ok", line: "כל הנושאים נסגרו." };
     case "fall":
-      return { title: "לקבוצה נגמרו הנקודות", chip: "0 נקודות", tone: "bad", line: "האתגר נגמר כאן. מחר נפתח ׳סבב חוזר׳." };
+      return { title: "לקבוצה נגמרו הנקודות", chip: "0 נקודות", tone: "bad", line: "האתגר נגמר כאן. מחר נפתח ״סבב חוזר״." };
   }
   return null;
 }
@@ -140,7 +140,7 @@ export function lootDay(daysAhead: number): string {
 
 /** "לחזרה שלך: 4 טעויות, 3 ימים". */
 export function lootTitle(mistakes: number, days: number): string {
-  return `לחזרה שלך: ${count(mistakes, "טעות אחת", (n) => `${n} טעויות`)}, ${count(days, "יום אחד", (n) => `${n} ימים`)}`;
+  return `לחזרה שלך: ${count(mistakes, "טעות אחת", (n) => `${n} טעויות`)}, ${count(days, "ביום אחד", (n) => `על פני ${n} ימים`)}`;
 }
 
 /** The loot by day: each day's topics, a topic's count beside it ("×2"). */
@@ -175,9 +175,9 @@ export function studyDayIso(now = Date.now()): string {
 /** P-14 for the boss (decision 1: a week in the group, no account). */
 export function waitingLine(daysLeft: number): string {
   const when = daysLeft <= 1 ? "מחר" : daysLeft === 2 ? "בעוד יומיים" : `בעוד ${daysLeft} ימים`;
-  return `האתגר נבנה מ״מה קשה לקבוצה״, שמוצג למי שנספרים בו: שבוע בקבוצה, והספירה בלילה. הנושאים ייפתחו לך ${when}.`;
+  return `האתגר נבנה מ״מה קשה לקבוצה״, שמוצג רק למי שנספרים בו: מי שבקבוצה שבוע לפחות. הספירה מתעדכנת בלילה, והנושאים ייפתחו לך ${when}.`;
 }
 /** A group below the floor: the pulse's own meter. */
 export function groupNeedLine(need: number): string {
-  return need <= 1 ? `האתגר נבנה מ-${FLOOR} מתרגלים: עוד אדם אחד וזה נפתח.` : `האתגר נבנה מ-${FLOOR} מתרגלים: עוד ${need} אנשים וזה נפתח.`;
+  return need <= 1 ? `האתגר צריך לפחות ${FLOOR} מתרגלים. עוד אדם אחד וזה נפתח.` : `האתגר צריך לפחות ${FLOOR} מתרגלים. עוד ${need} אנשים וזה נפתח.`;
 }

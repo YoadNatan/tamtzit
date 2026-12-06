@@ -219,7 +219,7 @@ export function buildLane(plan: GroupPlan, facts: Record<string, LectureFact>, m
         weights.set(b, weightOf(bucket.get(l)));
         return [b, { k: "quiz", l, n: LANE.QUIZ_N, min: LANE.QUIZ_MIN }];
       });
-      runs.unshift([{ k: "free", min: LANE.PAST_EXAMS_MIN, title: "שחזורים" }]);
+      runs.unshift([{ k: "free", min: LANE.PAST_EXAMS_MIN, title: "מבחנים קודמים" }]);
       runs.push([{ k: "questions", min: LANE.QUESTIONS_MIN, title: "מה שלא ישב טוב" }]);
       day.blocks = [{ k: "intro", min: LANE.INTRO_MIN, title: "שאלות פתיחה" }, ...withBreaks(runs)];
       if (weights.size) fill(day.blocks, day.minutes, weights);
@@ -410,7 +410,7 @@ export function blockRow(b: Block, facts: Record<string, LectureFact>, next?: Bl
     case "break":
       return { title: "הפסקה", line: `${b.min} דק׳`, slides: null };
     case "free":
-      return { title: b.title || "זמן חופשי", line: "מבחנים קודמים, יחד", slides: null };
+      return { title: b.title || "זמן חופשי", line: "פותרים יחד", slides: null };
     case "questions":
       return { title: b.title || "שאלות", line: "שאלות פתוחות וטעויות שחוזרות בקבוצה", slides: null };
     case "wrap":
@@ -462,7 +462,7 @@ export function myLane(o: {
     const errs = m && o.mistakesRoute ? (m === 1 ? "טעות פתוחה אחת" : `${m} טעויות פתוחות`) : "";
     out.push({
       key: "cards",
-      title: [cards, errs].filter(Boolean).join(" ו-"),
+      title: [cards, errs].filter(Boolean).join(" · "),
       line: errs ? "הטעויות שלך חוזרות בניסוח אחר" : "הכרטיסיות שהגיע זמנן",
       minutes: Math.max(5, Math.ceil(((cards ? c * 30 : 0) + (errs ? m * 75 : 0)) / 60)),
       route: (errs ? o.mistakesRoute : o.cardsRoute)!,
@@ -486,7 +486,7 @@ export function myLane(o: {
     if (!f || f.readByMe || f.readers < 1 || !d || d >= o.today) continue;
     out.push({ key: `catchup:${l}`, title: `השלמה · ${f.title}`, line: "הקבוצה כבר קראה. לקרוא בקצב שלך", minutes: 30, route: { v: "lecture", l } });
   }
-  for (const t of o.alone) out.push({ key: `topic:${t.key}`, title: t.label, line: "חלש אצלך, ולא אצל הקבוצה", minutes: 3, route: { v: "practice", s: `t.${t.key}`, n: "5" }, slides: t.slides });
+  for (const t of o.alone) out.push({ key: `topic:${t.key}`, title: t.label, line: "קשה לך, לא לקבוצה", minutes: 3, route: { v: "practice", s: `t.${t.key}`, n: "5" }, slides: t.slides });
   return out;
 }
 

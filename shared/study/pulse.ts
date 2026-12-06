@@ -98,22 +98,22 @@ export function lectureMeterLine(m: LectureMeter | undefined): string {
 
 /** The group is below the floor: how many more counted members open it. */
 export function groupNeedLine(need: number): string {
-  return need <= 1 ? `״מה קשה לקבוצה״ נפתח מ-${FLOOR} מתרגלים: עוד אדם אחד וזה נפתח.` : `״מה קשה לקבוצה״ נפתח מ-${FLOOR} מתרגלים: עוד ${need} אנשים וזה נפתח.`;
+  return need <= 1 ? `״מה קשה לקבוצה״ צריך לפחות ${FLOOR} מתרגלים. עוד אדם אחד וזה נפתח.` : `״מה קשה לקבוצה״ צריך לפחות ${FLOOR} מתרגלים. עוד ${need} אנשים וזה נפתח.`;
 }
 
 /** P-14 with its meter: a member the night has not counted yet. */
 export function waitingLine(daysLeft: number): string {
   const when = daysLeft <= 1 ? "מחר" : daysLeft === 2 ? "בעוד יומיים" : `בעוד ${daysLeft} ימים`;
-  return `״מה קשה לקבוצה״ מוצג למי שנספרים בו: שבוע בקבוצה, והספירה בלילה. הוא ייפתח לך ${when}.`;
+  return `״מה קשה לקבוצה״ מוצג רק למי שנספרים בו: מי שבקבוצה שבוע לפחות. הספירה מתעדכנת בלילה, והוא ייפתח לך ${when}.`;
 }
 
 /** P-8's opted-out line (§12.5.U's version). */
-export const OUT_LINE = "התשובות שלך לא נספרות, ולכן גם ״מה קשה לקבוצה״ לא מוצג לך. אפשר לחזור לספירה ב׳שלי׳, והוא יחזור אחרי הספירה של הלילה.";
+export const OUT_LINE = "התשובות שלך לא נספרות, ולכן גם ״מה קשה לקבוצה״ לא מוצג לך. אפשר לחזור לספירה ב״שלי״, והוא יחזור אחרי הספירה של הלילה.";
 /** P-9: a lecture with no row yet. */
-export const EMPTY_LINE = `בהרצאה הזו עוד אין מספיק תשובות. זה מופיע כשלפחות ${FLOOR} מכם מתרגלים אותה, ומתעדכן בלילה.`;
+export const EMPTY_LINE = `בהרצאה הזו עוד אין מספיק תשובות. הנושאים מופיעים כשלפחות ${FLOOR} מכם מתרגלים אותה, ומתעדכנים בלילה.`;
 /** P-12, with §12.5.U's last sentence. */
 export const SETTING_LINE =
-  "התשובות, סימוני ׳על בטוח׳, השכחות וסימוני ׳לא ברור׳ שלך לא ייספרו ב״מה קשה לקבוצה״, ב׳דרושה אסוציאציה׳ ובבחירת השאלות, מהלילה הבא. אפשר לחזור בכל רגע. מי שיוצאים מהספירה לא רואים את ״מה קשה לקבוצה״.";
+  "מהלילה הבא, התשובות שלך, סימוני ׳על בטוח׳, הכרטיסיות ששכחת וסימוני ׳לא ברור׳ לא ייספרו ב״מה קשה לקבוצה״, ב״דרושה אסוציאציה״ ובבחירת השאלות. אפשר לחזור בכל רגע. מי שיוצאים מהספירה לא רואים את ״מה קשה לקבוצה״.";
 
 /** P-7's opening: tomorrow's meeting, or the next one. */
 export function briefHead(nextMeetingDay: string | null, today: string): string {

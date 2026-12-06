@@ -130,7 +130,7 @@ export function ExhibitBody({ ctx, lectureId, onShown }: { ctx: Ctx; lectureId: 
       <p className="a-h2">{isolateLatin(claimOf(e), `oc${e.trap_id}`)}</p>
       <p className="a-small a-muted">{isolateLatin(plaqueLine(e), `op${e.trap_id}`)}</p>
       <p className="a-para">
-        <b>האמת:</b> {isolateLatin(e.truth, `ot${e.trap_id}`)}
+        <b>נכון:</b> {isolateLatin(e.truth, `ot${e.trap_id}`)}
         {e.slides[0] ? (
           <>
             {" "}
@@ -139,7 +139,7 @@ export function ExhibitBody({ ctx, lectureId, onShown }: { ctx: Ctx; lectureId: 
         ) : null}
       </p>
       <button type="button" className="a-btn small" onClick={shown}>
-        ממשיכים בהקראה
+        להמשיך בהקראה
       </button>
     </aside>
   );

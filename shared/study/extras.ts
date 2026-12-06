@@ -54,9 +54,9 @@ export function trapMeter(mine: readonly MyTrap[], now: number): TrapMeter {
   else if (toFix) parts.push(toFix === 1 ? "שאלה אחת שלך מחכה לתיקון" : `${toFix} שאלות שלך מחכות לתיקון`);
   let next = "";
   if (!ok.length && !toFix) next = "שאלה שעוברת את הבדיקה נכנסת לבנק של כולם, בלי שם.";
-  else if (waiting === 1) next = ok.length === 1 ? "השם יופיע אחרי שתישאל במבחן קבוצתי." : "אחת עוד מחכה למבחן קבוצתי, ואז יופיע השם.";
+  else if (waiting === 1) next = ok.length === 1 ? "השם שלך יופיע אחרי שהשאלה תעלה במבחן קבוצתי." : "אחת עוד מחכה למבחן קבוצתי, ואז יופיע השם.";
   else if (waiting > 1) next = `${waiting} עוד מחכות למבחן קבוצתי, ואז יופיע השם.`;
-  if (leftToday < TRAPS.DRAFTS_A_DAY) next = [next, leftToday ? `נשארו היום ${count(leftToday, "שאלה חדשה אחת", "שאלות חדשות")}.` : "להיום נגמרו השאלות החדשות; מחר אפשר שוב."].filter(Boolean).join(" ");
+  if (leftToday < TRAPS.DRAFTS_A_DAY) next = [next, leftToday ? `אפשר לכתוב היום עוד ${count(leftToday, "שאלה אחת", "שאלות")}.` : "היום כבר אי אפשר לכתוב עוד שאלות. מחר אפשר שוב."].filter(Boolean).join(" ");
   return { inBank: ok.length, named, waiting, toFix, leftToday, line: parts.join(" · "), next };
 }
 
@@ -75,7 +75,7 @@ export type BlankMeter = {
  *  lectures (study_slide_tables, by shape: `others.tables` in
  *  `others.lectures` lectures). */
 export function blankMeter(here: number, others: { tables: number; lectures: number }): BlankMeter {
-  const need = `טבלה ריקה נפתחת על טבלה בשקף עם ${BLANK.MIN_BODY_ROWS} שורות לפחות מתחת לכותרת, ממצגת PowerPoint.`;
+  const need = `״טבלה ריקה״ צריכה טבלה עם ${BLANK.MIN_BODY_ROWS} שורות לפחות מתחת לכותרת, בשקף של מצגת PowerPoint.`;
   const elsewhere = others.tables
     ? `ב${others.lectures === 1 ? "הרצאה אחרת" : `-${others.lectures} הרצאות אחרות`} יש ${count(others.tables, "טבלה אחת", "טבלאות")} בשקפים.`
     : "";

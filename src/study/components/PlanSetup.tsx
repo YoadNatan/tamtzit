@@ -87,7 +87,7 @@ export default function PlanSetup({
       const known = Object.fromEntries(ids.map((id) => [id, real?.facts[id] ?? facts[id] ?? { id, title: lectures.find((l) => l.id === id)?.title ?? "", parts: 1, readers: 0, readByMe: false }]));
       const saved = await planDayRows(r.id).catch(() => []);
       await saveLaneDays(p, buildLane(p, known, null, []), saved, (l) => known[l]?.title ?? "", Boolean(plan)).catch(() => 0);
-      ctx.say(plan ? "התוכנית עודכנה, עם השם שלך." : "התוכנית נבנתה. כולם רואים אותה ב״יחד״.");
+      ctx.say(plan ? "התוכנית עודכנה. השינוי נשמר עם השם שלך." : "התוכנית נבנתה. כולם רואים אותה ב״יחד״.");
       onSaved();
       ctx.go({ v: "plan" }, { replace: true });
     } catch (e) {
@@ -122,7 +122,7 @@ export default function PlanSetup({
           <div className="a-stack pl-fields">
             <label className="a-field">
               <span>שם המבחן</span>
-              <input className="a-input" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} dir="auto" placeholder="מבחן בלוק פתוגן-מאכסן" />
+              <input className="a-input" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} dir="auto" placeholder="למשל: מבחן בלוק פתוגן-מאכסן" />
             </label>
             <label className="a-field">
               <span>תאריך המבחן</span>
@@ -160,7 +160,7 @@ export default function PlanSetup({
         <li className="a-li">
           <div>
             <b>בחופש הלמידה</b>
-            <span className="m">שחזורים, ומה שלא ישב טוב</span>
+            <span className="m">מבחנים קודמים ומה שלא ישב טוב</span>
             <div className="a-seg pl-hours" role="radiogroup" aria-label="שעות ביום בחופש הלמידה">
               {LEAVE_HOURS.map((h) => (
                 <button key={h} type="button" className="a-btn small" role="radio" aria-checked={leave === h} onClick={() => setLeave(h)}>
@@ -200,7 +200,7 @@ export default function PlanSetup({
           {error}
         </p>
       ) : null}
-      <p className="a-small a-muted">כולם יכולים לערוך, ועל כל שינוי יש שם.</p>
+      <p className="a-small a-muted">כולם יכולים לערוך, וכל שינוי נשמר עם שם.</p>
       <StickyActions>
         <button type="button" className="a-btn primary wide" disabled={!ready || busy} onClick={() => void save()}>
           {plan ? "לשמור את התוכנית" : "לבנות את התוכנית"}
@@ -227,7 +227,7 @@ export function SlipCard({ ctx, plan, missed, facts, onPriced }: { ctx: Ctx; pla
     setError("");
     try {
       await priceSlip(plan.id, missed.day, choice, choice === "longer" ? prices.until : null);
-      ctx.say(`נבחר: ${choice === "longer" ? prices.longer : prices.drop}. השינוי נשמר עם השם שלך.`);
+      ctx.say(`בחרת: ${choice === "longer" ? prices.longer : prices.drop}. השינוי נשמר עם השם שלך.`);
       onPriced();
     } catch (e) {
       setError(failText(codeOf(e), "plan"));
@@ -240,11 +240,11 @@ export function SlipCard({ ctx, plan, missed, facts, onPriced }: { ctx: Ctx; pla
     <section className="a-card flat pl-slip" aria-label="יום שלא הספקנו">
       <div className="a-row between">
         <b dir="rtl">
-          {when} לא הספקנו את {isolateLatin(row?.title ?? "הבלוק", "ps")}
+          {when} לא הספקנו את {isolateLatin(row?.title ?? "מה שתוכנן", "ps")}
         </b>
         {tag ? <span className="a-tag">{tag}</span> : null}
       </div>
-      <p className="a-small">{`הבלוק זז ${to}. כדי לסיים בזמן, בוחרים אחד:`}</p>
+      <p className="a-small">{`זה עובר ${to}. כדי לסיים בזמן, בוחרים אחד:`}</p>
       <div className="a-stack">
         <button type="button" className="a-btn" disabled={busy} onClick={() => void choose("longer")}>
           {prices.longer}

@@ -123,7 +123,7 @@ export function useParagraphPulse(lc: LectureCtx): (part: number, anchor: number
   return (part: number, anchor: number) =>
     spots?.has(`${part}.${anchor}`) ? (
       <span key="pulse" className="a-chip group pulse-spot" data-pulse-spot={`${part}.${anchor}`}>
-        {reading ? "קשה לנו · כדאי להאט" : "הפסקה הזאת קשה לנו"}
+        {reading ? "קשה לנו · כדאי להאט" : "הפסקה הזו קשה לנו"}
       </span>
     ) : null;
 }

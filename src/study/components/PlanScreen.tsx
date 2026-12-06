@@ -176,7 +176,7 @@ export default function PlanScreen({ route, ctx }: ScreenProps<"plan">) {
             לבנות תוכנית
           </RouteLink>
         </section>
-        <p className="a-small a-muted">כולם יכולים לערוך, ועל כל שינוי יש שם.</p>
+        <p className="a-small a-muted">כולם יכולים לערוך, וכל שינוי נשמר עם שם.</p>
       </main>
     );
 
@@ -245,7 +245,7 @@ export default function PlanScreen({ route, ctx }: ScreenProps<"plan">) {
     </nav>
   );
 
-  const mine = day && day.day === today ? <MyLane ctx={ctx} plan={plan} data={data} groupEnd={dayEnd(blocks, startClock)} /> : <p className="a-small a-muted pl-mine-later">המסלול שלך נבנה בכל בוקר מחדש, ממה שחוזר אליך באותו יום.</p>;
+  const mine = day && day.day === today ? <MyLane ctx={ctx} plan={plan} data={data} groupEnd={dayEnd(blocks, startClock)} /> : <p className="a-small a-muted pl-mine-later">המסלול שלך נבנה מחדש בכל בוקר, ממה שיש לך לחזור עליו באותו יום.</p>;
 
   if (route.lane === "mine")
     return (
@@ -294,7 +294,7 @@ export default function PlanScreen({ route, ctx }: ScreenProps<"plan">) {
           movedLabel={day?.movedFrom && dayOfDate(day.day) - dayOfDate(day.movedFrom) === 1 ? "הוזז מאתמול" : "הוזז"}
         />
       ) : (
-        <p className="a-card flat a-muted">{day?.dropped ? "על יום החזרה הזה ויתרנו. נשארו השחזורים." : "אין בלוקים ביום הזה."}</p>
+        <p className="a-card flat a-muted">{day?.dropped ? "על יום החזרה הזה ויתרנו. נשארו המבחנים הקודמים." : "אין כלום במסלול הקבוצתי ביום הזה."}</p>
       )}
       {saved ? (
         <RouteLink to={{ v: "marathon", m: saved.id }} go={ctx.go} className="a-btn ghost small pl-open-day">
@@ -348,7 +348,7 @@ function MyLane({ ctx, plan, data, groupEnd }: { ctx: ScreenProps<"plan">["ctx"]
     };
   }, [ctx.group.id, ctx.userId, plan, data]);
   if (!rows) return <Loading />;
-  if (!rows.length) return <p className="a-card flat a-muted pl-mine-empty">אין כרגע כלום במסלול שלך. כשמתרגלים, הוא מתמלא.</p>;
+  if (!rows.length) return <p className="a-card flat a-muted pl-mine-empty">המסלול שלך ריק כרגע. הוא מתמלא כשמתרגלים.</p>;
   let t = Math.ceil((groupEnd + 30) / 30) * 30;
   return (
     <ul className="a-list pl-day pl-mine" aria-label="המסלול שלך">

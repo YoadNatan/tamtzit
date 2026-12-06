@@ -83,7 +83,7 @@ function MarathonList({ ctx }: { ctx: ScreenProps<"marathon">["ctx"] }) {
         </ul>
       ) : (
         <section className="a-card dashed empty pl-empty">
-          <p className="a-para">עוד אין מפגש למידה. קובעים מועד, בוחרים הרצאות, ומסמנים מי בפנים.</p>
+          <p className="a-para">עוד אין מפגש למידה. קובעים מועד, בוחרים הרצאות ומסמנים מי בפנים.</p>
         </section>
       )}
       <div className="a-row pl-days">
@@ -277,7 +277,7 @@ function MarathonEdit({ ctx, id }: { ctx: ScreenProps<"marathon">["ctx"]; id?: s
       const minutes = hours * 60;
       const starts = new Date(dayStart(dayOfDate(day)) + (minutesOfClock(clock) - 240) * 60_000).toISOString();
       const mid = await saveMarathon(ctx.group.id, { id: have?.id ?? null, version: have?.version ?? null, title: title.trim(), starts_at: starts, minutes, lecture_ids: chosen, agenda: marathonAgenda(parts, minutes) });
-      ctx.say(have ? "מפגש הלמידה עודכן, עם השם שלך." : "מפגש הלמידה נקבע. כולם רואים אותו ב״יחד״.");
+      ctx.say(have ? "מפגש הלמידה עודכן. השינוי נשמר עם השם שלך." : "מפגש הלמידה נקבע. כולם רואים אותו ב״יחד״.");
       ctx.go({ v: "marathon", m: mid || have?.id }, { replace: true });
     } catch (e) {
       setError(failText(codeOf(e), "marathon"));
@@ -294,7 +294,7 @@ function MarathonEdit({ ctx, id }: { ctx: ScreenProps<"marathon">["ctx"]; id?: s
         <section className="a-card flat a-stack">
           <label className="a-field">
             <span>שם</span>
-            <input className="a-input" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} dir="auto" placeholder="ערב מלריה" />
+            <input className="a-input" value={title} maxLength={120} onChange={(e) => setTitle(e.target.value)} dir="auto" placeholder="למשל: ערב מלריה" />
           </label>
           <label className="a-field">
             <span>יום</span>
@@ -321,7 +321,7 @@ function MarathonEdit({ ctx, id }: { ctx: ScreenProps<"marathon">["ctx"]; id?: s
             ))}
             {!order.length ? <p className="a-small a-muted">עוד אין הרצאות בספרייה.</p> : null}
           </fieldset>
-          <p className="a-small a-muted">סדר היום נבנה מההרצאות: הקראה ומבחן קבוצתי על כל אחת, והפסקות ביניהן. כולם יכולים לערוך, ועל כל שינוי יש שם.</p>
+          <p className="a-small a-muted">סדר היום נבנה מההרצאות: הקראה ומבחן קבוצתי על כל אחת, והפסקות ביניהן. כולם יכולים לערוך, וכל שינוי נשמר עם שם.</p>
         </section>
       )}
       {error ? (

@@ -193,7 +193,7 @@ export function BossEndBody({ ctx, state }: { ctx: Ctx; state: unknown }) {
     try {
       const n = await bossLootSave(quizId);
       setSaved(n);
-      ctx.say(n ? "הטעויות נכנסו לתור שלך לימים הקרובים." : "הטעויות כבר בתור שלך.");
+      ctx.say(n ? "הטעויות נכנסו לחזרה שלך לימים הקרובים." : "הטעויות כבר בחזרה שלך.");
     } catch (e) {
       setError(failText(e instanceof Error ? e.message : "", "boss"));
     }
@@ -229,7 +229,7 @@ export function BossEndBody({ ctx, state }: { ctx: Ctx; state: unknown }) {
         </div>
         {lastText ? <p className="a-para">{isolateLatin(`${lastText.title}. ${lastText.line}`, "blt")}</p> : null}
         {s.players.length ? (
-          <div className="a-row boss-players" aria-label="שיחקו">
+          <div className="a-row boss-players" aria-label="מי השתתפו">
             {s.players
               .filter((p) => !p.left)
               .slice(0, 8)
@@ -238,7 +238,7 @@ export function BossEndBody({ ctx, state }: { ctx: Ctx; state: unknown }) {
               ))}
           </div>
         ) : null}
-        <span className="a-small">על השתתפות, לא על ציון.</span>
+        <span className="a-small">רואים מי השתתפו, לא מי צדקו.</span>
       </section>
 
       {b.moments.length ? (
@@ -278,7 +278,7 @@ export function BossEndBody({ ctx, state }: { ctx: Ctx; state: unknown }) {
       {played ? (
         <section className="a-card flat boss-loot" aria-labelledby="boss-loot-h">
           {loot === null ? (
-            <p className="a-small a-muted">טוען את הטעויות שלך…</p>
+            <p className="a-small a-muted">טוענים את הטעויות שלך…</p>
           ) : loot.length ? (
             <>
               <div className="a-row between">
@@ -302,7 +302,7 @@ export function BossEndBody({ ctx, state }: { ctx: Ctx; state: unknown }) {
                 </p>
               ) : null}
               <button type="button" className="a-btn primary wide" onClick={() => void save()} disabled={saved !== null}>
-                {saved !== null ? "בתוכנית שלך ✓" : "לתוכנית שלי"}
+                {saved !== null ? "בתוכנית שלי ✓" : "לתוכנית שלי"}
               </button>
               {saved !== null && flags.today ? (
                 <RouteLink to={{ v: "today" }} go={ctx.go} className="a-btn small">
@@ -316,12 +316,12 @@ export function BossEndBody({ ctx, state }: { ctx: Ctx; state: unknown }) {
                 <b id="boss-loot-h">לחזרה שלך</b>
                 <span className="a-chip">רק לך</span>
               </div>
-              <p className="a-small">לא טעית באתגר הזה, אז אין מה לחזור עליו.</p>
+              <p className="a-small">לא טעית באתגר הזה, אז אין מה לחזור עליו. שווה צילום מסך.</p>
             </>
           )}
         </section>
       ) : null}
-      <p className="a-small a-muted">{won ? LOST_LINE : "הסבב החוזר מחכה ב׳יחד׳ מהיום הלימודי הבא, עם הנושאים שנשארו פתוחים."}</p>
+      <p className="a-small a-muted">{won ? LOST_LINE : "הסבב החוזר ייפתח מחר ב״יחד״, עם הנושאים שנשארו פתוחים."}</p>
     </>
   );
 }

@@ -38,7 +38,7 @@ export type ExhibitState = "new" | "falling" | "hanging" | "retired";
 
 /** The exhibit's chip (museum.html): the word is the chip, never colour alone. */
 export const STATE_CHIP: Record<ExhibitState, { text: string; tone: string }> = {
-  new: { text: "חדש", tone: "busy" },
+  new: { text: "חדשה", tone: "busy" },
   falling: { text: "עוד טועים בה", tone: "warn" },
   hanging: { text: "עדיין פתוחה", tone: "" },
   retired: { text: "נסגרה", tone: "ok" },
@@ -87,14 +87,14 @@ export function groupNeedPct(need: number): number {
 
 /** The group itself is below the floor (fewer than 3 counted members). */
 export function museumGroupNeedLine(need: number): string {
-  return need <= 1 ? `הטעויות הנפוצות נפתחות מ-${MUSEUM.FLOOR} מתרגלים: עוד אדם אחד וזה נפתח.` : `הטעויות הנפוצות נפתחות מ-${MUSEUM.FLOOR} מתרגלים: עוד ${need} אנשים וזה נפתח.`;
+  return need <= 1 ? `טעויות נפוצות מופיעות רק כשיש לפחות ${MUSEUM.FLOOR} מתרגלים. עוד אדם אחד וזה נפתח.` : `טעויות נפוצות מופיעות רק כשיש לפחות ${MUSEUM.FLOOR} מתרגלים. עוד ${need} אנשים וזה נפתח.`;
 }
 
 /** The empty museum: what makes an exhibit (never a dead end: the meter and practice beside it). */
 export const EMPTY_LINE = `טעות נכנסת לכאן כש-${MUSEUM.FLOOR} מכם בוחרים ׳על בטוח׳ באותה תשובה שגויה. הרשימה מתעדכנת בלילה.`;
 /** museum.html's sub line and footer. */
 export const SUB_LINE = `רק טעויות ׳על בטוח׳ של לפחות ${MUSEUM.FLOOR} מכם`;
-export const FOOT_LINE = "טעות חדשה מופיעה רק למחרת, כדי שאי אפשר יהיה לנחש מי.";
+export const FOOT_LINE = "טעות חדשה מופיעה רק למחרת, כדי שאי אפשר יהיה לנחש מי טעה.";
 export const RETIRE_LINE = "נסגרו: כולם ענו נכון ביומיים שונים";
 
 /** The exhibit's claim, as the plaque says it, or the trap option itself in quotes. */
@@ -129,9 +129,9 @@ export const VACCINE_WHY =
   "כמה מכם טעו בזה ׳על בטוח׳, אז הכרטיסייה מגיעה לכולם, גם אם לא טעית בזה. היא יוצאת מהחזרות כשכל הקבוצה עונה נכון ביומיים שונים.";
 
 /** P-8's line, for the museum: an opted-out member reads no exhibit (reading is reciprocal, review SEC-8). */
-export const OUT_LINE = "התשובות שלך לא נספרות, ולכן גם הטעויות הנפוצות לא מוצגות לך. אפשר לחזור לספירה ב׳שלי׳, והן יחזרו אחרי הספירה של הלילה.";
+export const OUT_LINE = "התשובות שלך לא נספרות, ולכן גם הטעויות הנפוצות לא מוצגות לך. אפשר לחזור לספירה ב״שלי״, והן יחזרו אחרי הספירה של הלילה.";
 /** P-14 with its meter, for the museum (decision 1: a week in the group, no account). */
 export function waitingLine(daysLeft: number): string {
   const when = daysLeft <= 1 ? "מחר" : daysLeft === 2 ? "בעוד יומיים" : `בעוד ${daysLeft} ימים`;
-  return `הטעויות הנפוצות מוצגות למי שנספרים: שבוע בקבוצה, והספירה בלילה. הן ייפתחו לך ${when}.`;
+  return `הטעויות הנפוצות מוצגות רק למי שנספרים: מי שבקבוצה שבוע לפחות. הספירה מתעדכנת בלילה, והן ייפתחו לך ${when}.`;
 }

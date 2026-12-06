@@ -74,7 +74,7 @@ export function MyLaneRows({ ctx }: { ctx: Ctx }) {
       <RouteLink to={{ v: "plan", lane: "mine" }} go={ctx.go} className="a-li row-link">
         <div>
           <b>המסלול שלך בתוכנית</b>
-          <span className="m">רק לך: מה שחוזר אליך היום, לצד המסלול של הקבוצה</span>
+          <span className="m">רק לך: החזרה של היום, לצד המסלול של הקבוצה</span>
         </div>
       </RouteLink>
     </nav>
@@ -104,7 +104,7 @@ export function EveCard({ ctx }: { ctx: Ctx }) {
         <b>הלילה שלפני</b>
         <span className="a-chip warn">{eve.when}</span>
       </div>
-      <p className="a-small a-muted">השקף המסכם, האסוציאציות שלך והטעויות ׳על בטוח׳ שלך, הרצאה אחרי הרצאה.</p>
+      <p className="a-small a-muted">השקף המסכם, האסוציאציות והטעויות ׳על בטוח׳ שלך, הרצאה אחרי הרצאה.</p>
       <div className="a-wrap">
         {eve.lectures.map((l) => (
           <RouteLink key={l.id} to={{ v: "eve", l: l.id }} go={ctx.go} className="a-chip busy">

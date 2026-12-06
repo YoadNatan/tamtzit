@@ -186,7 +186,7 @@ export default function MuseumScreen({ route, ctx }: ScreenProps<"museum">) {
                     <StateChip e={e} />
                   </span>
                   <span className="m">
-                    האמת: {isolateLatin(e.truth, `t${e.trap_id}`)}
+                    נכון: {isolateLatin(e.truth, `t${e.trap_id}`)}
                     <Slides n={e.slides} />
                   </span>
                 </div>
@@ -223,7 +223,7 @@ function FeatureCard({ e }: { e: Exhibit }) {
       <span className="a-small a-muted">{isolateLatin(plaqueLine(e), `p${e.trap_id}`)}</span>
       <div className="a-divider" />
       <p className="a-para">
-        <b>האמת:</b> {isolateLatin(e.truth, `t${e.trap_id}`)}
+        <b>נכון:</b> {isolateLatin(e.truth, `t${e.trap_id}`)}
         <Slides n={e.slides} />
       </p>
       {e.confused ? (

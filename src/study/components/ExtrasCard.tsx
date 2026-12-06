@@ -54,7 +54,7 @@ export default function ExtrasCard({ ctx, lectureId, slides }: { ctx: Ctx; lectu
         <section className={`a-card extras-blank${blank.empty ? " dashed" : ""}`} aria-labelledby="blank-h">
           <div className="a-sec">
             <h2 id="blank-h">טבלה ריקה</h2>
-            <span className="a-small a-muted">בלי עלות</span>
+            <span className="a-small a-muted">בחינם</span>
           </div>
           <p className="a-small a-muted blank-meter">{blank.line}</p>
           {tables.length ? (

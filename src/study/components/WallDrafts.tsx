@@ -122,7 +122,7 @@ export default function WallDrafts({ route, ctx, lecture, sections }: ScreenProp
         <h1 className="t">תנו לי 3 · {richText(topic, "tp")}</h1>
       </Head>
       <p className="ph-sub">
-        <span>נכתבו פעם אחת, ונשמרות על הפסקה לכל הקבוצה</span>
+        <span>הטיוטות נכתבות פעם אחת לכל פסקה, ונשמרות לכל הקבוצה</span>
       </p>
       {para ? (
         <p className="a-para marked" dir="rtl">
@@ -155,7 +155,7 @@ export default function WallDrafts({ route, ctx, lecture, sections }: ScreenProp
           <li key={`${i}-${d.technique}`} className={`a-card flat wall-draft${i === 0 ? " first" : ""}`}>
             <div className="a-row between">
               <span className="a-chip busy">{`${i + 1} · ${d.technique}`}</span>
-              <span className="a-small a-muted">טיוטה – תשפרו</span>
+              <span className="a-small a-muted">טיוטה · אפשר לשפר</span>
             </div>
             <p className="a-para" dir="rtl">
               {richText(d.hook, `h${i}`)}
@@ -184,7 +184,7 @@ export default function WallDrafts({ route, ctx, lecture, sections }: ScreenProp
           {error}
         </p>
       ) : null}
-      <p className="a-small a-muted">שום דבר לא עולה לקיר בלי בן אדם, בשם או בלי שם. לפני שהמנצחת נכנסת לכרטיסיות, היא נבדקת מול הפסקה.</p>
+      <p className="a-small a-muted">שום טיוטה לא עולה לקיר עד שמישהו מפרסם אותה, בשם או בלי שם. האסוציאציה המנצחת נבדקת מול הפסקה לפני שהיא נכנסת לכרטיסיות.</p>
       <StickyActions>
         <button className="a-btn wide" onClick={() => open("line")}>
           <Icon name="pen" size={12} /> לכתוב משלי
