@@ -127,7 +127,7 @@ function OrderPick(p: SetProps) {
         </ol>
       ) : null}
       {/* The instruction stays while the member orders, not only before the first tap. */}
-      {!p.disabled ? <p className="a-small a-muted qt-how">נוגעים בשלבים לפי הסדר, מהראשון לאחרון. ↑ ↓ מזיזים, ✕ מחזיר.</p> : null}
+      {!p.disabled ? <p className="a-small a-muted qt-how">לוחצים על השלבים לפי הסדר, מהראשון לאחרון. ↑ ↓ מזיזים, ✕ מחזיר.</p> : null}
       {/* Every step placed: no empty "השלבים" left under the order. */}
       {placed.length < p.options.length ? (
         <>

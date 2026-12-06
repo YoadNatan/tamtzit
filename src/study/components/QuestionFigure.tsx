@@ -338,7 +338,7 @@ export default function QuestionFigure(p: FigureProps) {
       {label && p.answered ? <Legend layout={label} answered={p.answered} /> : null}
       <figcaption className="a-row between qf-foot">
         <span className="a-small a-muted">
-          {scale > 1 ? "השרטוט מוגדל: אפשר לגלול לצדדים" : label?.mode === "tap" ? "אפשר לגעת במספר או לבחור למטה" : "מתוך השקפים"}
+          {scale > 1 ? "השרטוט מוגדל, אפשר לגלול לצדדים" : label?.mode === "tap" ? "אפשר ללחוץ על מספר או לבחור למטה" : "מתוך השקפים"}
         </span>
         <button type="button" className="a-btn ghost qf-zoom" disabled={state !== "ok"} onClick={() => setBig(true)}>
           להגדיל

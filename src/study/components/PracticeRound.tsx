@@ -81,7 +81,7 @@ export default function PracticeRound({ route, ctx }: ScreenProps<"practice">) {
     return (
       <main className="practice-round">
         <Head back={<BackLink go={ctx.go} fallback={{ v: "practice", l: lectureId }} />} title="סבב חדש" />
-        <p className="a-error">הספירה לא נטענה. כדאי לבדוק את החיבור ולנסות שוב.</p>
+        <p className="a-error">השאלות לא נטענו. כדאי לבדוק את החיבור ולנסות שוב.</p>
       </main>
     );
   }
@@ -127,7 +127,7 @@ export default function PracticeRound({ route, ctx }: ScreenProps<"practice">) {
       ) : (
         <>
           <div className="a-sec">
-            <h2 id="from-h">מאיפה</h2>
+            <h2 id="from-h">אילו שאלות</h2>
           </div>
           <div className="a-wrap pr-sources" role="group" aria-labelledby="from-h">
             {SOURCES.map((s) => {

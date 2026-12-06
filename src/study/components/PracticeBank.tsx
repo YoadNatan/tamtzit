@@ -287,14 +287,14 @@ export default function PracticeBank({ route, ctx }: ScreenProps<"practice">) {
             "נכתבת מחדש אוטומטית."
           ) : (
             // No model's name in member copy (§5.11; design-models WP9: the check may run on any model).
-            "הבדיקה ענתה אחרת מהמפתח. אפשר לנסח אותה מחדש או להוריד."
+            "הבדיקה ענתה אחרת מהמפתח. אפשר לנסח את השאלה מחדש או להוריד אותה."
           )}</p>
         ) : d.check_state === "unchecked" ? (
-          <p className="a-small a-muted">הבדיקה לא הספיקה לבדוק אותה. אפשר להשאיר אותה בכל זאת.</p>
+          <p className="a-small a-muted">הבדיקה לא הגיעה לשאלה הזו. אפשר להשאיר אותה בכל זאת.</p>
         ) : null}
         {rewriting ? null : (
           <div className="a-row pb-actions">
-            <button type="button" className="a-btn" disabled={working || !keepOk} onClick={() => void act(d.id, () => keepDraft(d.id), staged ? "המקרה נוסף לבנק." : "נוספה לבנק.")}>
+            <button type="button" className="a-btn" disabled={working || !keepOk} onClick={() => void act(d.id, () => keepDraft(d.id), staged ? "המקרה נוסף לבנק." : "השאלה נוספה לבנק.")}>
               ✓ להשאיר
             </button>
             {staged ? null : (
@@ -314,7 +314,7 @@ export default function PracticeBank({ route, ctx }: ScreenProps<"practice">) {
   return (
     <main className="practice-bank">
       {head}
-      <div className="a-bars pb-bars" role="list" aria-label="כמה מהנקודות שצריך לדעת השאלות מכסות, לפי חלק">
+      <div className="a-bars pb-bars" role="list" aria-label="כמה מהנקודות שצריך לדעת מכוסות בשאלות, לפי חלק">
         {progress.map((p) => (
           <div key={p.part_idx} role="listitem" className={`r${p.points > 0 && p.covered >= p.points ? " ok" : ""}`} aria-label={`${p.title || `חלק ${p.part_idx + 1}`}: ${p.covered} מתוך ${p.points} נקודות`}>
             <span dir="auto">{barLabel(p.title || `חלק ${p.part_idx + 1}`, `bl${p.part_idx}-`)}</span>
@@ -356,7 +356,7 @@ export default function PracticeBank({ route, ctx }: ScreenProps<"practice">) {
           {pending.map(draftCard)}
         </ul>
       ) : !openBatches.length ? (
-        <p className="a-muted pb-done">{kept ? "כל השאלות של הבקשה טופלו." : "אין כאן שאלות שמחכות להחלטה."}</p>
+        <p className="a-muted pb-done">{kept ? "אין עוד שאלות שמחכות להחלטה." : "אין כאן שאלות שמחכות להחלטה."}</p>
       ) : null}
 
       <StickyActions>
@@ -391,11 +391,11 @@ function RewordSheet({ draft, lectureId, cost, onClose, onDone }: { draft: Draft
             <b>{richText(draft.question, "rq")}</b>
           </p>
           <label className="a-field">
-            <span>מה לשנות? (רשות)</span>
+            <span>מה לשנות? (לא חובה)</span>
             <textarea className="a-input" rows={3} maxLength={200} dir="rtl" placeholder="למשל: שאלה על המנגנון ולא על השם" value={note} onChange={(e) => setNote(e.target.value)} />
           </label>
           <p className="a-small a-muted">
-            אותה נקודה ואותו מפתח, בניסוח חדש, ונבדקת שוב. כ-<bdi dir="ltr">{cost}</bdi>.
+            השאלה תיכתב מחדש על אותה נקודה ועם אותו מפתח, ותיבדק שוב. כ-<bdi dir="ltr">{cost}</bdi>.
           </p>
           <div className="a-row sheet-actions">
             <button

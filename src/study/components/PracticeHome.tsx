@@ -88,7 +88,7 @@ export default function PracticeHome({ ctx }: ScreenProps<"practice">) {
             <Icon name="star" size={16} />
             סט חדש
           </h2>
-          <p className="a-small a-muted">שאלות חדשות על הרצאה, נבדקות לפני הבנק</p>
+          <p className="a-small a-muted">שאלות חדשות על הרצאה, וכל אחת נבדקת לפני שהיא נכנסת לבנק</p>
           <RouteLink to={{ v: "practice", x: "new" }} go={ctx.go} className="a-btn primary practice-make-go">
             <span aria-hidden="true">+ </span>ליצור סט
           </RouteLink>
@@ -155,7 +155,7 @@ export default function PracticeHome({ ctx }: ScreenProps<"practice">) {
                         {n
                           ? [
                               plural(n, "שאלה אחת", "שאלות"),
-                              o?.answered === 1 ? "תורגלה אחת" : `תורגלו ${o?.answered ?? 0}`,
+                              o?.answered === 1 ? "ענית על אחת" : `ענית על ${o?.answered ?? 0}`,
                               o?.wrong_now ? plural(o.wrong_now, "טעות אחת", "טעויות") : "",
                             ]
                               .filter(Boolean)
@@ -166,7 +166,7 @@ export default function PracticeHome({ ctx }: ScreenProps<"practice">) {
                     </RouteLink>
                     {!n && !writing.has(l.id) ? (
                       <RouteLink to={{ v: "practice", l: l.id, x: "new" }} go={ctx.go} className="a-btn small practice-create">
-                        {flags.make ? "סט חדש" : "יצירה"}
+                        {flags.make ? "סט חדש" : "שאלות חדשות"}
                       </RouteLink>
                     ) : null}
                   </li>

@@ -61,7 +61,7 @@ export default function PracticeTab({ lc, spot }: { lc: LectureCtx; spot: Spot }
     setChecking(id);
     try {
       await (kind === "question" ? questionStillTrue(id) : cardStillTrue(id));
-      lc.ctx.say(kind === "question" ? "סומן כנכון. השאלה חוזרת לתרגול." : "סומן כנכון. הכרטיסייה חוזרת לחזרות.");
+      lc.ctx.say(kind === "question" ? "סימנת שהשאלה עדיין נכונה. היא חוזרת לתרגול." : "סימנת שהכרטיסייה עדיין נכונה. היא חוזרת לחזרות.");
       setTry((n) => n + 1);
     } catch (e) {
       lc.ctx.say(failText(e instanceof Error ? e.message : "", kind === "question" ? "practice" : "cards"));
@@ -118,7 +118,7 @@ export default function PracticeTab({ lc, spot }: { lc: LectureCtx; spot: Spot }
                 <b dir="rtl">{isolateLatin(plain(q.question), `q${q.id}`)}</b>
                 {q.stale && !q.hidden ? (
                   <div className="a-callout warn n-stale">
-                    <span>הפסקה של השאלה הזו תוקנה. כדאי לבדוק שהיא עדיין נכונה; עד אז היא לא מופיעה בתרגול.</span>
+                    <span>הפסקה של השאלה הזו תוקנה. כדאי לבדוק שהשאלה עדיין נכונה. עד אז היא לא מופיעה בתרגול.</span>
                     <div className="a-row">
                       <button type="button" className="a-btn small" disabled={checking === q.id} onClick={() => void stillTrue("question", q.id)}>
                         עדיין נכון
@@ -142,7 +142,7 @@ export default function PracticeTab({ lc, spot }: { lc: LectureCtx; spot: Spot }
                 <b dir="rtl">{isolateLatin(plain(c.kind === "cloze" ? clozeQuestion(c.front, "…") : c.front), `c${c.id}`)}</b>
                 {c.stale ? (
                   <div className="a-callout warn n-stale">
-                    <span>הפסקה של הכרטיסייה הזו תוקנה. כדאי לבדוק שהיא עדיין נכונה; עד אז היא לא מופיעה בחזרות.</span>
+                    <span>הפסקה של הכרטיסייה הזו תוקנה. כדאי לבדוק שהכרטיסייה עדיין נכונה. עד אז היא לא מופיעה בחזרות.</span>
                     <div className="a-row">
                       <button type="button" className="a-btn small" disabled={checking === c.id} onClick={() => void stillTrue("card", c.id)}>
                         עדיין נכון

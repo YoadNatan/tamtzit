@@ -743,7 +743,7 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
     }
     ctx.go(at ? { v: "lecture", l, at } : { v: "lecture", l, slide: qq.slides[0] ?? 1 });
     // N: from a question answered wrong, straight to its paragraph.
-    if (flags.anchor && at && s?.results.some((r) => r.id === qq.id && !r.correct)) ctx.say("מהשאלה שטעית בה, ישר לפסקה");
+    if (flags.anchor && at && s?.results.some((r) => r.id === qq.id && !r.correct)) ctx.say("זו הפסקה של השאלה שטעית בה");
   };
 
   /* ── flags ── */
@@ -843,9 +843,9 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
       if (result.correct) {
         const m = data.mistakes.find((x) => x.question_id === (origin ?? qq.id) && Date.parse(x.wrong_at) < s.shownAt + 1);
         const said = S.mistakeNote({ wrongAt: m?.wrong_at ?? null, wrongHere: false, now: Date.now(), day: studyDay });
-        if (said === "tomorrow") note = "השאלה תחזור מחר, כדי לבדוק שזה נשאר";
+        if (said === "tomorrow") note = "השאלה תחזור מחר, כדי לבדוק שזה נשאר בראש";
         if (said === "cleared") note = "יצאה מרשימת הטעויות";
-        if (origin && data.danger.has(origin)) note = "חוזרת אליך עד פעמיים נכון ׳על בטוח׳, בימים שונים";
+        if (origin && data.danger.has(origin)) note = "חוזרת עד שעונים עליה נכון ׳על בטוח׳ פעמיים, בימים שונים";
       } else {
         // Another question on the same paragraph is what "בניסוח אחר" will ask (study_my_rewordings).
         const other = qq.anchor !== null && Object.values(data.byId).some((x) => x.id !== qq.id && isActive(x) && x.lecture_id === qq.lecture_id && x.part_idx === qq.part_idx && x.anchor === qq.anchor);
@@ -998,7 +998,7 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
             const [now] = await listQuestionsByIds([flagQ.id]).catch(() => [] as PublicQuestion[]);
             if (now?.hidden_at) {
               patchQuestion(flagQ.id, (x) => ({ ...x, hidden_at: now.hidden_at }));
-              ctx.say("נשלח לקבוצה. זה הדגל השני, אז השאלה יצאה מהתרגול של כולם עד שתיבדק מול השקף.");
+              ctx.say("נשלח לקבוצה. זה הדיווח השני, אז השאלה יצאה מהתרגול של כולם עד שתיבדק מול השקף.");
             } else ctx.say("נשלח לקבוצה.");
           }}
           onHide={() => {
@@ -1182,7 +1182,7 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
           {wrong.length ? (
             <>
               <div className="a-sec">
-                <h3>לחזור על</h3>
+                <h3>הטעויות בסבב</h3>
               </div>
               <ul className="a-list pq-review-list">{wrong.map(reviewRow)}</ul>
             </>
@@ -1205,7 +1205,7 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
                 })}
             </div>
           ) : null}
-          {left > 0 ? <p className="a-muted">{left === 1 ? "נשארה שאלה אחת שעוד לא תורגלה." : `נשארו ${left} שאלות שעוד לא תורגלו.`}</p> : null}
+          {left > 0 ? <p className="a-muted">{left === 1 ? "נשארה עוד שאלה אחת שלא ענית עליה." : `נשארו עוד ${left} שאלות שלא ענית עליהן.`}</p> : null}
           <button type="button" className="a-btn ghost pq-back" onClick={close}>
             חזרה לתרגול
           </button>
@@ -1311,7 +1311,7 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
               {/* What "לבדוק" waits for, right above it (§5.11; with practice sets). */}
               {flags.make && noteNow ? (
                 <p id="pq-check-why" className="a-small a-muted pq-foot-note">
-                  קודם לבחור כמה בטוחים
+                  קודם לסמן כמה בטוחים
                 </p>
               ) : null}
               <button

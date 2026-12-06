@@ -104,7 +104,7 @@ export const DEFAULT_STYLES: readonly Style[] = ["case", "mechanism", "drug_choi
 
 export const DIFFICULTIES = ["easy", "exam", "hard"] as const;
 export type Difficulty = (typeof DIFFICULTIES)[number];
-export const DIFFICULTY_HE: Record<Difficulty, string> = { easy: "קל", exam: "כמו במבחן", hard: "קשה" };
+export const DIFFICULTY_HE: Record<Difficulty, string> = { easy: "קלה", exam: "כמו במבחן", hard: "קשה" };
 export const DEFAULT_DIFFICULTY: Difficulty = "exam";
 
 /** At most this many questions in one request (מקיף on the example's 46 points gives 40). */
@@ -751,7 +751,7 @@ export type SessionState = "new" | "wrong" | "right";
 export type SessionCount = { lecture_id: string; part_idx: number; style: Style | "other"; state: SessionState; flagged: boolean; n: number };
 /** "מאיפה": לא נענו · טעיתי · סימנתי · הכול. */
 export type Source = "new" | "wrong" | "flagged" | "all";
-export const SOURCE_HE: Record<Source, string> = { new: "לא נענו", wrong: "טעיתי", flagged: "סימנתי", all: "הכול" };
+export const SOURCE_HE: Record<Source, string> = { new: "שלא עניתי", wrong: "שטעיתי", flagged: "שסימנתי לבדיקה", all: "הכול" };
 
 /** How many questions a choice gives: the union of the chosen sources,
  *  within the chosen parts and styles (none chosen: all of them). */

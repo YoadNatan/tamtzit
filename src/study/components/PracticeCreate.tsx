@@ -91,7 +91,7 @@ const LEVEL_LINE: Record<Level, string> = {
   focused: "ממוקד: רק החשוב ביותר, דגלים אדומים, התוויות נגד ותרופות לבחירה.",
   full: "מלא: כל נקודה שצריך לדעת מופיעה לפחות פעם. דגלים אדומים תמיד בפנים.",
   deep: "מקיף: כל נקודה שצריך לדעת, מכמה כיוונים.",
-  custom: "מספר אחר: בוחרים כמה, והשאלות הולכות לנקודות החשובות קודם.",
+  custom: "מספר אחר: בוחרים כמה שאלות, והן מכסות קודם את הנקודות החשובות.",
 };
 const LEVELS: Level[] = ["focused", "full", "deep", "custom"];
 const codeOf = (e: unknown) => (e instanceof Error ? e.message : String(e ?? ""));
@@ -424,11 +424,11 @@ function SetupScreen({ route, ctx }: ScreenProps<"practice">) {
           </ul>
           <p className="a-small a-muted">
             {stopped
-              ? "השרת הפסיק לפני שכל החלקים נשמרו. החלקים שכבר נקראו נשארים, ואפשר לקרוא את השאר שוב."
+              ? "החלקים שכבר נקראו נשמרו, ואפשר לקרוא שוב את השאר."
               : ahead
-                ? "הסיכום נכתב, אז הנקודות נקראות מעצמן, פעם אחת לכל הקבוצה. אפשר לצאת מהמסך: הוא יתעדכן כשהקריאה תסתיים."
+                ? "הסיכום מוכן, אז הנקודות נקראות מעצמן, פעם אחת לכל הקבוצה. אפשר לצאת מהמסך, והוא יתעדכן כשהקריאה תסתיים."
                 : mine
-                  ? "אפשר לצאת מהמסך או לנעול את הטלפון: הקריאה ממשיכה בשרת, והמסך יתעדכן כשחוזרים."
+                  ? "אפשר לצאת מהמסך או לנעול את הטלפון. הקריאה ממשיכה בינתיים, והמסך יתעדכן כשחוזרים."
                   : "המסך יתעדכן כשהקריאה תסתיים."}
           </p>
         </section>
@@ -442,17 +442,17 @@ function SetupScreen({ route, ctx }: ScreenProps<"practice">) {
               <ReadPart key={p.part_idx} v={{ part_idx: p.part_idx, title: p.title || `חלק ${p.part_idx + 1}`, state: "failed", points: 0, error: p.error }} />
             ))}
           </ul>
-          <p className="a-small a-muted">״לנסות שוב״ קורא רק את החלקים שלא נקראו.</p>
+          <p className="a-small a-muted">כשמנסים שוב, נקראים רק החלקים האלה.</p>
         </section>
       ) : never || stale ? (
         <section className="a-card flat pc-points" aria-labelledby="points-h">
           <h2 id="points-h" className="a-h2">
-            {never ? "קודם: הנקודות שצריך לדעת" : "הסיכום תוקן מאז שהנקודות נקראו"}
+            {never ? "קודם קוראים את הנקודות שצריך לדעת" : "הסיכום תוקן מאז שהנקודות נקראו"}
           </h2>
           <p className="a-small">
             {writing && never
               ? failText("summary not ready", "practice")
-              : "מהסיכום נקראות התרופות, המנגנונים, ההתוויות, תופעות הלוואי, התוויות הנגד והמספרים שצריך לזכור. לפיהן נקבע כמה שאלות, והן נקראות פעם אחת לכל הקבוצה."}
+              : "מהסיכום נקראות התרופות, המנגנונים, ההתוויות, תופעות הלוואי, התוויות הנגד והמספרים שצריך לזכור. לפי הנקודות האלה נקבע כמה שאלות ליצור, והן נקראות פעם אחת לכל הקבוצה."}
           </p>
           {writing && never ? null : <p className="a-small a-muted">כל חלק נקרא בנפרד, כמה בבת אחת: {readTime(plan.points.stale.length)}.</p>}
         </section>
@@ -550,7 +550,7 @@ function SetupScreen({ route, ctx }: ScreenProps<"practice">) {
               <>
                 <div className="a-sec">
                   <h2 id="styles-h">{flags.qtypes ? "שאלות אמריקאיות" : "סגנונות"}</h2>
-                  <span className="a-small a-muted">אפשר כמה</span>
+                  <span className="a-small a-muted">אפשר לבחור כמה</span>
                 </div>
                 <div className="a-wrap pc-styles" role="group" aria-labelledby="styles-h">
                   {(flags.qtypes ? MCQ_CHIPS : SHOWN_STYLES).map(chip)}
@@ -620,7 +620,7 @@ function SetupScreen({ route, ctx }: ScreenProps<"practice">) {
               ctx.go({ v: "practice", l: lectureId, x: "example" });
             }}
           >
-            המשך: דוגמה ומיקוד
+            להמשיך לדוגמה ולמיקוד
           </button>
         )}
       </StickyActions>
@@ -698,7 +698,7 @@ function ExampleScreen({ route, ctx }: ScreenProps<"practice">) {
   };
 
   if (!lecture || (!plan && !error)) return <Loading />;
-  const back = <BackLink go={ctx.go} fallback={{ v: "practice", l: lectureId, x: "new" }} label="→ מה ליצור" />;
+  const back = <BackLink go={ctx.go} fallback={{ v: "practice", l: lectureId, x: "new" }} label="→ שאלות חדשות" />;
   if (!plan) {
     return (
       <main className="practice-new">
@@ -723,7 +723,7 @@ function ExampleScreen({ route, ctx }: ScreenProps<"practice">) {
 
       <div className="a-sec">
         <h2 id="example-h">דוגמה לסגנון</h2>
-        <span className="a-small a-muted">רשות</span>
+        <span className="a-small a-muted">לא חובה</span>
       </div>
       <div className="a-card flat pc-example">
         <label className="sr-only" htmlFor="pc-example">
@@ -794,7 +794,7 @@ function ExampleScreen({ route, ctx }: ScreenProps<"practice">) {
 
       <div className="a-sec">
         <h2>על מה להתמקד</h2>
-        <span className="a-small a-muted">רשות</span>
+        <span className="a-small a-muted">לא חובה</span>
       </div>
       <label className="sr-only" htmlFor="pc-focus">
         על מה להתמקד
@@ -821,7 +821,7 @@ function ExampleScreen({ route, ctx }: ScreenProps<"practice">) {
             <span>כ-<bdi dir="ltr">{usd(total)}</bdi></span>
           </span>
         </div>
-        <p className="a-small a-muted">כל שאלה נפתרת שוב בלי המפתח לפני שהיא נכנסת לבנק. נשמרות לכל הקבוצה.</p>
+        <p className="a-small a-muted">כל שאלה נפתרת שוב בלי המפתח לפני שהיא נכנסת לבנק. השאלות נשמרות לכל הקבוצה.</p>
         {spent.groupUsd !== null ? (
           <p className="a-small a-muted">
             נוצלו החודש <bdi dir="ltr">{usd(spent.groupUsd)}</bdi> מתוך <bdi dir="ltr">{usd(spent.capUsd)}</bdi>.

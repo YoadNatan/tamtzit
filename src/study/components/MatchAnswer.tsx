@@ -129,7 +129,7 @@ export default function MatchAnswer(p: SetProps) {
         )}
       </div>
       <p className="a-small a-muted" aria-live="polite">
-        {said || (slot === null && held === null ? "נוגעים במקום ואז בתשובה, או בתשובה ואז במקום." : held !== null ? "עכשיו נוגעים במקום." : "עכשיו נוגעים בתשובה.")}
+        {said || (slot === null && held === null ? "לוחצים על מקום ואז על תשובה, או להפך." : held !== null ? "עכשיו לוחצים על מקום." : "עכשיו לוחצים על תשובה.")}
       </p>
     </div>
   );

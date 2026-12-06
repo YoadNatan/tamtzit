@@ -196,7 +196,7 @@ export default function PracticeQuestion(p: PracticeQuestionProps) {
       {lead > 0 ? (
         <details className="pq-sofar" open={!p.stepFolded} onToggle={(e) => setSofarOpen(e.currentTarget.open)}>
           <summary className="a-small">
-            {sofarOpen ? "המקרה עד כאן" : "המקרה עד כאן (להראות)"}
+            {sofarOpen ? "המקרה עד כאן" : "המקרה עד כאן (להציג)"}
             <span className="pq-sofar-chev" aria-hidden="true" />
           </summary>
           <p className="a-para pq-vignette" dir="rtl">
@@ -243,7 +243,7 @@ export default function PracticeQuestion(p: PracticeQuestionProps) {
         {figure(null)}
         {p.media}
         {set ? (
-          <Suspense fallback={<p className="a-small a-muted">רגע…</p>}>
+          <Suspense fallback={<p className="a-small a-muted">טוען…</p>}>
             <SetAnswer
               qid={q.id}
               options={q.options}
@@ -287,7 +287,7 @@ export default function PracticeQuestion(p: PracticeQuestionProps) {
           <section ref={bets} className="a-card flat pq-bet" aria-labelledby={`bet-${q.id}`}>
             <div className="a-row between">
               <b className="a-small" id={`bet-${q.id}`}>
-                כמה בטוחים? לפני הבדיקה
+                כמה בטוחים? מסמנים לפני שבודקים
               </b>
               <span className="a-chip">רק לך</span>
             </div>
@@ -299,7 +299,7 @@ export default function PracticeQuestion(p: PracticeQuestionProps) {
               ))}
             </div>
             <p className="a-small a-muted">
-              {p.dangerList ? "טעות ׳על בטוח׳ חוזרת אליך בניסוח אחר. " : ""}התשובה ומה שסימנת נשמרים רק אצלך.
+              {p.dangerList ? "טעות ׳על בטוח׳ חוזרת בניסוח אחר. " : ""}התשובה ומה שסימנת נשמרים רק אצלך.
             </p>
           </section>
         )}
@@ -339,7 +339,7 @@ export default function PracticeQuestion(p: PracticeQuestionProps) {
         {meta}
         {p.stem ?? stem}
         {p.media}
-        <Suspense fallback={<p className="a-small a-muted">רגע…</p>}>
+        <Suspense fallback={<p className="a-small a-muted">טוען…</p>}>
           <SetAnswer qid={q.id} options={q.options} prompts={prompts} value={[]} feedback={{ ...fb, choices: Array.isArray(chosen) ? chosen : null }} />
         </Suspense>
         {fb.takeaway.trim() ? (

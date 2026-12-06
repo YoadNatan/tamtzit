@@ -11,9 +11,9 @@ export const LETTERS = ["א", "ב", "ג", "ד", "ה", "ו"] as const;
 
 /** "הסימון של נועה: יש יותר מתשובה נכונה אחת. ״…״" (§6.1 #1). */
 export function flagLine(f: Pick<Flag, "user_id" | "reason" | "note">, nameOf: (id: string) => string): string {
-  const who = nameOf(f.user_id) || "ללא שם";
+  const who = nameOf(f.user_id) || "מישהו מהקבוצה";
   const note = f.note.trim();
-  return `הסימון של ${who}: ${REASONS[f.reason] ?? REASONS.other}.${note ? ` ״${note}״` : ""}`;
+  return `הדיווח של ${who}: ${REASONS[f.reason] ?? REASONS.other}.${note ? ` ״${note}״` : ""}`;
 }
 
 /** A name cut at the last whole word that fits in `max` characters, with

@@ -157,7 +157,7 @@ export default function LecturePractice({ route, ctx }: ScreenProps<"practice">)
             {[building.open ? "שאלות עוד נכתבות" : "", building.pending ? plural(building.pending, "שאלה אחת מחכה להחלטה", "שאלות מחכות להחלטה") : ""].filter(Boolean).join(" · ")}
           </p>
           <RouteLink to={{ v: "practice", l: lectureId, x: "bank", r: building.r.id }} go={ctx.go} className="a-btn">
-            {flags.make ? "לפתוח את הסט" : "לבנק שנבנה"}
+            {flags.make ? "לפתוח את הסט" : "לעבור על השאלות"}
           </RouteLink>
         </section>
       ) : null}
@@ -170,7 +170,7 @@ export default function LecturePractice({ route, ctx }: ScreenProps<"practice">)
           </h2>
           {mine ? (
             <p className="a-muted">
-              {mine.answered === 1 ? "תורגלה 1" : `תורגלו ${mine.answered}`} מתוך {mine.questions}
+              {mine.answered === 1 ? "ענית על אחת" : `ענית על ${mine.answered}`} מתוך {mine.questions}
               {mine.wrong_now ? ` · ${plural(mine.wrong_now, "טעות אחת", "טעויות")}` : ""}
               <span className="a-chip practice-mine">רק לך</span>
             </p>
@@ -221,7 +221,7 @@ export default function LecturePractice({ route, ctx }: ScreenProps<"practice">)
         <section className="a-stack practice-fix" aria-labelledby="fix-h">
           <div className="a-sec">
             <h2 id="fix-h">מחכות לבדיקה</h2>
-            <span className="a-small a-muted">שני דגלים</span>
+            <span className="a-small a-muted">שני דיווחים</span>
           </div>
           <ul className="a-list">
             {twoFlags.map((x) => (
@@ -253,7 +253,7 @@ export default function LecturePractice({ route, ctx }: ScreenProps<"practice">)
                     {richText(flagLine(f, ctx.nameOf), `f${f.id}`)}
                   </p>
                 ))}
-                {x.retired_at ? <p className="a-small a-muted">הוצאה מהתרגול ע״י {ctx.nameOf(x.retired_by ?? "") || "ללא שם"}</p> : null}
+                {x.retired_at ? <p className="a-small a-muted">הוצאה מהתרגול ע״י {ctx.nameOf(x.retired_by ?? "") || "מישהו מהקבוצה"}</p> : null}
               </li>
             ))}
           </ul>
