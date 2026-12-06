@@ -290,10 +290,10 @@ export function CardEditSheet({
           {edit ? (
             <>
               <p className="note-line">התיקון יופיע לכל הקבוצה, וגם בייצוא הבא ל-Anki. אפשר לבטל אותו מההיסטוריה.</p>
-              <p className="note-line a-small a-muted">שינוי של העובדה עצמה: עדיף למחוק ולהוסיף כרטיסייה חדשה.</p>
+              <p className="note-line a-small a-muted">כדי לשנות את העובדה עצמה, עדיף למחוק את הכרטיסייה ולהוסיף חדשה.</p>
             </>
           ) : (
-            <p className="note-line a-muted">כרטיסייה שנוספת ידנית מסומנת בשם מי שהוסיף אותה.</p>
+            <p className="note-line a-muted">השם שלך יופיע על הכרטיסייה.</p>
           )}
           {newer ? (
             <div className="a-callout warn newer" role="status">
@@ -330,7 +330,7 @@ export function CardEditSheet({
               </label>
               <div className="a-row">
                 <button type="button" className="a-btn small" onMouseDown={(e) => e.preventDefault()} onClick={mark}>
-                  סימון החלק להשלמה
+                  לסמן את החלק להשלמה
                 </button>
               </div>
               <p className="a-callout quiet preview" dir="rtl">
@@ -344,13 +344,13 @@ export function CardEditSheet({
           </label>
           <label className="a-field">
             שקפים
-            <input className="a-input" inputMode="numeric" dir="ltr" value={draft.slides} placeholder="12, 14" onChange={(e) => set({ slides: e.target.value })} />
+            <input className="a-input" inputMode="numeric" dir="ltr" value={draft.slides} placeholder="למשל 12, 14" onChange={(e) => set({ slides: e.target.value })} />
           </label>
           {draft.figure ? (
             <div className="a-row thumb">
               {thumb ? <img src={thumb} alt="" /> : null}
               <button type="button" className="a-btn small" onClick={() => set({ figure: "" })}>
-                הסרת התמונה
+                להסיר את התמונה
               </button>
             </div>
           ) : null}
@@ -361,7 +361,7 @@ export function CardEditSheet({
           ) : null}
           <div className="a-row sheet-actions">
             <button className="a-btn primary" disabled={busy || gone || unchanged} onClick={() => void save(sheet.close)}>
-              שמירה
+              לשמור
             </button>
             <button className="a-btn ghost" onClick={sheet.close}>
               ביטול
@@ -406,7 +406,7 @@ export function CardHistorySheet({ card, nameOf, say, onClose }: { card: Card; n
       say(errText(err));
     }
   };
-  const who = (id: string | null) => (id && nameOf(id)) || "ללא שם";
+  const who = (id: string | null) => (id && nameOf(id)) || "מישהו מהקבוצה";
   return (
     <Sheet label="היסטוריית הכרטיסייה" className="card-sheet" onClose={onClose} head={<h2>היסטוריית הכרטיסייה</h2>}>
       {error ? <p className="a-error">{error}</p> : null}
@@ -430,7 +430,7 @@ export function CardHistorySheet({ card, nameOf, say, onClose }: { card: Card; n
                   </p>
                   <div className="a-row">
                     <button className="a-btn small" onClick={() => void revert(e)}>
-                      החזרה לגרסה הקודמת
+                      לחזור לגרסה הקודמת
                     </button>
                   </div>
                 </>
@@ -601,7 +601,7 @@ export function AnkiExportSheet({
               <label className="a-choice">
                 <input type="radio" name="scope" checked={scope === "mine"} onChange={() => setScope("mine")} />
                 <span>
-                  {`החפיסה שלך (${cardsWord(ownCount)}${mine.cards.length ? `, מהם ${mine.cards.length} מהטעויות שלך` : ""})`}
+                  {`החפיסה שלך (${cardsWord(ownCount)}${mine.cards.length ? `, מהן ${mine.cards.length} מהטעויות שלך` : ""})`}
                 </span>
               </label>
             ) : null}
@@ -631,10 +631,10 @@ export function AnkiExportSheet({
             </span>
           </label>
           <fieldset className="choice-list">
-            <legend>אפשרויות</legend>
+            <legend>סוג הקובץ</legend>
             <label className="a-choice">
               <input type="radio" name="format" checked={format === "apkg"} onChange={() => setFormat("apkg")} />
-              <span>חבילת Anki (מומלץ)</span>
+              <span>חבילת Anki (מומלצת)</span>
             </label>
             <label className="a-choice">
               <input type="radio" name="format" checked={format === "text"} onChange={() => setFormat("text")} />
@@ -644,11 +644,11 @@ export function AnkiExportSheet({
           <details className="howto" open={first}>
             <summary>איך מייבאים?</summary>
             <ul>
-              <li>פותחים את הקובץ באפליקציית Anki: AnkiMobile או AnkiDroid בטלפון, Anki במחשב.</li>
-              <li>באייפון פותחים את הקובץ באפליקציה AnkiMobile (בתשלום), או ב-Anki במחשב.</li>
+              <li>פותחים את הקובץ באפליקציית Anki: AnkiDroid באנדרואיד, AnkiMobile באייפון, או Anki במחשב.</li>
+              <li>באייפון, AnkiMobile בתשלום. אפשר גם לייבא ב-Anki במחשב.</li>
               <li>ההגדרות של Anki כבר נכונות: ״עדכן רשומות: אם חדש יותר״. ייצוא חוזר מעדכן כרטיסיות שתוקנו בקבוצה ושומר את ההתקדמות שכבר יש ב-Anki.</li>
               <li>כרטיסיות שנמחקו בקבוצה מגיעות עם התגית tamtzit::נמחק, ואפשר למחוק אותן ב-Anki.</li>
-              <li>AnkiWeb (האתר) לא מייבא חבילות: מייבאים באפליקציה.</li>
+              <li>AnkiWeb (האתר) לא מייבא חבילות, אז מייבאים באפליקציה.</li>
             </ul>
           </details>
           {error ? (
@@ -658,7 +658,7 @@ export function AnkiExportSheet({
           ) : null}
           <div className="a-row sheet-actions">
             <button className="a-btn primary" disabled={busy || !loaded || loaded.count === 0} onClick={() => void run(sheet.close)}>
-              {busy ? "מכינים את החבילה…" : "ייצוא"}
+              {busy ? "מכינים את החבילה…" : "לייצא"}
             </button>
             <button className="a-btn ghost" onClick={sheet.close}>
               ביטול
@@ -729,8 +729,8 @@ export function CardSettingsSheet({ settings, onChange, say, onClose }: { settin
 /* ─────────────── C6: one review home (C's end) ─────────────── */
 
 const HOMES: Array<[ReviewHome, string]> = [
-  ["app", "באפליקציה: לוח החזרות שלך כאן, בקצב שלך"],
-  ["anki", "ב-Anki: מייצאים וחוזרים שם; כאן לא יופיעו כרטיסיות לחזרה"],
+  ["app", "באפליקציה: חוזרים כאן"],
+  ["anki", "ב-Anki: מייצאים וחוזרים שם, וכאן לא יופיעו כרטיסיות לחזרה"],
 ];
 const HOME_ASKED = "study-cards-home-asked";
 
@@ -777,7 +777,7 @@ export function ReviewHomeSheet({ settings, onSaved, onClose, say }: { settings:
     <Sheet label="איפה חוזרים על הכרטיסיות?" className="card-sheet home-sheet" onClose={onClose} head={<h2>איפה חוזרים על הכרטיסיות?</h2>}>
       {(sheet) => (
         <>
-          <p className="a-para a-muted">בית אחד לחזרות, כדי שלא יהיו שני לוחות שמושכים לשני כיוונים. אפשר לשנות בכל רגע ב״הגדרות״.</p>
+          <p className="a-para a-muted">חוזרים רק במקום אחד, כדי שלא יהיו שני לוחות זמנים סותרים. אפשר לשנות את זה בכל רגע ב״הגדרות״.</p>
           <fieldset className="choice-list">
             <legend className="sr-only">איפה חוזרים</legend>
             {HOMES.map(([v, label]) => (
@@ -789,7 +789,7 @@ export function ReviewHomeSheet({ settings, onSaved, onClose, say }: { settings:
           </fieldset>
           <div className="a-row sheet-actions">
             <button className="a-btn primary" disabled={busy} onClick={() => void save(sheet.close)}>
-              שמירה
+              לשמור
             </button>
             <button className="a-btn ghost" onClick={sheet.close}>
               אחר כך

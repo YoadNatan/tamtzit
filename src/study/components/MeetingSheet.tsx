@@ -160,7 +160,7 @@ export default function MeetingSheet({
             </select>
           </label>
           {lectures && !lectures.length ? <p className="a-small a-muted">עוד אין הרצאות בספרייה.</p> : null}
-          {started ? <p className="a-small a-muted m-started">הפגישה כבר התחילה: היום, ההרצאה והחלקים נשארים. אפשר לשנות את השעה והכותרת.</p> : null}
+          {started ? <p className="a-small a-muted m-started">הפגישה כבר התחילה, אז אפשר לשנות רק את השעה ואת הכותרת.</p> : null}
           {parts.length ? (
             <div className="a-stack">
               <div className="a-wrap m-parts" role="group" aria-label="החלקים">
@@ -188,7 +188,7 @@ export default function MeetingSheet({
           ) : null}
           <div className="a-row sheet-actions">
             <button type="button" className="a-btn primary" disabled={busy || !lectureId || from === null} onClick={() => void save(sheet.close)}>
-              {busy ? "שומר…" : "לשמור"}
+              {busy ? "שומרים…" : "לשמור"}
             </button>
             <button type="button" className="a-btn ghost" onClick={sheet.close}>
               ביטול

@@ -83,7 +83,7 @@ export default function Group({ ctx }: ScreenProps<"group">) {
             ))}
           </ul>
         ) : (
-          <p className="a-card flat a-muted">אין הקראה כרגע. פותחים הרצאה ולוחצים ״להקריא לקבוצה״.</p>
+          <p className="a-card flat a-muted">אין הקראה כרגע. פותחים הרצאה ולוחצים על ״להקריא לקבוצה״.</p>
         )}
       </section>
 

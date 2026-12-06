@@ -50,7 +50,7 @@ export function BandItem({ ctx, m }: { ctx: Ctx; m: BandMeeting }) {
   const who = m.reader_id;
   const name = who ? ctx.nameOf(who) || "ללא שם" : "";
   const slides = slideRange(m.slide_from, m.slide_to);
-  const head = m.today ? `הקבוצה היום · ${clockOf(m.starts_at)}` : `הפגישה הבאה · ${whenLine(m)}`;
+  const head = m.today ? `הפגישה היום · ${clockOf(m.starts_at)}` : `הפגישה הבאה · ${whenLine(m)}`;
   const quizOpen = (q: BandMeeting["coffee"]) => Boolean(q && ["lobby", "question", "reveal"].includes(q.state));
   const live = m.today && m.reading && !m.over;
   return (
@@ -81,17 +81,17 @@ export function BandItem({ ctx, m }: { ctx: Ctx; m: BandMeeting }) {
       ) : flags.guess && m.guesses > 0 && m.guess_released < m.guesses ? (
         <div className="a-row">
           <RouteLink to={{ v: "meeting", m: m.id }} go={ctx.go} className="a-btn small m-guess-btn">
-            ניחוש לפני · {m.guesses === 1 ? "שאלה אחת" : `${m.guesses} שאלות`}
+            לנחש לפני ההקראה · {m.guesses === 1 ? "שאלה אחת" : `${m.guesses} שאלות`}
           </RouteLink>
         </div>
       ) : null}
       {quizOpen(m.coffee) ? (
         <RouteLink to={{ v: "meeting", m: m.id }} go={ctx.go} className="a-btn small m-band-quiz">
-          שאלות הפתיחה פתוחות
+          לשאלות הפתיחה
         </RouteLink>
       ) : quizOpen(m.closing) && m.closing ? (
         <RouteLink to={{ v: "quiz", q: m.closing.id }} go={ctx.go} className="a-btn small m-band-quiz">
-          מבחן קבוצתי על מה שנקרא · פתוח
+          למבחן הקבוצתי על מה שנקרא
         </RouteLink>
       ) : null}
       <div className="a-row m-band-links">

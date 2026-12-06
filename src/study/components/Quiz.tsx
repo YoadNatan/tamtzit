@@ -102,7 +102,7 @@ export default function Quiz({ quizId, ctx }: ScreenProps<"quiz"> & { quizId: st
   const race = z?.mode === "race";
   const vote: 1 | 2 = (r?.vote ?? z?.vote ?? 1) === 2 ? 2 : 1;
   const roundKey = r ? `${r.idx}:${vote}` : "";
-  const hostName = (z?.host_id && (state?.players.find((p) => p.user_id === z.host_id)?.name || ctx.nameOf(z.host_id))) || "ללא שם";
+  const hostName = (z?.host_id && (state?.players.find((p) => p.user_id === z.host_id)?.name || ctx.nameOf(z.host_id))) || "מישהו מהקבוצה";
 
   /* ── the members (who is in, who the lobby waits for) and the lectures (slides) ── */
   useEffect(() => {
@@ -177,7 +177,7 @@ export default function Quiz({ quizId, ctx }: ScreenProps<"quiz"> & { quizId: st
     const before = hostWas.current;
     hostWas.current = z.host_id;
     if (before === undefined || before === z.host_id || !z.host_id) return;
-    const name = state?.players.find((p) => p.user_id === z.host_id)?.name || ctx.nameOf(z.host_id) || "ללא שם";
+    const name = state?.players.find((p) => p.user_id === z.host_id)?.name || ctx.nameOf(z.host_id) || "מישהו מהקבוצה";
     if (z.host_id === me) ctx.say("הניהול עבר לטלפון הזה.");
     else if (before === me) ctx.say(`ניהול המבחן עבר ל${name} בזמן שלא היה חיבור.`);
     else ctx.say(`ניהול המבחן עבר ל${name}.`);
@@ -188,7 +188,7 @@ export default function Quiz({ quizId, ctx }: ScreenProps<"quiz"> & { quizId: st
   useEffect(() => {
     if (!state?.me || joinedSaid.current) return;
     joinedSaid.current = true;
-    if (state.me.joined_idx >= 0 && state.quiz.state !== "lobby") ctx.say("מצטרפים באמצע: השאלות הקודמות לא נספרות.");
+    if (state.me.joined_idx >= 0 && state.quiz.state !== "lobby") ctx.say("הצטרפת באמצע, אז השאלות הקודמות לא נספרות.");
   }, [state?.me]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ── the connection: a thin bar after 2 s without Realtime, a toast when it is back ── */
@@ -353,7 +353,7 @@ export default function Quiz({ quizId, ctx }: ScreenProps<"quiz"> & { quizId: st
             const heir = state.players.filter((p) => p.user_id !== me && !p.left).sort((a, b) => Number(b.here) - Number(a.here))[0];
             return (
               <>
-                <p>{host && heir ? `לצאת? ניהול המבחן יעבור ל${heir.name || "ללא שם"}.` : "לצאת מהמבחן? אפשר לחזור דרך הבאנר."}</p>
+                <p>{host && heir ? `לצאת? ניהול המבחן יעבור ל${heir.name || "מישהו מהקבוצה"}.` : "לצאת מהמבחן? אפשר לחזור אליו כל עוד הוא פתוח."}</p>
                 <div className="a-row sheet-actions">
                   <button
                     type="button"
@@ -383,7 +383,7 @@ export default function Quiz({ quizId, ctx }: ScreenProps<"quiz"> & { quizId: st
               <p>לבטל את השאלה? היא לא תיספר לאף אחד, גם לא בתרגול.</p>
               <div className="a-row sheet-actions">
                 <button type="button" className="a-btn danger" onClick={() => s.closeThen(() => void act(() => voidRound(quizId, r.idx)))}>
-                  ביטול השאלה
+                  לבטל את השאלה
                 </button>
                 <button type="button" className="a-btn ghost" onClick={s.close}>
                   חזרה
@@ -480,7 +480,7 @@ export default function Quiz({ quizId, ctx }: ScreenProps<"quiz"> & { quizId: st
             חזרה ליחד
           </RouteLink>
           <RouteLink to={again} go={ctx.go} className="a-btn primary wide">
-            {race ? "עוד סיבוב" : "מבחן נוסף"}
+            {race ? "עוד מירוץ" : "מבחן נוסף"}
           </RouteLink>
         </StickyActions>
         {sheets}
@@ -521,7 +521,7 @@ export default function Quiz({ quizId, ctx }: ScreenProps<"quiz"> & { quizId: st
         {z.mode === "boss" ? <BossHud ctx={ctx} state={state} /> : null}
         <section className="a-stack" aria-labelledby="quiz-wait-h">
           <div className="a-sec">
-            <h2 id="quiz-wait-h">ממתינים להתחלה</h2>
+            <h2 id="quiz-wait-h">מחכים להתחלה</h2>
             <span className="a-small a-muted">
               {z.n_wanted} שאלות · {z.seconds} שניות לשאלה
             </span>
@@ -545,7 +545,7 @@ export default function Quiz({ quizId, ctx }: ScreenProps<"quiz"> & { quizId: st
           ) : null}
           {!writing && ready !== null && ready > 0 && ready < z.n_wanted ? (
             <p className="a-small a-muted">
-              יש רק {ready} שאלות מוכנות, אז המבחן יהיה של {ready}.
+              במבחן יהיו רק השאלות שכבר מוכנות: {ready}.
             </p>
           ) : null}
           {!writing && ready === 0 ? <p className="a-error">{quizErrorText("no questions")}</p> : null}
@@ -564,14 +564,14 @@ export default function Quiz({ quizId, ctx }: ScreenProps<"quiz"> & { quizId: st
               <li key={p.user_id} className={`quiz-person${p.here ? "" : " is-away"}`}>
                 <Avatar id={p.user_id} name={p.name || "ללא שם"} />
                 <span className="quiz-person-name">{p.name || "ללא שם"}</span>
-                {p.here ? null : <span className="a-small a-muted">· לא מחובר</span>}
+                {p.here ? null : <span className="a-small a-muted">· לא כאן</span>}
                 {p.host ? <span className="a-chip">ניהול</span> : null}
               </li>
             ))}
           </ul>
           {waiting.length ? (
             <p className="a-small a-muted">
-              מחכים ל{waiting[0].name || "ללא שם"}
+              מחכים ל{waiting[0].name || "מישהו מהקבוצה"}
               {waiting.length > 1 ? (
                 <>
                   {" "}
@@ -586,13 +586,13 @@ export default function Quiz({ quizId, ctx }: ScreenProps<"quiz"> & { quizId: st
         {playing && !host ? <p className="a-small a-muted">המבחן יתחיל אחרי לחיצה על ״להתחיל״ בטלפון של {hostName}.</p> : null}
         {host ? (
           <button type="button" className="a-link danger quiz-cancel" disabled={busy} onClick={() => void act(() => endQuiz(quizId))}>
-            ביטול המבחן
+            לבטל את המבחן
           </button>
         ) : null}
         <StickyActions>
           <button type="button" className="a-btn" onClick={() => void shareLink(z.title, quizId, ctx.say)}>
             <Icon name="send" size={16} />
-            קישור לוואטסאפ
+            לשלוח קישור
           </button>
           {!playing ? (
             <button type="button" className="a-btn primary wide" disabled={busy} onClick={() => void act(() => joinQuiz(quizId))}>
@@ -705,10 +705,10 @@ export default function Quiz({ quizId, ctx }: ScreenProps<"quiz"> & { quizId: st
             <p className="a-small a-muted">{BET_SCALE}</p>
           </section>
         ) : null}
-        {vote === 2 && playing && !sent ? <p className="a-small a-muted">בסבב 2 לא מסמנים שוב: נספר מה שסימנת בסבב הראשון.</p> : null}
+        {vote === 2 && playing && !sent ? <p className="a-small a-muted">בסבב 2 לא מסמנים שוב כמה בטוחים. נספר מה שסימנת בסבב הראשון.</p> : null}
         {!race && vote === 1 && !timeUp ? (
           <p className="a-callout quiz-note">
-            <b>בלי שמות.</b> בחשיפה רואים רק כמה בחרו כל תשובה, ורק אם ענו לפחות 3.
+            <b>בלי שמות.</b> בחשיפה רואים רק כמה בחרו בכל תשובה, ורק אם ענו לפחות 3.
           </p>
         ) : null}
         <p className="quiz-status" role="status">
@@ -750,7 +750,7 @@ export default function Quiz({ quizId, ctx }: ScreenProps<"quiz"> & { quizId: st
         {watchingBar}
         {hostAway}
         {offlineBar}
-        <VoteBlock title="סבב 1 · עונים לבד" chip="חצויה: 90 שניות לשכנע" chipTone="warn">
+        <VoteBlock title="סבב 1 · עונים לבד" chip="הקבוצה חצויה · 90 שניות לשכנע" chipTone="warn">
           <Bars counts={r?.counts1} options={q?.options ?? []} label="סבב 1" />
         </VoteBlock>
         <p className="a-callout warn quiz-argue-line" role="timer">
@@ -800,7 +800,7 @@ export default function Quiz({ quizId, ctx }: ScreenProps<"quiz"> & { quizId: st
       ) : null}
       {revoted && r ? (
         <>
-          <VoteBlock title="סבב 1 · עונים לבד" chip="חצויה: 90 שניות לשכנע" chipTone="warn">
+          <VoteBlock title="סבב 1 · עונים לבד" chip="הקבוצה חצויה" chipTone="warn">
             <Bars counts={r.counts1} options={q?.options ?? []} answer={key} label="סבב 1" />
           </VoteBlock>
           <VoteBlock
@@ -825,7 +825,7 @@ export default function Quiz({ quizId, ctx }: ScreenProps<"quiz"> & { quizId: st
       ) : null}
       {source && !r?.voided ? (
         <p className="a-callout warn a-row between quiz-source" role="status">
-          <span>רוב הקבוצה טעתה: פותחים את השקף.</span>
+          <span>רוב הקבוצה טעתה, אז פותחים את השקף.</span>
           {lecture && q?.slides.length ? (
             <button type="button" className="a-btn small" onClick={() => setSlide({ l: lecture.id, n: q.slides[0] })}>
               ש׳ <bdi dir="ltr">{q.slides[0]}</bdi>
@@ -855,7 +855,7 @@ export default function Quiz({ quizId, ctx }: ScreenProps<"quiz"> & { quizId: st
             </span>
             <span className="a-chip">רק לך</span>
           </div>
-          {revoted && r?.correct2 && !r?.correct ? <p className="a-muted a-small">בסבב 2: נכון · הבנתי בדיון</p> : null}
+          {revoted && r?.correct2 && !r?.correct ? <p className="a-muted a-small">בסבב 2 ענית נכון, אחרי הוויכוח.</p> : null}
         </section>
       ) : null}
       {/* E: a member's trap is named at its reveal (study_quiz__revealed, review SEC-7). */}
@@ -864,7 +864,7 @@ export default function Quiz({ quizId, ctx }: ScreenProps<"quiz"> & { quizId: st
       {!race && !revoted && !source && !r?.voided ? <p className="a-small a-muted">זה הזמן לדבר על השאלה: למה כל תשובה נראתה נכונה, ומה כתוב בשקף.</p> : null}
       {host && !r?.voided && (!race || z.idx === r?.idx) ? (
         <button type="button" className="a-link danger quiz-void" onClick={() => setSheet({ kind: "void" })}>
-          ביטול השאלה
+          לבטל את השאלה
         </button>
       ) : null}
       <StickyActions>
@@ -874,7 +874,7 @@ export default function Quiz({ quizId, ctx }: ScreenProps<"quiz"> & { quizId: st
           </button>
         ) : (
           <p className="a-btn wide quiz-locked" role="status">
-            ממתינים לשאלה הבאה · ניהול: {hostName}
+            מחכים לשאלה הבאה · ניהול: {hostName}
           </p>
         )}
       </StickyActions>

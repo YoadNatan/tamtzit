@@ -147,7 +147,7 @@ export default function MeetingScreen({ route, ctx }: ScreenProps<"meeting">) {
   else if (rituals.closing === "offer")
     primary = (
       <button type="button" className="a-btn primary wide" disabled={busy} onClick={() => void open("end")}>
-        מבחן קבוצתי על מה שנקרא · 5 שאלות
+        לפתוח מבחן קבוצתי · 5 שאלות
       </button>
     );
   else if (rituals.closing === "live" && m.closing)
@@ -179,7 +179,7 @@ export default function MeetingScreen({ route, ctx }: ScreenProps<"meeting">) {
 
       {showOpening && rituals.coffee === "offer" ? (
         <div className="a-card flat m-opening">
-          <p className="a-small">שלוש שאלות על מה שקראו בפגישות הקודמות. כל אחד ואחת עונים לבד ומסמנים כמה בטוחים; בחשיפה רואים רק אם רוב הקבוצה צדקה.</p>
+          <p className="a-small">3 שאלות על מה שקראנו בפגישות הקודמות. עונים לבד ומסמנים כמה בטוחים. בחשיפה רואים רק אם רוב הקבוצה צדקה.</p>
           <button type="button" className="a-btn ghost small m-skip" onClick={skip}>
             לדלג לסדר היום
           </button>

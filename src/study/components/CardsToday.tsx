@@ -154,7 +154,7 @@ export default function CardsToday({ ctx }: { ctx: Ctx }) {
 
       {review && flags.account && anonymous && nudge ? (
         <div className="a-callout warn nudge">
-          <p>כדאי לשמור את החשבון עם מייל לפני שמתחילים לחזור: כך ההתקדמות נשמרת גם בטלפון חדש.</p>
+          <p>כדאי לשמור את החשבון עם מייל לפני שמתחילים לחזור. כך ההתקדמות נשמרת גם בטלפון חדש.</p>
           <div className="a-row">
             <button className="a-btn primary small" onClick={() => openAccount("save")}>
               שמירת החשבון
@@ -180,8 +180,8 @@ export default function CardsToday({ ctx }: { ctx: Ctx }) {
       ) : null}
 
       {review && rows.length > 0 && anki ? (
-        <section className="a-card today-box" aria-label="להיום">
-          <p className="a-para">החזרות שלך ב-<bdi dir="ltr">Anki</bdi>, ולכן כאן אין כרטיסיות לחזרה. מייצאים את החפיסה שלך אחרי כל הוספה או תיקון.</p>
+        <section className="a-card today-box" aria-label="כרטיסיות להיום">
+          <p className="a-para">בחרת לחזור ב-<bdi dir="ltr">Anki</bdi>, אז כאן אין כרטיסיות לחזרה. אחרי כל הוספה או תיקון כדאי לייצא את החפיסה שוב.</p>
           <div className="a-row">
             <button className="a-btn primary" onClick={() => setSheet("export")}>
               ייצוא ל-Anki
@@ -194,7 +194,7 @@ export default function CardsToday({ ctx }: { ctx: Ctx }) {
       ) : null}
 
       {review && rows.length > 0 && !anki ? (
-        <section className="a-card today-box" aria-label="להיום">
+        <section className="a-card today-box" aria-label="כרטיסיות להיום">
           <div className="today-nums">
             <div className="today-num">
               <b>{dueNow}</b>
@@ -214,7 +214,7 @@ export default function CardsToday({ ctx }: { ctx: Ctx }) {
           )}
           {waiting.count > 0 && waiting.firstDue !== null ? (
             <p className="a-small a-muted">
-              עוד {waiting.count} בלמידה, בעוד {Math.max(1, Math.ceil((waiting.firstDue - now) / 60_000))} דק׳.
+              עוד {waiting.count} בלמידה. הבאה חוזרת בעוד {Math.max(1, Math.ceil((waiting.firstDue - now) / 60_000))} דק׳.
             </p>
           ) : null}
           {newLeft === 0 && allNew > 0 ? (

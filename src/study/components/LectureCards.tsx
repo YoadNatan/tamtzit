@@ -357,7 +357,7 @@ export default function LectureCards({ lectureId, ctx }: { lectureId: string; ct
     try {
       await adoptParts(lectureId, list, on);
       setDeck(await myDeck(lectureId));
-      if (!on) ctx.say("החלקים הוצאו מהחפיסה שלך. הכרטיסיות שכבר למדת נשארות בלוח שלך.", { label: "ביטול", run: () => void adopt(list ?? inDeckParts.map((p) => p.part_idx), true) });
+      if (!on) ctx.say("החלקים הוצאו מהחפיסה שלך. הכרטיסיות שכבר למדת ממשיכות לחזור.", { label: "ביטול", run: () => void adopt(list ?? inDeckParts.map((p) => p.part_idx), true) });
     } catch (e) {
       ctx.say(errText(e));
     }
@@ -366,7 +366,7 @@ export default function LectureCards({ lectureId, ctx }: { lectureId: string; ct
     try {
       await cardStillTrue(c.id);
       setCards((cur) => cur?.map((x) => (x.id === c.id ? { ...x, stale_at: null, checked_by: ctx.userId, checked_at: new Date().toISOString() } : x)) ?? cur);
-      ctx.say("סומן כנכון. הכרטיסייה חוזרת לחזרות.");
+      ctx.say("סימנת שהכרטיסייה עדיין נכונה. היא חוזרת לחזרות.");
     } catch (e) {
       ctx.say(errText(e));
     }
@@ -415,7 +415,7 @@ export default function LectureCards({ lectureId, ctx }: { lectureId: string; ct
                 <CardFace card={c} revealed showChip={false} figureUrl={figureUrl} nameOf={ctx.nameOf} onSlide={setSlide} go={ctx.go} />
                 {c.stale_at ? (
                   <div className="a-callout warn stale-line">
-                    <span>הפסקה של הכרטיסייה הזו תוקנה. כדאי לבדוק שהיא עדיין נכונה; עד אז היא לא מופיעה בחזרות.</span>
+                    <span>הפסקה של הכרטיסייה הזו תוקנה. כדאי לבדוק שהכרטיסייה עדיין נכונה. עד אז היא לא מופיעה בחזרות.</span>
                     <div className="a-row">
                       <button className="a-btn small" onClick={() => void stillTrue(c)}>
                         עדיין נכון
@@ -437,7 +437,7 @@ export default function LectureCards({ lectureId, ctx }: { lectureId: string; ct
                     </button>
                   ) : null}
                   <button className="a-btn small" onClick={() => void remove(c)}>
-                    מחיקה לכל הקבוצה
+                    למחוק לכל הקבוצה
                   </button>
                 </div>
               </div>

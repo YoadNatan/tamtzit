@@ -305,7 +305,7 @@ export function guessLine(g: Pick<GuessItem, "mine" | "majority" | "correct">, o
   if (!m) return `${mine}.`;
   if (m.with_most) return `${mine}, כמו רוב הקבוצה`;
   if (m.spread) return `${mine}. הקבוצה התפזרה בין התשובות.`;
-  return g.correct ? `${mine}, נכון. רוב הקבוצה ניחשה אחרת.` : `${mine}. רוב הקבוצה ניחשה אחרת.`;
+  return g.correct ? `${mine}, וצדקת. רוב הקבוצה ניחשה אחרת.` : `${mine}. רוב הקבוצה ניחשה אחרת.`;
 }
 
 /** "{n} דק׳" of a catch-up (the database's minutes: 2 + a minute per stop
@@ -377,7 +377,7 @@ export function israelParts(iso: string): { date: string; time: string } {
  *  Today or the paragraph's own chip (N), the tap does come back
  *  (decision 1, 17 Nov 2026: no account is needed for it). */
 export function unclearToast(back: boolean): string {
-  return back ? "סומן, בלי שם. הפסקה תחזור אליך מחר." : "סומן, בלי שם. הסימון נשמר רק אצלך.";
+  return back ? "סומן, בלי שם. הפסקה תופיע לך שוב מחר." : "סומן, בלי שם. הסימון נשמר רק אצלך.";
 }
 
 /** The rituals of a study day (decision 7): the opening and the closing, at

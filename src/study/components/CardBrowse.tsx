@@ -87,7 +87,7 @@ export default function CardBrowse({
             </button>
           ) : (
             <button ref={action} className="a-btn primary wide" onClick={() => setRevealed(true)}>
-              הצגת התשובה
+              להציג את התשובה
             </button>
           )}
         </StickyActions>

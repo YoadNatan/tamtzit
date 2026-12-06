@@ -15,7 +15,7 @@ import { useSyncExternalStore } from "react";
  * Screens read it with useRound(key). */
 
 /** The line P2, K2 and the quiz lobby show while a round runs. */
-export const KEEP_SCREEN_ON = "כדאי להשאיר את המסך פתוח עד שהשאלות נכתבות.";
+export const KEEP_SCREEN_ON = "כדאי להשאיר את המסך פתוח עד שהכתיבה נגמרת.";
 
 /** Codes that end a whole round instead of failing part after part. */
 export const FATAL_CODES: ReadonlySet<string> = new Set([

@@ -139,7 +139,7 @@ export function CardsHubCard({ ctx }: { ctx: Ctx }) {
             {due} לחזרה · {fresh} חדשות
           </p>
           <RouteLink to={{ v: "cards", s: "today" }} go={ctx.go} className="a-btn primary">
-            לחזור עכשיו
+            להתחיל
           </RouteLink>
         </div>
       ) : (
@@ -197,7 +197,7 @@ export function ReviewHomeSetting({ ctx }: { ctx: Ctx }) {
           </span>
         </button>
       </div>
-      <small>בית אחד לחזרות. ב-Anki כאן לא יופיעו כרטיסיות לחזרה.</small>
+      <small>אם בוחרים ב-Anki, אין כרטיסיות לחזרה באפליקציה.</small>
     </div>
   );
 }

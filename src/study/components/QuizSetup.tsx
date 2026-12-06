@@ -277,7 +277,7 @@ export default function QuizSetup({ route, ctx }: ScreenProps<"quiz">) {
             </button>
           ))}
         </div>
-        {chosen.length ? <p className="a-small a-muted">מוכנות {readyN} שאלות בהרצאות שנבחרו.</p> : null}
+        {chosen.length ? <p className="a-small a-muted">שאלות מוכנות בהרצאות שנבחרו: {readyN}.</p> : null}
       </section>
 
       <section className="a-stack" aria-labelledby="qs-time">
@@ -341,10 +341,10 @@ export default function QuizSetup({ route, ctx }: ScreenProps<"quiz">) {
             </p>
           ) : null
         ) : (
-          <p className="a-small">המבחן לא עולה מהתקציב: השאלות כבר כתובות.</p>
+          <p className="a-small">השאלות כבר כתובות, אז המבחן לא עולה מהתקציב.</p>
         )}
         <p className="a-small a-muted">
-          {choice.mode === "race" ? "במירוץ: נקודות וטבלה לשחקני המירוץ, רק במשחק." : "רואים רק כמה בחרו בכל תשובה, בלי שמות. התשובות שלך נשמרות בתרגול שלך, גלויות רק לך."}
+          {choice.mode === "race" ? "במירוץ, הנקודות והטבלה גלויות רק לשחקנים, ורק במשחק." : "רואים רק כמה בחרו בכל תשובה, בלי שמות. התשובות שלך נשמרות בתרגול שלך, גלויות רק לך."}
         </p>
         {error ? (
           <p className="a-error" role="alert">
@@ -361,7 +361,7 @@ export default function QuizSetup({ route, ctx }: ScreenProps<"quiz">) {
           </button>
         ) : (
           <button type="button" className="a-btn primary wide" disabled={busy || !chosen.length || readyN === 0} onClick={() => void open(false)}>
-            פתיחת המבחן
+            לפתוח את המבחן
           </button>
         )}
       </StickyActions>

@@ -78,7 +78,7 @@ export function RaceTable({ players, me, before }: { players: QuizPlayer[]; me: 
                 ) : null}
               </span>
               {move ? (
-                <span className="s" aria-label={move === "↑" ? "עלה במקום" : "ירד במקום"}>
+                <span className="s" aria-label={move === "↑" ? "עלייה בדירוג" : "ירידה בדירוג"}>
                   {move}
                 </span>
               ) : (
@@ -207,7 +207,7 @@ export function Rules({ mode, seconds }: { mode: QuizState["quiz"]["mode"]; seco
       : [
           ["clock", time, "בלי נקודות על מהירות"],
           ["chat", "קודם לבד, ומסמנים כמה בטוחים", "קבוצה חצויה? 90 שניות לשכנע, ואז עונים שוב"],
-          ["user", "בלי שמות על התשובות", "כל טלפון רואה רק את מה שסימן ואת הטעויות שלו"],
+          ["user", "בלי שמות על התשובות", "מה שסימנת והטעויות שלך גלויים רק לך"],
           ["award", "בסוף: ציון הקבוצה", "והשאלה הכי קשה לקבוצה"],
         ];
   return (

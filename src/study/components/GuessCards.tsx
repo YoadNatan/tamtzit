@@ -72,9 +72,9 @@ export default function GuessCards({ meetingId, released, canPick }: { meetingId
           <div key={g.n} className="a-card flat m-guess">
             <div className="a-row between">
               <b className="a-small">
-                ניחוש על היום · {g.n} מתוך {items.length}
+                ניחוש {g.n} מתוך {items.length}
               </b>
-              <span className="a-chip group">יידלק בהקראה</span>
+              <span className="a-chip group">ייחשף בהקראה</span>
             </div>
             <p className="a-small" dir="rtl">
               {isolateLatin(g.q.question, `gq${g.n}`)}

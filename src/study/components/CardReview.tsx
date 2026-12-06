@@ -130,7 +130,7 @@ function aboutMinutes(cards: number): string {
 
 /** "ראית אתמול", "ראית לפני 3 ימים", "חדש": when the member last saw the card. */
 function seenWords(s: QState | undefined, now: number): string {
-  if (!s || s.state === 0 || s.lastReview === null) return "חדש";
+  if (!s || s.state === 0 || s.lastReview === null) return "חדשה";
   const days = studyDay(now) - studyDay(s.lastReview);
   return days <= 0 ? "ראית היום" : days === 1 ? "ראית אתמול" : days === 2 ? "ראית שלשום" : `ראית לפני ${days} ימים`;
 }
@@ -665,7 +665,7 @@ export default function CardReview({ scope, ctx, limit, onEnd }: { scope: string
     return (
       <main className="cards review">
         <section className="a-card review-end" aria-live="polite">
-          <h1 className="a-h1">{nothingLeft ? "סיום להיום" : "סיום החזרה"}</h1>
+          <h1 className="a-h1">{nothingLeft ? "סיימת להיום" : "סיימת את החזרה"}</h1>
           {stats.answers ? (
             <p>
               {stats.answers} כרטיסיות · {stats.answers - stats.again} נזכרו · {stats.again} ״שוב״ · {minutes} דק׳
@@ -676,7 +676,7 @@ export default function CardReview({ scope, ctx, limit, onEnd }: { scope: string
           {end.waiting.count > 0 && end.waiting.firstDue !== null ? (
             <>
               <p>
-                עוד {end.waiting.count} כרטיסיות בלמידה חוזרות בעוד {Math.max(1, Math.ceil((end.waiting.firstDue - now) / 60_000))} דק׳.
+                עוד {end.waiting.count} בלמידה. הבאה חוזרת בעוד {Math.max(1, Math.ceil((end.waiting.firstDue - now) / 60_000))} דק׳.
               </p>
               <div className="a-row">
                 <button className="a-btn primary" disabled={waitTimer !== null} onClick={learnAhead}>
@@ -754,7 +754,7 @@ export default function CardReview({ scope, ctx, limit, onEnd }: { scope: string
                 <ul>
                   {card && card.source !== "mine" ? (
                     <li>
-                      <button onClick={() => void editCurrent()}>עריכת הכרטיסייה</button>
+                      <button onClick={() => void editCurrent()}>לערוך את הכרטיסייה</button>
                     </li>
                   ) : null}
                   {card ? (
@@ -765,7 +765,7 @@ export default function CardReview({ scope, ctx, limit, onEnd }: { scope: string
                   {card ? (
                     <li>
                       <button className="danger-text" onClick={() => void deleteCurrent()}>
-                        {card.source === "mine" ? "למחוק את הכרטיסייה הפרטית" : "מחיקה לכל הקבוצה"}
+                        {card.source === "mine" ? "למחוק את הכרטיסייה הפרטית" : "למחוק לכל הקבוצה"}
                       </button>
                     </li>
                   ) : null}
@@ -777,7 +777,7 @@ export default function CardReview({ scope, ctx, limit, onEnd }: { scope: string
                     </li>
                   ) : null}
                   <li>
-                    <button onClick={() => (setMenu(false), setEnded(true), setPhase("done"))}>סיום החזרה</button>
+                    <button onClick={() => (setMenu(false), setEnded(true), setPhase("done"))}>לסיים את החזרה</button>
                   </li>
                 </ul>
               ) : null}
@@ -796,7 +796,7 @@ export default function CardReview({ scope, ctx, limit, onEnd }: { scope: string
               ? lapses === 2
                 ? "שכחת את הכרטיסייה הזו פעמיים, אז מגיע רמז"
                 : `שכחת את הכרטיסייה הזו ${lapses} פעמים, אז מגיע רמז`
-              : "לוח החזרות שלך, בקצב שלך"}
+              : "הכרטיסיות חוזרות לפי כמה זכרת"}
           </span>
           <span className="a-chip">רק לך</span>
         </p>
@@ -843,7 +843,7 @@ export default function CardReview({ scope, ctx, limit, onEnd }: { scope: string
                 <div className="a-row between card-top">
                   {/* U-3: a trap card's one chip says whether it is a museum exhibit's vaccine */}
                   {card.source === "trap" && flags.museum ? <TrapBadge ctx={ctx} cardId={card.id} /> : <CardBadge card={card} />}
-                  {lapses >= 2 ? <span className="a-chip bad">{lapses === 2 ? "נשכח פעמיים" : `נשכח ${lapses} פעמים`}</span> : <span className="a-small a-muted">{seenWords(states.get(card.id), now)}</span>}
+                  {lapses >= 2 ? <span className="a-chip bad">{lapses === 2 ? "נשכחה פעמיים" : `נשכחה ${lapses} פעמים`}</span> : <span className="a-small a-muted">{seenWords(states.get(card.id), now)}</span>}
                 </div>
               }
             />
@@ -857,7 +857,7 @@ export default function CardReview({ scope, ctx, limit, onEnd }: { scope: string
         {phase === "back" && showHint ? (
           <div>
             <p className="hint-line">אפשר גם להחליק: ימינה ״שוב״, שמאלה ״טוב״.</p>
-            <p className="hint-line">״קשה״ זה נזכרתי, במאמץ. לא נזכרתי: ״שוב״.</p>
+            <p className="hint-line">״קשה״: נזכרתי, אבל במאמץ. ״שוב״: לא נזכרתי.</p>
           </div>
         ) : null}
       </div>
@@ -911,7 +911,7 @@ export default function CardReview({ scope, ctx, limit, onEnd }: { scope: string
           </div>
         ) : (
           <button ref={showRef} className="a-btn primary wide" disabled={!card} onClick={show}>
-            להציג תשובה
+            להציג את התשובה
           </button>
         )}
       </StickyActions>

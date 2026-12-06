@@ -376,7 +376,7 @@ export function ThreadPanel({ comments, me, nameOf, draft, onDraft, onSend, onRe
             onChange={(e) => onDraft(e.target.value)}
           />
           <button className="a-btn primary" disabled={!draft.trim() || busy} onClick={() => void send()}>
-            {busy ? "בשליחה…" : "לשלוח"}
+            {busy ? "שולחים…" : "לשלוח"}
           </button>
         </div>
         {error ? (
