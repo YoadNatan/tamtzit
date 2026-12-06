@@ -1,4 +1,4 @@
-import { SUMMARY_PRICES } from "./batch";
+import { SUMMARY_PRICES } from "./batch.js";
 
 /* ── What reading a past exam usually costs (sources.md B6.2, B10) ──
  *
