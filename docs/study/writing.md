@@ -32,8 +32,8 @@ pg_cron, every minute ─► study_private.dispatch() ─► pg_net POST ──�
 ## On the phone
 
 - `afterUpload` (in `src/study/features/writing.tsx`) queues the lecture once the slides are saved; the saving line says the app may then be closed, on a device that has seen the server write.
-- The reader shows, under the title, "הסיכום נכתב בשרת, חלק אחרי חלק…" while the server writes; each waiting part says "ממתין לתורו", "נכתב עכשיו במכשיר אחר…", "נעצר: {סיבה}. ניסיון חוזר אוטומטי בעוד {n} דק׳.", or why it stopped.
-- **"המשך כתיבה"** calls `study_queue` on every tap, server or not. When something failed (a part, or the outline) it passes `p_retry_failed: true`: the failed units start over, at most three times a lecture per study day (then "retry limit"). A tap with nothing failed (parts only waiting: a phone slept, another writer was busy) restarts nothing and is not one of the three. With the server on, the toast says "השרת ממשיך לכתוב."; otherwise this phone writes.
+- The reader shows, under the title, "הסיכום נכתב חלק אחרי חלק." while the server writes; each waiting part says "ממתין לתורו", "נכתב עכשיו במכשיר אחר…", "נעצר: {סיבה}. מנסים שוב בעוד {n} דק׳.", or why it stopped.
+- **"המשך כתיבה"** calls `study_queue` on every tap, server or not. When something failed (a part, or the outline) it passes `p_retry_failed: true`: the failed units start over, at most three times a lecture per study day (then "retry limit"). A tap with nothing failed (parts only waiting: a phone slept, another writer was busy) restarts nothing and is not one of the three. With the server on, the toast says "הכתיבה ממשיכה."; otherwise this phone writes.
 - An outline that failed (the budget, too many slides, no slides, three dead writers) shows its reason and "המשך כתיבה". The note under the title shows only while the server still has something to write by itself.
 - `generate.ts` skips a `busy` part and looks again after 20 s; the budget, the server key, the schema or a switched-off feature stop the run.
 

@@ -44,5 +44,5 @@ Remove `VITE_STUDY_COURSES` and redeploy: the screens go and every link to
 them lands on the library, the single upload or the library's question. To
 stop the course RPCs and the course question on the server without a
 redeploy: `update study_private.features set enabled = false where name =
-'courses';` (they answer "עמודי הקורסים כבויים כרגע בשרת."). The SQL stays: it
+'courses';` (they answer "עמודי הקורסים כבויים כרגע."). The SQL stays: it
 changes nothing that earlier screens read.

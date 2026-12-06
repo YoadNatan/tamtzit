@@ -299,10 +299,10 @@ cards. Some steps need a third member, and are marked so.
   with "מחכים לצד השני".
 - Phone B: "יחד" shows "כרטיסים צהובים" without a reload. Open the card →
   "לכתוב את הצד השני", with one line and a slide.
-- Backing: with two phones the card says "הגיבוי יוצג מ-3". The bars need
+- Backing: with two phones the card says "החלוקה בין הצדדים מוצגת רק כשיש לפחות 3 מגבים.". The bars need
   three backers other than the reader.
 - Phone A taps VAR. The line shows "≈ $0.08" with the group's month. On
-  phone B at the same moment: "נבדק עכשיו במכשיר אחר. התוצאה תופיע כאן.".
+  phone B at the same moment: "כבר בודקים מול השקפים. התוצאה תופיע כאן.".
   The verdict reaches both phones live, with "כתוב בשקף" and "פרשנות" and
   a certainty.
 - "לקבל": the "פסיקת VAR" box appears under the paragraph on both phones.
@@ -317,8 +317,8 @@ cards. Some steps need a third member, and are marked so.
   ```
 
   On phone A, the paragraph's chip → "תרגול": the question says "בבדיקה
-  אחרי תיקון בפסקה" with "עדיין נכון". Tap it: "סומן כנכון. השאלה חוזרת
-  לתרגול." and "לתרגל את הפסקה" counts it again (the query above shows
+  אחרי תיקון בפסקה" with "עדיין נכון". Tap it: "סימנת שהשאלה עדיין נכונה.
+  היא חוזרת לתרגול." and "לתרגל את הפסקה" counts it again (the query above shows
   it no longer stale). On another correction, "ביטול" clears the mark
   instead. A third member who had answered that question gets "עדכון
   בסיכום" on "יחד", with "רק לך".
@@ -331,7 +331,7 @@ cards. Some steps need a third member, and are marked so.
   "תנו לי 3" on the same paragraph: the three drafts show at once, with no
   call and no cost.
 - On another paragraph, both phones tap "תנו לי 3" at the same moment.
-  One writes the drafts; the other says "הטיוטות לפסקה הזאת נכתבות עכשיו
+  One writes the drafts; the other says "הטיוטות לפסקה הזו נכתבות עכשיו
   בטלפון אחר. הן יופיעו כאן בעוד רגע." and then shows them. The ledger
   (end of this step) has one `mnemonic` row for that paragraph.
 - Phone B votes "מצחיק". Phone A cannot vote on its own entry.
@@ -349,7 +349,7 @@ cards. Some steps need a third member, and are marked so.
   M 2: whoever taps "להקריא לקבוצה" reads.) Phone B's "יחד" shows the
   band "הקבוצה היום · {time}" without a reload.
 - Phone A opens the meeting → "להתחיל להקריא". Phone B → "לעקוב אחרי
-  ההקראה". Phone A's bar shows "עוקב אחד" (one line, above "ההקראה שלך
+  ההקראה". Phone A's bar shows "מישהו עוקב" (one line, above "ההקראה שלך
   משותפת"), and B's screen follows A's paragraph.
 - Once A reads, the meeting screen no longer offers "לשנות את התכנון".
   A planning sheet opened before that cannot move the meeting to another
@@ -361,11 +361,11 @@ cards. Some steps need a third member, and are marked so.
   shows none. With a third member, phone A's bar shows "3 ׳לא ברור׳ · ש׳ …",
   and the callout with "לעצור ולהסביר" sits in the text, right after the
   paragraph.
-- At a part's last paragraph, phone A sees "עצירה: שאלה אחת על החלק".
-  After the reading, "מבחן קבוצתי על מה שנקרא · 5 שאלות" opens the closing
+- At a part's last paragraph, phone A sees "לעצור לשאלה אחת על החלק".
+  After the reading, "לפתוח מבחן קבוצתי · 5 שאלות" opens the closing
   quiz on both phones.
-- A second reader on another phone gets "ההקראה פעילה בטלפון אחר. אפשר
-  לעקוב אחריה.".
+- A second reader on another phone gets "כבר מקריאים מטלפון אחר. אפשר
+  לעקוב אחרי ההקראה.".
 
 **The pre-guess and catch-up** (`VITE_STUDY_GUESS`):
 - The band shows "ניחוש לפני · 2 שאלות". Phone B guesses before the
@@ -373,7 +373,7 @@ cards. Some steps need a third member, and are marked so.
   התשובה לניחוש 1" with its own line and "רק לך".
 - A member who missed the meeting (a third phone, or phone B on a meeting it
   did not follow) sees "פגישה שפספסת" on "יחד" once the meeting is over.
-  The catch-up opens with "בפרק הקודם של תמצית…". After "להתחיל השלמה" to
+  The catch-up opens with "בפרק הקודם של תמצית…". After "להתחיל את ההשלמה" to
   the end, the lecture shows as read for them the next study day, at the
   meeting's time.
 

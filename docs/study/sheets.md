@@ -429,7 +429,7 @@ reading may spend: each holds its worst case, "The reviews' fixes" below.)
 "לתרגל מבחן קודם" take past exams only.
 
 **The review** (`ExamView.tsx`, with `PageView.tsx`): a sheet says "לתרגל
-כמו בדף", has no "סימולציה מהמבחן" and no "לא לכלול בחישוב הנושאים". From
+את הדף", has no "סימולציה מהמבחן" and no "לא לכלול בחישוב הנושאים". From
 760 px it is two columns: the text and the items on the right, the page on
 the left (sticky): "עמוד 2 מתוך 6", the pages before and after, − + and ⤢,
 each figure box a button that opens its item (an A0 item has a box only
@@ -498,8 +498,8 @@ upload reads a sheet with the sheet reader: that is `sheets-forms.cjs`), in orde
    2 last).
 4. The reading, then the phone review: 6 choice items (the 8-option one
    refused by the exam reader's save path), 4 keyed by the answers file, the
-   true/false and match items to key; "4 שאלות פתוחות דולגו."; "לתרגל כמו
-   בדף"; no "סימולציה מהמבחן" and no "לא לכלול בחישוב הנושאים". The exam
+   true/false and match items to key; "4 שאלות פתוחות דולגו."; "לתרגל את
+   הדף"; no "סימולציה מהמבחן" and no "לא לכלול בחישוב הנושאים". The exam
    reader's copies are all in their pages' text; a misread copy (question and
    options not on the page) is "לבדוק מול הדף" with "ההעתקה שונה מהטקסט
    בקובץ".
@@ -516,7 +516,7 @@ upload reads a sheet with the sheet reader: that is `sheets-forms.cjs`), in orde
 7. Another member keys the true/false item statement by statement
    (`study_exam_key_set` with `p_seq`), "סומנה ע״י נועה", and "לבטל" brings
    the statements back.
-8. "לתרגל כמו בדף": a wrong pick, and after the answer the options stay in
+8. "לתרגל את הדף": a wrong pick, and after the answer the options stay in
    the printed order with the right one and the pick marked in place (D10);
    the answer is recorded with mode `exam`.
 9. The simulation's setup lists the past exam only, even with the sheet's
@@ -657,8 +657,8 @@ reader, 3-page units) with the sheet reader's usual price on the button
   "· פתוחה"), a multi-part question's part ("סעיף ב׳ מתוך 3") with the
   shared case on each part, its lines, a pipe table as a table in a
   focusable region labelled "טבלה בשאלה 5" (it scrolls sideways on a phone),
-  "[?]" as the chip "מילה לא ברורה", "[…]" as "הטקסט ארוך מדי ונחתך · כדאי
-  לבדוק מול העמוד"; the sheet reader's stored exactness flags "לבדוק מול
+  "[?]" as the chip "מילה לא ברורה", "[…]" as "הטקסט ארוך מדי ונחתך. כדאי לבדוק
+  מול העמוד."; the sheet reader's stored exactness flags "לבדוק מול
   הדף" too;
 - a numeric item's answer ("התשובה: 3 שעות") and an open item's model answer
   and rubric, each with where it came from ("מקובץ התשובות", "תשובה מוצעת ·
@@ -686,15 +686,15 @@ reader, 3-page units) with the sheet reader's usual price on the button
   "להעתיק גם 2 שאלות פתוחות · כ-$0.58" on the mock (the price from the op's dry run;
   fresh links; the upload stays ready, "מעתיקים גם את השאלות הפתוחות… 1/2",
   then "הועתקו גם 2 שאלות פתוחות.");
-- a sheet the budget held (D23: reading, error `budget`): "נעצר: נגמר
-  התקציב החודשי.", what was copied, "להמשיך" (refused while the lines are
+- a sheet the budget held (D23: reading, error `budget`): "ההעתקה נעצרה
+  כי התקציב החודשי נגמר.", what was copied, "להמשיך" (refused while the lines are
   spent: "התקציב החודשי עוד לא מספיק להמשך…") and "לסיים בלי תשובות מוצעות"
   (the held solve units dropped; the items keep no suggested answer and can
   be keyed by hand).
 
-**Practice "כמו בדף"** (`PracticeSession.tsx`, the lazy `SheetAnswer.tsx`):
+**Practice "לתרגל את הדף"** (`PracticeSession.tsx`, the lazy `SheetAnswer.tsx`):
 an uploaded item shows its label ("שאלה 3א") and a part its line ("סעיף ב׳
-מתוך 3"), the case folded ("המקרה (להראות)") once the part before was
+מתוך 3"), the case folded ("המקרה (להציג)") once the part before was
 answered; a choice item with lines or a table shows them as printed.
 
 - Numeric: one field, "התשובה (שעות)" with the unit as a fixed suffix,
@@ -704,15 +704,15 @@ answered; a choice item with lines or a table shows them as printed.
   `study_answer_value`: "✓ נכון · 3 שעות" or "✗ התשובה: 200 מ״ג", the
   answer a `study_answers` row with its value (OD7), and "פתרון מלא" with
   "בטווח של ±1%". "לא יודעים" sends no number.
-- Open: "התשובה שלך" (placeholder "לכתוב תשובה (נשאר במכשיר)"), a draft
+- Open: "התשובה שלך" (placeholder "לכתוב כאן את התשובה (היא נשארת במכשיר)"), a draft
   per item in `localStorage` (inside try/catch; it survives a reload or a
-  lock, is never sent, and is cleared once marked); "להראות פתרון" in the
+  lock, is never sent, and is cleared once marked); "להציג את הפתרון" in the
   bottom bar (`study_open_show`) shows what was written, the model answer,
   the rubric and "פתרון מלא"; "איך הלך?" צדקתי · חלקית · טעיתי (a radio
   group, `study_open_mark`): the member's own mark, never an answer row,
   and the round's score leaves it out (OD8).
-- No network during "לבדוק" or "להראות פתרון": "אין חיבור · התשובה נשארת כאן
-  · לנסות שוב". In "מצב מבחן" an open or numeric item whose clock runs out is
+- No network during "לבדוק" or "להציג את הפתרון": "אין חיבור. התשובה נשארת
+  כאן, ואפשר לנסות שוב." In "מצב מבחן" an open or numeric item whose clock runs out is
   a miss of the round, with no row.
 - A topic session (`t.<topic>`) and every group-wide list draw only the
   choice forms and never a similar question (`plainOnly`, design D15: the
@@ -773,17 +773,17 @@ E2E_FLAGS=s2 node e2e/study/exams.cjs        <dist-s2> <out>   # past exams, unc
    השאלה" asks, takes it out, and "להחזיר" brings it back; at 1440 a box is
    drawn on the page with "לסמן" and saved. The lecture page's row then
    lists the sheet.
-5. "לתרגל כמו בדף": 3ב with its part line and folded case, "3,0" → "✓ נכון ·
+5. "לתרגל את הדף": 3ב with its part line and folded case, "3,0" → "✓ נכון ·
    3 שעות" and an answer row with value 3; item 4 "−200" → "✗ התשובה: 200
    מ״ג" (value -200); 3ג's draft survives a reload and is never sent,
-   "להראות פתרון" shows the rubric, "צדקתי" is an open mark and no answer
+   "להציג את הפתרון" shows the rubric, "צדקתי" is an open mark and no answer
    row; item 5's table in practice; the choice items answered "לא יודעים".
 6. Open-add on a past exam read by the exam reader (`db.examsMock.seedRead`):
    the dry price "להעתיק גם 2 שאלות פתוחות · כ-$…", the exam ready all along
    while its open and numeric items are copied, then "הועתקו גם 2 שאלות
    פתוחות." and no button.
 7. The budget pause (`db.sheetsMock.seed({forms, keySource: "none", pause})`):
-   "נעצר: נגמר התקציב החודשי.", "להמשיך" refused while the line is spent,
+   "ההעתקה נעצרה כי התקציב החודשי נגמר.", "להמשיך" refused while the line is spent,
    "לסיים בלי תשובות מוצעות" (resume with `skipSolve`) and the review.
 8. A topic session with a choice item and two copied open and numeric items
    asks the choice item only ("1/1").
@@ -1067,8 +1067,8 @@ past exam's item or the switch off show nothing):
   "שאלות כמו שאלה {label}", "אותו נושא ואותה רמה, מקרה חדש.", and "ליצור 2
   כמוה · כ-$…" (the op's usual price; one when only one fits). The start
   sends `make: true` and the fresh links of the root's figure pages (D24);
-  the op reserves, starts, and the row says "יוצרים 2 שאלות ובודקים אותן… ·
-  אפשר להמשיך לתרגל" (not announced). The run's row (`study_similar_runs`)
+  the op reserves, starts, and the row says "יוצרים 2 שאלות ובודקים אותן…
+  בינתיים אפשר להמשיך לתרגל." (not announced). The run's row (`study_similar_runs`)
   is read every 3 seconds while it runs and the screen is seen; its end is
   the **one polite line** ("נוצרה שאלה אחת · אחת לא עברה בדיקה", "הפעם אף
   שאלה לא עברה בדיקה … · עלה כ-$…", skipped figures), and its twins are
@@ -1196,7 +1196,7 @@ $6 with about $4 each at worst. Now:
   `solve_sheet` / `solve_exam`, `solveUnitWorstUsd`) is checked against the
   line again, under the same lock. It fits: it is the sheet's hold now. It
   does not: the solve units wait as the budget would hold them (D23): the
-  sheet says "נעצר: נגמר התקציב החודשי.", "לסיים בלי תשובות מוצעות" keeps the
+  sheet says "ההעתקה נעצרה כי התקציב החודשי נגמר.", "לסיים בלי תשובות מוצעות" keeps the
   copy without suggested answers, "להמשיך" checks the line once more.
 - **A sheet never spends past its hold by more than one unit**: O 2's claim
   takes no unit of a sheet that spent its hold (a unit paid twice, a retry

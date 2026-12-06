@@ -46,7 +46,7 @@ step 1, both quiet:
   - "רשימת הסכנה": every wrong "על בטוח" answer, with when it comes back
     ("מחר", "עוד N ימים"); it leaves after two right "על בטוח" answers on
     two later days.
-  - "לפי היבט" (חם · פושר · יושב טוב) from 4 questions, the calibration
+  - "לפי תחום" (חם · פושר · יושב טוב) from 4 questions, the calibration
     ring from 20 "על בטוח" answers.
   - "הטעויות שלי" asks an earlier mistake first, in another wording
     ("בניסוח אחר"), when its paragraph has another question. A miss says
@@ -57,7 +57,7 @@ step 1, both quiet:
 - **`VITE_STUDY_TODAY`: "היום" as the home** (`today.html` s1-s2). The tabs
   become היום · ספרייה · יחד · שלי.
   - The day's meeting and a missed meeting's catch-up.
-  - "התור שלי" cut to 10, 20 or 45 minutes from one table: updates, the
+  - "החזרה של היום" cut to 10, 20 or 45 minutes from one table: updates, the
     group quiz's returns, the danger row, "בניסוח אחר", "לא ברור", due
     cards, and (with their flags) the boss's loot, "רק אצלך חם" and the
     private lane. Each row shows only with its own flag.
@@ -71,7 +71,7 @@ step 1, both quiet:
     each night from members who joined a week before. A word shows only
     where at least 3 different members practised. "אצלך" (the member's own)
     shows at any count.
-  - The card on "יחד", "הפסקה הזאת קשה לנו" in a paragraph's chip row,
+  - The card on "יחד", "הפסקה הזו קשה לנו" in a paragraph's chip row,
     "דרושה אסוציאציה" on the wall, the meeting agenda's hot spot, and the
     group quiz's and practice's hard questions first.
   - "לא לכלול אותי בדופק" under "שלי" → הגדרות. A member who opts out is
@@ -313,13 +313,13 @@ cards. Some steps need a third member, and are marked so.
 
 **Today** (`VITE_STUDY_TODAY`):
 - `/` opens "היום · יום …" with the tabs היום · ספרייה · יחד · שלי.
-- "התור שלי" with "רק לך" and the chips 10 · 20 דק׳ · 45. Each chip cuts the
+- "החזרה של היום" with "רק לך" and the chips 10 · 20 דק׳ · 45. Each chip cuts the
   queue again; the choice stays on the phone.
 - "להתחיל · {n} דק׳" runs the queue in one session ("{done}/{total}", "→
-  להיום"), and its end says "התור של היום הושלם. מה שנשאר עובר למחר.".
+  להיום"), and its end says "סיימת להיום" and "מה שלא נכנס היום עובר למחר.".
 - The flame: a tap says "… מתוך 7 הימים האחרונים … גלוי רק לך.".
 - A member's open question shows on the other phone under "בקבוצה".
-- An empty queue says "אין כלום בתור כרגע." with "תרגול חופשי": never a dead
+- An empty queue says "אין כרגע מה לחזור עליו. הרשימה מתמלאת כשקוראים ומתרגלים." with "תרגול חופשי": never a dead
   end.
 
 **Progress and mistakes** (`VITE_STUDY_PROGRESS`):
@@ -374,7 +374,7 @@ Then **Redeploy**, as in step 5.
   against mocks: check that the explanations follow the slides, name no
   option by its letter, and that the ledger row settled (end of step 8).
 - The switch `pulse` must stay on for the museum and the boss. Off, both say
-  "התכונה הזו כבויה כרגע בשרת.".
+  "התכונה הזו כבויה כרגע.".
 
 After the redeploy, health again shows `"schemaOk":true` (step 3).
 
@@ -427,7 +427,7 @@ meter says how many more are needed (the next section).
 - When a question reaches A under "הקבוצה צריכה אותך", Today shows it there
   only, not a second time under "בקבוצה".
 - Once A has 3 or more answers in a topic with 4 of 5 right, an open
-  question by B on that topic (2 hours old or more) reaches A, "הגיעה אליך
+  question by B on that topic (2 hours old or more) reaches A, "קיבלת את השאלה
   כי ענית נכון על …. גלוי רק לך.".
 
 **The exam eve** (`EVE`):
@@ -548,8 +548,8 @@ Use the smallest rollback that fixes the problem.
   ```
 
   From that moment nothing is counted, and the pulse, the museum, the trap
-  cards' chips and the boss's heads are hidden ("התכונה הזו כבויה כרגע
-  בשרת."). The flags can stay. Set it back to `true` to turn it on again;
+  cards' chips and the boss's heads are hidden ("התכונה הזו כבויה
+  כרגע."). The flags can stay. Set it back to `true` to turn it on again;
   the next read counts.
 - **One feature.** Vercel → Environment Variables → delete its
   `VITE_STUDY_*` flag (or set it to `0`) → Redeploy.
@@ -743,7 +743,7 @@ After the review round the whole matrix ran again on the final code. In it,
 `cards.cjs` failed once on `w5` and once on `w5x` (check 6: the slide "12"
 landed in the cloze's sentence). The cause was the script, not the app: the
 card sheet puts the caret back in the sentence on the next animation frame
-after "סימון החלק להשלמה", and with three lanes at once that frame came
+after "לסמן את החלק להשלמה", and with three lanes at once that frame came
 after the script had focused the slides field. The script now waits for
 the caret first (a233524); `cards.cjs` then passed on all five builds, and
 five runs at once on `w5x` passed too. `extras.cjs` on `w5x` (review UI-1)
@@ -752,7 +752,7 @@ passed in the matrix and in four runs at once.
 A young group (two members, a few answers, on the `w5x` build): every
 phase-3 screen opens with what there is and its meter, with no
 accessibility problem in light and dark at 390×844 and 360×640. The boss's
-bar is 2/3 under "הבוס נבנה מ-3 מתרגלים: עוד אדם אחד וזה נפתח.", with no
+bar is 2/3 under "האתגר צריך לפחות 3 מתרגלים. עוד אדם אחד וזה נפתח.", with no
 heads chip; the museum shows no "0" chip; the plan says "התוכנית מדייקת ככל
 שמתרגלים: 0 מתוך 1 הרצאות עם נתונים" and "עוד כ-12 תשובות ועוד אדם אחד
 להרצאה הבאה"; Today's "הקבוצה צריכה אותך" says "עוד אין שאלה בשבילך" and

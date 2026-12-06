@@ -49,7 +49,7 @@ Owner steps: [`RELEASE-I1.md`](RELEASE-I1.md).
   a code ("אחר כך" hides it for 3 days), or the opener's notice.
 - **The group's opener:** "קוד אישי חדש" beside each member, a confirm, then
   a sheet with the code to send privately ("הקוד מוצג רק עכשיו"). The
-  member then sees "מי שפתחו את הקבוצה (…) יצרו לך קוד אישי חדש ב-…" until
+  member then sees "נוצר לך קוד אישי חדש ב-…, על ידי מי שפתחו את הקבוצה (…)." until
   "הבנתי", with "הקוד הקודם כבר לא עובד." only when there was one, "הקוד
   החדש כבר שימש לכניסה ב-…" once it was used, and where to cut off other
   devices. The chip "יש קוד" shows who has one. Making the first code after

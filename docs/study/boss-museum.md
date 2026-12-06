@@ -22,7 +22,7 @@ how they are built, and Yoad's steps. Branch `study/w5-h`, on top of
   בטוח׳ של לפחות 3 מכם · **בלי שמות**"; the newest exhibit still hanging as
   a card (its number, "חדש" · "עוד נופלים" · "עדיין תלוי", the claim in
   quotes, the plaque's line "אמנים: כמה מכם. חומרים: ביטחון עצמי, שקף 27.",
-  "האמת:" and "מה בלבל:" with their slides); "עוד במוזיאון · פנסיה: כולם
+  "נכון:" and "מה בלבל:" with their slides); "עוד במוזיאון · פנסיה: כולם
   צודקים ביומיים שונים" with the rest, "בפנסיה" last; the footer "מוצג נפתח
   רק למחרת, כדי שאי אפשר יהיה לנחש מי."
 - **Retirement** ("בפנסיה"): at least 3 members, and every member active in
@@ -36,7 +36,7 @@ how they are built, and Yoad's steps. Branch `study/w5-h`, on top of
 - **The card on "יחד"**: the newest exhibit and the meter.
 - **The meeting's opening** (MU4): a meeting of today opens with one
   exhibit of its lecture, "פותחים במוצג מהמוזיאון · 30 שניות", marked shown
-  once, then "ממשיכים בהקראה".
+  once, then "להמשיך בהקראה".
 
 ### The boss battle (H-1, `VITE_STUDY_BOSS`)
 
@@ -88,7 +88,7 @@ is needed, from real counts:
   says 3 minus that (never which question, never who). An exhibit found
   tonight says "מוצג חדש נפתח מחר" instead. An empty museum is an empty state
   with the meter and "לתרגל"; a group with fewer than 3 counted members says
-  "המוזיאון נפתח מ-3 מתרגלים: עוד אדם אחד וזה נפתח."
+  "טעויות נפוצות מופיעות רק כשיש לפחות 3 מתרגלים. עוד אדם אחד וזה נפתח."
 - **The boss**: "3 מתוך 8 נושאים חמים · עוד כ-20 תשובות לנושא הבא": the hot
   topics (and exhibits) the chosen lectures have, out of the topics their
   askable questions have; and, for the topic closest to the floor (the one
@@ -164,7 +164,7 @@ is needed, from real counts:
   `busy`, `checked`); the op's server seed still answers 501 "not built".
   Its prompt needs Yoad's live check before its flag, as every new prompt.
 - **The marathon medal** of boss.html s2 ("מדליית מרתון") belongs to G's
-  marathons; the end says "על השתתפות, לא על ציון." without it.
+  marathons; the end says "רואים מי השתתפו, לא מי צדקו." without it.
 - **Narrated attacks** in the HUD (boss.html's "Artemisinin תוקפת: ׳אני
   לבד מספיקה!׳") would need Claude per question; the HUD names the head
   and its trap instead.

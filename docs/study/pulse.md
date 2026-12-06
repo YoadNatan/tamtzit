@@ -10,7 +10,7 @@ of this branch.
 ## What the group gets
 
 - **The pulse of a lecture** (`?v=pulse&l=`): "דופק הקבוצה · {title}",
-  "מתעדכן בלילה · בלי שמות, רק איפה ש-3 לפחות תרגלו", then חם · פושר · יושב
+  "מתעדכן בלילה · בלי שמות · רק נושאים שלפחות 3 מכם תרגלו", then חם · פושר · יושב
   טוב (only the sections that have rows). A row is "{topic} · {aspect}" with
   its slide tag (opens the slide) and, on the left, the member's own chip
   ("אצלך", with "רק לך" on the first section). "רק אצלך חם, אז זה נכנס לתור
@@ -18,14 +18,14 @@ of this branch.
   one row at most. A tap practises the topic (`?v=practice&s=t.<topic>`).
   Then "מחר בפגישה:" (tomorrow's meeting on the lecture) or "בפגישה הבאה:":
   the hot point and the question the group quiz would ask first. Footer
-  "אפשר לצאת מהספירה ב׳שלי׳."
+  "אפשר לצאת מהספירה ב״שלי״."
 - **Every lecture** (`?v=pulse`): one row a lecture, "נקודות חמות: …" or
   "הכול יושב טוב".
 - **The card on "יחד"**: up to three lectures with hot topics, "עודכן
   הלילה".
 - **"לא לכלול אותי בדופק"** under "שלי" → הגדרות. Out means not counted
   and not reading (review SEC-8): the screen says so, and the card goes.
-- **"הפסקה הזאת קשה לנו"** in a paragraph's chip row (package N's row;
+- **"הפסקה הזו קשה לנו"** in a paragraph's chip row (package N's row;
   "קשה לנו · כדאי להאט" on the reader's own screen while reading aloud).
 - **The hooks wave 4 left for U**:
   - J's wall: "דרושות" and the request card "דרושה אסוציאציה. כמה מכם

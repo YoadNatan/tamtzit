@@ -266,7 +266,7 @@ On a phone, on the lecture of step 7 (or another lecture without questions):
    - Remove one with "✕".
    - Reword one with "↻ לנסח מחדש" (about $0.03).
    - Then "להוסיף N לבנק" for the rest.
-4. **סבב חדש:** "לא נענו" shows the bank's count. Choose 5 and practice
+4. **סבב חדש:** "שלא עניתי" shows the bank's count. Choose 5 and practice
    mode → "להתחיל".
 5. **A question:** pick an option, then a bet, then "לבדוק".
    - The autopsy shows the verdict with the bet, the options with "מתי כן",

@@ -12,11 +12,11 @@ With `VITE_STUDY_TODAY` on, `/` opens Today and the tabs are היום ·
 ספרייה · יחד · שלי (`proposal/mockups/today.html` s1):
 
 - **"היום · יום ג׳"**, then the day's meeting (M's band: "הקבוצה היום ·
-  09:00", the slides, the title, who reads, "ניחוש לפני" with M-2).
+  09:00", the slides, the title, who reads, "לנחש לפני ההקראה" with M-2).
 - **"פגישה שפספסת · {lecture}"** with "השלמה · {n} דק׳" when she missed a
   meeting of the last 7 days (with `VITE_STUDY_GUESS`); it opens M's
   catch-up (today.html s2), whose back reads "→ להיום".
-- **"התור שלי"** with "רק לך" and the chips **10 · 20 דק׳ · 45** (per
+- **"החזרה של היום"** with "רק לך" and the chips **10 · 20 דק׳ · 45** (per
   device, `study-today-minutes`). The rows of her cut, grouped, each with
   its chip and an example with its slide:
 
@@ -30,7 +30,7 @@ With `VITE_STUDY_TODAY` on, `/` opens Today and the tabs are היום ·
   | 5 | "{n} כרטיסים" (C's queue: due, then new with trap and private cards first, 20 new a day) | "הגיע הזמן" / "מלכודת של הקבוצה" | `CARDS_REVIEW` |
   | 6 | "{n} מהמבחן הקבוצתי" (the third day) | "טעית לפני 3 ימים" | `QUIZ` |
   | 7 | the boss's loot (H, phase 3) | "מהקרב" | `BOSS` |
-  | 8 | "תרגול קצר · {topic}" (U's "רק אצלך חם"; a slot) | "חלש אצלך, ולא אצל הקבוצה" | `PULSE` |
+  | 8 | "תרגול קצר · {topic}" (U's "רק אצלך חם"; a slot) | "קשה לך, לא לקבוצה" | `PULSE` |
   | 9 | the private lane (G, phase 3; a slot) | "מהמסלול שלך" | `GROUP_PLAN` |
 
   The cut is greedy in that order, oldest first inside a row: a row that
@@ -45,9 +45,9 @@ With `VITE_STUDY_TODAY` on, `/` opens Today and the tabs are היום ·
   (with A2) finished reading a part.
 - **"בקבוצה"**: the newest open question of another member, "שאלה פתוחה ·
   {name}, {when}" and "לענות" (to its paragraph).
-- **"תרגול חופשי"** (with questions). An empty queue: "אין כלום בתור
-  כרגע." and "תרגול חופשי".
-- **The session** (`?v=today&run=1`, immersive, "→ להיום", "התור שלי",
+- **"תרגול חופשי"** (with questions). An empty queue: "אין כרגע מה לחזור
+  עליו. הרשימה מתמלאת כשקוראים ומתרגלים." and "תרגול חופשי".
+- **The session** (`?v=today&run=1`, immersive, "→ להיום", "החזרה של היום",
   "{done}/{total}", the step's reason, "רק לך"): the day's order is kept
   in sessionStorage (`study-today:<user>:<day>`), so Back from the reader
   returns to the same step. Each kind through its owner's component: V's
@@ -57,7 +57,7 @@ With `VITE_STUDY_TODAY` on, `/` opens Today and the tabs are היום ·
   the "לא ברור" paragraph with "לפסקה" and "הבנתי"
   (`study_unclear_done`); the cut's cards as C's review session, then back
   to the next step; the slots' rows open their route ("לתרגל"). The end:
-  "התור של היום הושלם. מה שנשאר עובר למחר."
+  "סיימת להיום" and "מה שלא נכנס היום עובר למחר."
 
 ### C's review (`VITE_STUDY_CARDS_REVIEW`, cards.html s1-s2)
 

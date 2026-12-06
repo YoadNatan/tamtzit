@@ -15,7 +15,7 @@ built, and Yoad's steps to turn it on. Branch `study/w4-j`, on top of
   author's avatar and name or "בלי שם", the kind's chip (שרבוט · מם · רמיקס ·
   "רמיקס לטיוטה של Claude" · מהפגישה · "טיוטה של Claude"), "קרדיט: …", the
   photo or the slide's picture, and the votes "מצחיק {n}" · "נתקע לי {n}"
-  (toggles; none on one's own). The menu: "שלי" / "להוריד מ׳שלי׳", "רמיקס",
+  (toggles; none on one's own). The menu: "שלי" / "להוריד מ״שלי״", "רמיקס",
   "לא מדויק", "לא מתאים", and for one's own "עריכה" · "מחיקה". Live for
   every open wall. A drug's wall across lectures is `?v=wall&d=`.
 - **Anonymity** (decision 10): an entry posted "בלי שם" has no author on the
@@ -43,7 +43,7 @@ built, and Yoad's steps to turn it on. Branch `study/w4-j`, on top of
 - **The composer** (`?v=wall&x=post`): "משלי" · "רמיקס" · "צילום של שרבוט"
   (the photo shrunk on the phone to 1280 px and 600 kB, uploaded to the
   group's `wall/` folder) · "לפרסם כמו שהיא" · "עריכה"; "על מה זה? (חובה,
-  שיהיה מובן גם בלי הפגישה)"; "על איזו תרופה?" chips; "בשם שלי" · "בלי שם";
+  כדי שכולם יבינו)"; "על איזו תרופה?" chips; "בשם שלי" · "בלי שם";
   the house rule.
 - **"לנעוץ רגע"**: in the follower's sticky bar while following and in the
   reader's bar while reading aloud, a sheet over the reader on the paragraph

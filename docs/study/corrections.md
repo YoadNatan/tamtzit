@@ -33,7 +33,7 @@ Branch `study/w3-k`.
   {שם} · מקור: …" (or "אישור: בקול בפגישה"); "ביטול" is offered on the
   paragraph's latest correction only, puts its text back at once, and is
   never offered on an undo (review SEC-1). An older version comes back as a
-  new proposal ("החזרה לנוסח הזה", its old source filled in).
+  new proposal ("לחזור לנוסח הזה", its old source filled in).
 - **"תיקונים אחרונים" on "יחד"** (waiting proposals first) and **"תיקון חדש"**
   on the library's card, live.
 - **"לשאול"** (with `VITE_STUDY_ASK`): a screen (`?v=ask`, from the lecture's

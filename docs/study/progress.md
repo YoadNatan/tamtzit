@@ -18,15 +18,15 @@ With `VITE_STUDY_PROGRESS` on:
   s1), marked "רק לך":
   - "מוכנות לפי נושא · טווח, לא ציון": a bar per part of a lecture, the
     range "{lo}–{hi}%" once the part has 20 first answers a day in 28
-    days. Below that the row says "{heading}: עוד מעט תשובות" with
+    days. Below that the row says "{heading}: עדיין מעט תשובות" with
     "{n}/20", and a line under the bars names the nearest part and how
     many answers it still needs.
   - "רשימת הסכנה": every answer given "על בטוח" that was wrong, with "ענית
     ׳…׳. נכון: …", the slide, and when it comes back ("היום", "מחר", "עוד
     N ימים"). It leaves after two right "על בטוח" answers on two later
-    days. "חוזרות בניסוח אחר, עד פעמיים נכון ׳על בטוח׳."
+    days. "הן חוזרות בניסוח אחר, עד שעונים עליהן נכון ׳על בטוח׳ פעמיים."
   - "לתרגל את מה שחוזר היום ({n})": the session `?v=practice&s=r.<group>`.
-  - "לפי היבט:": חם · פושר · יושב טוב, from 4 questions in an aspect, and
+  - "לפי תחום:": חם · פושר · יושב טוב, from 4 questions in an aspect, and
     the aspect nearest to a bucket with how many more questions.
   - The calibration ring: "ב-{part}, כשסימנת ׳על בטוח׳, צדקת ב-X%
     מהפעמים." from 20 such answers; until then the ring counts toward 20

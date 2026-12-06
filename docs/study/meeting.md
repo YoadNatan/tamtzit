@@ -39,13 +39,13 @@ with neither it says "הסימון נשמר רק אצלך.".
   three questions are stacked: answered ones fold to one line with the
   slide and "רובכם צדקו" · "הקבוצה חלוקה" · "רובכם טעו" (a word from 3
   answers, never a number), the current one with its options and the bet,
-  the head's chip "2/3". With M-2, "ניחוש על היום · 1 מתוך 2" with "יידלק
+  the head's chip "2/3". With M-2, "ניחוש 1 מתוך 2" with "ייחשף
   בהקראה" ("לנחש", then "ניחשת …" and "לשנות"). "סדר היום": "היום: … ש׳ 1-5"
   (with "הקראה: שוהם" once someone read aloud), the pulse's hot spot when section U exists, and "שאלה
   פתוחה: …" (one sent "לשאלה פתוחה למחר" at an earlier meeting first, else
   one open more than a day). The bottom bar: "לפתוח 3 לקפה", then
   "להתחיל להקריא" or "לעקוב אחרי ההקראה", and once someone read aloud,
-  "מבחן קבוצתי על מה שנקרא · 5 שאלות" (the closing, Z's preset `end` on the
+  "לפתוח מבחן קבוצתי · 5 שאלות" (the closing, Z's preset `end` on the
   parts read). At most two rituals a study day (decision 7).
 - **The follower** (meeting.html s2): "לא ברור לי" first in the follower's
   bar (44 px), marking the paragraph being read, without a name or any text;
@@ -56,7 +56,7 @@ with neither it says "הסימון נשמר רק אצלך.".
   משותפת" with "{n} עוקבים"; from 3 other members' taps on a paragraph, "3
   ׳לא ברור׳ · בלי שמות" with its slide and first words, and "לעצור ולהסביר"
   · "להמשיך" · "לשאלה פתוחה למחר" (a question on the paragraph, prefilled
-  "לא ברור בהקראה: "); at a part's last paragraph "עצירה: שאלה אחת על החלק"
+  "לא ברור בהקראה: "); at a part's last paragraph "לעצור לשאלה אחת על החלק"
   (Z's preset `stop`); with M-2 and the switch `pulse`, "בפסקה הבאה: ניחוש 2
   · כדאי להאט · רוב הקבוצה ניחשה לא נכון". K-2's "הצעת תיקון · {שם}" with
   "אישור בקול" for another member's pending proposal on the paragraph being
@@ -65,9 +65,9 @@ with neither it says "הסימון נשמר רק אצלך.".
   "בפרק הקודם של תמצית… · {n} דק׳ · רק לך"; "התעכבנו על" (each stop),
   "שאלה שנפתרה" (answered in the meeting's hours), "אסוציאציה שננעצה" (the
   wall's moment, when section J exists), "בדיקה קצרה: 5 שאלות שהקבוצה
-  התקשתה בהן. לבד, בלי שעון.", "להתחיל השלמה"; the end: "ההשלמה הושלמה.
-  מחר ההרצאה תסומן כנקראה, בשעת הפגישה.". Nothing kept: "בפגישה הזו לא נשמר
-  דבר מעבר לקריאה. אפשר לקרוא את החלקים: ש׳ …".
+  התקשתה בהן. לבד, בלי שעון.", "להתחיל את ההשלמה"; the end: "סיימת את ההשלמה.
+  מחר, בשעת הפגישה, ההרצאה תסומן כנקראה, כאילו היית שם.". Nothing kept: "מהפגישה
+  הזו נשמרה רק הקריאה. אפשר לקרוא את החלקים: ש׳ …".
 
 ## Who sees what
 

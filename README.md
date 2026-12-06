@@ -305,7 +305,7 @@ deleting the secret turns server writing off, and the phones write.
 - **Studying together.** "להקריא לקבוצה" shares the reader's paragraph and
   "לעקוב" keeps a follower's screen on it, over a private Realtime channel
   per lecture that only members can join. A tapped paragraph opens a thread
-  (`study_comments`); "סימון שקראתי" marks it read (`study_reads`).
+  (`study_comments`); "לסמן שקראתי" marks it read (`study_reads`).
 - **The shell.** Tabs, right to left, ספרייה · תרגול · יחד · שלי, or with
   Today on, היום · ספרייה · יחד · שלי (`src/study/components/Shell.tsx`).
   A link to a screen whose flag is off lands on the nearest screen that is

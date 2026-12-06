@@ -261,7 +261,7 @@ On two phones (two members), on a lecture with questions and cards.
   the slide tag in its head, "של הקבוצה: 2 שאלות, 2 כרטיסים", and your state
   on each item ("טעית פעמיים", "עוד לא ענית", "בחפיסה", …).
 - "לתרגל את הפסקה · 2 שאלות" asks exactly those two. After a wrong answer,
-  "לפסקה" leads back, with the toast "מהשאלה שטעית בה, ישר לפסקה".
+  "לפסקה" leads back, with the toast "זו הפסקה של השאלה שטעית בה".
 
 **Corrections** (`VITE_STUDY_CORRECTIONS`):
 - Phone A: tap a paragraph → "תיקון". Change a word, choose "שקף" and a

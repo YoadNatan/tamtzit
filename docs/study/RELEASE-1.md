@@ -18,7 +18,7 @@ value:
 If the variable is missing, a new summary stops with "מפתח השרת עוד לא הוגדר
 (STUDY_WORKER_KEY ב-Vercel)." If the Vault secret is missing, shorter than 32
 characters, or a different value, every call is refused as `forbidden`, and a
-new summary stops with "אין גישה להרצאה הזו מהחשבון הזה." Lectures that are
+new summary stops with "אין לך גישה להרצאה הזו." Lectures that are
 already written can still be read either way, but nothing new gets written.
 So the key (steps 1 to 3) and the SQL (step 4) both come **before** the merge.
 

@@ -124,7 +124,7 @@ device on its next open (the kill path).
    ```
    `/api/study/health` then shows `"notifyOn": true`.
 10. **WhatsApp to the group:**
-    > חדש בתמצית: התראות כשנפתח מבחן קבוצתי, כשעונים לכם וכשמה שהעליתם מוכן. באייפון קודם פותחים את תמצית מהאייקון במסך הבית. אחר כך: שלי ← הגדרות התראות ← להפעיל.
+    > חדש בתמצית: התראות כשנפתח מבחן קבוצתי, כשעונים לכם וכשמה שהעליתם מוכן. מפעילים ב״שלי״ ← ״הגדרות התראות״ ← ״להפעיל התראות במכשיר הזה״. באייפון זה עובד רק כשפותחים את תמצית מהאייקון במסך הבית.
 
 Members who open the app from the icon see Today's card once; the others
 find it in "שלי", in the inbox's line and in help.

@@ -135,7 +135,7 @@ Details that are easy to miss:
   (package Q's review, finding Q2; the addendum's SEC-13):
   `study_retire_question` is revoked from members and stays the owner's, in
   the SQL editor. A flag sent in a session can be deleted in the same session
-  ("מחיקת הסימון": the sheet keeps the stored row's id, finding Q5).
+  ("למחוק את הדיווח": the sheet keeps the stored row's id, finding Q5).
   "להסתיר ממני" hides a question from this member's own sessions on this
   device (`study-question-hidden:<user>`).
 

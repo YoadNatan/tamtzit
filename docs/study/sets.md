@@ -290,7 +290,7 @@ member began today, since a member cannot read the ledger), with
 (`?v=practice&x=new[&l=…][&from=m]`). One screen, two decisions:
 
 1. **The lecture**: one row with its hue, title and course, and "להחליף ‹",
-   which opens **"איזו הרצאה"** (`LectureSheet`: a search, the group's
+   which opens **"בחירת הרצאה"** (`LectureSheet`: a search, the group's
    lectures by course as radios, each with its bank's size or "אין שאלות
    עדיין"; the kit's sheet, a 560 px dialog from 768 px).
 2. **How many**: `5 · 10 · 20` (an `a-seg`; ←/→ on a computer).
@@ -313,7 +313,7 @@ characters) and "מספר אחר (1–40)".
 
 Whatever blocks the button says so in a callout with the way still open
 (`blockOf`); a refusal of `create` maps to the same words (`blockOfCode`).
-Offline the preview says "אין חיבור כרגע. התצוגה תתעדכן כשהחיבור יחזור."
+Offline the preview says "אין חיבור כרגע. המסך יתעדכן כשהחיבור יחזור."
 and the button waits; a first load that fails shows "המסך לא נטען…" with
 "לנסות שוב". A set above $1 asks first ("סט גדול · כ-$1.10 מתקציב
 הקבוצה"). At L (≥ 1024 px) the screen has two columns inside
@@ -334,8 +334,8 @@ are no sets yet); slice B replaces it with "הסט ישותף עם הקבוצה"
   exists. It reads the points with the existing stream, once for the group
   ("קוראים את ההרצאה · כ-2 דקות, פעם אחת לכל הקבוצה"; another phone's read is
   waited for), then the example with action `style` ("קוראים את הדוגמה…";
-  a failed or refused read says "הדוגמה לא נקראה · השאלות נכתבות בסגנון
-  הרגיל" and the set is written in the usual style, D4), then creates the
+  a failed or refused read says "הדוגמה לא נקראה, אז השאלות נכתבות בסגנון
+  הרגיל." and the set is written in the usual style, D4), then creates the
   request and replaces itself with the second part. A refusal there (a
   budget line, a part that could not be read) is said in words, with
   "לנסות שוב".
@@ -352,7 +352,7 @@ are no sets yet); slice B replaces it with "הסט ישותף עם הקבוצה"
   budget line reached in the middle: "הסט נעצר כי התקציב נגמר · k שאלות
   מוכנות" and the line's own words, never "לנסות שוב"; nobody writing any
   more (a closed phone): "היצירה נעצרה באמצע" with "להמשיך ליצור" (and "העלות
-  נרשמת על מי שממשיך" for another member, OD16); offline: "אין חיבור. מה
+  נרשמת על מי שממשיכים" for another member, OD16); offline: "אין חיבור. מה
   שכבר נטען נשאר כאן." with the tiles kept, and the set goes on when the
   connection is back (the phone that was writing it writes on by itself:
   a part the connection cut is written again). The screen follows Realtime and reads again every
@@ -368,8 +368,8 @@ Every entry point says **"סט חדש"** (design §5.1), each only with `flags.m
 |---|---|
 | Today (`TodayScreen`) | The card **"תרגול"** replaces the ghost "תרגול חופשי". With an empty queue the free primary in the bar is **"תרגול מהבנק"** (the hub's lectures: the glossary's name for practising from the bank) and the card holds "סט חדש" (secondary); with a queue the card is two quiet links, "סט חדש ‹" and "תרגול מהבנק ‹", so the queue keeps the screen's one primary. "סט חדש" opens the create screen without a lecture, which prefills the last one read: Today → a set is 2 taps (סט חדש → ליצור). The day's end in the session says "תרגול מהבנק" too |
 | The library (`usePracticeChip`, Q's slot) | **"+ סט"** (named "סט חדש" for screen readers) beside "N שאלות" on every lecture whose summary is ready, also with no questions; it opens `?v=practice&l=…&x=new` |
-| The lecture page (`LectureView`) | Under the summary, "אחרי הקריאה: תרגול על ההרצאה" becomes one row (a group named "אחרי הקריאה"): **"סט חדש"** and the lecture's practice, **"לפתור"** once the lecture has a bank ("תרגול על ההרצאה" before). The row is `components/MakeEntry.tsx`, a lazy part of the slot with its own boundary (`MakeLectureRow`): the entry chunk holds only the condition |
-| The hub (`PracticeHome`) | The **"סט חדש"** card first ("שאלות חדשות על הרצאה, נבדקות לפני הבנק"), then the lectures under **"תרגול מהבנק"** with "סט חדש" where a lecture has no questions (was "יצירה"), and the group quiz last |
+| The lecture page (`LectureView`) | Under the summary, "סיימת לקרוא? לתרגל את ההרצאה" becomes one row (a group named "אחרי הקריאה"): **"סט חדש"** and the lecture's practice, **"לפתור"** once the lecture has a bank ("תרגול על ההרצאה" before). The row is `components/MakeEntry.tsx`, a lazy part of the slot with its own boundary (`MakeLectureRow`): the entry chunk holds only the condition |
+| The hub (`PracticeHome`) | The **"סט חדש"** card first ("שאלות חדשות על הרצאה, וכל אחת נבדקת לפני שהיא נכנסת לבנק"), then the lectures under **"תרגול מהבנק"** with "סט חדש" where a lecture has no questions (was "יצירה"), and the group quiz last |
 | A lecture's practice (`LecturePractice`) | "שאלות חדשות" → **"סט חדש"**; the card of an open request says "סט בהכנה" (or "הסט מוכן" once only decisions wait) with "לפתוח את הסט" |
 
 Design §5.1's other rows wait for slice B: Today's "לפתור סט חדש" and
@@ -387,7 +387,7 @@ The fixes of the practice screens (§5.11), each with `flags.make`:
   `--pq-foot-h` on a layout effect, so the bet card's
   `scroll-margin-bottom` (the bar plus 16 px) is right in the frame where a
   pick scrolls it into view (`reveal()`); while an option is picked and no
-  bet, the bar says **"קודם לבחור כמה בטוחים"** above "לבדוק" (its
+  bet, the bar says **"קודם לסמן כמה בטוחים"** above "לבדוק" (its
   `aria-describedby`). "מבוסס על ש׳ 12" → "מבוסס על שקף 12".
 - **"שאלה משלי"** (`ExtrasCard`): no "רק לך" chip (the question goes to
   everyone's bank); the heading's line reads "נכנסת לבנק של הקבוצה בלי שם".
@@ -598,14 +598,14 @@ in [`practice-2-api.md`](practice-2-api.md) ("A practice set"):
   {url}", else the clipboard: "הקישור הועתק"). The menu (⋯): "לשנות שם"
   (the author), "להסתיר אצלי" / "להחזיר" (anyone), "למחוק את הסט" (the
   author or the group's creator, with "למחוק את הסט? השאלות נשארות בבנק של
-  הקבוצה."). Opening it clears "חדש". A deleted set: "הסט לא נמצא · אולי
-  נמחק".
+  הקבוצה."). Opening it clears "חדש". A deleted set: "הסט לא נמצא. אולי
+  נמחק.".
 - **The group's numbers** (`SetStats.tsx`, OD5): "פותרים: k" and "שלי: r/n"
-  (a meter in the member's lane) always; "ממוצע הקבוצה x/n" and "איך הלך
-  לקבוצה בכל שאלה" (רוב צדקו · חלק צדקו · רוב טעו, "קשה לקבוצה" on the
+  (a meter in the member's lane) always; "ממוצע הקבוצה x/n" and "התוצאות לפי
+  שאלה" (רובם צדקו · חלקם צדקו · רובם טעו, "קשה לקבוצה" on the
   lowest band) only when at least 3 other members finished, as the server
-  sends them; otherwise "הממוצע והתוצאות לפי שאלה מופיעים מ-3 פותרים
-  נוספים". No best score. "מי פתרו: …" only of members who chose it, never
+  sends them; otherwise "הממוצע והתוצאות לפי שאלה יופיעו כשלפחות 3
+  אחרים בקבוצה יפתרו את הסט.". No best score. "מי פתרו: …" only of members who chose it, never
   with a score.
 - **"ליצור" with the flag**: `create` carries `set: { want }` (and `force`
   for a second set), and "ליצור" opens the set's page; when the lecture
@@ -616,8 +616,8 @@ in [`practice-2-api.md`](practice-2-api.md) ("A practice set"):
   "הסט ישותף עם הקבוצה" ("…כמו כל סט, בלי לציין שהוא על טעויות" from the
   mistakes).
 - **A set's link opened signed out** (`SetJoinNote.tsx`, through the slot):
-  above Join, "הסט נמצא בקבוצה. מי שכבר בקבוצה: כניסה עם הקוד האישי, או
-  פתיחה מהאייקון ← סטים של הקבוצה"; the address keeps `k`.
+  above Join, "הסט נמצא בקבוצה. מי שכבר בקבוצה נכנסים כאן עם הקוד האישי,
+  או פותחים את תמצית מהאייקון ועוברים ל״סטים של הקבוצה״."; the address keeps `k`.
 - **Privacy** (help's "סט חדש" row, with the flag): a set and its
   questions are visible to the whole group with the author's name; answers
   and scores stay private.
@@ -633,8 +633,8 @@ in [`practice-2-api.md`](practice-2-api.md) ("A practice set"):
 - While the set is still being made, the screen asks
   `study_qset_progress` every 10 s: questions kept since join the end of
   the round ("נוספו n שאלות לסט"); checked ones not yet in the bank are
-  offered once per count ("n שאלות חדשות מוכנות · להוסיף לסט", whose
-  "להוסיף" runs the existing keep-all and adds them).
+  offered once per count ("n שאלות חדשות מוכנות", with the button
+  "להוסיף לסט", which runs the existing keep-all and adds them).
 - **The round's end** (§5.10): the attempt is finished once (scored on the
   first answer per question), "רק אצלי" beside the score, the group's
   numbers (compact: no bands), the name opt-in asked once, at the member's

@@ -29,8 +29,8 @@ are `proposal/mockups/live-quiz.html`.
   "מבחן קבוצתי פתוח · בפנים: שוהם, נועה" (or "מירוץ פתוח", or "… עכשיו · שאלה 3
   מתוך 10") with "להצטרף"; a shared link (`?v=quiz&q=<id>`) does the same. A
   member who does not join watches ("צופים במבחן"): questions and reveals,
-  never anyone's points. Joining in the middle: "מצטרפים באמצע: השאלות
-  הקודמות לא נספרות."
+  never anyone's points. Joining in the middle: "הצטרפת באמצע, אז
+  השאלות הקודמות לא נספרות."
 - **The lobby**: who is in (a dot: connected or not), the rules of the mode,
   the link for WhatsApp, and the host's "להתחיל".
 - **A question**: "3, 2, 1" on every phone at once (the server's clock, not
@@ -42,14 +42,14 @@ are `proposal/mockups/live-quiz.html`.
   "ענו 4 מתוך 6". The host of a "כולנו נגד המבחן" can reveal early ("לחשוף
   עכשיו").
 - **The reveal** follows Mazur's rule on vote 1, from 3 answers: 70% right or
-  more, the explanation; 30-70%, "חצויה: 90 שניות לשכנע": the counts without
+  more, the explanation; 30-70%, "הקבוצה חצויה · 90 שניות לשכנע": the counts without
   the key, 90 seconds of talking, then vote 2 (no bet; it counts for the
   group, the bet stays vote 1's); under 30%, the source: the slide opens on
-  every player's phone ("רוב הקבוצה טעתה: פותחים את השקף."). Counts are shown
+  every player's phone ("רוב הקבוצה טעתה, אז פותחים את השקף."). Counts are shown
   only from 3 answers ("2 ענו" below that); the most chosen wrong option
   (unique, chosen by 2 or more of 3 or more) is "המלכודת של הסבב". Each player
-  sees, alone ("רק לך"), their own bet's points; after a revote "בסבב 2: נכון ·
-  הבנתי בדיון". The host can cancel a wrong question ("ביטול השאלה": it counts
+  sees, alone ("רק לך"), their own bet's points; after a revote "בסבב 2 ענית נכון,
+  אחרי הוויכוח.". The host can cancel a wrong question ("לבטל את השאלה": it counts
   for nobody, also not in practice) and flag it with practice's sheet.
 - **The race**: points by the bet only, speed only breaks a tie; the table
   ("1. נועה · 7 (+3)") goes only to the race's players and only during the

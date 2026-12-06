@@ -34,7 +34,7 @@ the SQL at version 1.
   not marked), the unanswered first in reading order; Back leads to the
   paragraph.
 - **From a wrong answer**, practice's "לפסקה" opens the summary at the
-  paragraph, marked, with "מהשאלה שטעית בה, ישר לפסקה".
+  paragraph, marked, with "זו הפסקה של השאלה שטעית בה".
 
 ## Who sees what
 
@@ -76,7 +76,7 @@ note a line, "מתחת לפסקה:".
 | A3 C's "מאיפה זה?" → the paragraph | built by C's end (`CardSource.tsx`, "לפסקה"), merged in wave 3 |
 | A3 K's "לפסקה: …" from "לשאול" | built by K (`AskView.tsx`), merged in wave 3 |
 | The association chip | J's `useParagraphWall` is called; it draws nothing until J |
-| "הפסקה הזאת קשה לנו" | U's `useParagraphPulse` is called; nothing until U |
+| "הפסקה הזו קשה לנו" | U's `useParagraphPulse` is called; nothing until U |
 | "לא ברור" chip | read through `study_private.my_unclear_spots` when M's table exists |
 | E's "להוסיף מלכודת משלי" in the tab | phase 3 (E) |
 

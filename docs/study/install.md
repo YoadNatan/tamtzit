@@ -15,7 +15,7 @@ and no server record of who installed.
   install prompt has no row. After "הוספתי" the row has "נוסף ✓".
 - **The guide's first step "להוסיף למסך הבית"** (S9, with `VITE_STUDY_GUIDE`):
   second for a joiner, third for a creator (after the invite), so a cut to
-  five never drops it. Its "להראות" rings "שלי", then the row. On an iPhone
+  five never drops it. Its "לראות איך" rings "שלי", then the row. On an iPhone
   its line says the personal code is needed and waits in the steps. It is
   ticked by "הוספתי", by the browser's prompt accepted, by its
   `appinstalled` event, or by a launch from the icon. It is never added in
@@ -88,7 +88,7 @@ nothing.
 On the home, the install card waits while the personal code's prompt is up
 (`main:has(.pc-prompt)`): one card at a time, and the iPhone's steps start
 from that code anyway. "לא עכשיו" moves the focus on to what follows the
-card (Today's "התור שלי"); "קוד חדש" moves it to the confirm's "ביטול", and
+card (Today's "החזרה של היום"); "קוד חדש" moves it to the confirm's "ביטול", and
 "ביטול" back to "קוד חדש".
 
 ## The manifest and the page

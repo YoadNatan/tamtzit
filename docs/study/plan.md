@@ -15,9 +15,9 @@ the extras open early, with a meter instead of a lock (decision 3).
 - **The setup** (s2, "תוכנית עד המבחן"): the exam's name and date, its
   lectures (all checked: "כל ההרצאות של הבלוק מסומנות. מכאן התוכנית נבנית
   לבד."), "מ-3 שבועות לפני · סבב משותף על כל הסיכומים · כ-3 שעות ביום"
-  (2, 3 or 4 hours), "בחופש הלמידה · שחזורים, ומה שלא ישב טוב · כ-10 שעות
+  (2, 3 or 4 hours), "בחופש הלמידה · מבחנים קודמים ומה שלא ישב טוב · כ-10 שעות
   ביום" (8, 10 or 12), "כל הרצאה חוזרת 3 פעמים" (2-4) with the growing
-  gaps, and "כולם יכולים לערוך, ועל כל שינוי יש שם." Any member saves it;
+  gaps, and "כולם יכולים לערוך, וכל שינוי נשמר עם שם." Any member saves it;
   every change carries a name.
 - **A day** (s1): "מרתון · {title}" with "יום 6/14"; the phase and "המבחן
   ב-7.12"; the marathon meter ("ק״מ 21 ✓ כל הסיכומים נקראו" once every
@@ -37,8 +37,8 @@ the extras open early, with a meter instead of a lock (decision 3).
   שלך במרתון"): due cards and open mistakes, a relearning round that is due
   ("{lecture} · סבב 2" · "2 שאלות מפתח עד סוף הסבב"), a lecture the group
   read without her ("השלמה · {lecture}"), and topics hot only for her
-  (with the pulse). Empty: "אין כרגע כלום במסלול שלך. כשמתרגלים, הוא
-  מתמלא." Today's row 9 ("מהמסלול שלך") takes the rounds and catch-ups.
+  (with the pulse). Empty: "המסלול שלך ריק כרגע. הוא מתמלא
+  כשמתרגלים." Today's row 9 ("מהמסלול שלך") takes the rounds and catch-ups.
 - **"יחד":** "מרתון · {title}", "הבלוק הבא: {block} · {time}" and
   "לתוכנית", or "לבנות תוכנית".
 
@@ -55,12 +55,12 @@ group's plan, "יחד" shows the next marathon's card.
 ### "הקבוצה צריכה אותך" (T-2, `VITE_STUDY_TODAY` + `VITE_STUDY_NEEDS_ME`)
 
 Off by default; "שלי" → הגדרות turns it on ("שאלה פתוחה בנושא שבו ענית נכון
-יכולה להגיע אליך, ורק אליך. כבוי עד שמפעילים."). On Today, after "בקבוצה":
+יכולה להישלח לך, ורק לך. כבוי עד שמפעילים."). On Today, after "בקבוצה":
 
 - an open question of another member (2 hours to 14 days old) in a topic
   she mastered (3 answers or more, 4 of 5 right), with why, hers alone:
-  "הגיעה אליך כי ענית נכון על 4 מתוך 5 שאלות על Loop diuretics. גלוי רק
-  לך." and "לענות";
+  "קיבלת את השאלה כי ענית נכון על 4 מתוך 5 שאלות על Loop diuretics. גלוי
+  רק לך." and "לענות";
 - a correction that waits for a second approval: "תיקון מחכה לאישור שני ·
   {name}" and "לבדוק";
 - **decision 3:** when nothing waits for her, her own meter instead of an
@@ -75,7 +75,7 @@ Nobody learns who opted in, who was chosen or why.
 "הלילה שלפני · {lecture}": **"השקף המסכם"** (the lecture's own summary
 slide as it is: the last slide titled "סיכום", "Summary", "Take-home", "Key
 points" …; none: "לא נמצא בהרצאה שקף שמסכם אותה…" and "להרצאה"),
-**"האסוציאציות שלך"** (with the wall: pinned in a meeting, then the
+**"אסוציאציות"** (with the wall: pinned in a meeting, then the
 paragraphs' winners, then her own), **"הטעויות ׳על בטוח׳ שלך"** (her danger
 list's rows on the lecture; none: what fills it), "להדפסה" and "לסיכום
 המלא". No generator, no AI. From two days before the plan's exam, Today and

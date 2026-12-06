@@ -89,7 +89,7 @@ the approved screens of `proposal/mockups/cards.html`:
   `_finish` take the server key alone (section B's batch writer); a part the
   Batch API holds (`hold_until`) is busy for a tap.
 
-Not built here: J's hint after two lapses (the chip "נשכח פעמיים" is; the
+Not built here: J's hint after two lapses (the chip "נשכחה פעמיים" is; the
 wall's association waits for J-2), the paragraph sheet's "+ כרטיס" (N's
 sheet; `study_add_card` takes `part`, `para` and `quote`), K4's and P10's
 buttons (K's and E's screens), and U's `CardBadge` (C draws the one chip

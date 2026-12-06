@@ -22,15 +22,15 @@ steps to turn it on. Branch `study/w4-v`, on top of `study/wave3`.
 - **VAR** (≈ $0.08, with the group's month: "השימוש של הקבוצה החודש: $x
   מתוך $33"): one Claude call that separates what the slides say ("כתוב
   בשקף", each quote checked against its slide) from interpretation
-  ("פרשנות"), with a certainty ("ודאות: כתוב בשקף · פרשנות · לא
+  ("פרשנות"), with a certainty ("כתוב במפורש בשקף · פרשנות · לא
   חד-משמעי"), "כדאי לשמוע בהקלטה" when the lecturer's words would settle
   it, and sometimes a trap card. The model never sees the members' names.
-  One VAR at a time: a second phone reads "נבדק עכשיו במכשיר אחר. התוצאה
+  One VAR at a time: a second phone reads "כבר בודקים מול השקפים. התוצאה
   תופיע כאן." and pays nothing (review SEC-15); the verdict reaches every
   phone live.
 - **The decision.** "לקבל": the "פסיקת VAR" box is pinned under the
   paragraph in the summary, and the trap card joins everyone's deck
-  ("לתור של כולם", through section C's trap card maker). "בהרצאה נאמר
+  ("לחזרה של כולם", through section C's trap card maker). "בהרצאה נאמר
   אחרת", with an optional line: no box, no card. Either way a correction
   that waited is open for approval again.
 - **"יומן התיקונים"** (`?v=log&l=`, a chip in the lecture's action row): the
@@ -38,7 +38,7 @@ steps to turn it on. Branch `study/w4-v`, on top of `study/wave3`.
   only on a paragraph's latest correction, never on an undo), the verdicts
   (both sides, the outcome, the certainty) and "כרטיס צהוב לשקף": slips in
   the deck itself (slide 28 repeats Quinine; slide 29 says "pyridine"),
-  removed or put back in one tap. "כל שינוי ביומן: עם מקור, היסטוריה וביטול
+  removed or put back in one tap. "לכל שינוי ביומן יש מקור, היסטוריה וביטול
   בלחיצה."
 - **The spread.** Every approved correction marks the questions and cards
   on its paragraph: they leave practice and the quiz until "עדיין נכון" or

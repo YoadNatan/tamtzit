@@ -139,7 +139,7 @@ until step 8. Do them in order; each says what to see.
    ```
    Send Claude the row and, if any copy reads wrong, its item numbers.
 9. **WhatsApp to the group (optional):**
-   > חדש בתמצית: בעמוד הקורס, ״מבחנים ותרגילים״ ← ״העלאת מבחן או דף תרגילים״. מעלים דף תרגילים של הקורס (PDF או צילום), השאלות מועתקות כמו בדף, ותרגול ב״לתרגל כמו בדף״. רק חומר של צוות הקורס או של הקבוצה.
+   > חדש בתמצית: אפשר להעלות דף תרגילים של הקורס (PDF או צילום), והשאלות מועתקות כמו שהן בדף. בעמוד הקורס: ״מבחנים ותרגילים״ ← ״העלאת מבחן או דף תרגילים״, ואחר כך מתרגלים ב״לתרגל את הדף״. מעלים רק חומר של צוות הקורס או של הקבוצה.
 
 **Rolling back release A0:** the switch `sheets` off stops new sheets at
 once; hiding every sheet and unsetting the flag are below ("Rolling back").
@@ -329,11 +329,11 @@ spends money until step 7. Do them in order; each says what to see.
    Send Claude the rows (the exactness line, 0.55, and the unit sizes are
    set from them) and, if any copy reads wrong, its labels.
 8. **WhatsApp to the group (optional):**
-   > חדש בתמצית: דפי תרגילים מועתקים עכשיו כמו בדף, גם שאלות פתוחות, חישובים וטבלאות. בחישוב כותבים מספר ובודקים; בשאלה פתוחה כותבים, ״להראות פתרון״, ומסמנים איך הלך (זה רק אצלך). טעות בהעתקה? ״⋯ עוד״ ← ״לתקן את השאלה״. בעמוד ההרצאה: ״דפי תרגילים של ההרצאה״.
+   > חדש בתמצית: דפי תרגילים מועתקים עכשיו כמו בדף, כולל שאלות פתוחות, חישובים וטבלאות. בחישוב כותבים מספר ובודקים. בשאלה פתוחה כותבים תשובה, לוחצים על ״להציג את הפתרון״ ומסמנים לעצמכם איך הלך. מצאתם טעות בהעתקה? ״⋯ עוד״ ← ״לתקן את השאלה״. הדפים של כל הרצאה נמצאים בעמוד ההרצאה, ב״דפי תרגילים של ההרצאה״.
 
 **Stopping A1's spend:** the switch `sheets` off stops a sheet's units at once
 (the claim refuses them; a unit already running finishes, at most 200 s). A
-unit the budget refuses holds its sheet ("נעצר: נגמר התקציב החודשי") until a
+unit the budget refuses holds its sheet ("ההעתקה נעצרה כי התקציב החודשי נגמר.") until a
 member resumes it within the lines or finishes it without suggested answers.
 
 **Rolling back release A1:** unset `VITE_STUDY_SHEETS_FORMS` and redeploy.

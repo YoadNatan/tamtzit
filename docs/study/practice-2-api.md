@@ -239,7 +239,7 @@ adds `inputs` (`PlanInputs`):
   `active`: the lecture's active (not retired) questions, the 150 cap's
   count.
 - `free`: the lecture's keyed active questions the member has not answered
-  (`study_practice_overview`; "בבנק יש {n} שאלות שעוד לא נענו · לפתור
+  (`study_practice_overview`; "בבנק יש {n} שאלות שעוד לא נענו · לתרגל
   בחינם").
 - `headroom`: USD left, in whole cents and never below 0: the group's to the
   80% line (`group80`), the member's to the 40% share (`member40`), and the
@@ -616,15 +616,15 @@ Every code below has Hebrew in `failText(code, "practice")` or is internal
 | `draft not found` | keep, remove, reword | השאלה הזו לא נמצאה. כדאי לרענן. |
 | `not pending` | keep, remove, reword | השאלה כבר לא ממתינה: היא נוספה לבנק, הורדה או נוסחה מחדש. כדאי לרענן. |
 | `not checked` | keep | אפשר להוסיף לבנק שאלה רק אחרי הפותר העיוור. שאלה שהוא טעה בה אפשר לנסח מחדש או להוריד. |
-| `reword limit` | reword | השאלה הזו כבר נוסחה מחדש ארבע פעמים. אפשר להשאיר אותה או להוריד. |
+| `reword limit` | reword | השאלה הזו כבר נוסחה מחדש 4 פעמים. אפשר להשאיר אותה או להוריד. |
 | `request not found` | keep all, progress | הבקשה הזו לא נמצאה. כדאי לרענן. |
 | `enough questions` | create, keep (also release 1's round) | להרצאה הזו יש כבר את מספר השאלות המרבי. |
 | `round full` | create (a round) | בסבב אחד אפשר לבחור עד 5 הרצאות. |
 | `too few questions` | create (a round) | בסבב על כמה הרצאות בוחרים לפחות 4 שאלות מכל הרצאה. |
 | `bad plan` | create (a round) | הסבב הזה לא נמצא. כדאי להתחיל אותו שוב. |
-| `sets_line` | create (a set) | הסטים של החודש הגיעו לתקרה שנקבעה. אפשר לפתור סטים קיימים, ומתחדש ב-1 בחודש. |
-| `daily_limit` | create (a set) | המכסה היומית של סטים חדשים נוצלה. אפשר שוב מחר. |
-| `too_big` | create (a set) | לסט בגודל הזה לא נשאר מספיק תקציב החודש. אפשר סט קטן יותר. |
+| `sets_line` | create (a set) | התקציב לסטים חדשים נגמר, ומתחדש ב-1 בחודש. בינתיים אפשר לפתור סטים קיימים. |
+| `daily_limit` | create (a set) | המכסה היומית של סטים חדשים נגמרה. אפשר שוב מחר. |
+| `too_big` | create (a set) | לסט בגודל הזה לא נשאר מספיק תקציב החודש. אפשר ליצור סט קטן יותר. |
 | `set not found` | create (a set), the set's RPCs | הסט לא נמצא. אולי נמחק. |
 | `already making` | create (a set, 409) | the create screen's own callout ("יש סט בהכנה…"), from the answer's fields |
 
@@ -768,8 +768,7 @@ reason and "לנסות שוב", or "הקריאה נעצרה באמצע". The mem
 **The setup screen.** While the read ahead runs, מה ליצור shows the
 existing progress card (each part ממתין · נקרא… · ✓ N נקודות · לא נקרא,
 "N מתוך M חלקים", live) with "קוראים את הנקודות שצריך לדעת…" and "הסיכום
-נכתב, אז הנקודות נקראות מעצמן, פעם אחת לכל הקבוצה. אפשר לצאת מהמסך: הוא
-יתעדכן כשהקריאה תסתיים." A tap meanwhile meets `busy`, as with another
+מוכן, אז הנקודות נקראות מעצמן, פעם אחת לכל הקבוצה. אפשר לצאת מהמסך, והוא יתעדכן כשהקריאה תסתיים." A tap meanwhile meets `busy`, as with another
 phone's read.
 
 **Switch.** On by default; Yoad turns it off with

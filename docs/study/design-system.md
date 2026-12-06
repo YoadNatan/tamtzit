@@ -335,7 +335,7 @@ size is 44 × 44 to the finger: a smaller one grows an invisible `::after`.
 ```
 
 `.a-link` is a text action standing on its own ("לפגישה של היום", "לא
-יודעים", "כל העזרה"): bold, in the accent, with a thick (2.5 px), offset
+יודעים", "לכל ההסברים"): bold, in the accent, with a thick (2.5 px), offset
 underline in my lane's bright colour (the group's on "יחד" and the band), so
 it reads as a link without colour alone. A row of tabs is not a row of links:
 the wall's tabs are text tabs (`.wall-tab`, no separators; the chosen one
@@ -536,7 +536,7 @@ the right one chipped, points with a red-flag chip, cards' two sides,
   <button className="a-btn small" role="radio" aria-checked={kind === "comment"}>תגובה</button>
   <button className="a-btn small" role="radio" aria-checked={kind === "question"}>שאלה לקבוצה</button>
 </div>
-<label className="a-choice"><input type="radio" name="format" checked={…} onChange={…} /><span>חבילת Anki (מומלץ)</span></label>
+<label className="a-choice"><input type="radio" name="format" checked={…} onChange={…} /><span>חבילת Anki (מומלצת)</span></label>
 ```
 
 `.a-seg` fills the chosen one with the primary (`aria-selected`,

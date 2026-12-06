@@ -95,9 +95,9 @@ old generator is back (it stays one release, OD22).
      notifications on). After they solve it, your bell has "הסט ״…״ נפתר
      פעם אחת".
    - The group's numbers stay hidden until 3 other members finished a set
-     ("הממוצע והתוצאות לפי שאלה מופיעים מ-3 פותרים נוספים").
+     ("הממוצע והתוצאות לפי שאלה יופיעו כשלפחות 3 אחרים בקבוצה יפתרו את הסט.").
 7. **WhatsApp to the group (optional):**
-   > חדש בתמצית: ״סט חדש״ יוצר שאלות על הרצאה בשתי לחיצות, וכל סט משותף עם הקבוצה ב״סטים של הקבוצה״. הציונים נשארים אישיים; ממוצע הקבוצה מופיע רק אחרי ש-3 פתרו.
+   > חדש בתמצית: אפשר ליצור סט שאלות על הרצאה בשתי לחיצות, ב״סט חדש״. כל סט משותף לכל הקבוצה, ב״סטים של הקבוצה״. הציונים נשארים אישיים, וממוצע הקבוצה מופיע רק אחרי שלפחות 3 אחרים פתרו את הסט.
 
 **Rolling back release point 3:** unset `VITE_STUDY_SETS` and redeploy
 (sets leave the app; "סט חדש" stays, without sharing). Faster, without a

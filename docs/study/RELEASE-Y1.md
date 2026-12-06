@@ -96,9 +96,9 @@ code, off until a key and the owner's approval: [`RELEASE-Y2.md`](RELEASE-Y2.md)
    with the key, the price a call and a month, refusals, false rejects).
    The recommendation ("Claude Haiku 5.5 זול פי …, ותאם למפתח ב-…%") shows
    only after **20 checked questions for both models** with the match within
-   2 points and no more false rejects; under 50 it says "בסיס קטן". Its button
-   "להשתמש בו ל״…״" opens the route sheet; "החלפה" sets that kind's model,
-   and "חזרה לברירת המחדל" undoes it from the same sheet.
+   2 points and no more false rejects; under 50 it says "מדגם קטן". Its button
+   "להשתמש בו ל״…״" opens the route sheet; "להחליף" sets that kind's model,
+   and "לחזור לברירת המחדל" undoes it from the same sheet.
 5. **The notice.** A run of a kind members rate (with the blind rating's
    package) sends `lab_new` to the inbox only (no push). To push it as well:
    ```sql
@@ -169,10 +169,10 @@ checked only from the vendor's own page; an unchecked price is never routed.
 group's WhatsApp, with the provider's name):
 
 > עדכון בתמצית: מי שפתחו את הקבוצה יכולים עכשיו להשוות בין מודלים שכותבים
-> את החומר (סיכומים, שאלות, בדיקות), ולבחור לכל סוג עבודה את המודל שמתאים
+> את החומר (סיכומים, שאלות, בדיקות), ולבחור לכל סוג עבודה את המודל המתאים
 > לו. מעכשיו החומר שלנו (הרצאות עם תמונות, מבחנים ודפים שהועלו, ונוסח
-> שכתבנו בקבוצה) עשוי להישלח גם ל-{ספק}, בלי שמות של חברי הקבוצה. אפשר לראות
-> לאן החומר הולך ב״עזרה״, בשורה האחרונה.
+> שכתבנו בקבוצה) עשוי להישלח גם ל-{ספק}, בלי השמות של חברי הקבוצה. לאן
+> החומר נשלח, כתוב ב״עזרה״, בשורה האחרונה.
 
 ## Each month (OD23)
 
