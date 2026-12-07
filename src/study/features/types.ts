@@ -63,6 +63,11 @@ export type LectureCtx = {
    *  shows them ("תגובה" · "3 תגובות") in place of the reader's own dot. An
    *  N addition to §12.2.3. */
   notes: (part: number, anchor: number) => { total: number; open: number } | undefined;
+  /** The reader's text size (slice 2: RV's ״תצוגה״ ← ״גודל הטקסט״ steps it, as ״א-״ and ״א+״ did). */
+  font: { size: number; step: (d: number) => void };
+  /** This member's own ״קראתי״ on the lecture (an ISO time), null when not marked,
+   *  undefined until the read marks load (slice 2: the recall nudge). */
+  readAt: string | null | undefined;
 };
 
 /** Drawn by F1's SummaryView, decided by K (`pending`: a proposal waits for
@@ -95,6 +100,14 @@ export type LectureExt = {
   followBar?: ReactNode;
   /** Above the reader's bar while reading aloud (M: the reader's card). */
   readerBar?: ReactNode;
+  /** The header's tool between ״תוכן״ and ״שיתוף״ (RV: ״תצוגה״, in place of ״א-״ and ״א+״).
+   *  It may be lazy: the reader gives it a Suspense boundary of its own. */
+  tool?: ReactNode;
+  /** Under the title when `top` is empty (RV: the recall nudge); lazy too, as `tool`. */
+  titleLine?: ReactNode;
+  /** The reading mode as RV stores it: "skim" (״רק כותרות וטבלאות״) and "recall"
+   *  (״חזרה מהזיכרון״) veil the parts; anything else reads normally. */
+  veil?: string | null;
 };
 
 /** The summary's writing state, rendered by LectureView. */

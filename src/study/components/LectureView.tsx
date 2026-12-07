@@ -43,6 +43,7 @@ import { useLectureM } from "../features/meeting";
 import { useLectureA } from "../features/progress";
 import { useLectureV } from "../features/var";
 import { useLectureJ } from "../features/wall";
+import { useLectureRV } from "../features/review";
 import { useLectureW, useWriting } from "../features/writing";
 import type { LectureCtx, LectureExt, ParagraphAction, PartExtras, ScreenProps, SheetTab, Spot } from "../features/types";
 import { BackLink, Head, openSheets, pushSheet, readSize, RouteLink, saveSize, SIZES } from "./Shell";
@@ -111,6 +112,10 @@ function mergeExt(list: LectureExt[]): LectureExt {
       : undefined,
     share: list.find((e) => e.share)?.share,
     ask: list.find((e) => e.ask)?.ask,
+    // One each (RV's, slice 2): the first package that gives it.
+    tool: list.find((e) => e.tool)?.tool,
+    titleLine: list.find((e) => e.titleLine)?.titleLine,
+    veil: list.find((e) => e.veil)?.veil,
   };
 }
 
@@ -282,7 +287,7 @@ function Reader({ route, ctx, lecture, sections, refresh, patchSection, together
   // Studying together
   const [people, setPeople] = useState<Member[]>([]);
   const [comments, setComments] = useState<Comment[]>([]);
-  const [reads, setReads] = useState<ReadMark[]>([]);
+  const [reads, setReads] = useState<ReadMark[] | null>(null); // null until the first read
   const [selected, setSelected] = useState<Spot | null>(null);
   const [sheet, setSheet] = useState<(Spot & { tab: SheetTab }) | null>(null);
   const [questionsOpen, setQuestionsOpen] = useState(false);
@@ -480,6 +485,11 @@ function Reader({ route, ctx, lecture, sections, refresh, patchSection, together
    * In the order W, K, A, M, N, V, J (§12.2.3). They see whether this phone
    * follows or reads aloud, and the paragraph being read. */
   const readerPlace: At | null = readerPart !== undefined && readerAnchor !== undefined ? { part: readerPart, anchor: readerAnchor } : null;
+  const setFont = (d: number) => {
+    const i = Math.max(0, Math.min(SIZES.length - 1, SIZES.indexOf(size) + d));
+    setSize(SIZES[i]);
+    saveSize(SIZES[i]);
+  };
   const lc: LectureCtx = {
     ctx,
     route,
@@ -497,6 +507,8 @@ function Reader({ route, ctx, lecture, sections, refresh, patchSection, together
       openSheet(() => setSheet({ part: spot.part, anchor: spot.anchor, quote: spot.quote, tab }));
     },
     notes: (part, anchor) => notesByPart[part]?.[anchor],
+    font: { size, step: setFont },
+    readAt: reads ? (reads.find((r) => r.user_id === userId)?.read_at ?? null) : undefined,
   };
   const writing = useWriting(lc);
   const extW = useLectureW(lc);
@@ -506,7 +518,24 @@ function Reader({ route, ctx, lecture, sections, refresh, patchSection, together
   const extN = useLectureN(lc);
   const extV = useLectureV(lc);
   const extJ = useLectureJ(lc);
-  const ext = mergeExt([extW, extK, extA, extM, extN, extV, extJ]);
+  const extRV = useLectureRV(lc);
+  const ext = mergeExt([extW, extK, extA, extM, extN, extV, extJ, extRV]);
+
+  /* ── the reading modes (slice 2: RV's ״תצוגה״ ← ״קריאה״ sets ext.veil) ──
+   * The blocks a press opened, by part (`${part}:${anchor}`; `${part}:*` is
+   * ״לפתוח הכול״). Another mode or another lecture starts them shut again. A
+   * paragraph a link or a slide marks opens too. */
+  const veil = ext.veil === "skim" || ext.veil === "recall" ? ext.veil : undefined;
+  const veilKey = veil ? `${lectureId}:${veil}` : "";
+  const [opened, setOpened] = useState<{ key: string; keys: ReadonlySet<string> }>({ key: "", keys: new Set() });
+  const openKeys = opened.key === veilKey ? opened.keys : null;
+  const openBlocks = useCallback(
+    (keys: string[]) => setOpened((o) => ({ key: veilKey, keys: new Set([...(o.key === veilKey ? o.keys : []), ...keys]) })),
+    [veilKey],
+  );
+  useEffect(() => {
+    if (veilKey && deepMark) openBlocks([`${deepMark.part}:${deepMark.anchor}`]);
+  }, [veilKey, deepMark, openBlocks]);
 
   // Following: move only when the reader's paragraph changes. A paragraph
   // taller than most of the screen is shown from its top, below the header.
@@ -669,8 +698,8 @@ function Reader({ route, ctx, lecture, sections, refresh, patchSection, together
   ];
 
   /* ── read marks ── */
-  const iRead = reads.some((r) => r.user_id === userId);
-  const readers = reads.map((r) => nameOf(r.user_id)).filter(Boolean);
+  const iRead = (reads ?? []).some((r) => r.user_id === userId);
+  const readers = (reads ?? []).map((r) => nameOf(r.user_id)).filter(Boolean);
   const toggleRead = async () => {
     try {
       await setRead(lectureId, !iRead);
@@ -716,11 +745,6 @@ function Reader({ route, ctx, lecture, sections, refresh, patchSection, together
   };
 
   const share = ext.share ?? (() => void linkShare());
-  const setFont = (d: number) => {
-    const i = Math.max(0, Math.min(SIZES.length - 1, SIZES.indexOf(size) + d));
-    setSize(SIZES[i]);
-    saveSize(SIZES[i]);
-  };
 
   const readyCount = sections.filter((s) => s.status === "ready").length;
   const stoppedParts = sections.filter((s) => s.status === "failed" && !startedOver(s)).length;
@@ -813,12 +837,18 @@ function Reader({ route, ctx, lecture, sections, refresh, patchSection, together
                 תוכן
               </button>
             )}
-            <button className="a-btn ghost" onClick={() => setFont(-1)} aria-label="טקסט קטן יותר">
-              א-
-            </button>
-            <button className="a-btn ghost" onClick={() => setFont(1)} aria-label="טקסט גדול יותר">
-              א+
-            </button>
+            {ext.tool ? (
+              <Suspense fallback={null}>{ext.tool}</Suspense>
+            ) : (
+              <>
+                <button className="a-btn ghost" onClick={() => setFont(-1)} aria-label="טקסט קטן יותר">
+                  א-
+                </button>
+                <button className="a-btn ghost" onClick={() => setFont(1)} aria-label="טקסט גדול יותר">
+                  א+
+                </button>
+              </>
+            )}
             <button className="a-btn ghost" onClick={share}>
               שיתוף
             </button>
@@ -880,7 +910,7 @@ function Reader({ route, ctx, lecture, sections, refresh, patchSection, together
               <i style={{ width: `${Math.round((100 * readyCount) / sections.length)}%` }} />
             </div>
           ) : null}
-          {ext.top}
+          {ext.top ?? (ext.titleLine ? <Suspense fallback={null}>{ext.titleLine}</Suspense> : null)}
           {writing.needsWork && !lecture.deleted_at && (stoppedParts > 0 || (sections.length === 0 && lecture.status === "failed")) ? (
             // The footer's "המשך כתיבה" is screens away: the stop and the button by the title too (WP4).
             <div className="a-callout warn lecture-stopped" role="status">
@@ -923,6 +953,7 @@ function Reader({ route, ctx, lecture, sections, refresh, patchSection, together
             const streaming = writing.streaming(s);
             if (s.status === "ready") {
               const extras = ext.part?.(s) ?? {};
+              const all = `${s.idx}:*`;
               return (
                 <section key={s.idx} className="part" data-part={s.idx}>
                   <SummaryView
@@ -940,9 +971,35 @@ function Reader({ route, ctx, lecture, sections, refresh, patchSection, together
                     actions={actions}
                     onAction={(action, anchor, quote) => onAction(action, s.idx, anchor, quote)}
                     onTag={(slides) => setSlideOpen(slides[0])}
-                    blockExtras={extras.blockExtras}
+                    blockExtras={veil === "recall" ? undefined : extras.blockExtras}
                     blockState={extras.blockState}
+                    veil={
+                      veil
+                        ? {
+                            mode: veil,
+                            open: (a) =>
+                              Boolean(openKeys?.has(all) || openKeys?.has(`${s.idx}:${a}`)) ||
+                              markOf(s.idx) === a ||
+                              (selected?.part === s.idx && selected.anchor === a),
+                          }
+                        : undefined
+                    }
+                    onPress={(a) => {
+                      // A press by keyboard keeps its place: the block is drawn anew when it opens.
+                      const was = document.activeElement instanceof HTMLElement && document.activeElement.dataset.blk === String(a);
+                      openBlocks([`${s.idx}:${a}`]);
+                      if (was)
+                        requestAnimationFrame(() =>
+                          document.querySelector<HTMLElement>(`[data-part="${s.idx}"] [data-blk="${a}"]`)?.focus({ preventScroll: true }),
+                        );
+                    }}
+                    quiet={veil === "recall"}
                   />
+                  {veil === "recall" && !openKeys?.has(all) ? (
+                    <button type="button" className="a-btn ghost small veil-all" onClick={() => openBlocks([all])}>
+                      לפתוח הכול
+                    </button>
+                  ) : null}
                 </section>
               );
             }

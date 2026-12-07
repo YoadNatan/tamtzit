@@ -23,14 +23,19 @@ import ErrorBoundary from "./ErrorBoundary";
 export const SIZE_KEY = "study-font-size";
 export const SIZES = [15, 17, 19, 21];
 
-/** The size a member chose ("שלי", the reader's א- א+), or null. */
-export function storedSize(): number | null {
+/** A value this device keeps (localStorage), or null: none, or storage refused. */
+export function stored(key: string): string | null {
   try {
-    const v = Number(localStorage.getItem(SIZE_KEY));
-    return SIZES.includes(v) ? v : null;
+    return localStorage.getItem(key);
   } catch {
     return null;
   }
+}
+
+/** The size a member chose ("שלי", the reader's א- א+ or ״תצוגה״), or null. */
+export function storedSize(): number | null {
+  const v = Number(stored(SIZE_KEY));
+  return SIZES.includes(v) ? v : null;
 }
 
 /** The size until a member chooses one: 19 px on a tablet or a desktop

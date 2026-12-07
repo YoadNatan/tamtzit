@@ -1018,6 +1018,52 @@ html:has(.a-sheet) .lecture-body {
 .summary li.blk-extras {
   list-style: none;
 }
+/* The reading modes (slice 2, ״תצוגה״ ← ״קריאה״; RV sets the mode, the veil
+   is the reader's). ״חזרה מהזיכרון״: a shut paragraph, item or box shows its
+   first words and a "…"; a table its header row and its first column.
+   ״רק כותרות וטבלאות״: a paragraph shows its first line, a list its first
+   item's. A press opens the block; each shut block is a 44 px target. Here,
+   not in RV's lazy sheet, so a stored mode paints with the first frame. */
+.summary .blk:is(.veiled, .clamp),
+.summary :is(ul, ol).clamp {
+  min-height: var(--hit);
+  cursor: pointer;
+}
+.summary .veiled {
+  color: var(--muted);
+}
+/* Nothing on a shut block is highlighted (a press opens it): its box (a
+   ״שימו לב״ keeps its colour) takes a theme change at once, as text does. */
+.summary .blk.veiled {
+  transition: none;
+}
+.veil-more {
+  margin-inline-start: 0.2em;
+  color: var(--muted);
+}
+.summary .clamp-line {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+}
+.summary :is(ul, ol).clamp > li:not(:first-child) {
+  display: none;
+}
+.summary .clamp-line > p {
+  margin: 0;
+}
+.summary .veiled-table tbody td:not(:first-child) {
+  background: var(--veil);
+  color: transparent;
+}
+.summary .veiled-table tbody td:not(:first-child) * {
+  visibility: hidden;
+}
+.veil-all {
+  justify-self: start;
+  margin-top: var(--sp-4);
+}
 .rec-note {
   margin-top: 0.4em;
 }

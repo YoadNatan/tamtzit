@@ -28,6 +28,7 @@
   --muted: #57537a; /* secondary text: 6.6:1 on paper */
   --faint: #9a96b8; /* rules and placeholders only */
   --line: #e4e0f5; /* borders, dividers, the plain chip and tag */
+  --veil: #e6e2f6; /* a table cell ״חזרה מהזיכרון״ hides (slice 2) */
   --edge: #d3cdee; /* the bottom edge of a raised card or a secondary button */
   --field-line: #8a84b0; /* a field's and a control's boundary: 3.5:1 on white */
   --btn-line: var(--edge); /* a secondary button's outline (its edge stays --edge) */
@@ -227,6 +228,7 @@
     --muted: #b0abd0;
     --faint: #7d77a3;
     --line: #3d3766;
+    --veil: #36305e;
     --edge: #2a2452; /* lighter than the page and darker than a face: the step reads */
     --field-line: #7a73a8;
     --btn-line: var(--line);

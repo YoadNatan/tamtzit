@@ -70,7 +70,9 @@ const PROD = S2.filter((n) => n !== "COURSES" && n !== "EXAMS");
 const S2I = [...S2, "INSTALL"];
 /** Practice first (slice 1, docs/study/practice-first.md): its flag needs practice and ״סט חדש״ (MAKE); with the group's sets. */
 const PF = [...S2I, "NOTIFY", "MAKE", "SETS", "PRACTICE_FIRST"];
-const ALL = [...new Set([...W5X, ...PF])];
+/** Remember over time (slice 2, docs/study/spec-d.md): review rows, ״תצוגה״, ״אוטומציות״; needs practice and Today. */
+const RV = [...PF, "REVIEW"];
+const ALL = [...new Set([...W5X, ...RV])];
 const SETS: Array<[string, string[]]> = [
   ["off", []],
   ["rel1", R1],
@@ -85,6 +87,7 @@ const SETS: Array<[string, string[]]> = [
   ["courses alone", ["COURSES"]],
   ["courses with practice", [...R1, "COURSES"]],
   ["practice first (slice 1)", PF],
+  ["remember over time (slice 2)", RV],
 ];
 const flagSet = (names: string[]): Flags => flagsFrom(Object.fromEntries([...names, "GUIDE"].map((n) => [`VITE_STUDY_${n}`, "1"])));
 const FULL: Facts = {
@@ -964,4 +967,23 @@ test("״סט חדש״ and a set's page have a \"?\" with the flag (one check for
   assert.equal(HINTS[HINTS.length - 1], hint, "after what a member knew");
   assert.ok(hintFlags(f).includes("practiceFirst"));
   assert.ok(!hintFlags(before).includes("practiceFirst"));
+});
+
+test("slice 2: ״תצוגה״ in the lecture's mini-guide and the text size's how-to, and a how-to to recall; without the flag, the old words", () => {
+  const f = flagSet(RV);
+  const before = flagSet(PF);
+  assert.ok(f.review && !before.review);
+  const head = (g: Flags) => screenGuide({ v: "lecture", l: ID }, g)!.steps.find((s) => s.target.sel === TARGETS.headTools)!.say;
+  assert.equal(head(f), "ב״תוכן״ עוברים לחלק אחר, וב״תצוגה״ משנים את גודל הטקסט ואת אופן הקריאה, רק אצלך.");
+  assert.equal(head(before), "ב״תוכן״ עוברים לחלק אחר, וב״א-״ וב״א+״ משנים את גודל הטקסט, רק אצלך.");
+  const answer = (g: Flags, key: string) => howTos(g).find((h) => h.key === key)?.answer;
+  assert.equal(answer(f, "size"), "בהרצאה ״תצוגה״ ← ״א+״, או ״שלי״ ← ״גודל הטקסט״. רק במכשיר הזה.");
+  assert.equal(answer(before, "size"), "בהרצאה ״א+״, או ״שלי״ ← ״גודל הטקסט״. רק במכשיר הזה.");
+  assert.equal(answer(f, "recall"), "בהרצאה ״תצוגה״ ← ״חזרה מהזיכרון״. הפסקאות מוסתרות, ולוחצים כדי לפתוח.");
+  assert.equal(answer(before, "recall"), undefined, "no how-to for a mode that is not there");
+  const keys = howTos(f).map((h) => h.key);
+  assert.equal(keys.indexOf("recall"), keys.indexOf("size") + 1, "right after the text size");
+  for (const q of ["להיזכר", "חזרה מהזיכרון", "תצוגה"]) assert.ok(searchHowTos(q, howTos(f)).some((h) => h.key === "recall"), q);
+  assert.equal(miniScreen({ v: "autos" }, f), false, "״אוטומציות״ has no \"?\"");
+  assert.equal(screenGuide({ v: "autos" }, f), null);
 });

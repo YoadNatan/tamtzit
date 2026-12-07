@@ -18,6 +18,7 @@ import { flags, ILS_PER_USD } from "../lib/flags";
 import { APP_PATH, meLinks } from "../lib/route";
 import { AccountCard, CodeSheet, openAccount, useCodesOn } from "../features/account";
 import { issuedMessage } from "../lib/personalCode";
+import { saveShowRecNotes, useShowRecNotes } from "../lib/showRecNotes";
 import { ReviewHomeSetting } from "./CardsHome";
 import { GuideMeRows } from "../features/guide";
 import { InstallMeRow } from "../features/install";
@@ -49,8 +50,6 @@ const dropPushes = () => (flags.notify ? import("../lib/notify").then((m) => m.d
  * and removing a member (review M4), and with the personal code a new code
  * for a member who lost theirs; 6 help; 7 signing out of this device, after
  * a confirm that says what coming back needs (docs/study/personal-code.md). */
-
-const REC_KEY = "study-rec-notes";
 
 /** "$12.40" */
 export const usd = (n: number) => `$${n.toFixed(2)}`;
@@ -140,13 +139,7 @@ function SignOutConfirm({ hasCode, canMake, onCancel, onMake, onOut }: { hasCode
 
 export default function Me({ ctx }: ScreenProps<"me">) {
   const [size, setSize] = useState(readSize);
-  const [recNotes, setRecNotes] = useState(() => {
-    try {
-      return localStorage.getItem(REC_KEY) !== "0";
-    } catch {
-      return true;
-    }
-  });
+  const recNotes = useShowRecNotes(); // also the reader's ״תצוגה״ ← ״להציג״ (slice 2)
   const [spend, setSpend] = useState<{ group: number; mine: number; cap?: number } | null>(null);
   const [people, setPeople] = useState<Member[]>([]);
   const [saved, setSaved] = useState<Record<string, boolean>>({});
@@ -272,14 +265,7 @@ export default function Me({ ctx }: ScreenProps<"me">) {
               <input
                 type="checkbox"
                 checked={recNotes}
-                onChange={(e) => {
-                  setRecNotes(e.target.checked);
-                  try {
-                    localStorage.setItem(REC_KEY, e.target.checked ? "1" : "0");
-                  } catch {
-                    /* private mode */
-                  }
-                }}
+                onChange={(e) => saveShowRecNotes(e.target.checked)}
               />
             </label>
           ) : null}

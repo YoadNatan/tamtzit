@@ -3,6 +3,7 @@ import ReactMarkdown, { defaultUrlTransform, type Components } from "react-markd
 import remarkGfm from "remark-gfm";
 import { rehypeAnchors, tidy } from "../../../shared/study/blocks";
 import { isolateLatin, richChildren, slideTag, type RichOptions } from "../lib/rich";
+import { firstWords } from "../lib/veil";
 import type { BlockState, ParagraphAction } from "../features/types";
 
 /* ── The summary on the page ──
@@ -33,6 +34,14 @@ import type { BlockState, ParagraphAction } from "../features/types";
  * Links are text (review M9): a link written by a member, a transcript or the
  * model renders as its words and its host, never as an anchor that could lead
  * out of the reader.
+ *
+ * The reading modes (slice 2, spec F6: ״תצוגה״ ← ״קריאה״). With `veil`, in
+ * ״חזרה מהזיכרון״ (recall) a paragraph, a list item and a box show their
+ * first 3 words and a "…", and a table its header row and first column
+ * (headings stay); in ״רק כותרות וטבלאות״ (skim) a paragraph and a list show
+ * their first line (headings, tables and boxes stay). A press on such a block
+ * calls `onPress` (the reader opens it) instead of selecting it; an opened
+ * block is pressed as always. The anchors never change.
  */
 
 /** Comments on one paragraph: how many, and how many are open questions. */
@@ -71,6 +80,13 @@ type Props = {
   blockExtras?: (anchor: number) => ReactNode;
   /** A block's corrections chip, "תיקון ממתין לאישור", its 2-s flash and whether "תיקון" is offered (K). */
   blockState?: (anchor: number) => BlockState;
+  /** The reading modes (slice 2): which mode, and which blocks a press has opened. */
+  veil?: { mode: "skim" | "recall"; open: (anchor: number) => boolean };
+  /** A press on a block the veil shuts (instead of onBlock): the reader opens it. */
+  onPress?: (anchor: number) => void;
+  /** ״חזרה מהזיכרון״ hides every extra: no comment count, corrections chip or blockExtras
+   *  (the selected paragraph's actions stay). */
+  quiet?: boolean;
 };
 
 type HastNode = { type: string; tagName?: string; value?: string; properties?: Record<string, unknown>; children?: HastNode[] };
@@ -160,35 +176,79 @@ export default function SummaryView({
   eager,
   blockExtras,
   blockState,
+  veil,
+  onPress,
+  quiet,
 }: Props) {
   let headingIndex = 0;
   const nextId = () => headingId(idPrefix, headingIndex++);
   const rich: RichOptions = { tags: onTag && !compact ? "link" : "plain", badSlides };
   const inline = (children: ReactNode) => richChildren(children, rich);
   const interactive = !compact;
+  /** The reading mode, on an interactive summary whose presses open blocks. */
+  const mode = interactive && onPress ? veil?.mode : undefined;
+  /** Whether the veil shuts this block (not opened by a press yet). */
+  const shut = (node: unknown): boolean => {
+    const a = anchorOf(node);
+    return mode !== undefined && a !== undefined && !veil?.open(a);
+  };
+  /** A shut block's first words in ״חזרה מהזיכרון״, or null when it shows whole (a short one). */
+  const recallWords = (node: unknown): string | null => {
+    if (mode !== "recall" || !shut(node)) return null;
+    const w = firstWords(hastText(node as HastNode), 3);
+    return w.more ? w.words : null;
+  };
+  const veiledText = (words: string, node: unknown) => (
+    <>
+      {isolateLatin(words, `v${anchorOf(node)}`)}
+      <span className="veil-more">…</span>
+    </>
+  );
 
-  /** Attributes for an anchored block: its number, highlight classes and the tap. */
-  const blockProps = (node: unknown, base?: string) => {
+  /** Attributes for an anchored block: its number, highlight classes and the tap
+   *  (`veiled`: the class of a block the veil shuts, whose press opens it). */
+  const blockProps = (node: unknown, base?: string, veiled?: string) => {
     const a = interactive ? anchorOf(node) : undefined;
     if (a === undefined) return { className: base };
     const state = blockState?.(a);
-    const cls = [base, "blk", selected === a ? "blk-selected" : "", marked === a ? "blk-marked" : "", state?.flash ? "blk-updated" : ""]
+    const cls = [base, "blk", veiled ?? "", selected === a ? "blk-selected" : "", marked === a ? "blk-marked" : "", state?.flash ? "blk-updated" : ""]
       .filter(Boolean)
       .join(" ");
-    if (!onBlock) return { "data-blk": a, className: cls };
+    const press = veiled && onPress ? () => onPress(a) : onBlock ? () => onBlock(a, quoteOf(node)) : null;
+    if (!press) return { "data-blk": a, className: cls };
     return {
       "data-blk": a,
       className: cls,
-      // Reachable from the keyboard too: Enter or Space selects the paragraph.
+      // Reachable from the keyboard too: Enter or Space selects the paragraph (or opens a veiled one).
       tabIndex: 0,
       onClick: (e: MouseEvent<HTMLElement>) => {
         if ((e.target as HTMLElement).closest("a, button, img, .a-tag")) return;
-        onBlock(a, quoteOf(node));
+        press();
       },
       onKeyDown: (e: KeyboardEvent<HTMLElement>) => {
         if (e.target !== e.currentTarget || (e.key !== "Enter" && e.key !== " ")) return;
         e.preventDefault();
-        onBlock(a, quoteOf(node));
+        press();
+      },
+    };
+  };
+
+  /** A top-level list in ״רק כותרות וטבלאות״: its first item's first line until
+   *  a press opens the whole list (each of its items). */
+  const listProps = (node: unknown, className?: string) => {
+    const items = mode === "skim" ? ((node as HastNode | undefined)?.children ?? []).map(anchorOf).filter((x): x is number => x !== undefined) : [];
+    if (!items.length || veil?.open(items[0]) || !onPress) return { className };
+    const open = (e: { target: EventTarget; stopPropagation: () => void; preventDefault: () => void }) => {
+      if ((e.target as HTMLElement).closest("a, button, img, .a-tag")) return;
+      e.preventDefault();
+      e.stopPropagation();
+      for (const a of items) onPress(a);
+    };
+    return {
+      className: [className, "clamp"].filter(Boolean).join(" "),
+      onClickCapture: open,
+      onKeyDownCapture: (e: KeyboardEvent<HTMLElement>) => {
+        if (e.key === "Enter" || e.key === " ") open(e);
       },
     };
   };
@@ -201,7 +261,7 @@ export default function SummaryView({
     const quote = () => quoteOf(node);
     const out: ReactNode[] = [];
     const n = notes?.[a];
-    if (onNotes && n && n.total > 0)
+    if (!quiet && onNotes && n && n.total > 0)
       out.push(
         <button
           key="notes"
@@ -215,13 +275,13 @@ export default function SummaryView({
         </button>,
       );
     const state = blockState?.(a);
-    if (onAction && state?.edited && state.edited > 0)
+    if (!quiet && onAction && state?.edited && state.edited > 0)
       out.push(
         <button key="edits" type="button" className="a-chip busy edit-dot" onClick={() => onAction("edit", a, quote())} aria-label={`תיקונים בפסקה: ${state.edited}. היסטוריה`}>
           {state.edited === 1 ? "תיקון" : `${state.edited} תיקונים`}
         </button>,
       );
-    if (onAction && state?.pending)
+    if (!quiet && onAction && state?.pending)
       out.push(
         <button key="pending" type="button" className="a-chip warn edit-dot pending" onClick={() => onAction("edit", a, quote())}>
           תיקון ממתין לאישור
@@ -230,7 +290,7 @@ export default function SummaryView({
     if (selected === a && (onAction || onNotes)) {
       const shown = (onAction ? (actions ?? ["comment"]) : ["comment" as const]).filter((x) => x !== "edit" || state?.editable !== false);
       const run = (x: ParagraphAction) => (x === "comment" && !onAction ? onNotes!(a, quote()) : onAction!(x, a, quote()));
-      if (shown.length === 1 && shown[0] === "comment" && !(n && n.total > 0))
+      if (shown.length === 1 && shown[0] === "comment" && !(n && n.total > 0 && !quiet))
         out.push(
           <button key="add" type="button" className="a-chip busy note-add" onClick={() => run("comment")}>
             {NOTE_ICON}
@@ -254,7 +314,7 @@ export default function SummaryView({
   /** After a block: what the packages' hooks add (never inside it). */
   const after = (node: unknown) => {
     const a = interactive ? anchorOf(node) : undefined;
-    return a === undefined || !blockExtras ? null : blockExtras(a);
+    return a === undefined || !blockExtras || quiet ? null : blockExtras(a);
   };
 
   const components: Components = {
@@ -285,34 +345,65 @@ export default function SummaryView({
         {after(node)}
       </>
     ),
-    p: ({ children, node }) => (
-      <>
-        <p dir="rtl" {...blockProps(node)}>
-          {inline(children)}
-          {extras(node)}
-        </p>
-        {after(node)}
-      </>
-    ),
-    li: ({ children, node }) => {
-      const more = after(node);
+    p: ({ children, node }) => {
+      const words = recallWords(node);
+      if (words !== null)
+        return (
+          <>
+            <p dir="rtl" role="button" aria-expanded={false} {...blockProps(node, undefined, "veiled")}>
+              {veiledText(words, node)}
+              {extras(node)}
+            </p>
+            {after(node)}
+          </>
+        );
+      // ״רק כותרות וטבלאות״: a paragraph with words shows its first line (a picture alone stays).
+      const clamp = mode === "skim" && shut(node) && hastText(node as HastNode).trim() ? "clamp" : undefined;
+      // A clamped paragraph's chips and what follows it show once a press opens it. The line
+      // clamps inside the 44 px block, so the second line never peeks under the first.
       return (
         <>
-          <li dir="rtl" {...blockProps(node)}>
-            {inline(children)}
-            {extras(node)}
+          <p dir="rtl" {...blockProps(node, undefined, clamp)}>
+            {clamp ? <span className="clamp-line">{inline(children)}</span> : inline(children)}
+            {clamp ? null : extras(node)}
+          </p>
+          {clamp ? null : after(node)}
+        </>
+      );
+    },
+    li: ({ children, node }) => {
+      const words = recallWords(node);
+      // ״רק כותרות וטבלאות״: an item of a shut list shows one line (its list shows only the first).
+      const line = mode === "skim" && shut(node);
+      const more = line ? null : after(node);
+      return (
+        <>
+          <li dir="rtl" {...blockProps(node, undefined, words !== null ? "veiled" : undefined)}>
+            {words !== null ? veiledText(words, node) : line ? <div className="clamp-line">{inline(children)}</div> : inline(children)}
+            {line ? null : extras(node)}
           </li>
           {more ? <li className="blk-extras">{more}</li> : null}
         </>
       );
     },
+    ul: ({ children, node, ...rest }) => (
+      <ul {...rest} {...listProps(node, rest.className)}>
+        {children}
+      </ul>
+    ),
+    ol: ({ children, node, ...rest }) => (
+      <ol {...rest} {...listProps(node, rest.className)}>
+        {children}
+      </ol>
+    ),
     strong: ({ children }) => <strong>{inline(children)}</strong>,
     em: ({ children }) => <em>{inline(children)}</em>,
     td: ({ children }) => <td dir="rtl">{inline(children)}</td>,
     th: ({ children }) => <th dir="rtl">{inline(children)}</th>,
     table: ({ children, node }) => (
       <>
-        <div {...blockProps(node, "table-wrap")}>
+        {/* ״חזרה מהזיכרון״: the header row and the first column until a press. */}
+        <div {...blockProps(node, "table-wrap", mode === "recall" && shut(node) ? "veiled-table" : undefined)}>
           <table dir="rtl">{children}</table>
           {extras(node)}
         </div>
@@ -322,6 +413,17 @@ export default function SummaryView({
     blockquote: ({ children, node }) => {
       const first = textOf(children).trim();
       const cls = CALLOUTS.find(([re]) => re.test(first))?.[1] ?? "a-callout quiet";
+      const words = recallWords(node);
+      if (words !== null)
+        return (
+          <>
+            <aside dir="rtl" role="button" aria-expanded={false} {...blockProps(node, cls, "veiled")}>
+              <p>{veiledText(words, node)}</p>
+              {extras(node)}
+            </aside>
+            {after(node)}
+          </>
+        );
       return (
         <>
           <aside dir="rtl" {...blockProps(node, cls)}>

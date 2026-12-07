@@ -50,6 +50,12 @@ export function writeTips(user: string, m: TipMemory): void {
   }
 }
 
+/** ״אוטומציות״ ← ״טיפים״ (slice 2): no tips or nudges on this device while off;
+ *  what each one was shown and dismissed is kept. */
+export function setTipsOff(user: string, off: boolean): void {
+  writeTips(user, { ...readTips(user), off });
+}
+
 export type TipView = { id: TipId | null; text: string; link?: string; ok: () => void };
 
 /** The tip at `place`, picked once the facts are known (null: not yet) and

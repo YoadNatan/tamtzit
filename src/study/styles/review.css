@@ -1,0 +1,41 @@
+/* ── Remember over time (slice 2 of docs/study/spec-d.md; package RV) ──
+   The reader's ״תצוגה״ sheet and ״אוטומציות״. Placement only: the kit's
+   classes and tokens, logical properties (right to left), so light and dark
+   follow the tokens. Every control is at least --hit tall, and nothing
+   scrolls sideways at 320 px. Loaded with RV's lazy parts, never in the
+   study entry chunk (the veil itself is F's, in study.css). */
+
+/* ═════════════ the reader's ״תצוגה״ ═════════════ */
+
+.rv-view {
+  gap: var(--sp-8);
+}
+.rv-view h3 {
+  font-size: var(--text-body);
+  font-weight: 800;
+}
+.rv-size {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  min-height: var(--hit);
+}
+.rv-size .a-btn.small {
+  min-width: var(--hit);
+  min-height: 40px;
+  font-size: var(--text-btn);
+}
+/* The three reading modes, one under another: their names stay whole at 320. */
+.rv-modes {
+  grid-auto-flow: row;
+  grid-auto-columns: auto;
+  gap: var(--sp-3);
+}
+.rv-modes > .a-btn {
+  justify-content: flex-start;
+  min-height: var(--hit);
+  text-align: start;
+  white-space: normal;
+}

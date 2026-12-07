@@ -6,6 +6,7 @@ import { flags } from "../lib/flags";
 import { generate } from "../lib/generate";
 import { isLater } from "../lib/later";
 import { richText } from "../lib/rich";
+import { useShowRecNotes } from "../lib/showRecNotes";
 import { Icon } from "../components/Icon";
 import {
   clock,
@@ -220,14 +221,6 @@ export function serverGoesOn(lecture: Pick<Lecture, "status" | "deleted_at">, se
 
 /* ── The recording's notes, for the reader and the print layout ── */
 
-const REC_KEY = "study-rec-notes";
-function showRecNotes(): boolean {
-  try {
-    return localStorage.getItem(REC_KEY) !== "0"; // on unless switched off on "שלי"
-  } catch {
-    return true;
-  }
-}
 
 /** The lecture's ready notes (with VITE_STUDY_RECORDINGS), kept live. */
 function useRecNotes(lectureId: string): NotesRow[] {
@@ -294,7 +287,7 @@ export function useLectureW(lc: LectureCtx): LectureExt {
   const { lecture, sections, ctx } = lc;
   const [sharing, setSharing] = useState(false);
   const rows = useRecNotes(lecture.id);
-  const show = useMemo(showRecNotes, [lecture.id]);
+  const show = useShowRecNotes(); // ״שלי״ or ״תצוגה״ ← ״להציג״ (lib/showRecNotes.ts), live
   const byPart = useMemo(() => new Map(rows.map((r) => [r.part_idx, r.items])), [rows]);
   const extrasFor = useCallback((s: Section) => notesByBlock(s, byPart.get(s.idx) ?? []), [byPart]);
   // The note promises that writing goes on with the app closed, so it shows
