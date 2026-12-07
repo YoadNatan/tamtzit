@@ -899,3 +899,37 @@ person "רק לך" is the app's convention on many screens outside this design;
 the set screens use "רק אצלי"); the lecture sheet's coverage percentage
 (the sheet has no per-lecture coverage without one "plan" call per
 lecture; not added).
+
+## Practice first (slice 1, 7 Dec 2026)
+
+With `VITE_STUDY_PRACTICE_FIRST` ([`practice-first.md`](practice-first.md));
+with the flag off, the create screen is as above.
+
+- **The one tap.** The card ״אחרי הקריאה״, ״היום״'s practice card and the
+  exam sheet's rows offer ״ליצור 5 שאלות · כ-$…״ at the price this screen
+  would show for 5 at the member's remembered types (`onePreview`: the same
+  free plan, so staged cases cost about $0.50 and a lecture whose points are
+  not read yet adds the read). A tap arms this screen (`armOneTap` in
+  `lib/make.ts`: the lecture and that price, in the page's memory for 60 s)
+  and opens `?v=practice&l=…&x=new`. On open the screen takes the arm once
+  (`takeOneTap`; the first take consumes it, so a reload, a second mount or a
+  later visit never creates), asks the plan again, sets the size to 5, and
+  creates at once only when nothing blocks, the set is not big (OD17) and the
+  fresh price is at most the tapped one. Otherwise it stays open at 5, with
+  its usual button and block line. The one tap never writes the remembered
+  size or types (`writeSticky` is skipped), so ״סט חדש״ still opens as the
+  member left it. A create, by the one tap or the button, ticks the guide's
+  `made` and makes the cards read afresh (`forgetPracticeStep`); then
+  ״סט בהכנה״ as after any create.
+- **The size line** (`.mk-size-est`), under ״כמה שאלות״: ״5 שאלות · כ-$0.20 ·
+  כ-6 דק׳״: the size, the preview's price (isolated, as every price) and the
+  time to solve it (`previewMinutes`: the planned types' minutes, or multiple
+  choice while the plan is estimated). It follows the size and the preview,
+  and asks the server nothing.
+- **Paused.** When the plan says question making is paused (the 80% stop),
+  the screen marks it for the study day (`pausedMark`, sessionStorage
+  `study-pf-paused:<group>`), which the guide's step reads.
+- **Tips** on this screen (`place: "make"`, T7 among them) wait for a fresh
+  plan and never show while the one tap creates.
+- **The guide**: ״סט חדש״ and a set's page have their own "?" mini-guides
+  ([`guide.md`](guide.md), "Practice first").

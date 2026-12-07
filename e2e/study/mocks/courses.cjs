@@ -21,6 +21,7 @@
 //             is closed while it is on its way)
 //   inserts   how many lectures were inserted
 //   calls     every RPC (fn, who)
+// ensure(db) and keyOf(text) are on the module too (mocks/practiceFirst.cjs reads the courses).
 const now = () => new Date().toISOString();
 const hex = (prefix, n) => `${prefix}-0000-4000-8000-${String(n).padStart(12, "0")}`;
 // shared/study/courseKey.ts (the SQL's study_private.course_key).
@@ -56,6 +57,9 @@ function numbered(db, row) {
 }
 
 module.exports = {
+  // For mocks/practiceFirst.cjs (section D reads the courses as S keeps them).
+  ensure,
+  keyOf,
   seed(db) {
     db.coursesMock = { rows: [], seq: 0, calls: [], asks: [], inserts: 0, hold: () => false };
   },
@@ -82,7 +86,8 @@ module.exports = {
       return undefined; // the base mock inserts it
     }
 
-    const m = /^\/rest\/v1\/rpc\/(study_course[a-z_]*|study_courses_of)$/.exec(path);
+    // study_course_coverage is section D's (mocks/practiceFirst.cjs).
+    const m = /^\/rest\/v1\/rpc\/(study_course(?!_coverage$)[a-z_]*|study_courses_of)$/.exec(path);
     if (!m) return undefined;
     const fn = m[1];
     check.rpc(fn, body, where);

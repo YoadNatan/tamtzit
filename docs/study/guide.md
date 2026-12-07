@@ -190,6 +190,26 @@ exam, help's "סימולציה" with the course walk, and the status line.
 and dark. `exams.cjs` checks that no "?" or bubble shows while a simulation
 runs or an exam is replayed, and that "→ יציאה" says "השעון ממשיך".
 
+### Practice first (7 Dec 2026, slice 1)
+
+With `VITE_STUDY_PRACTICE_FIRST` ([`practice-first.md`](practice-first.md)).
+With the flag off, nothing here shows and the guide is as before.
+
+| Part | Built |
+|---|---|
+| First steps | S11 ״לתרגל אחרי הקריאה״ takes S4's place, which taught the same: a joiner's right after S9 (with every flag and a ready lecture: S1, S9, S11, S2, S8), a creator's after the paragraph (S1, S6, S9, S2, S11). With the flag on, S4 is never added; one already on a member's card stays. S11 applies when the library has a ready lecture (`Facts.afterLecture`: the first of the 20 newest ready lectures with 5 questions the member never answered, else the newest ready one). Done by `made` (a set created, from ״סט חדש״ or the one tap: `MakeScreen`, `MakeProgress`) or `five` (5 answers on one lecture in one practice screen: `PracticeSession`). When a card or the create screen saw question making paused today (`Facts.paused`, read from sessionStorage `study-pf-paused:<group>`), its line says so, and practising questions already in the bank still completes it. |
+| The walk `after` | The lecture's page and its card ״אחרי הקריאה״ (`.pf-after`). With 5 unanswered (`Facts.afterFree`): on to ״לתרגל … · בחינם״ (`.pf-free`, until the route changes) and into the session's bets (`.pq-bets`), S4's lesson. Without them it ends on ״ליצור 5 שאלות״ (`.pf-after .pf-one`), a STOP of the new kind `make`, never pressed. Paused: one step, the card with the paused line. |
+| STOP `make` | `.pf-after .pf-one` is in `STOP_SELECTORS`. Its line is `MAKE_STOP_LINE`: ״כאן נוצרות 5 שאלות חדשות, כ-$0.20 מהתקציב של הקבוצה, והן נשמרות לכולם.״, with the price the button shows (its `data-usd`), or the same line without a price. |
+| Mini-guides | ״סט חדש״ (`?v=practice&l=…&x=new`: the size and its line, the preview, ״ליצור״ and the budget) and a set's page (`?v=sets&k=…`: its head, ״לפתור״). `miniScreen()` opens both only with the flag; the shelf (`?v=sets`) has none. Under the flag, the lecture practice's mini-guide, the walk `practice`'s empty line (with the price of 5) and the how-to ״מה יורד מהתקציב״ name ״סט חדש״. |
+| Hints | ״לתרגל אחרי הקריאה״ (flag `practiceFirst`, the walk `after`), for members who joined before the flag. |
+| Facts | `afterLecture`, `afterFree` and `paused`, from the session counts the guide already reads; the paused mark is read directly, so the facts load none of package PF. |
+
+E2E: `practice-first.cjs`, scenario 22, on `pf`: the free walk into the bets
+with no writes, and `five` after the fifth answer; the make walk's STOP with
+no create and no writes, and `made` after the member's own tap; the paused
+walk; both mini-guides; the hint. `guide.cjs` and `guide-screens.cjs` run as
+before on `guide` and `s2` (the flag off).
+
 ### Guidance review round (20 Nov 2026)
 
 Two reviews of f5b883a on production's 27 flags: one went through the mock

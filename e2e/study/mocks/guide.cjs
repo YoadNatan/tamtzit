@@ -7,7 +7,8 @@
 //   - POST, PATCH or DELETE on a study table;
 //   - an RPC that is not one of the reads below (the reads the app's
 //     screens make on their own while the member moves around);
-//   - a POST to /api/study/* (every AI call and every server write).
+//   - a POST to /api/study/* (every AI call and every server write), but the
+//     practice plan (op questions, action plan), which only reads.
 //
 // guide.cjs asserts db.guideWrites is empty after each guided step. Inert
 // for every other script (db.guideNoWrites is never set there).
@@ -116,6 +117,10 @@ const READS = new Set([
   "study_qset_stats",
   "study_qset_progress",
   "study_qset_room",
+  // Practice first (section D 1): the card after reading, ״היום״'s practice and exam cards and the
+  // course page's coverage line read these on their own.
+  "study_my_practice_step",
+  "study_course_coverage",
 ]);
 
 /** Whether a request writes to the group's data. */
@@ -140,9 +145,11 @@ module.exports = {
     // refuse() resolves to undefined once fulfilled: answer true, or the next handler answers the same request again.
     return Promise.resolve(refuse("the guide writes nothing (e2e/study/mocks/guide.cjs)", 403)).then(() => true);
   },
-  apiGuard(req, res, db) {
+  apiGuard(req, res, db, body) {
     if (!db.guideNoWrites || req.method !== "POST") return undefined;
-    db.guideWrites.push(`api POST ${new URL(req.url, "http://x").pathname}`);
+    // The practice plan only reads (the price before a create, no AI): practice first's card asks it on its own.
+    if (body?.op === "questions" && body.action === "plan") return undefined;
+    db.guideWrites.push(`api POST ${new URL(req.url, "http://x").pathname}${body?.action ? ` ${body.op ?? ""}:${body.action}` : ""}`);
     res.writeHead(403, { "content-type": "application/json" });
     res.end(JSON.stringify({ error: "the guide writes nothing" }));
     return true;

@@ -183,6 +183,10 @@ The question types (`VITE_STUDY_QTYPES`, [`docs/study/question-types.md`](docs/s
 are on in production once sections Q 3 and X 1 are loaded (part 2 and part 7),
 the old address is frozen and the group has reopened the app (that document's
 "Release: old clients and the old address").
+Practice first (`VITE_STUDY_PRACTICE_FIRST`,
+[`docs/study/practice-first.md`](docs/study/practice-first.md)) shows only
+with practice and `VITE_STUDY_MAKE` on, and goes on after part 13 (section
+D 1) has run: [`docs/study/RELEASE-D1.md`](docs/study/RELEASE-D1.md).
 Release flags are compiled in at build time: set them in Production only
 (Preview uses the same database), then redeploy. A package's flag goes on
 only after its SQL has run and its code is merged

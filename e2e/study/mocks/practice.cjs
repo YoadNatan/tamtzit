@@ -219,7 +219,11 @@ const studyDay = (iso) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jer
  *   pointsDelay(l, i)     ms until part i's points call ends (default p2pace × 1-3, staggered)
  *   pointsFail(l, i)      part i's call fails with this reason
  *   pointsStall(l, i)     the server dies while reading part i: it stays claimed until
- *                         its lease runs out (stallMs), with no event */
+ *                         its lease runs out (stallMs), with no event
+ *   inputs                overrides of the plan's inputs (inputsOf below): headroom, dailyLeft,
+ *                         perQuestionUsd, recent…
+ *   delayMs               ms "plan" waits before it answers (practice first's 3 s: the card's timeout)
+ *   planCode              "plan" answers 403 with this code (practice first: "off") */
 const POINTS_PER = [4, 4, 6, 6, 5, 4, 5, 4];
 const RED_FLAGS = [0, 1, 1, 1, 1, 1, 0, 0];
 const KINDS = ["drug", "mechanism", "indication", "adverse", "contra", "number"];
@@ -1262,6 +1266,8 @@ async function p2Action({ res, db, P, body, me, lectureId, send, notify }) {
   };
   switch (body.action) {
     case "plan": {
+      if (P.delayMs) await pause(P.delayMs);
+      if (P.planCode) return send({ error: P.planCode }, 403);
       const r = readOptions(body.options);
       if (r.code) return send({ error: r.code }, 400);
       const plan = planOf(db, P, lectureId, r.options);

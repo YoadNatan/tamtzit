@@ -19,7 +19,8 @@
 //   rpc/study_qset_names_pref      OD7;
 //   GET study_qset_requests, study_qset_prefs (own row).
 // db.qsetsMock.calls keeps every call (fn, who, body). db.qsetsMock.finisher(userId, setId,
-// right, total) adds another member's finished attempt (with answers) for the group numbers.
+// right, total, at?) adds a member's finished attempt (with answers) for the group numbers,
+// finished at `at` (ms, now by default; practice first's "again" reads it).
 // With the notifications' mock (mocks/notify.cjs), a set's first "ready" adds
 // set_shared for the group but the author (WP17), and a non-author's first
 // finish adds set_solved for the author, as section L's hooks do.
@@ -142,20 +143,21 @@ module.exports = {
         if (!by.has(a.question_id)) by.set(a.question_id, a);
       return by;
     };
-    Q.finish = (a) => {
+    Q.finish = (a, t = Date.now()) => {
       const firsts = firstAnswers(a.id);
       const answered = firsts.size;
       const right = [...firsts.values()].filter((x) => x.correct).length;
-      Object.assign(a, { finished_at: iso(), answered, right_n: right, total: Math.max(a.total, answered) });
+      Object.assign(a, { finished_at: iso(t), answered, right_n: right, total: Math.max(a.total, answered) });
       return a;
     };
-    /** Another member's finished attempt, with first answers on the set's first `total` questions (`right` of them right). */
-    Q.finisher = (userId, setId, right, total) => {
-      const a = { id: hex("a7700000", ++Q.seq), set_id: setId, user_id: userId, started_at: iso(Date.now() - 60_000), finished_at: null, total, answered: 0, right_n: 0 };
+    /** A member's finished attempt, with first answers on the set's first `total` questions
+     *  (`right` of them right), finished at `at` (ms; now by default: practice first's "again"). */
+    Q.finisher = (userId, setId, right, total, at = Date.now()) => {
+      const a = { id: hex("a7700000", ++Q.seq), set_id: setId, user_id: userId, started_at: iso(at - 60_000), finished_at: null, total, answered: 0, right_n: 0 };
       Q.attempts.push(a);
       const items = Q.items.filter((i) => i.set_id === setId).sort((x, y) => x.pos - y.pos).slice(0, total);
-      items.forEach((it, i) => P().answers.push({ user_id: userId, question_id: it.question_id, choice: 0, correct: i < right, mode: "lecture", ms: 1000, confidence: 2, answered_at: iso(Date.now() - 30_000 + i), set_attempt: a.id }));
-      return Q.finish(a);
+      items.forEach((it, i) => P().answers.push({ user_id: userId, question_id: it.question_id, choice: 0, correct: i < right, mode: "lecture", ms: 1000, confidence: 2, answered_at: iso(at - 30_000 + i), set_attempt: a.id }));
+      return Q.finish(a, at);
     };
     Q.row = (s, me) => {
       const f = Q.facts(s);

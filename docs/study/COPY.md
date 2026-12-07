@@ -505,6 +505,22 @@ The set screens' own lines (slice B):
 | Back to the group's sets | → סטים של הקבוצה |
 | A set's own score | שלי: 7/10 · רק לך |
 
+### New words: practice first (`practice-first.md`, slice 1)
+
+Every string lives in `src/study/lib/practiceFirstCopy.ts` (pinned by
+`practiceFirstCopy.test.ts`, with its own voice checks), the tips' lines in
+`shared/study/tips.ts`, the guide's in `guide.ts`. A price is never written
+in a string: the screens put `<Price>` (״כ-$0.20״, its own LTR run) after the
+words, and every count goes through ״שאלה אחת״ for one.
+
+| Concept | Now |
+|---|---|
+| The card at the end of a summary | אחרי הקריאה |
+| The one tap: 5 new questions | ליצור 5 שאלות · כ-$0.20 (always with the price computed for this lecture and these types, never a fixed one) |
+| A round from the bank, free | לתרגל {n} שאלות · בחינם (against a set's ״לפתור״ and ״לפתור שוב״) |
+| The points read from each summary | עובדות מרכזיות: the name from now on; slice 1's help still says ״הנקודות שצריך לדעת״, as the screens do, until one change renames every place (one screen never shows two names) |
+| How much of a lecture the bank covers | {p}% מההרצאה מכוסה בבנק |
+
 ### New words: uploaded sheets (`sheets.md`, release A0)
 
 Design-exams §6's vocabulary, as built in O2 and O3. **תשובה** is the final
@@ -701,6 +717,17 @@ never "מעבדה", no model's name in a refusal, one name a kind);
   Anki, and ״בדרך״ does not work as a chip or a count.
 - **״נשארו היום 18״** (the ask counter): natural as a counter; only as a noun
   inside a sentence is it ״המכסה היומית״.
+- **״מכוסה״** (״67% מההרצאה מכוסה בבנק״): it agrees with ״מההרצאה״, as the
+  sets glossary writes, not ״מכוסים״.
+- **״מחר״ and ״בעוד יומיים״** (an exam 1 and 2 days out), then ״בעוד {n} ימים״:
+  ״בעוד 1 ימים״ is not Hebrew.
+- **״מאתמול״, ״מלפני יומיים״**, then ״מלפני {d} ימים״ (a set to solve again):
+  each says the real day.
+- **״קראת את ״…״, וענית רק על {n} שאלות ממנה.״** (1 to 4 answers since
+  reading): ״ועוד לא ענית״ would be false.
+- **״יצירת שאלות כבויה כרגע. אפשר לתרגל שאלות שכבר יש, בחינם.״** (the switch):
+  its own line, since a switch is not "until the end of the month" as the
+  paused line says.
 
 ### The home screen (docs/study/install.md)
 

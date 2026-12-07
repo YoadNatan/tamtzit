@@ -74,6 +74,7 @@ export default function AfterReading({
   // One primary on the page (design-system.md): until the member marks the
   // lecture read, ״לסמן שקראתי״ above is it, and the card's action waits.
   const lead = read ? "a-btn primary" : "a-btn";
+  const readNow = read || !!lecture.read_at;
 
   const startFree = () => {
     const r = { v: "practice" as const, l: lectureId, s: `l.${lectureId}`, n: "10" as const };
@@ -147,7 +148,16 @@ export default function AfterReading({
           {line}
         </p>
       ) : null}
-      {tip ? <TipLine ctx={ctx} place="after" facts={{ after: { read: read || !!lecture.read_at, unpractised: step.tips.unpractised } }} /> : null}
+      {tip ? (
+        // Marking the lecture read on this page asks again (a tip is picked once per mount): the
+        // why line follows the mark, and the lecture just read counts among the unpractised (T6).
+        <TipLine
+          key={readNow ? "read" : "unread"}
+          ctx={ctx}
+          place="after"
+          facts={{ after: { read: readNow, unpractised: step.tips.unpractised + (read && !lecture.read_at ? 1 : 0) } }}
+        />
+      ) : null}
       {state === "make" ? <p className="a-small a-muted pf-bank">{PF.bank}</p> : null}
       {primary ? <div className="a-row pf-actions">{primary}</div> : null}
       {links.length ? (
