@@ -1018,7 +1018,7 @@ function Reader({ route, ctx, lecture, sections, refresh, patchSection, together
               </div>
             ) : null}
             {after && readyCount > 0 && flags.make ? (
-              <MakeLectureRow ctx={ctx} lectureId={lectureId} />
+              <MakeLectureRow ctx={ctx} lectureId={lectureId} read={iRead} />
             ) : after && readyCount > 0 ? (
               <RouteLink to={after} go={ctx.go} className="a-btn after-reading">
                 סיימת לקרוא? לתרגל את ההרצאה

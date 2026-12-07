@@ -320,6 +320,27 @@ export const freeWorthIt = (free: number | null): boolean => free !== null && fr
 /** A set above $1 asks first (OD17). */
 export const isBig = (usd: number): boolean => usd > BIG_USD;
 
+/* ── The one tap (practice first, slice 1): ״ליצור 5 שאלות · כ-$…״ on a card
+ *  arms this screen for its lecture and price; the screen asks the plan again
+ *  and creates at once only when nothing blocks, the set is not big, and the
+ *  fresh price is at most the tapped one. Kept in this page's memory for 60 s;
+ *  the first take consumes it (whatever its lecture), so a reload, a second
+ *  mount or a later visit never creates. ── */
+
+export const ONE_TAP_MS = 60_000;
+let armed: { lecture: string; usd: number; at: number } | null = null;
+
+export function armOneTap(lectureId: string, usd: number, now = Date.now()): void {
+  armed = { lecture: lectureId, usd, at: now };
+}
+
+/** The tapped price for this lecture, if armed in the last 60 s; null otherwise. */
+export function takeOneTap(lectureId: string, now = Date.now()): number | null {
+  const t = armed;
+  armed = null;
+  return t && t.lecture === lectureId && now - t.at >= 0 && now - t.at <= ONE_TAP_MS ? t.usd : null;
+}
+
 /* ── The keyboard (pointer: fine): ←/→ the size, Enter creates ── */
 
 export type KeyTarget = { tag: string; type?: string; editable?: boolean; isButtonGo?: boolean; isBody?: boolean };

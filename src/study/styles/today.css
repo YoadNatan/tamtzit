@@ -345,3 +345,7 @@ html:has(main.today:not(.t-session) > .t-start) {
   flex-wrap: wrap;
   gap: var(--sp-2) var(--sp-6);
 }
+/* Practice first (slice 1): the card's place while section D answers (3 s at most). */
+.today .t-practice-wait {
+  min-height: 8rem;
+}

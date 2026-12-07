@@ -15,6 +15,7 @@ import {
   hintFlags,
   hitsLine,
   howTos,
+  MAKE_STOP_LINE,
   matches,
   NO_FACTS,
   NO_HITS,
@@ -67,7 +68,9 @@ const PROD = S2.filter((n) => n !== "COURSES" && n !== "EXAMS");
 /** Every flag the guide speaks of. */
 /** Production's set with adding the app to the home screen (docs/study/install.md). */
 const S2I = [...S2, "INSTALL"];
-const ALL = [...new Set([...W5X, ...S2I, "NOTIFY"])];
+/** Practice first (slice 1, docs/study/practice-first.md): its flag needs practice and ״סט חדש״ (MAKE); with the group's sets. */
+const PF = [...S2I, "NOTIFY", "MAKE", "SETS", "PRACTICE_FIRST"];
+const ALL = [...new Set([...W5X, ...PF])];
 const SETS: Array<[string, string[]]> = [
   ["off", []],
   ["rel1", R1],
@@ -81,10 +84,26 @@ const SETS: Array<[string, string[]]> = [
   ["s2 with the home screen", S2I],
   ["courses alone", ["COURSES"]],
   ["courses with practice", [...R1, "COURSES"]],
+  ["practice first (slice 1)", PF],
 ];
 const flagSet = (names: string[]): Flags => flagsFrom(Object.fromEntries([...names, "GUIDE"].map((n) => [`VITE_STUDY_${n}`, "1"])));
-const FULL: Facts = { lectures: 3, ready: [ID], writing: 1, members: 2, practiceLecture: ID, queue: 4, serverWrites: true, courses: 1, install: "ios", standalone: false };
-const WALKS: WalkId[] = ["read", "upload", "practice", "invite", "today", "group", "cards", "correct", "readaloud", "quizopen", "meeting", "ask", "readmark", "course", "install", "notify"];
+const FULL: Facts = {
+  lectures: 3,
+  ready: [ID],
+  writing: 1,
+  members: 2,
+  practiceLecture: ID,
+  queue: 4,
+  serverWrites: true,
+  courses: 1,
+  install: "ios",
+  standalone: false,
+  notify: "off",
+  afterLecture: ID,
+  afterFree: false,
+  paused: false,
+};
+const WALKS: WalkId[] = ["read", "upload", "practice", "invite", "today", "group", "cards", "correct", "readaloud", "quizopen", "meeting", "ask", "readmark", "course", "install", "notify", "after"];
 const ROUTES: Route[] = [
   { v: "today" },
   { v: "library" },
@@ -102,6 +121,9 @@ const ROUTES: Route[] = [
   { v: "exams", e: ID, c: ID },
   { v: "mock", c: ID },
   { v: "ask", c: ID },
+  // Practice first (slice 1): ״סט חדש״ and a set's page.
+  { v: "practice", l: ID, x: "new" },
+  { v: "sets", k: ID },
 ];
 
 /** Every word the guide can say under a flag set, with all the facts there are. */
@@ -181,6 +203,7 @@ test("never a step, a walk, a mini-guide, a how-to or a hint for a feature that 
     if (!f.pulse) assert.ok(!text.includes("מה קשה לקבוצה"), `${name}: the pulse`);
     if (!f.boss) assert.ok(!text.includes("אתגר קבוצתי"), `${name}: the boss`);
     if (!f.museum) assert.ok(!text.includes("טעויות נפוצות"), `${name}: the museum`);
+    if (!f.practiceFirst) assert.ok(!text.includes("אחרי הקריאה") && !steps.includes("S11"), `${name}: practice first`);
     for (const h of hintFlags(f)) assert.equal(f[h as keyof Flags], true, `${name}: a hint for ${h}`);
     // Every route a guide opens is one this build allows (no replaced screen, no notice).
     const routes: Route[] = [
@@ -218,7 +241,12 @@ test("every place the guide points at is in TARGETS, and every STOP ends its wal
       assert.ok(!stops(s.target.sel), `the tour (${name}) never points at a STOP: ${s.target.sel}`);
     }
   // The costs and the group's live actions named in the design are all STOPs.
-  for (const sel of [".practice-more", ".practice-empty .a-btn.primary", ".room-action button", ".m-unclear", ".read-mark .a-btn", ".wall-screen .ph-foot", ".upload .ph-foot .a-btn.primary"]) assert.ok(STOP_SELECTORS.includes(sel as never), sel);
+  for (const sel of [".practice-more", ".practice-empty .a-btn.primary", ".room-action button", ".m-unclear", ".read-mark .a-btn", ".wall-screen .ph-foot", ".upload .ph-foot .a-btn.primary", ".pf-after .pf-one"])
+    assert.ok(STOP_SELECTORS.includes(sel as never), sel);
+  // Practice first's one tap spends the budget: the after walk ends on it, with its own words (MAKE_STOP_LINE).
+  const after = walkOf("after", f, FULL)!;
+  assert.equal(after.steps[after.steps.length - 1].target.sel, ".pf-after .pf-one");
+  assert.equal(after.steps[after.steps.length - 1].stop, "make");
 });
 
 test("the guide's code never clicks, and reads the group only through the existing reads", () => {
@@ -399,7 +427,7 @@ test("the paragraph's actions are named as the build has them", () => {
 });
 
 test("every sentence is gender-neutral and short", () => {
-  for (const names of [W5X, S2, ["COURSES"], [...R1, "COURSES"]]) {
+  for (const names of [W5X, S2, ["COURSES"], [...R1, "COURSES"], PF]) {
     const text = [allText(flagSet(names)), ...HINTS.flatMap((h) => [h.title, h.say])].join("\n");
     for (const bad of ["מישהו", "מישהי", "לחץ ", "לחצי", "בחר ", "בחרי", "תוכל", "תוכלי", "את/ה", "/ת "]) assert.ok(!text.includes(bad), bad);
     for (const line of text.split("\n")) assert.ok(line.length <= 160, `short: ${line}`);
@@ -818,4 +846,121 @@ test("the notify walk: שלי's tab, then the settings row; the how-to opens the
   for (const q of ["התראות", "פעמון", "תזכורת"]) assert.ok(searchHowTos(q, howTos(f)).some((x) => x.key === "notify"), q);
   assert.ok(!howTos(flagSet(S2I)).some((x) => x.key === "notify"), "not without the flag");
   assert.deepEqual(howTos(f).slice(0, 6).map((x) => x.key), howTos(flagSet(S2I)).slice(0, 6).map((x) => x.key), "the first six stay");
+});
+
+/* ── practice first (slice 1, docs/study/practice-first.md) ── */
+
+const L2 = "aaaaaaaa-0000-4000-8000-000000000002";
+
+test("S11 ״לתרגל אחרי הקריאה״ takes S4's place: a joiner's after S9, a creator's after the paragraph; without the flag nothing changes", () => {
+  const f = flagSet(PF);
+  const before = flagSet(PF.filter((n) => n !== "PRACTICE_FIRST"));
+  const ids = (g: Flags, m: Partial<Memory> = {}, x: Facts = FULL) => firstSteps(g, x, { list: [], mode: "join", ...m }).map((s) => s.id);
+  assert.deepEqual(ids(f), ["S1", "S9", "S11", "S2", "S8"], "a joiner");
+  assert.deepEqual(ids(f, { mode: "create" }), ["S1", "S6", "S9", "S2", "S11"], "a creator");
+  assert.deepEqual(ids(before), ["S1", "S9", "S2", "S4", "S8"], "without the flag: a joiner as before");
+  assert.deepEqual(ids(before, { mode: "create" }), ["S1", "S6", "S9", "S2", "S4"], "without the flag: a creator as before");
+  // S4 is never added under the flag, yet one already shown stays (the counts only grow).
+  assert.ok(!ids(f, {}, { ...FULL, afterLecture: null }).includes("S4"), "no lecture to walk to: neither S11 nor S4");
+  assert.deepEqual(ids(f, { list: ["S1", "S2", "S4", "S8", "S5"] }), ["S1", "S2", "S4", "S8", "S5"], "a stored list keeps its S4");
+  assert.deepEqual(ids(f, { list: ["S1", "S2", "S4"] }), ["S1", "S9", "S11", "S2", "S4"], "and takes S11 beside it while there is room");
+  assert.ok(!ids(f, {}, { ...FULL, afterLecture: null }).includes("S11"), "no ready lecture: no S11");
+  // Its words, and the paused line when a card saw question making paused today.
+  const s11 = (x: Facts) => firstSteps(f, x, { list: [], mode: "join" }).find((s) => s.id === "S11")!;
+  assert.equal(s11(FULL).title, "לתרגל אחרי הקריאה");
+  assert.equal(s11(FULL).line, "אחרי שקוראים הרצאה, כדאי לענות על כמה שאלות ממנה באותו יום. אם אין עדיין שאלות, אפשר ליצור 5, והן נשמרות לכל הקבוצה.");
+  assert.equal(s11({ ...FULL, paused: true }).line, "יצירת שאלות מושהית עד סוף החודש. אפשר לתרגל שאלות שכבר יש, וגם זה משלים את הצעד.");
+  assert.equal(s11(FULL).walk, "after");
+  // Done by a set created or 5 answers on one lecture; the memory keeps both.
+  assert.deepEqual(DONE_BY.S11, ["made", "five"]);
+  const now = 1_000_000;
+  const m: Memory = { v: 1, born: now, mode: "join", views: 1, did: ["open"], list: ["S1", "S9", "S11", "S2", "S8"], tips: true };
+  assert.equal(recordEvent(m, "made", now).tick, "✓ 2 מתוך 5: לתרגל אחרי הקריאה");
+  assert.equal(recordEvent(m, "five", now).tick, "✓ 2 מתוך 5: לתרגל אחרי הקריאה");
+  assert.equal(recordEvent(recordEvent(m, "five", now).m, "made", now).tick, null, "once");
+  const parsed = parseMemory(JSON.stringify({ did: ["made", "five"], list: ["S11"] }));
+  assert.deepEqual([parsed.did, parsed.list], [["made", "five"], ["S11"]]);
+});
+
+test("the after walk: the card, then the free round and its bets; or the one tap, a STOP; or, paused, the card alone", () => {
+  const f = flagSet(PF);
+  const sels = (x: Facts) => walkOf("after", f, x)!.steps.map((s) => [s.target.sel, s.until, s.stop ?? null]);
+  assert.deepEqual(sels(FULL), [
+    [TARGETS.afterCard, "next", null],
+    [TARGETS.afterOne, "end", "make"],
+  ], "no free round: it ends on ״ליצור 5 שאלות״, never pressed");
+  assert.deepEqual(sels({ ...FULL, afterFree: true }), [
+    [TARGETS.afterCard, "next", null],
+    [TARGETS.afterFree, "route", null],
+    [TARGETS.bets, "end", null],
+  ], "5 questions not answered yet: into the free round, then the bets (S4's lesson)");
+  const paused = walkOf("after", f, { ...FULL, paused: true })!;
+  assert.deepEqual(paused.steps.map((s) => [s.target.sel, s.until, s.stop ?? null]), [[TARGETS.afterCard, "end", null]]);
+  assert.ok(paused.steps[0].say.endsWith("יצירת שאלות מושהית עד סוף החודש. אפשר לתרגל שאלות שכבר יש, וגם זה משלים את הצעד."), paused.steps[0].say);
+  assert.ok(paused.steps[0].say.length <= 160, "short");
+  const card = walkOf("after", f, FULL)!.steps[0];
+  assert.deepEqual(card.go, { v: "lecture", l: ID });
+  assert.equal(card.at({ v: "lecture", l: ID }), true);
+  assert.equal(card.at({ v: "lecture", l: L2 }), false, "the lecture the facts name, not any");
+  assert.equal(walkOf("after", f, FULL)!.title, "לתרגל אחרי הקריאה");
+  assert.equal(walkOf("after", f, { ...FULL, afterLecture: null }), null, "no lecture: no ״הראו לי״");
+  assert.equal(walkOf("after", flagSet(S2I), FULL), null, "off without its flag");
+  for (const s of walkOf("after", f, { ...FULL, afterFree: true })!.steps) assert.deepEqual(allowed(s.go, f), { route: s.go });
+});
+
+test("the one tap's STOP says what it creates, with the price on the button or without one", () => {
+  assert.equal(MAKE_STOP_LINE(0.2), "כאן נוצרות 5 שאלות חדשות, כ-$0.20 מהתקציב של הקבוצה, והן נשמרות לכולם.");
+  assert.equal(MAKE_STOP_LINE(1), "כאן נוצרות 5 שאלות חדשות, כ-$1 מהתקציב של הקבוצה, והן נשמרות לכולם.");
+  assert.equal(MAKE_STOP_LINE(null), "כאן נוצרות 5 שאלות חדשות מהתקציב של הקבוצה, והן נשמרות לכולם.");
+  assert.equal(MAKE_STOP_LINE(0), MAKE_STOP_LINE(null), "no price read from the button: none said");
+  assert.ok(STOP_SELECTORS.includes(".pf-after .pf-one" as never));
+  for (const line of Object.values(STOP_LINE)) assert.ok(line.startsWith("לחיצה כאן"), line);
+});
+
+test("under the flag the guide says ״סט חדש״ and its price; without it, the old words", () => {
+  const f = flagSet(PF);
+  const before = flagSet(PF.filter((n) => n !== "PRACTICE_FIRST"));
+  const empty = (g: Flags) => walkOf("practice", g, FULL)!.steps.find((s) => s.target.sel === TARGETS.roundLink)!.empty;
+  assert.equal(empty(f), "עוד אין שאלות להרצאה הזו. אפשר ליצור 5, כ-$0.20 מהתקציב של הקבוצה, והן נשמרות לכל הקבוצה.");
+  assert.equal(empty(before), "עוד אין שאלות להרצאה הזו. שאלות חדשות נכתבות בעזרת AI ונספרות בתקציב החודשי, אז זו החלטה של הקבוצה.");
+  const mini = (g: Flags, target: string) => screenGuide({ v: "practice", l: ID }, g)!.steps.find((s) => s.target.sel === target)!.say;
+  for (const t of [TARGETS.practiceMore, TARGETS.practiceEmptyMore]) {
+    assert.ok(/AI/.test(mini(f, t)) && /תקציב/.test(mini(f, t)) && mini(f, t).includes("״סט חדש״"), mini(f, t));
+    assert.ok(/AI/.test(mini(before, t)) && /תקציב/.test(mini(before, t)) && !mini(before, t).includes("סט חדש"), mini(before, t));
+  }
+  const cost = (g: Flags) => howTos(g).find((h) => h.key === "cost")!.answer;
+  assert.ok(cost(f).includes("סט חדש") && !cost(f).includes("שאלות חדשות"), cost(f));
+  assert.ok(cost(before).includes("שאלות חדשות") && !cost(before).includes("סט חדש"), cost(before));
+});
+
+test("״סט חדש״ and a set's page have a \"?\" with the flag (one check for the button and the registry); the ״חדש״ hint walks after reading", () => {
+  const f = flagSet(PF);
+  const before = flagSet(PF.filter((n) => n !== "PRACTICE_FIRST"));
+  const cases: Array<[Route, boolean]> = [
+    [{ v: "practice", l: ID, x: "new" }, true],
+    [{ v: "practice", x: "new" }, true],
+    [{ v: "practice", l: ID, x: "new", s: `l.${ID}` }, false],
+    [{ v: "practice", l: ID, x: "round" }, false],
+    [{ v: "sets", k: ID }, true],
+    [{ v: "sets" }, false],
+  ];
+  for (const [r, on] of cases) {
+    assert.equal(miniScreen(r, f), on, routeUrl(r));
+    assert.equal(screenGuide(r, f) !== null, on, routeUrl(r));
+    assert.equal(miniScreen(r, before), false, `${routeUrl(r)} without the flag`);
+    assert.equal(screenGuide(r, before), null, `${routeUrl(r)} without the flag`);
+  }
+  const make = screenGuide({ v: "practice", l: ID, x: "new" }, f)!;
+  assert.equal(make.screen, "סט חדש");
+  assert.deepEqual(make.steps.map((s) => s.target.sel), [TARGETS.makeSize, TARGETS.makePreview, TARGETS.makeGo]);
+  assert.ok(/תקציב/.test(make.steps[2].say), "creating counts in the budget");
+  const set = screenGuide({ v: "sets", k: ID }, f)!;
+  assert.equal(set.screen, "סט");
+  assert.deepEqual(set.steps.map((s) => s.target.sel), [TARGETS.setHead, TARGETS.setGo]);
+  for (const s of [...make.steps, ...set.steps]) assert.ok(!STOP_SELECTORS.some((x) => s.target.sel.includes(x)), `a mini-guide only points: ${s.target.sel}`);
+  const hint = HINTS.find((h) => h.flag === "practiceFirst")!;
+  assert.deepEqual([hint.title, hint.walk, hint.say], ["לתרגל אחרי הקריאה", "after", "בסוף כל סיכום: לתרגל את ההרצאה בחינם מהבנק, או ליצור 5 שאלות חדשות לכל הקבוצה."]);
+  assert.equal(HINTS[HINTS.length - 1], hint, "after what a member knew");
+  assert.ok(hintFlags(f).includes("practiceFirst"));
+  assert.ok(!hintFlags(before).includes("practiceFirst"));
 });

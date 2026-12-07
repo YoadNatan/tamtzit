@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { listLectures, watchGroup, type LectureRow } from "../lib/api";
 import { pickerDir } from "../lib/bidi";
 import { courseKey, courseMerge, courseOverview, courseRename, coursesOf, courseSet, examLength, examWhen, lecturesWord, type CourseOverview, type CourseRow } from "../lib/courses";
@@ -6,8 +6,12 @@ import { examLengthLine, type CourseExam } from "../lib/exams";
 import { failText } from "../lib/failText";
 import { flags } from "../lib/flags";
 import type { ScreenProps } from "../features/types";
+import ErrorBoundary from "./ErrorBoundary";
 import { BackLink, Head, Loading, RouteLink, Sheet } from "./Shell";
 import "../styles/courses.css";
+
+/** Practice first's coverage line (slice 1, F3; lazy, package PF, nothing without VITE_STUDY_PRACTICE_FIRST). */
+const CourseCoverage = lazy(() => import("./CourseCoverage"));
 
 /* ── A course's page (sources.md, phase 1; mockup course.html) ──
  *
@@ -233,6 +237,13 @@ export default function CourseScreen({ route, ctx }: ScreenProps<"course">) {
         {/* No ready past exam yet: where the simulation and the replay come from. */}
         {flags.exams && !simulation ? <p className="a-small a-muted c-sim-none">״סימולציה״ ו״לתרגל מבחן קודם״ נפתחים אחרי שמבחן קודם מועתק. מעלים אותו בלשונית המבחנים למטה.</p> : null}
       </div>
+      {flags.practiceFirst && course.id ? (
+        <ErrorBoundary reset="pf-cover" fallback="none">
+          <Suspense fallback={null}>
+            <CourseCoverage ctx={ctx} courseId={course.id} />
+          </Suspense>
+        </ErrorBoundary>
+      ) : null}
 
       {flags.exams ? (
         <div className="a-seg c-seg" role="tablist" aria-label="מה בקורס">

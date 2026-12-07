@@ -2,6 +2,7 @@ import { PLAN } from "../../../shared/study/lane";
 import { FLAME_LIT, FLAME_WINDOW, masteryWords, MINUTES } from "../../../shared/study/today";
 import { ENDS, type Ends, type Flags } from "./flags";
 import { INSTALL, installHelp } from "./installCopy";
+import { BANK_WHY } from "./practiceFirstCopy";
 
 /* ── Help, as data (spec §6.2; §12.7.5) ──
  * The rows F renders (components/Help.tsx), each shown with its flag, so a
@@ -220,6 +221,12 @@ export function helpRows(f: Flags, w: WritingHelp, ends: Ends = ENDS): HelpRow[]
           ? " כל סט נמצא ב״סטים של הקבוצה״: הסט והשאלות שבו גלויים לכל הקבוצה, עם השם של מי שיצרו אותו. התשובות והציונים נשארים פרטיים: הקבוצה רואה כמה פתרו, וממוצע רק כשלפחות 3 אחרים סיימו."
           : ""
       }`,
+    },
+    {
+      // Practice first (slice 1, docs/study/practice-first.md): its last two sentences are the sheet's (one constant).
+      title: "למה ומתי ליצור סט?",
+      on: f.practiceFirst,
+      text: `כמה שאלות ביום הקריאה עוזרות לזכור יותר מקריאה חוזרת. מספיקות 5 שאלות. כדאי לפתור אותן שוב למחרת. לפני המבחן, תרגול מכמה הרצאות עדיף על הרצאה אחת שוב ושוב. ${BANK_WHY}`,
     },
     {
       // question types (docs/study/question-types.md)

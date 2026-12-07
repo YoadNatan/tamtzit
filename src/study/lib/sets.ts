@@ -305,14 +305,23 @@ export function shelfGroups(rows: readonly ShelfRow[]): ShelfGroups {
  *    solved, with a question at least (Today's free primary "לפתור סט חדש"
  *    on an empty queue);
  *  - resume: the member's own sets paused in the middle ("הסט … נעצר
- *    באמצע · להמשיך ליצור"), newest first. */
-export function entriesOf(rows: readonly ShelfRow[]): { fresh: ShelfRow[]; solve: ShelfRow | null; resume: ShelfRow[] } {
+ *    באמצע · להמשיך ליצור"), newest first;
+ *  - again (practice first, slice 1): section D's set to solve again, passed
+ *    through unless a row of the read shows it hidden, not ready or empty. */
+export function entriesOf<A extends { set_id: string }>(
+  rows: readonly ShelfRow[],
+  again: A | null = null,
+): { fresh: ShelfRow[]; solve: ShelfRow | null; resume: ShelfRow[]; again: A | null } {
   const newest = (a: ShelfRow, b: ShelfRow) => (a.created_at < b.created_at ? 1 : a.created_at > b.created_at ? -1 : a.id < b.id ? -1 : 1);
   const shown = rows.filter((r) => !r.is_hidden).sort(newest);
+  // Practice first (slice 1): the set to solve again (section D's), unless
+  // the shelf shows it since hidden, not ready or empty.
+  const row = again ? rows.find((r) => r.id === again.set_id) : undefined;
   return {
     fresh: shown.filter((r) => r.is_new && !r.is_mine),
     solve: shown.find((r) => !r.is_mine && r.state === "ready" && r.size > 0 && r.my_score === null) ?? null,
     resume: shown.filter((r) => r.is_mine && r.paused && r.state !== "ready"),
+    again: again && !(row && (row.is_hidden || row.state !== "ready" || row.size <= 0)) ? again : null,
   };
 }
 

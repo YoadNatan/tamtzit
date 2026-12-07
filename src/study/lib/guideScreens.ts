@@ -6,7 +6,7 @@ import type { Flags } from "./flags";
  * entry), so the button never shows where the guide has nothing to say.
  * guide.test.ts checks the two agree on every screen. */
 
-export type MiniRoute = { v: string; l?: string; s?: string; x?: string; run?: boolean; c?: string; e?: string; isNew?: boolean | string; many?: boolean };
+export type MiniRoute = { v: string; l?: string; s?: string; x?: string; k?: string; run?: boolean; c?: string; e?: string; isNew?: boolean | string; many?: boolean };
 
 export function miniScreen(r: MiniRoute, f: Flags): boolean {
   switch (r.v) {
@@ -22,8 +22,12 @@ export function miniScreen(r: MiniRoute, f: Flags): boolean {
       return f.wall && !r.x;
     case "practice":
       // Never a session: no "?" over a question, a running simulation's clock
-      // (s=x.), its mistakes (s=w.) or an exam replayed (s=e.).
-      return f.questions && !r.s && !r.x;
+      // (s=x.), its mistakes (s=w.) or an exam replayed (s=e.). Practice first
+      // (slice 1): also ״סט חדש״ (x=new).
+      return (f.questions && !r.s && !r.x) || (f.practiceFirst && r.x === "new" && !r.s);
+    case "sets":
+      // Practice first (slice 1): a set's page, not the shelf.
+      return f.practiceFirst && Boolean(r.k);
     // The course pages and past exams (docs/study/sources.md): the course
     // page; an exam's upload, or one exam (its reading and its review), not
     // the bare list; the simulation's setup; the course's own question (the

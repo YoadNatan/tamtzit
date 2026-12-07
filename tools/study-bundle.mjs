@@ -19,7 +19,9 @@
 // a hard cap of its own (notifications, R: 1,200 B; practice sets, QS:
 // 2,000 B, design-practice §10 and OD2; uploaded sheets, O: 1,500 B; the
 // models package, Y, "השוואת מודלים": 1,500 B, the workflow's room for it in
-// the 410 kB limit) and only its slot module in the entry: every other
+// the 410 kB limit; practice first, PF: 300 B, slice 1 of
+// docs/study/practice-first.md, which has no slot module, so none of it may
+// be there) and only its slot module in the entry: every other
 // module of it must load lazily. Practice sets did not
 // move entry code to lazy chunks first (the design's WP1 "6 kB"): under the
 // 410 kB limit the wave fits without it (docs/study/sets.md has the numbers).
@@ -39,7 +41,7 @@ const FLAGS = [
   "QUESTIONS", "PRACTICE", "QUIZ", "CARDS", "CARDS_REVIEW", "CORRECTIONS", "ASK", "RECORDINGS", "PDF", "ACCOUNT",
   "PROGRESS", "MARATHONS", "EXAMS", "MEETING", "ANCHOR", "VAR", "WALL", "TODAY", "GUESS", "NEEDS_ME", "PULSE",
   "MUSEUM", "BOSS", "GROUP_PLAN", "TRAPS", "BLANK_TABLE", "QUIZ_ROUNDS", "EVE", "GUIDE", "QTYPES", "COURSES", "INSTALL",
-  "NOTIFY", "MAKE", "SETS", "SHEETS", "SHEETS_FORMS", "SIMILAR", "MODELS",
+  "NOTIFY", "MAKE", "SETS", "SHEETS", "SHEETS_FORMS", "SIMILAR", "MODELS", "PRACTICE_FIRST",
 ];
 for (const f of FLAGS) {
   if (flagsOff) delete process.env[`VITE_STUDY_${f}`];
@@ -49,9 +51,9 @@ for (const f of FLAGS) {
 const LIMIT = 410_000;
 const PACKAGE_BUDGET = 8_000;
 /** A package's hard cap on its static share, where it has one (failing the check). */
-const PACKAGE_CAP = { R: 1_200, QS: 2_000, O: 1_500, Y: 1_500 };
-/** Packages whose only module in the entry may be their slot (features/<slot>.tsx). */
-const SLOT_ONLY = ["R", "QS", "O", "Y"];
+const PACKAGE_CAP = { R: 1_200, QS: 2_000, O: 1_500, Y: 1_500, PF: 300 };
+/** Packages whose only module in the entry may be their slot (features/<slot>.tsx; PF has none, so nothing of it may be there). */
+const SLOT_ONLY = ["R", "QS", "O", "Y", "PF"];
 const FORBIDDEN = ["מבחן חי", "תחרותי", "נקודות על תשובה נכונה ומהירה"];
 /** A package's screen: never in the entry chunk. */
 const SCREEN = /^src\/study\/components\/(?:\w+Screen|Catchup|Museum|Pulse|Wall|Boss)\.tsx$/;
@@ -69,7 +71,7 @@ const SLOT = {
   models: "Y", // "השוואת מודלים": routes, the comparison, blind rating (section Y, design-models)
 };
 /** A style sheet named otherwise than its package's slot. */
-const STYLE = { sets: "QS", similar: "O" };
+const STYLE = { sets: "QS", similar: "O", practiceFirst: "PF" };
 const COMPONENT = {
   Q: ["PracticeHome", "LecturePractice", "PracticeSession", "PracticeQuestion", "PracticeCreate", "PracticeBank", "PracticeRound", "FlagSheet", "FixSheet", "Exams"],
   Z: ["QuizSetup", "Quiz", "QuizParts", "QuizBanner", "QuizQuestion"],
@@ -93,6 +95,8 @@ const COMPONENT = {
   QS: ["MakeScreen", "MakeParts", "MakeProgress", "MakeEntry", "SetPage", "SetsShelf", "SetsScreen", "SetStats", "SetCard", "SetJoinNote", "SetsEntries"],
   O: ["SheetUpload", "PageView", "DeepLinkCard", "SheetText", "SheetAnswer", "SheetEdit", "SheetSolution", "SheetsLecture", "SimilarSheet"],
   Y: ["ModelsScreen", "ModelsNewScreen", "ModelsRunScreen", "ModelsParts", "ModelsRows"],
+  // Practice first (slice 1, docs/study/practice-first.md): every part lazy, mounted by QS, T, S, Q and D.
+  PF: ["AfterReading", "TodayPractice", "ExamCard", "NoQuestionsSheet", "CourseCoverage", "TipLine"],
 };
 const LIB = {
   W: ["generate", "writing", "transcript", "transcribe", "transcribe.worker", "pdf-export"],
@@ -109,12 +113,14 @@ const LIB = {
   QS: ["make", "setsCopy", "sets"],
   O: ["sheets", "sheetForms", "sheetPure", "similarCopy", "similar"],
   Y: ["models", "modelsPure", "modelsCopy"],
+  PF: ["practiceFirst", "practiceFirstCopy", "tipsStore"],
 };
 const SHARED = {
   C: ["cloze", "fsrs"], K: ["edits"], T: ["today"], G: ["lane"], E: ["blankTable", "extras"], A: ["estimates", "plan", "agenda"], U: ["pulse"], S: ["batch"],
   R: ["notifyCopy", "notifyRoute", "notifyQuiet", "b64url", "bidiText"],
   O: ["sheetPrice", "coverage"],
   Y: ["models", "estimate"],
+  PF: ["tips"],
 };
 const byName = (table) => Object.fromEntries(Object.entries(table).flatMap(([pkg, names]) => names.map((n) => [n, pkg])));
 const COMPONENT_OF = byName(COMPONENT);
@@ -185,7 +191,7 @@ for (const [id, m] of Object.entries(entry.modules)) {
 for (const [who, cap] of Object.entries(PACKAGE_CAP)) {
   if (!flagsOff && (share[who] ?? 0) > cap) problems.push(`package ${who}'s share of the study entry chunk is ${share[who]} B (its cap: ${cap.toLocaleString("en")} B)`);
 }
-const ORDER = ["F", "W", "Q", "Z", "C", "K", "A", "M", "N", "V", "T", "U", "J", "H", "B", "G", "E", "D", "S", "L", "R", "QS", "O", "Y", "libraries", "other"];
+const ORDER = ["F", "W", "Q", "Z", "C", "K", "A", "M", "N", "V", "T", "U", "J", "H", "B", "G", "E", "D", "S", "L", "R", "QS", "O", "Y", "PF", "libraries", "other"];
 const lines = [...ORDER, ...Object.keys(share).filter((k) => !ORDER.includes(k))]
   .filter((k) => k in share || k in PACKAGE_CAP) // a capped package shows its 0 too
   .map((k) => {

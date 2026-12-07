@@ -26,8 +26,9 @@ export const MakeScreen = lazy(() => import("../components/MakeScreen"));
 export const MakeProgress = lazy(() => import("../components/MakeProgress"));
 const Entry = lazy(() => import("../components/MakeEntry"));
 
-/** The lecture page's row after reading; nothing without the flag. */
-export function MakeLectureRow(p: { ctx: Ctx; lectureId: string }) {
+/** The lecture page's row after reading; nothing without the flag. `read`:
+ *  the member marked the lecture read (practice first's card, slice 1). */
+export function MakeLectureRow(p: { ctx: Ctx; lectureId: string; read?: boolean }) {
   return flags.make ? (
     <ErrorBoundary reset="make-row" fallback="none">
       <Suspense fallback={null}>

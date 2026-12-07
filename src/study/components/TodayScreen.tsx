@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { studyDay } from "../../../shared/study/day";
 import {
   cutQueue,
@@ -23,6 +23,8 @@ import { NeedsMeCard } from "../features/today";
 import type { Ctx, ScreenProps } from "../features/types";
 import { flags } from "../lib/flags";
 import { isolateLatin } from "../lib/rich";
+import type { AgainStep, PracticeStep, TodayState } from "../lib/practiceFirst";
+import type { ShelfRow } from "../lib/sets";
 import { readMinutes, saveMinutes, savePlan } from "../lib/today";
 import { rowOn, useTodayQueue } from "../lib/useToday";
 import { Icon } from "./Icon";
@@ -31,6 +33,8 @@ import { timeAgo } from "./Together";
 
 /** Notifications' first-launch card (section R; lazy, nothing without VITE_STUDY_NOTIFY). */
 const NotifyHome = lazy(() => import("./NotifyParts").then((m) => ({ default: m.NotifyHomeCard })));
+/** Practice first's card in the practice card's place (slice 1; lazy, package PF, nothing without VITE_STUDY_PRACTICE_FIRST). */
+const TodayPractice = lazy(() => import("./TodayPractice"));
 import TodaySession from "./TodaySession";
 import "../styles/today.css";
 import ErrorBoundary from "./ErrorBoundary";
@@ -77,7 +81,7 @@ function Example({ kind, text, slides, k }: { kind: string; text?: string; slide
  *  primary "לפתור סט חדש" on an empty queue (the newest ready set the member
  *  has not solved), and a row for each of the member's own sets paused in
  *  the middle ("הסט … נעצר באמצע · להמשיך ליצור"). Nothing offline. */
-type TodaySets = { fresh: string | null; solve: { id: string; label: string } | null; resume: Array<{ id: string; label: string }> };
+type TodaySets = { fresh: string | null; solve: { id: string; label: string } | null; resume: Array<{ id: string; label: string }>; rows: readonly ShelfRow[] };
 function useTodaySets(ctx: Ctx): TodaySets | null {
   const [t, setT] = useState<TodaySets | null>(null);
   const groupId = ctx.group.id;
@@ -86,16 +90,19 @@ function useTodaySets(ctx: Ctx): TodaySets | null {
     let alive = true;
     Promise.all([import("../lib/sets"), import("../lib/setsCopy")])
       .then(async ([S, C]) => {
-        const e = S.entriesOf(await S.shelf(groupId, undefined, 6));
+        const rows = await S.shelf(groupId, undefined, 6);
+        const e = S.entriesOf(rows);
         if (!alive) return;
         setT({
           fresh: e.fresh.length ? C.todayRow(e.fresh.length) : null,
           // Which set the primary starts, by its lecture and size ("לפתור: משתנים · 10 שאלות").
           solve: e.solve ? { id: e.solve.id, label: C.todaySolve(e.solve.lecture_title || e.solve.title, e.solve.size) } : null,
           resume: e.resume.map((r) => ({ id: r.id, label: C.genResumeMine(r.lecture_title || r.title) })),
+          rows,
         });
       })
-      .catch(() => undefined);
+      // Offline: nothing to show (practice first's card stops waiting for the read).
+      .catch(() => alive && setT({ fresh: null, solve: null, resume: [], rows: [] }));
     return () => {
       alive = false;
     };
@@ -112,6 +119,42 @@ function solveSet(ctx: Ctx, setId: string) {
     .finally(() => ctx.go(r));
 }
 
+/** Practice first (slice 1, F2; flags.practiceFirst): section D's step for
+ *  ״היום״ (study_my_practice_step without a lecture, 3 s at most), loaded
+ *  lazily with package PF and its card, and the card's state from it
+ *  (practiceFirst.ts's todayState): an exam near, the member's set to solve
+ *  again (while the shelf's read still shows it: sets.ts's entriesOf), a
+ *  lecture read and not practised, several read in one course, else
+ *  today's card. Offline or slow: today's card. */
+type TodayStep = { loading: boolean; step: PracticeStep | null; state: TodayState; again: AgainStep | null };
+const CARD: TodayStep = { loading: false, step: null, state: "card", again: null };
+function useTodayStep(ctx: Ctx, on: boolean, rows: readonly ShelfRow[] | null): TodayStep {
+  type Got = { step: PracticeStep | null; P: typeof import("../lib/practiceFirst") | null; S: typeof import("../lib/sets") | null };
+  const [got, setGot] = useState<Got | null>(null);
+  const groupId = ctx.group.id;
+  useEffect(() => {
+    if (!on) return;
+    let alive = true;
+    Promise.all([import("../lib/practiceFirst"), flags.sets ? import("../lib/sets") : null])
+      .then(async ([P, S]) => {
+        const step = await P.withTimeout(P.myPracticeStep(groupId)).catch(() => null);
+        if (alive) setGot({ step, P, S });
+      })
+      .catch(() => alive && setGot({ step: null, P: null, S: null }));
+    return () => {
+      alive = false;
+    };
+  }, [groupId, on]);
+  if (!on) return CARD;
+  if (!got) return { ...CARD, loading: true };
+  const { step, P, S } = got;
+  if (!step || !P) return CARD;
+  // The set to solve again waits for the shelf (it may show the set hidden since).
+  if (S && step.again && rows === null) return { ...CARD, loading: true, step };
+  const again = S ? S.entriesOf(rows ?? [], step.again).again : null;
+  return { loading: false, step, state: P.todayState(step, { again }, flags), again };
+}
+
 /** Practice sets (flags.make, design §5.1): the card "תרגול" in place of the
  *  ghost "תרגול חופשי". With an empty queue the free primary is the bar's
  *  "תרגול מהבנק" (the hub's lectures), or "לפתור סט חדש" when a new set
@@ -120,7 +163,7 @@ function solveSet(ctx: Ctx, setId: string) {
  *  screen's one primary. "סט חדש" opens on the last lecture read (x=new
  *  without a lecture). With flags.sets the card also has "סטים חדשים בקבוצה
  *  (n) ‹" while someone else's sets are unopened. */
-function PracticeCard({ ctx, queue, sets }: { ctx: Ctx; queue: boolean; sets: TodaySets | null }) {
+function PracticeCard({ ctx, queue, sets, tip }: { ctx: Ctx; queue: boolean; sets: TodaySets | null; tip?: ReactNode }) {
   const fresh = sets?.fresh ? (
     <RouteLink to={{ v: "sets" }} go={ctx.go} className="a-link t-sets-new">
       {sets.fresh} ‹
@@ -131,6 +174,7 @@ function PracticeCard({ ctx, queue, sets }: { ctx: Ctx; queue: boolean; sets: To
       <h2 id="t-practice-h" className="a-h2">
         תרגול
       </h2>
+      {tip}
       {queue ? (
         <div className="a-row t-practice-go">
           <RouteLink to={{ v: "practice", x: "new" }} go={ctx.go} className="a-link t-make">
@@ -197,6 +241,31 @@ function TodayHome({ ctx }: { ctx: Ctx }) {
   }, [ctx, minutes, cut.items]);
 
   const sets = useTodaySets(ctx);
+  const pf = useTodayStep(ctx, flags.practiceFirst, sets?.rows ?? null);
+  // Practice first: with an empty queue, its card's action is the screen's one primary (but on today's card).
+  const barPrimary = !flags.practiceFirst || (!pf.loading && pf.state === "card");
+  const practice = (queue: boolean) =>
+    flags.practiceFirst ? (
+      pf.loading ? (
+        <div className="t-practice-wait" aria-busy="true" />
+      ) : (
+        <ErrorBoundary reset="pf-today" fallback="none">
+          <Suspense fallback={<div className="t-practice-wait" aria-busy="true" />}>
+            <TodayPractice
+              ctx={ctx}
+              step={pf.step}
+              state={pf.state}
+              again={pf.again}
+              fresh={sets?.fresh ?? null}
+              primary={!queue && pf.state !== "card"}
+              card={(tip) => <PracticeCard ctx={ctx} queue={queue} sets={sets} tip={tip} />}
+            />
+          </Suspense>
+        </ErrorBoundary>
+      )
+    ) : (
+      <PracticeCard ctx={ctx} queue={queue} sets={sets} />
+    );
   const q = groupQuestion(data?.open_question, data?.needs_me, flags.needsMe);
   const flame = data?.flame;
   return (
@@ -280,11 +349,11 @@ function TodayHome({ ctx }: { ctx: Ctx }) {
             להתחיל · {minutesOf(cut.seconds)} דק׳
           </button>
         ) : ready && sets?.solve ? (
-          <button type="button" className="a-btn primary wide t-solve-set" onClick={() => solveSet(ctx, sets.solve!.id)}>
+          <button type="button" className={`a-btn${barPrimary ? " primary" : ""} wide t-solve-set`} onClick={() => solveSet(ctx, sets.solve!.id)}>
             {sets.solve.label}
           </button>
         ) : ready && flags.questions ? (
-          <RouteLink to={{ v: "practice" }} go={ctx.go} className="a-btn primary wide t-free">
+          <RouteLink to={{ v: "practice" }} go={ctx.go} className={`a-btn${barPrimary ? " primary" : ""} wide t-free`}>
             {flags.make ? "תרגול מהבנק" : "תרגול חופשי"}
           </RouteLink>
         ) : null}
@@ -312,7 +381,7 @@ function TodayHome({ ctx }: { ctx: Ctx }) {
           {r.label} ‹
         </RouteLink>
       ))}
-      {ready && !cut.items.length && flags.make ? <PracticeCard ctx={ctx} queue={false} sets={sets} /> : null}
+      {ready && !cut.items.length && flags.make ? practice(false) : null}
       {flags.guide && offerBelow ? <GuideHome ctx={ctx} home="today" queue={ready ? cut.items.length : null} /> : null}
 
       {q ? (
@@ -338,7 +407,7 @@ function TodayHome({ ctx }: { ctx: Ctx }) {
       <EveCard ctx={ctx} />
 
       {cut.items.length && flags.make ? (
-        <PracticeCard ctx={ctx} queue sets={sets} />
+        practice(true)
       ) : cut.items.length && flags.questions ? (
         <RouteLink to={{ v: "practice" }} go={ctx.go} className="a-btn ghost t-free">
           תרגול חופשי

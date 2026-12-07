@@ -1,9 +1,12 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { studyDay } from "../../../shared/study/day";
 import { DIFFICULTIES, FOCUS_MAX, STYLES, type Difficulty, type Options, type PlanAnswer, type Style } from "../../../shared/study/practice2";
+import { TIPS, type TipFacts } from "../../../shared/study/tips";
 import type { ScreenProps } from "../features/types";
 import { listLectures, readMarks } from "../lib/api";
 import { failCode } from "../lib/failText";
 import { flags } from "../lib/flags";
+import { guideMark } from "../lib/guideMark";
 import { hueOf } from "../lib/hue";
 import { shrinkImage, toBase64 } from "../lib/images";
 import {
@@ -25,6 +28,7 @@ import {
   SIZES,
   stepSize,
   stylesOf,
+  takeOneTap,
   writeSticky,
   type Block,
   type LectureLite,
@@ -32,7 +36,10 @@ import {
 } from "../lib/make";
 import { listQuestionsByIds, myMistakes, practiceOverview } from "../lib/practice";
 import { askPlanInputs, createRequest, markMade, openOnLecture, writeRequest, type OpenOnLecture } from "../lib/practice2";
+import { forgetPracticeStep, isPausedBlock, myPracticeStep, onePreview, pausedMark, previewMinutes } from "../lib/practiceFirst";
+import { sizeHead, sizeTime } from "../lib/practiceFirstCopy";
 import { setWhen } from "../lib/sets";
+import { readTips } from "../lib/tipsStore";
 import { makeGo, makeOpen, makeRecent, previewDaily, previewFree, setFail, SETS } from "../lib/setsCopy";
 import "../styles/sets.css";
 import FailCode from "./FailCode";
@@ -57,6 +64,8 @@ import { BackLink, Head, Loading, RouteLink, StickyActions } from "./Shell";
  * still written) says so in words, with the way that is still open. */
 
 const MakeJob = lazy(() => import("./MakeProgress").then((m) => ({ default: m.MakeJob })));
+/** Practice first's tip line (slice 1; package PF, only with VITE_STUDY_PRACTICE_FIRST). */
+const TipLine = lazy(() => import("./TipLine"));
 
 /** The last plan of each lecture this session, so coming back shows it at once. */
 const seen = new Map<string, PlanAnswer>();
@@ -75,6 +84,14 @@ function useOnline(): boolean {
     };
   }, []);
   return online;
+}
+
+/** Whether T7 (a past exam in the course) could still show today: only then
+ *  is section D's read worth asking for its fact (tips.ts's rules). */
+function t7Could(user: string): boolean {
+  const m = readTips(user);
+  const day = studyDay(Date.now());
+  return !m.off && !m.dismissed.includes("T7") && (m.counts.T7 ?? 0) < TIPS.T7.max && (m.day !== day || m.today === "T7");
 }
 
 /** The block's words. */
@@ -121,6 +138,15 @@ export default function MakeScreen({ route, ctx }: ScreenProps<"practice">) {
   const online = useOnline();
   const file = useRef<HTMLInputElement>(null);
   const goRef = useRef<() => void>(() => undefined);
+  /** Practice first's one tap (slice 1, make.ts's armOneTap): undefined until
+   *  taken on open, then the price the card showed, or null (none, or used). */
+  const tap = useRef<number | null | undefined>(undefined);
+  /** The tap holds: create as soon as the screen is ready (an effect, so the render has the fresh plan). */
+  const [autoGo, setAutoGo] = useState(false);
+  /** The plan of this lecture came fresh from the server (not this session's copy): the tip may be picked. */
+  const [freshPlan, setFreshPlan] = useState(false);
+  /** T7's fact (section D): the lecture's course has a past exam; null until known. */
+  const [courseExam, setCourseExam] = useState<boolean | null>(null);
 
   // The group's lectures (the row's title, the sheet) and their banks' sizes.
   useEffect(() => {
@@ -164,16 +190,52 @@ export default function MakeScreen({ route, ctx }: ScreenProps<"practice">) {
       const a = await askPlanInputs(id);
       seen.set(id, a);
       // A lecture changed meanwhile: its own answer is on the way.
-      if (current.current === id) setAnswer(a);
+      if (current.current !== id) return;
+      if (flags.practiceFirst) {
+        // Practice first (slice 1): what 5 questions would be now, priced as the card prices them.
+        const one = onePreview(a, ctx.userId, flags.qtypes);
+        if (one) pausedMark(groupId, isPausedBlock(one.block));
+        const paid = tap.current;
+        if (typeof paid === "number") {
+          // The one tap: create at once only when nothing blocks, the set is not big, and the
+          // price is still the card's (never more); else the screen opens at 5 as usual.
+          tap.current = null;
+          setChoices((c) => ({ ...c, size: 5, custom: false }));
+          const usd = one?.preview.usd.total ?? Infinity;
+          if (one && one.block === null && !isBig(usd) && usd > 0 && usd <= paid + 1e-9) setAutoGo(true);
+        }
+        setFreshPlan(true);
+      }
+      setAnswer(a);
     } catch (e) {
       if (current.current === id) setPlanError(codeOf(e));
     }
-  }, [lectureId]);
+  }, [lectureId, ctx.userId, groupId]);
+  // The one tap is taken once, on open (an effect: React's development re-run keeps the ref).
+  useEffect(() => {
+    if (!flags.practiceFirst || tap.current !== undefined) return;
+    tap.current = takeOneTap(route.l ?? "");
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     setAnswer(seen.get(lectureId) ?? null);
     setCreateError(null);
+    setFreshPlan(false);
     void ask();
   }, [ask]);
+  // T7 needs section D's read (the course's past exam), asked only while it could still show.
+  useEffect(() => {
+    if (!flags.practiceFirst || !lectureId) return;
+    let alive = true;
+    setCourseExam(null);
+    if (!t7Could(ctx.userId)) setCourseExam(false);
+    else
+      myPracticeStep(groupId, lectureId)
+        .then((st) => alive && setCourseExam(!!st.lecture?.course_exam))
+        .catch(() => alive && setCourseExam(false));
+    return () => {
+      alive = false;
+    };
+  }, [groupId, lectureId, ctx.userId]);
   useEffect(() => {
     if (online && planError) void ask();
   }, [online]);
@@ -225,14 +287,15 @@ export default function MakeScreen({ route, ctx }: ScreenProps<"practice">) {
     focus: choices.focus.trim(),
   });
 
-  const create = async (confirmed = false, force = false) => {
+  const create = async (confirmed = false, force = false, oneTap = false) => {
     if (!ready || !preview || !answer) return;
     if (!confirmed && isBig(preview.usd.total)) {
       if (force) setForced(lectureId);
       return setSheet("big");
     }
     force = force || forced === lectureId;
-    writeSticky(ctx.userId, { size: choices.size, ...(choices.styles?.length ? { styles: choices.styles } : {}) });
+    // The one tap (practice first) chose nothing: the device keeps the member's own last choice.
+    if (!oneTap) writeSticky(ctx.userId, { size: choices.size, ...(choices.styles?.length ? { styles: choices.styles } : {}) });
     const read = answer.points.stale.length > 0;
     if (read || hasExample) {
       // The generating screen reads first (D4), then creates.
@@ -253,6 +316,11 @@ export default function MakeScreen({ route, ctx }: ScreenProps<"practice">) {
       const o = options();
       // Slice B: every new set is on the group's shelf from now on (OD3); its page is ?v=sets&k=.
       const made = await createRequest(lectureId, o, flags.sets ? { set: { want: o.count ?? choices.size }, force } : {});
+      if (flags.practiceFirst) {
+        // Practice first: the guide's step ״לתרגל אחרי הקריאה״ is done, and the cards read afresh.
+        guideMark("made");
+        forgetPracticeStep();
+      }
       if (made.set && !made.request) return ctx.go({ v: "sets", k: made.set.id }, { replace: true });
       markMade(made.request.id);
       // Written from this phone, outside the screen (rounds.ts): "סט בהכנה" shows them arrive.
@@ -273,6 +341,12 @@ export default function MakeScreen({ route, ctx }: ScreenProps<"practice">) {
     }
   };
   goRef.current = () => void create();
+  // The one tap holds once the fresh plan is on screen (the render after the decision).
+  useEffect(() => {
+    if (!autoGo) return;
+    setAutoGo(false);
+    if (ready) void create(false, false, true);
+  }, [autoGo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The keyboard (pointer: fine): ←/→ the size, Enter creates from the body or the button.
   useEffect(() => {
@@ -421,6 +495,11 @@ export default function MakeScreen({ route, ctx }: ScreenProps<"practice">) {
   // D6 and the recent row on open (slice B): from plan's inputs, before anything is tapped.
   const making = flags.sets ? (inputs?.making?.[0] ?? null) : null;
   const recent = flags.sets && !making ? (inputs?.recent?.find((r) => r.state === "ready" && r.size > 0) ?? null) : null;
+  // Practice first's tip (T3, T1, T7): once the fresh plan is in, never beside a block or an error, nor while the one tap creates.
+  const tipFacts: TipFacts | null =
+    flags.practiceFirst && freshPlan && inputs && courseExam !== null && !autoGo && !creating && !shownBlock && !createError && !planError
+      ? { make: { recentSets: inputs.recent?.length ?? 0, courseExam } }
+      : null;
 
   return (
     <main className="make-screen">
@@ -440,6 +519,11 @@ export default function MakeScreen({ route, ctx }: ScreenProps<"practice">) {
               {SETS.make.lectureChange} ‹
             </button>
           </div>
+          {tipFacts ? (
+            <Suspense fallback={null}>
+              <TipLine ctx={ctx} place="make" facts={tipFacts} />
+            </Suspense>
+          ) : null}
 
           <div className="mk-field">
             <div className="a-sec">
@@ -450,6 +534,14 @@ export default function MakeScreen({ route, ctx }: ScreenProps<"practice">) {
             <p className="a-small a-muted mk-keys" aria-hidden="true">
               {SETS.make.keys}
             </p>
+            {flags.practiceFirst && preview ? (
+              // Practice first (slice 1): the size's price and its time to solve.
+              <p className="a-small a-muted mk-size-est">
+                {sizeHead(preview.total)}
+                <Price dollars={preview.usd.total} />
+                {sizeTime(previewMinutes(preview))}
+              </p>
+            ) : null}
           </div>
 
         </div>

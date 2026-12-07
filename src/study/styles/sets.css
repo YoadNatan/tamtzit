@@ -726,3 +726,10 @@
 .mk-after-open {
   margin-top: var(--sp-2);
 }
+/* Practice first (slice 1): the card after reading's place while it loads
+   (here, since its own style sheet comes with it). */
+.pf-after-wait {
+  min-height: 9rem;
+  border: var(--b) dashed var(--line);
+  border-radius: var(--r-lg);
+}

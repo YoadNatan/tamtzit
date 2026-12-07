@@ -4,6 +4,7 @@ import { join, relative } from "node:path";
 import { test } from "node:test";
 import { ENDS, flagsFrom, type Ends, type Flags } from "./flags";
 import { helpRows } from "./helpCopy";
+import { PF } from "./practiceFirstCopy";
 
 /* F-15 (§12.2.7): the copy. No string of the app says "מבחן חי",
  * "תחרותי" or "נקודות על תשובה נכונה ומהירה" (the approved names are "מבחן
@@ -77,6 +78,8 @@ const RELEASES: Array<[string, string[]]> = [
   // Production now (mock.cjs's "s2"): R12's EXAMS alone leaves f.exams off (flags.ts: practice && COURSES && EXAMS).
   ["production (27 flags, s2)", [...S2]],
   ["production with practice sets' generator (pm)", [...S2, "INSTALL", "NOTIFY", "MAKE"]],
+  // Practice first (slice 1, docs/study/practice-first.md): needs practice and ״סט חדש״.
+  ["practice first (slice 1)", [...S2, "INSTALL", "NOTIFY", "MAKE", "SETS", "PRACTICE_FIRST"]],
 ];
 const flagSet = (names: string[]): Flags => flagsFrom(Object.fromEntries(names.map((n) => [`VITE_STUDY_${n}`, "1"])));
 const W = { serverWrites: false, devicePrint: false };
@@ -101,6 +104,7 @@ const HELP: Array<[string, (f: Flags) => boolean]> = [
   ["סימון קריאה", () => true],
   ["תרגול", (f) => f.practice],
   ["סט חדש", (f) => f.make], // practice sets (docs/study/sets.md)
+  ["למה ומתי ליצור סט?", (f) => f.practiceFirst], // practice first (slice 1)
   ["סוגי שאלות", (f) => f.qtypes], // question types (docs/study/question-types.md)
   ["מבחנים קודמים", (f) => f.exams],
   ["שאלה משלי", (f) => f.traps],
@@ -389,4 +393,19 @@ test("the personal code's row: after the account's place, only when the server o
     );
     assert.ok(!/מייל|סיסמה/.test(text), "no email, no password");
   }
+});
+
+test("practice first (slice 1): ״למה ומתי ליצור סט?״ only with its flag, word for word, its last sentences the sheet's", () => {
+  const on = flagSet([...S2, "INSTALL", "NOTIFY", "MAKE", "SETS", "PRACTICE_FIRST"]);
+  const off = flagSet([...S2, "INSTALL", "NOTIFY", "MAKE", "SETS"]);
+  const row = (f: Flags) => helpRows(f, W, ALL_ENDS).find((r) => r.title === "למה ומתי ליצור סט?");
+  assert.equal(row(off), undefined, "not without the flag");
+  assert.equal(
+    row(on)?.text,
+    "כמה שאלות ביום הקריאה עוזרות לזכור יותר מקריאה חוזרת. מספיקות 5 שאלות. כדאי לפתור אותן שוב למחרת. לפני המבחן, תרגול מכמה הרצאות עדיף על הרצאה אחת שוב ושוב. התקציב לשאלות מתחדש בכל חודש, והשאלות נשארות בבנק. מה שנוצר עכשיו מחכה לכל הקבוצה לפני המבחן, בחינם.",
+  );
+  assert.ok(row(on)!.text.endsWith(` ${PF.sheetWhy}`), "the sheet ״הרצאות בלי שאלות״ says the same why");
+  const titles = helpRows(on, W, ALL_ENDS).map((r) => r.title);
+  assert.equal(titles.indexOf("למה ומתי ליצור סט?"), titles.indexOf("סט חדש") + 1, "right after ״סט חדש״");
+  for (const bad of ["!", '"', "'"]) assert.ok(!row(on)!.text.includes(bad), bad);
 });

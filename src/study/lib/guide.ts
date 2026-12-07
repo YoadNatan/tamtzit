@@ -1,3 +1,4 @@
+import { requestUsd } from "../../../shared/study/practice2";
 import type { Flags } from "./flags";
 import type { InstallFact } from "./installLazy";
 import type { PushState } from "./notify";
@@ -49,15 +50,38 @@ export type Facts = {
   /** Where this device stands with notifications (lib/notify.ts): "ask" when
    *  pushes are offered to the member and this device can turn them on. */
   notify: PushState;
+  /** Practice first (slice 1): the lecture ״לתרגל אחרי הקריאה״ walks to: the
+   *  first of the newest ready lectures with 5 questions the member never
+   *  answered, else the newest ready one; null without one. */
+  afterLecture: string | null;
+  /** That lecture has those 5 (its card offers the free round), so the walk goes on into answering. */
+  afterFree: boolean;
+  /** A card or the create screen saw question making paused today (lib/practiceFirst.ts's pausedMark). */
+  paused: boolean;
 };
 
-export const NO_FACTS: Facts = { lectures: 0, ready: [], writing: 0, members: 0, practiceLecture: null, queue: null, serverWrites: false, courses: 0, install: "none", standalone: false, notify: "off" };
+export const NO_FACTS: Facts = {
+  lectures: 0,
+  ready: [],
+  writing: 0,
+  members: 0,
+  practiceLecture: null,
+  queue: null,
+  serverWrites: false,
+  courses: 0,
+  install: "none",
+  standalone: false,
+  notify: "off",
+  afterLecture: null,
+  afterFree: false,
+  paused: false,
+};
 
 /* ─────────────────────────── the device's memory ─────────────────────────── */
 
-export type StepId = "S1" | "S2" | "S4" | "S5" | "S6" | "S7" | "S8" | "S9" | "S10";
+export type StepId = "S1" | "S2" | "S4" | "S5" | "S6" | "S7" | "S8" | "S9" | "S10" | "S11";
 /** A real action the first steps count: the layer's marks and routes. */
-export type DoneEvent = "upload" | "open" | "para" | "bet" | "run" | "invite" | "group" | "course" | "install" | "notify";
+export type DoneEvent = "upload" | "open" | "para" | "bet" | "run" | "invite" | "group" | "course" | "install" | "notify" | "made" | "five";
 
 export type Memory = {
   v: 1;
@@ -95,8 +119,8 @@ const held = new Map<string, Memory>();
  *  value stored there is older than this load's copy, which wins. */
 const unsaved = new Set<string>();
 
-const DONE: readonly DoneEvent[] = ["upload", "open", "para", "bet", "run", "invite", "group", "course", "install", "notify"];
-const STEPS: readonly StepId[] = ["S1", "S2", "S4", "S5", "S6", "S7", "S8", "S9", "S10"];
+const DONE: readonly DoneEvent[] = ["upload", "open", "para", "bet", "run", "invite", "group", "course", "install", "notify", "made", "five"];
+const STEPS: readonly StepId[] = ["S1", "S2", "S4", "S5", "S6", "S7", "S8", "S9", "S10", "S11"];
 
 /** A stored value, cleaned: anything that is not the guide's shape is dropped. */
 export function parseMemory(raw: string | null | undefined): Memory {
@@ -171,7 +195,8 @@ export type WalkId =
   | "readmark"
   | "course"
   | "install"
-  | "notify";
+  | "notify"
+  | "after";
 
 export type FirstStep = {
   id: StepId;
@@ -267,8 +292,17 @@ function step(id: StepId, f: Flags, x: Facts, creator: boolean): FirstStep | nul
       return f.notify && x.notify === "ask"
         ? { id, title: "לקבל התראות", line: "התראה כשנפתח מבחן קבוצתי, כשעונים בשרשור שלך וכשהסיכום מוכן. מקבלים רק את מה שבוחרים.", walk: "notify", doneBy: DONE_BY.S10 }
         : null;
+    case "S11":
+      // Practice first (slice 1, docs/study/practice-first.md): in S4's place, which taught the same.
+      return f.practiceFirst && x.afterLecture
+        ? { id, title: AFTER_TITLE, line: x.paused ? AFTER_PAUSED : "אחרי שקוראים הרצאה, כדאי לענות על כמה שאלות ממנה באותו יום. אם אין עדיין שאלות, אפשר ליצור 5, והן נשמרות לכל הקבוצה.", walk: "after", doneBy: DONE_BY.S11 }
+        : null;
   }
 }
+
+/** Practice first's step and walk (slice 1). */
+const AFTER_TITLE = "לתרגל אחרי הקריאה";
+const AFTER_PAUSED = "יצירת שאלות מושהית עד סוף החודש. אפשר לתרגל שאלות שכבר יש, וגם זה משלים את הצעד.";
 
 export const MAX_STEPS = 5;
 
@@ -280,17 +314,20 @@ export const MAX_STEPS = 5;
  *  and the tour points at "יחד"). Adding the app to the home screen (S9)
  *  comes right after the first (the creator's: after the invite), so a cut
  *  never drops it; it is never added in the home-screen app itself. A card
- *  whose kept steps are all done takes no new step (it would reopen). */
+ *  whose kept steps are all done takes no new step (it would reopen).
+ *  Practice first (slice 1): ״לתרגל אחרי הקריאה״ (S11) takes S4's place, a
+ *  joiner's right after S9, a creator's after the paragraph; S4 is then never
+ *  added, but one already shown stays. */
 export function firstSteps(f: Flags, x: Facts, m: Pick<Memory, "list" | "mode"> & Partial<Pick<Memory, "did">>): FirstStep[] {
   const creator = m.mode === "create";
   const kept = new Set(m.list);
-  const base: StepId[] = creator ? ["S1", "S6", "S9", "S2", "S4", "S8", "S5", "S7", "S10"] : ["S1", "S9", "S2", "S4", "S8", "S5", "S6", "S7", "S10"];
+  const base: StepId[] = creator ? ["S1", "S6", "S9", "S2", "S11", "S4", "S8", "S5", "S7", "S10"] : ["S1", "S9", "S11", "S2", "S4", "S8", "S5", "S6", "S7", "S10"];
   // Notifications (S10) come last; opened from the home-screen icon, where they can be turned on, first.
   const order: StepId[] = x.standalone && x.notify === "ask" ? ["S10", ...base.filter((id) => id !== "S10")] : base;
   // A card already finished stays finished ("סגירה"): no step is added on top, not even S9 on the deploy that
   // turns it on for everyone at once.
   const finished = m.list.length > 0 && m.list.every((id) => DONE_BY[id]?.some((e) => m.did?.includes(e)));
-  const fresh = (id: StepId) => !finished && !(id === "S9" && x.standalone) && step(id, f, x, creator) !== null;
+  const fresh = (id: StepId) => !finished && !(id === "S9" && x.standalone) && !(id === "S4" && f.practiceFirst) && step(id, f, x, creator) !== null;
   const applies = order.filter((id) => kept.has(id) || fresh(id));
   const room = Math.max(MAX_STEPS, kept.size);
   const chosen: StepId[] = [];
@@ -308,7 +345,7 @@ export function firstSteps(f: Flags, x: Facts, m: Pick<Memory, "list" | "mode"> 
 }
 
 /** Facts under which every step whose flags are on applies. */
-const SOME_FACTS: Facts = { ...NO_FACTS, ready: ["-"], practiceLecture: "-", queue: 1, courses: 1, install: "ios", notify: "ask" };
+const SOME_FACTS: Facts = { ...NO_FACTS, ready: ["-"], practiceLecture: "-", queue: 1, courses: 1, install: "ios", notify: "ask", afterLecture: "-" };
 
 /** Whether a step is done: one of its real actions was seen. */
 export const isDone = (s: FirstStep, m: Pick<Memory, "did">) => s.doneBy.some((e) => m.did.includes(e));
@@ -338,6 +375,8 @@ export const DONE_BY: Record<StepId, DoneEvent[]> = {
   S8: ["course"],
   S9: ["install"],
   S10: ["notify"],
+  // Practice first: a set created, or 5 answers on one lecture in a session.
+  S11: ["made", "five"],
 };
 const EVENT_TITLE: Record<DoneEvent, string> = {
   upload: "להעלות הרצאה ראשונה",
@@ -350,6 +389,8 @@ const EVENT_TITLE: Record<DoneEvent, string> = {
   course: "לפתוח את עמוד הקורס",
   install: "להוסיף למסך הבית",
   notify: "לקבל התראות",
+  made: AFTER_TITLE,
+  five: AFTER_TITLE,
 };
 
 /** Whether the home offers the app tour: a member this device never started
@@ -413,8 +454,9 @@ export type WalkStep = {
   until: Until;
   select?: string;
   /** A control seen by the whole group, or one that spends the budget: rung,
-   *  explained, and the walk ends there. */
-  stop?: "group" | "cost";
+   *  explained, and the walk ends there. "make": practice first's 5 new
+   *  questions, with their price (MAKE_STOP_LINE, from the button). */
+  stop?: "group" | "cost" | "make";
   /** What the bubble says when the target is not there. */
   empty?: string;
 };
@@ -427,9 +469,24 @@ export const STOP_LINE = {
 } as const;
 export const MISSING_LINE = "זה לא מופיע כרגע במסך. ננסה בפעם אחרת.";
 
+/** A price as the screens print it ("$0.20", "$1"; practice2.ts's usd, kept here so the guide loads none of the practice client). */
+const dollars = (d: number): string => {
+  const c = Math.round(d * 100);
+  return c % 100 === 0 ? `$${c / 100}` : `$${(c / 100).toFixed(2)}`;
+};
+
+/** Practice first (slice 1): what the button that creates 5 questions does,
+ *  with its price as the button shows it (its data-usd), or without one. */
+export function MAKE_STOP_LINE(usd: number | null): string {
+  return usd !== null && usd > 0
+    ? `כאן נוצרות 5 שאלות חדשות, כ-${dollars(usd)} מהתקציב של הקבוצה, והן נשמרות לכולם.`
+    : "כאן נוצרות 5 שאלות חדשות מהתקציב של הקבוצה, והן נשמרות לכולם.";
+}
+
 /** The controls the guide never takes a member past: seen live by the whole
  *  group, or paid from the group's budget (docs/study/guide.md, "STOP"). */
 export const STOP_SELECTORS = [
+  ".pf-after .pf-one", // "ליצור 5 שאלות" after reading (practice first; AI, the budget)
   ".practice-more", // "שאלות חדשות" (AI)
   ".practice-empty .a-btn.primary", // "שאלות חדשות" when the lecture has none yet (AI)
   ".room-action button", // "להקריא לקבוצה"
@@ -559,6 +616,15 @@ export const TARGETS = {
   installRow: "a.install-row",
   // Notifications (docs/study/notify.md): "הגדרות התראות" in "שלי".
   notifyRow: "a.ntf-me-row",
+  // Practice first (slice 1, docs/study/practice-first.md): the card after reading, ״סט חדש״ and a set's page.
+  afterCard: ".pf-after",
+  afterFree: ".pf-after .pf-free",
+  afterOne: ".pf-after .pf-one",
+  makeSize: "#mk-size-h",
+  makePreview: ".mk-end",
+  makeGo: ".mk-go",
+  setHead: ".qs-head",
+  setGo: ".qs-go",
 } as const;
 
 const T = TARGETS;
@@ -651,7 +717,9 @@ export function walkOf(id: WalkId, f: Flags, x: Facts): Walk | null {
             target: sel(T.roundLink),
             say: "״סבב חדש״: שאלות שכבר יש, בחינם.",
             until: "route",
-            empty: "עוד אין שאלות להרצאה הזו. שאלות חדשות נכתבות בעזרת AI ונספרות בתקציב החודשי, אז זו החלטה של הקבוצה.",
+            empty: f.practiceFirst
+              ? `עוד אין שאלות להרצאה הזו. אפשר ליצור 5, כ-${dollars(requestUsd(5))} מהתקציב של הקבוצה, והן נשמרות לכל הקבוצה.`
+              : "עוד אין שאלות להרצאה הזו. שאלות חדשות נכתבות בעזרת AI ונספרות בתקציב החודשי, אז זו החלטה של הקבוצה.",
           },
           {
             at: (r) => r.v === "practice" && r.x === "round",
@@ -670,6 +738,44 @@ export function walkOf(id: WalkId, f: Flags, x: Facts): Walk | null {
             until: "end",
           },
         ],
+      };
+    }
+    case "after": {
+      // Practice first (slice 1): the card after reading; with questions in the bank, on into
+      // answering with the bets (S4's lesson); without, it ends on the one tap, never pressed.
+      if (!f.practiceFirst || !x.afterLecture) return null;
+      const l = x.afterLecture;
+      const onIt = (r: Route) => r.v === "lecture" && r.l === l;
+      const card: WalkStep = {
+        at: onIt,
+        place: "ההרצאה",
+        go: { v: "lecture", l },
+        target: sel(T.afterCard),
+        say: "בסוף כל סיכום יש כרטיס ״אחרי הקריאה״, ומשם מתרגלים את ההרצאה.",
+        until: "next",
+      };
+      if (x.paused) return { id, title: AFTER_TITLE, steps: [{ ...card, say: `${card.say} ${AFTER_PAUSED}`, until: "end" }] };
+      if (x.afterFree)
+        return {
+          id,
+          title: AFTER_TITLE,
+          steps: [
+            card,
+            { at: onIt, place: "ההרצאה", go: { v: "lecture", l }, target: sel(T.afterFree), say: "כאן מתרגלים שאלות שכבר יש בבנק, בחינם.", until: "route" },
+            {
+              at: (r) => r.v === "practice" && Boolean(r.s),
+              place: "התרגול",
+              go: { v: "lecture", l },
+              target: sel(T.bets),
+              say: "בוחרים תשובה ומסמנים כמה בטוחים. התשובות גלויות רק לך.",
+              until: "end",
+            },
+          ],
+        };
+      return {
+        id,
+        title: AFTER_TITLE,
+        steps: [card, { at: onIt, place: "ההרצאה", go: { v: "lecture", l }, target: sel(T.afterOne), say: "אין עדיין מספיק שאלות על ההרצאה הזו.", until: "end", stop: "make" }],
       };
     }
     case "invite":
@@ -953,13 +1059,31 @@ export function screenGuide(r: Route, f: Flags): MiniGuide | null {
         ],
       };
     case "practice":
+      // Practice first (slice 1): ״סט חדש״ has its own (miniScreen opens it only then).
+      if (r.x === "new")
+        return {
+          screen: "סט חדש",
+          steps: [
+            m(T.makeSize, "כמה שאלות: מתחת לבחירה רואים בערך כמה זה עולה וכמה זמן לוקח לפתור."),
+            m(T.makePreview, "כאן רואים אילו סוגי שאלות ייכתבו, וכמה מההרצאה יהיה מכוסה בבנק אחרי הסט."),
+            m(T.makeGo, "יצירת הסט נספרת בתקציב החודשי של הקבוצה, והשאלות נשמרות בבנק לכולם."),
+          ],
+        };
       if (r.l)
         return {
           screen: "התרגול של ההרצאה",
           steps: [
             ...(f.practice ? [m(T.roundLink, "״סבב חדש״: שאלות שכבר יש, בחינם.")] : []),
-            m(T.practiceMore, "שאלות חדשות נכתבות בעזרת AI לכל הקבוצה, ונספרות בתקציב החודשי."),
-            m(T.practiceEmptyMore, "עוד אין כאן שאלות. שאלות חדשות נכתבות בעזרת AI לכל הקבוצה, ונספרות בתקציב החודשי."),
+            m(
+              T.practiceMore,
+              f.practiceFirst ? "״סט חדש״ נכתב בעזרת AI לכל הקבוצה, ונספר בתקציב החודשי." : "שאלות חדשות נכתבות בעזרת AI לכל הקבוצה, ונספרות בתקציב החודשי.",
+            ),
+            m(
+              T.practiceEmptyMore,
+              f.practiceFirst
+                ? "עוד אין כאן שאלות. ״סט חדש״ נכתב בעזרת AI לכל הקבוצה, ונספר בתקציב החודשי."
+                : "עוד אין כאן שאלות. שאלות חדשות נכתבות בעזרת AI לכל הקבוצה, ונספרות בתקציב החודשי.",
+            ),
           ],
           tryIt: f.practice ? { v: "try", s: "b" } : undefined,
         };
@@ -982,6 +1106,12 @@ export function screenGuide(r: Route, f: Flags): MiniGuide | null {
           ...(f.boss ? [m(T.bossCard, "״אתגר קבוצתי״: כל הקבוצה ביחד מול הנושאים שהכי מכשילים אותה.")] : []),
           ...(f.museum ? [m(T.museumCard, "״טעויות נפוצות״: התשובות השגויות שהכי הרבה אנשים בקבוצה בחרו, בלי שמות.")] : []),
         ],
+      };
+    case "sets":
+      // Practice first (slice 1): a set's page (miniScreen opens it only with a set).
+      return {
+        screen: "סט",
+        steps: [m(T.setHead, "מי יצרו את הסט, כמה שאלות יש בו וכמה כבר פתרו."), m(T.setGo, "לפתור את הסט. לפתור שוב למחרת עוזר לזכור.")],
       };
     case "wall":
       return {
@@ -1284,7 +1414,7 @@ export function howTos(f: Flags, x: { codes?: boolean } = {}): HowTo[] {
       on: true,
       key: "cost",
       title: "מה יורד מהתקציב",
-      answer: `מהתקציב החודשי של הקבוצה: ${andList(["סיכום של הרצאה", f.questions && "שאלות חדשות", f.exams && "העלאת מבחן קודם", f.ask && "״לשאול״"])}. בחינם: ${andList(["קריאה", f.ask && "חיפוש", f.questions && "תרגול", f.exams && "סימולציה"])}. בהעלאה, המחיר מופיע לפני שמתחילים.`,
+      answer: `מהתקציב החודשי של הקבוצה: ${andList(["סיכום של הרצאה", f.questions && (f.practiceFirst ? "סט חדש" : "שאלות חדשות"), f.exams && "העלאת מבחן קודם", f.ask && "״לשאול״"])}. בחינם: ${andList(["קריאה", f.ask && "חיפוש", f.questions && "תרגול", f.exams && "סימולציה"])}. בהעלאה, המחיר מופיע לפני שמתחילים.`,
       words: "כמה עולה מחיר כסף תקציב חינם בחינם עלות דולר",
     },
     { on: f.progress, key: "progress", title: "לראות את ההתקדמות שלי", answer: "״שלי״ ← ״ההתקדמות שלי״. גלוי רק לך.", words: "התקדמות ציונים טעויות" },
@@ -1380,6 +1510,7 @@ export const HINTS: Hint[] = [
   { flag: "courses", title: "עמוד לכל קורס", say: "בספרייה לוחצים על שם הקורס: תאריך המבחן, כל ההרצאות שלו, והעלאה של כמה קבצים יחד.", go: { v: "library" } },
   { flag: "exams", title: "מבחנים קודמים", say: "בעמוד הקורס מעלים מבחן משנים קודמות, מתרגלים אותו בסדר המקורי, ועושים סימולציה עם שעון.", go: { v: "library" } },
   { flag: "qtypes", title: "סוגי שאלות", say: "שאלות על תמונות מהשקפים, התאמה, סידור ונכון / לא נכון. בתרגול: ״סבב חדש״ ← ״סוג שאלה״.", go: { v: "practice" } },
+  { flag: "practiceFirst", title: AFTER_TITLE, say: "בסוף כל סיכום: לתרגל את ההרצאה בחינם מהבנק, או ליצור 5 שאלות חדשות לכל הקבוצה.", walk: "after" },
 ];
 
 /** The flags of a build that have a "חדש" line, on now. */

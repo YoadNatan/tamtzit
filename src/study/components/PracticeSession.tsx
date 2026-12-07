@@ -71,6 +71,8 @@ const SheetText = lazy(() => import("./SheetText"));
 const SimilarOffer = lazy(() => import("./SimilarSheet"));
 const SheetSimilar = lazy(() => import("./SimilarSheet").then((m) => ({ default: m.SheetSimilar })));
 const TwinChip = lazy(() => import("./SimilarSheet").then((m) => ({ default: m.TwinChip })));
+/** Practice first's tip at a set's end (slice 1, T2; package PF, only with VITE_STUDY_PRACTICE_FIRST). */
+const TipLine = lazy(() => import("./TipLine"));
 /** An open or a numeric question (section O 2): answered in SheetAnswer, not by choosing. */
 const sheetForm = (q: Pick<PublicQuestion, "form"> | undefined): boolean => Boolean(flags.sheetForms && q && (q.form === "open" || q.form === "numeric"));
 
@@ -291,6 +293,18 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
   const [askName, setAskName] = useState(false);
   const setId = scope?.kind === "set" ? scope.set : null;
   const timedOut = useRef<string | null>(null);
+  /** Practice first (slice 1): this screen's answers per lecture, until one reaches 5 (the guide's mark ״five״, once). */
+  const perLecture = useRef<Map<string, number> | null>(new Map());
+  const countFive = useCallback((qq: PublicQuestion | undefined) => {
+    const m = perLecture.current;
+    const l = qq ? lectureOfQ(qq) : null;
+    if (!flags.practiceFirst || !m || !l) return;
+    const n = (m.get(l) ?? 0) + 1;
+    m.set(l, n);
+    if (n < 5) return;
+    perLecture.current = null;
+    guideMark("five"); // the guide's step ״לתרגל אחרי הקריאה״ (nothing without VITE_STUDY_GUIDE)
+  }, []);
 
   const save = useCallback(
     (next: S.SessionState) => {
@@ -551,6 +565,12 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
     })().catch(() => undefined);
   }, [setId, over, s?.attempt, s?.results.length]);
 
+  // Practice first (slice 1): the session ended, so the cards after reading and on ״היום״ read afresh.
+  useEffect(() => {
+    if (!over || !flags.practiceFirst) return;
+    void import("../lib/practiceFirst").then((m) => m.forgetPracticeStep()).catch(() => undefined);
+  }, [over]);
+
   const close = useCallback(() => {
     const parent = parentOf(scope);
     if (backTarget(parent).inApp) history.back();
@@ -587,6 +607,7 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
         const now = S.currentId(sRef.current ?? cur) === qid ? (sRef.current ?? cur) : cur;
         save(S.recordAnswer(attempt && attempt !== now.attempt ? { ...now, attempt } : now, choice, fb, Date.now(), bet));
         if (withBet !== null) guideMark("bet"); // the guide's first step "לענות על שאלה ולהמר" (nothing without VITE_STUDY_GUIDE)
+        countFive(qq);
         if (!(fb.correct ?? choice === fb.answer))
           setData((d) => (d ? { ...d, mistakes: [...d.mistakes.filter((m) => m.question_id !== qid), { question_id: qid, wrong_at: new Date().toISOString() }] } : d));
       } catch (e) {
@@ -600,7 +621,7 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
         setSending(false);
       }
     },
-    [sending, save, ctx, data, setId],
+    [sending, save, ctx, data, setId, countFive],
   );
   /** A numeric answer (SheetAnswer): inside a set's attempt it is stamped on it (study_qset_answer_value),
    *  so the set's score counts it; an attempt that ended elsewhere gets a new one, as choose's. */
@@ -1115,6 +1136,12 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
             </b>{" "}
             <span>נכונות</span> <span className="a-chip">{setId ? SETS.stats.onlyMe : "רק לך"}</span>
           </p>
+          {flags.practiceFirst && setId && finish && !s.timed ? (
+            // T2 (slice 1): a low first score is expected; the wrong ones come back in ״הטעויות שלי״.
+            <Suspense fallback={null}>
+              <TipLine ctx={ctx} place="setEnd" facts={{ setEnd: { first: finish.first, right: finish.right_n, total: finish.total, mistakes: flags.mistakes && wrong.length > 0 } }} />
+            </Suspense>
+          ) : null}
           {setId ? (
             <div className="pq-set-end">
               <SetStats stats={endStats} size={finish?.total || total} compact />

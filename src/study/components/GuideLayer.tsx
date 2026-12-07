@@ -6,6 +6,7 @@ import {
   appTour,
   COPY,
   hintFlags,
+  MAKE_STOP_LINE,
   MISSING_LINE,
   nextHint,
   readMemory,
@@ -591,6 +592,8 @@ function bubbleWords(run: Run, route: Route): { kicker: string; text: string } {
   const kicker = `${run.i + 1} מתוך ${steps.length} · ${run.walk.title}`;
   if (!s.at(route)) return { kicker, text: COPY.first(s.place) };
   if (run.missing) return { kicker, text: s.empty ?? MISSING_LINE };
+  // Practice first's one tap: its price as the button shows it (data-usd).
+  if (s.stop === "make") return { kicker, text: `${s.say} ${MAKE_STOP_LINE(Number(findTarget(s.target)?.dataset.usd) || null)}` };
   return { kicker, text: s.stop ? `${s.say} ${STOP_LINE[s.stop]}` : s.say };
 }
 

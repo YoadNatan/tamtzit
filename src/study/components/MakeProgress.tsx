@@ -4,6 +4,7 @@ import type { Ctx, ScreenProps } from "../features/types";
 import { lectureTitles } from "../lib/api";
 import { flags } from "../lib/flags";
 import { failCode } from "../lib/failText";
+import { guideMark } from "../lib/guideMark";
 import { BUDGET_CODES, blockOfCode, progressStep, readyDraft, roundSize, tilesOf, type Block, type TileState } from "../lib/make";
 import {
   askPlan,
@@ -25,6 +26,7 @@ import {
   type Request,
   type RequestBatch,
 } from "../lib/practice2";
+import { forgetPracticeStep } from "../lib/practiceFirst";
 import { requestStart } from "../lib/practiceSession";
 import { useRound } from "../lib/rounds";
 import { genBudgetStop, genCount, genDoneTitle, genFailed, genProgressSaid, genStart, genTileLabel, genTitle, setFail, SETS, slideWord } from "../lib/setsCopy";
@@ -179,6 +181,11 @@ export function MakeJob({ ctx, job, onBack }: { ctx: Ctx; job: Job; onBack: () =
       try {
         // Slice B: the set is made once what had to be read was read (its page is ?v=sets&k=).
         const made = await createRequest(job.lectureId, { ...job.options, ...(style ? { style } : {}) }, flags.sets ? { set: { want: job.options.count ?? 10 } } : {});
+        if (flags.practiceFirst) {
+          // Practice first (slice 1): the guide's step is done, and the cards read afresh.
+          guideMark("made");
+          forgetPracticeStep();
+        }
         if (made.set && !made.request) {
           if (alive.current) ctx.go({ v: "sets", k: made.set.id }, { replace: true });
           return;

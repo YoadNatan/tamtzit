@@ -136,7 +136,22 @@ test("the entry points: fresh sets of others, the newest unsolved ready one, the
   assert.deepEqual(e.resume.map((r) => r.id), ["d"]);
   assert.equal(entriesOf([row("x", { is_mine: true })]).solve, null, "never the member's own");
   assert.equal(entriesOf([row("y", { my_score: "3", my_total: "10" })]).solve, null, "never one already solved");
-  assert.deepEqual(entriesOf([]), { fresh: [], solve: null, resume: [] });
+  assert.deepEqual(entriesOf([]), { fresh: [], solve: null, resume: [], again: null });
+});
+
+test("practice first (slice 1): the set to solve again passes, unless the shelf shows it hidden, not ready or empty", () => {
+  const again = { set_id: "k", lecture_id: L1, lecture_title: "משתנים", title: "סט k", size: 5, finished_at: "2026-11-20T10:00:00Z", days: 1 };
+  const rows = [row("a", { created_at: "2026-11-20T10:00:00Z", is_new: true }), row("k", { created_at: "2026-11-19T10:00:00Z", my_score: "3", my_total: "5" })];
+  const e = entriesOf(rows, again);
+  assert.equal(e.again, again, "the same object, untouched");
+  assert.equal(e.solve?.id, "a", "solve as before");
+  assert.deepEqual(e.fresh.map((r) => r.id), ["a"], "fresh as before");
+  assert.deepEqual({ ...e, again: null }, entriesOf(rows), "the rest is what it was without again");
+  assert.equal(entriesOf([row("k", { is_hidden: true })], again).again, null, "hidden since");
+  assert.equal(entriesOf([row("k", { state: "making", size: 3 })], again).again, null, "not ready");
+  assert.equal(entriesOf([row("k", { size: 0 })], again).again, null, "empty");
+  assert.equal(entriesOf([], again).again, again, "a set the shelf does not list (another lecture's page, an older one) still passes");
+  assert.equal(entriesOf(rows).again, null, "none asked, none given");
 });
 
 test("the mistakes' lecture: the one holding most of the round, the first on a tie", () => {

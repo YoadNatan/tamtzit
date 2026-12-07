@@ -1,0 +1,107 @@
+/* ── Practice first (slice 1, docs/study/practice-first.md) ──
+   The card after reading, ״היום״'s practice and exam cards, the course's
+   coverage line, the sheet ״הרצאות בלי שאלות״ and the tips. Placement only:
+   the kit's classes and tokens, logical properties (right to left), so
+   light and dark follow the tokens. Every control here is at least --hit
+   tall. Bundle owner PF: loaded with its lazy parts, never in the study
+   entry chunk. */
+
+/* ═════════════ the card after reading ═════════════ */
+
+.pf-after,
+.pf-today,
+.pf-exam {
+  gap: var(--sp-4);
+}
+.pf-kicker {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+  font-weight: 600;
+}
+.pf-line,
+.pf-bank,
+.pf-cover,
+.pf-exam-line {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.pf-actions {
+  gap: var(--sp-4);
+}
+.pf-actions > .a-btn {
+  flex: 1 1 auto;
+  min-height: var(--hit);
+  max-width: 100%;
+  white-space: normal;
+}
+.pf-links {
+  gap: var(--sp-2) var(--sp-4);
+}
+.pf-today-wait {
+  display: block;
+  min-height: var(--hit);
+}
+
+/* ═════════════ a tip or a nudge ═════════════ */
+
+.pf-tip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--sp-4);
+  margin: 0;
+  padding: var(--sp-2) var(--sp-6);
+  border-inline-start: 3px solid var(--accent);
+  border-radius: var(--r-sm);
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+.pf-tip > span {
+  flex: 1 1 14rem;
+  min-width: 0;
+  padding-block: var(--sp-3);
+  overflow-wrap: anywhere;
+}
+.pf-tip .a-link {
+  font-weight: 700;
+}
+
+/* ═════════════ ״הרצאות בלי שאלות״ ═════════════ */
+
+.pf-sheet-body {
+  display: grid;
+  gap: var(--sp-6);
+  min-width: 0;
+}
+.pf-sheet-why,
+.pf-sheet-paused {
+  margin: 0;
+}
+.pf-sheet-paused {
+  padding: var(--sp-3) var(--sp-6);
+  border-radius: var(--r-sm);
+  background: var(--accent-soft);
+}
+.pf-row {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.pf-row-title {
+  flex: 1 1 10rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pf-row-go {
+  min-height: var(--hit);
+}
+
+/* ═════════════ the course page ═════════════ */
+
+.c-cover {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--sp-2);
+  margin: 0;
+}
