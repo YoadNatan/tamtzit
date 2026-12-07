@@ -60,7 +60,7 @@ test("every part is at most 170 KB", async () => {
   assert.ok(!parts[12].includes("-- Next: part"), "the last part names no next part");
   assert.match(parts[12], /^-- ════ BEGIN SECTION D /m);
   assert.match(parts[12], /raise exception 'section D needs % first \(run parts 1 to 12, then part 13\)'/);
-  assert.match(parts[12], /insert into study_private\.schema_sections \(section, version\) values \('D', 1\)\non conflict[^\n]*\n-- ════ END SECTION D ════\n$/);
+  assert.match(parts[12], /insert into study_private\.schema_sections \(section, version\) values \('D', 2\)\non conflict[^\n]*\n-- ════ END SECTION D ════\n$/);
   for (const k of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) assert.ok(!parts[k].includes("SECTION D "), `section D only in part 13, not ${k + 1}`);
   const text = readFileSync(join(process.cwd(), "supabase", "study-schema.sql"), "utf8");
   assert.ok(text.includes("-- ════ END SECTION Y ════\n\n-- ════ BEGIN SECTION D "), "one blank line between Y's end and D");

@@ -25290,9 +25290,17 @@ on conflict (section) do update set version = excluded.version, loaded_at = now(
 --  Israel's calendar days as the course page does (study_course_overview's
 --  days_left). A deleted lecture, exam or course counts nowhere.
 --
+--  D 2 (slice 2, remember over time, docs/study/review.md) adds the
+--  member's review switch and stopped lectures to study_member_prefs
+--  (section T's table: own row only, unchanged), the step rule
+--  (study_private.review_gap, review_window, review_steps) and two
+--  functions for members:
+--    study_my_review         her review rows in a group ("החזרה של היום").
+--    study_review_pref       her switch and stopped lectures ("אוטומציות").
+--
 --  Order: last in this file; part 13 of supabase/parts starts here. It reads
---  sections F, Q, M, G, S, L and O; the check below names any that is not
---  there yet.
+--  sections F, Q, M, G, S, L, O and T; the check below names any that is
+--  not there yet.
 
 do $$
 declare v_missing text;
@@ -25301,7 +25309,7 @@ begin
     raise exception 'section D needs F 1 first (run parts 1 to 12, then part 13)';
   end if;
   select string_agg(n.section || ' ' || n.version, ', ' order by n.ord) into v_missing
-    from (values (1, 'F', 1), (2, 'Q', 2), (3, 'M', 2), (4, 'G', 2), (5, 'S', 2), (6, 'L', 1), (7, 'O', 1)) n(ord, section, version)
+    from (values (1, 'F', 1), (2, 'Q', 2), (3, 'M', 2), (4, 'G', 2), (5, 'S', 2), (6, 'L', 1), (7, 'O', 1), (8, 'T', 2)) n(ord, section, version)
    where coalesce((select s.version from study_private.schema_sections s where s.section = n.section), 0) < n.version;
   if v_missing is not null then
     raise exception 'section D needs % first (run parts 1 to 12, then part 13)', v_missing;
@@ -25596,6 +25604,262 @@ $$;
 revoke all on function public.study_my_practice_step(uuid, uuid), public.study_course_coverage(uuid) from public, anon;
 grant execute on function public.study_my_practice_step(uuid, uuid), public.study_course_coverage(uuid) to authenticated;
 
-insert into study_private.schema_sections (section, version) values ('D', 1)
+-- ── D 2 · slice 2, remember over time (docs/study/review.md) ──
+-- Review rows in "החזרה של היום" (spec F5): every lecture a member read
+-- comes back as one row after 1, 3, 7, 14 and 30 days, each gap counted
+-- from the review before it (the reading for the first), as
+-- study_my_relearning counts a plan's rounds. A row asks the lecture's key
+-- questions (study_private.key_questions). A step is done on the first study
+-- day, from its due day on, by which at least min(4, n) of the n key
+-- questions have a right latest answer and none a wrong one; until then
+-- what was wrong comes back the next day with what is left. A step overdue
+-- by more than its own gap counts as the next one (the fifth, overdue by
+-- more than 30 days, ends). Nothing is stored per step: the steps are read
+-- from the member's own answers each time, so a lecture whose key questions
+-- change (a question hidden, a new paragraph) simply asks the new set.
+
+-- D2-1. The member's own review switch ("אוטומציות" ← "חזרה על הרצאות", on
+-- by default: decision 2) and the lectures she stopped ("לא לחזור על
+-- ההרצאה הזו"), newest last, at most 200. Own row only, written by
+-- study_review_pref; T 2's policy (select own row) and grants are unchanged.
+-- On a rerun "add column if not exists" skips the column with its check.
+alter table public.study_member_prefs
+  add column if not exists review boolean not null default true;
+alter table public.study_member_prefs
+  add column if not exists review_skip uuid[] not null default '{}'
+    constraint study_member_prefs_review_skip_x check (cardinality(review_skip) <= 200);
+
+-- D2-2. The gap before step p_step, in study days: 1, 3, 7, 14 and 30 (F5).
+create or replace function study_private.review_gap(p_step int)
+returns int language sql immutable set search_path = public as $$
+  select (array[1, 3, 7, 14, 30])[p_step]
+$$;
+revoke all on function study_private.review_gap(int) from public;
+
+-- D2-3. A member's latest answer to each of p_keys answered on study days
+-- p_from to p_to, up to p_now (ok: that answer was right). Reads through
+-- section Q's index study_answers_mine.
+create or replace function study_private.review_window(p_user uuid, p_keys uuid[], p_from int, p_to int, p_now timestamptz)
+returns table (question_id uuid, ok boolean)
+language sql stable set search_path = public as $$
+  select distinct on (a.question_id) a.question_id, a.correct
+    from public.study_answers a
+   where a.user_id = p_user and a.question_id = any (p_keys) and a.answered_at <= p_now
+     and public.study_day(a.answered_at) between p_from and p_to
+   order by a.question_id, a.answered_at desc, a.id desc
+$$;
+revoke all on function study_private.review_window(uuid, uuid[], int, int, timestamptz) from public;
+
+-- D2-4. A member's review steps of one lecture as of p_now, oldest first:
+-- each step done ('done', with the study day it was done on), then the open
+-- one ('due' from its due day, 'later' before it), or nothing open once the
+-- fifth is done or has ended. Days are study days (public.study_day). None
+-- without the member's own read (up to p_now) or with fewer than 3 key
+-- questions. The rule:
+--   step 1 is due the day after the reading; each next step is due its gap
+--   after the day the one before it was done.
+--   A step is done on the first study day x, from its due day on, on which
+--   she answered a key question and by which her latest answers since the
+--   due day are right for at least min(4, n) key questions and wrong for
+--   none.
+--   Lateness (the day it was done, or today, minus its due day) moves it on:
+--   overdue by more than its own gap, it counts as the next step, again and
+--   again; the fifth overdue by more than 30 days ends the lecture's review
+--   (so a backlog never piles up: a lecture never reviewed comes back only
+--   from a reading in about the last month).
+--   The open step: when she answered a key question today and it is still
+--   open, it is due tomorrow (what is left comes back the next day), else
+--   on its due day. key_left = how many answers would finish it: those
+--   whose latest answer since the due day is wrong, again, and as many more
+--   as the step still needs right after them; asked = how many key
+--   questions she answered since the due day; question_ids (at most 8, cases
+--   beside them) in the order to ask them: latest answer since the last
+--   review (the reading for step 1) wrong, then not answered since it, then
+--   right, each in reading order. So a 10-minute day's 4 questions move on
+--   through the lecture from one step to the next.
+create or replace function study_private.review_steps(p_user uuid, p_lecture uuid, p_now timestamptz)
+returns table (step int, due_day int, done_day int, state text, key_total int, key_left int, asked int,
+               question_ids uuid[], cases boolean[], read_day int)
+language plpgsql stable set search_path = public as $$
+#variable_conflict use_column
+declare
+  v_today int := public.study_day(p_now);
+  v_read  int;
+  v_keys  uuid[];
+  v_n     int;
+  v_need  int;
+  v_s     int := 1;
+  v_d     int;
+  v_prev  int;
+  v_t     int;
+  v_late  int;
+  v_right int;
+  v_wrong int;
+  v_asked int;
+  v_due   int;
+  v_ids   uuid[];
+  v_cases boolean[];
+begin
+  select public.study_day(r.read_at) into v_read
+    from public.study_reads r
+   where r.lecture_id = p_lecture and r.user_id = p_user and r.read_at <= p_now;
+  if v_read is null then return; end if;
+  v_keys := array(select k.id from study_private.key_questions(p_lecture) with ordinality k(id, o) order by k.o);
+  v_n := coalesce(cardinality(v_keys), 0);
+  if v_n < 3 then return; end if;
+  v_need := least(4, v_n);
+  v_prev := v_read;
+  v_d := v_read + study_private.review_gap(1);
+  loop
+    v_t := null;
+    select x.day into v_t
+      from (select distinct public.study_day(a.answered_at) as day
+              from public.study_answers a
+             where a.user_id = p_user and a.question_id = any (v_keys) and a.answered_at <= p_now
+               and public.study_day(a.answered_at) between v_d and v_today) x
+     where (select count(*) filter (where w.ok) >= v_need and count(*) filter (where not w.ok) = 0
+              from study_private.review_window(p_user, v_keys, v_d, x.day, p_now) w)
+     order by x.day
+     limit 1;
+    v_late := coalesce(v_t, v_today) - v_d;
+    loop
+      exit when v_late <= study_private.review_gap(v_s);
+      if v_s = 5 then return; end if;                     -- the fifth waited too long: ended
+      v_s := v_s + 1;
+    end loop;
+    if v_t is not null then
+      return query select v_s, v_d, v_t, 'done'::text, v_n, 0, 0, '{}'::uuid[], '{}'::boolean[], v_read;
+      if v_s = 5 then return; end if;
+      v_s := v_s + 1;
+      v_prev := v_t;
+      v_d := v_t + study_private.review_gap(v_s);
+      continue;
+    end if;
+    select (count(*) filter (where w.ok))::int, (count(*) filter (where not w.ok))::int, count(*)::int
+      into v_right, v_wrong, v_asked
+      from study_private.review_window(p_user, v_keys, v_d, v_today, p_now) w;
+    v_due := case when v_d <= v_today and exists (
+                     select 1 from public.study_answers a
+                      where a.user_id = p_user and a.question_id = any (v_keys) and a.answered_at <= p_now
+                        and public.study_day(a.answered_at) = v_today)
+                  then v_today + 1 else v_d end;
+    select coalesce(array_agg(z.id order by z.b, z.o), '{}'), coalesce(array_agg(z.kind = 'case' order by z.b, z.o), '{}')
+      into v_ids, v_cases
+      from (select k.id, k.o, q.kind, case when w.ok is null then 2 when w.ok then 3 else 1 end as b
+              from unnest(v_keys) with ordinality k(id, o)
+              join public.study_questions q on q.id = k.id
+              left join study_private.review_window(p_user, v_keys, v_prev, v_today, p_now) w on w.question_id = k.id
+             order by b, k.o
+             limit 8) z;
+    return query select v_s, v_due, null::int, case when v_due <= v_today then 'due' else 'later' end,
+                        v_n, v_wrong + greatest(0, v_need - v_right - v_wrong), v_asked, v_ids, v_cases, v_read;
+    return;
+  end loop;
+end;
+$$;
+revoke all on function study_private.review_steps(uuid, uuid, timestamptz) from public;
+
+-- D2-5. study_my_review: the caller's review rows in a group ("החזרה של
+-- היום", F5; the session's end line; the after-reading line), one per
+-- lecture she read: its open step, or 'done' once the fifth is done. None
+-- while her switch is off; none for a lecture she stopped, one in the
+-- group's active plan (its rounds bring it back), one whose course's exam
+-- date has passed (before Israel's calendar day, as the course page counts:
+-- the exam day itself still reviews), one deleted or not ready, or with
+-- fewer than 3 key questions, or whose review ended. Oldest due first.
+-- p_now moves only the caller's own clock (as study_my_relearning's).
+-- Errors: 'not signed in', 'group not found'.
+create or replace function public.study_my_review(p_group uuid, p_now timestamptz default now())
+returns table (lecture_id uuid, title text, step int, due_day date, state text, key_total int, key_left int,
+               asked int, question_ids uuid[], cases boolean[], read_day date)
+language plpgsql stable security definer set search_path = public as $$
+#variable_conflict use_column
+declare
+  me     uuid := auth.uid();
+  v_on   boolean;
+  v_skip uuid[];
+  v_date date := (coalesce(p_now, now()) at time zone 'Asia/Jerusalem')::date;
+begin
+  if me is null then raise exception 'not signed in'; end if;
+  if p_group is null or not coalesce(public.study_is_member(p_group), false) then raise exception 'group not found'; end if;
+  select pr.review, pr.review_skip into v_on, v_skip
+    from public.study_member_prefs pr where pr.user_id = me and pr.group_id = p_group;
+  if not coalesce(v_on, true) then return; end if;
+  return query
+    select lx.id, lx.title, z.step, date '1970-01-01' + z.due_day, z.state, z.key_total, z.key_left, z.asked,
+           z.question_ids, z.cases, date '1970-01-01' + z.read_day
+      from public.study_reads r
+      join public.study_lectures lx on lx.id = r.lecture_id and lx.group_id = p_group
+                                   and lx.deleted_at is null and lx.status = 'ready'
+      cross join lateral (select st.* from study_private.review_steps(me, lx.id, coalesce(p_now, now())) st
+                           order by st.step desc limit 1) z
+     where r.user_id = me
+       and (z.state <> 'done' or z.step = 5)
+       and not (lx.id = any (coalesce(v_skip, '{}')))
+       and not exists (select 1 from public.study_group_plans gp
+                        where gp.group_id = p_group and gp.state = 'active' and lx.id = any (gp.lecture_ids))
+       and not exists (select 1 from public.study_courses co
+                        where co.group_id = p_group and co.deleted_at is null and co.exam_date is not null
+                          and co.name_key = study_private.course_key(lx.course) and co.exam_date < v_date)
+     order by z.due_day, lx.id;
+end;
+$$;
+
+-- D2-6. study_review_pref: the caller's review switch and stopped lectures
+-- ("אוטומציות"; the session's "לא לחזור על ההרצאה הזו"). With no change
+-- asked (all null) it only reads. p_on sets the switch. p_skip true stops
+-- p_lecture (added last; past 200 the oldest drops), false lets it come
+-- back (removing needs no lecture: one deleted since leaves the list too).
+-- Returns {review, skip: [{id, title}]}, newest first, the list leaving out
+-- lectures deleted since. Errors: 'not signed in', 'group not found',
+-- 'lecture not found' (stopping one that is not the group's, or deleted).
+create or replace function public.study_review_pref(p_group uuid, p_on boolean default null,
+                                                    p_lecture uuid default null, p_skip boolean default null)
+returns jsonb language plpgsql volatile security definer set search_path = public as $$
+declare
+  me     uuid := auth.uid();
+  v_on   boolean;
+  v_skip uuid[];
+begin
+  if me is null then raise exception 'not signed in'; end if;
+  if p_group is null or not coalesce(public.study_is_member(p_group), false) then raise exception 'group not found'; end if;
+  if p_lecture is not null and p_skip and not exists (
+       select 1 from public.study_lectures lx
+        where lx.id = p_lecture and lx.group_id = p_group and lx.deleted_at is null) then
+    raise exception 'lecture not found';
+  end if;
+  if p_on is not null or (p_lecture is not null and p_skip is not null) then
+    insert into public.study_member_prefs (user_id, group_id) values (me, p_group)
+    on conflict (user_id, group_id) do nothing;
+    select pr.review, pr.review_skip into v_on, v_skip
+      from public.study_member_prefs pr where pr.user_id = me and pr.group_id = p_group for update;
+    if p_lecture is not null and p_skip is not null then
+      v_skip := array_remove(v_skip, p_lecture);
+      if p_skip then
+        v_skip := v_skip || p_lecture;
+        if cardinality(v_skip) > 200 then
+          v_skip := v_skip[cardinality(v_skip) - 199 : cardinality(v_skip)];
+        end if;
+      end if;
+    end if;
+    update public.study_member_prefs pr
+       set review = coalesce(p_on, v_on), review_skip = v_skip, updated_at = now()
+     where pr.user_id = me and pr.group_id = p_group;
+  end if;
+  select pr.review, pr.review_skip into v_on, v_skip
+    from public.study_member_prefs pr where pr.user_id = me and pr.group_id = p_group;
+  return jsonb_build_object(
+    'review', coalesce(v_on, true),
+    'skip', coalesce((select jsonb_agg(jsonb_build_object('id', lx.id, 'title', lx.title) order by u.o desc)
+                        from unnest(coalesce(v_skip, '{}')) with ordinality u(id, o)
+                        join public.study_lectures lx on lx.id = u.id and lx.group_id = p_group and lx.deleted_at is null),
+                     '[]'::jsonb));
+end;
+$$;
+
+revoke all on function public.study_my_review(uuid, timestamptz), public.study_review_pref(uuid, boolean, uuid, boolean) from public, anon;
+grant execute on function public.study_my_review(uuid, timestamptz), public.study_review_pref(uuid, boolean, uuid, boolean) to authenticated;
+
+insert into study_private.schema_sections (section, version) values ('D', 2)
 on conflict (section) do update set version = excluded.version, loaded_at = now();
 -- ════ END SECTION D ════

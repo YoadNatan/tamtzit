@@ -2160,6 +2160,15 @@
     "required": 1
    }
   ],
+  "study_my_review": [
+   {
+    "args": [
+     "p_group",
+     "p_now"
+    ],
+    "required": 1
+   }
+  ],
   "study_my_rewordings": [
    {
     "args": [
@@ -3390,6 +3399,17 @@
     "required": 1
    }
   ],
+  "study_review_pref": [
+   {
+    "args": [
+     "p_group",
+     "p_on",
+     "p_lecture",
+     "p_skip"
+    ],
+    "required": 1
+   }
+  ],
   "study_rotate_code": [
    {
     "args": [
@@ -4442,7 +4462,9 @@
    "user_id",
    "group_id",
    "needs_me",
-   "updated_at"
+   "updated_at",
+   "review",
+   "review_skip"
   ],
   "study_members": [
    "group_id",
