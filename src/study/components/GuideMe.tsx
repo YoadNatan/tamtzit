@@ -35,13 +35,13 @@ export default function GuideMe({ ctx }: { ctx: Ctx }) {
   let line: string;
   let action: { label: string; run: () => void };
   if (live) {
-    line = m.list.length ? `${done} מתוך ${m.list.length}, במסך הראשון` : "במסך הראשון";
-    action = { label: "למסך הראשון", run: home };
+    line = m.list.length ? `${done} מתוך ${m.list.length}, ${flags.today ? "ב״היום״" : "במסך הראשון"}` : flags.today ? "ב״היום״" : "במסך הראשון";
+    action = { label: flags.today ? "ל״היום״" : "למסך הראשון", run: home };
   } else if (m.born && m.hidden && now - m.born <= 14 * 86_400_000) {
     line = "מוסתרים כרגע";
     action = { label: "להחזיר", run: () => (save({ hidden: false }), home()) };
   } else {
-    line = m.born ? "אפשר להתחיל מחדש" : "כמה דברים להתחלה, במסך הראשון";
+    line = m.born ? "אפשר להתחיל מחדש" : `כמה דברים להתחלה, ${flags.today ? "ב״היום״" : "במסך הראשון"}`;
     action = {
       label: m.born ? "מההתחלה" : "להתחיל",
       run: () => (save({ born: Date.now(), mode: m.mode ?? "join", views: 0, list: [], hidden: false, closed: false, known: m.known ?? hintFlags(flags) }), home()),

@@ -174,7 +174,7 @@ export default function PracticeQuestion(p: PracticeQuestionProps) {
       {based ? (
         <span className="a-small a-muted pq-based">
           {/* With practice sets the slide is said in full (§5.11: "ש׳" was never defined). */}
-          {buildFlags.make ? "מבוסס על שקף" : "מבוסס על ש׳"} <bdi dir="ltr">{based}</bdi>
+          {buildFlags.make ? "לפי שקף" : "לפי ש׳"} <bdi dir="ltr">{based}</bdi>
         </span>
       ) : null}
     </div>

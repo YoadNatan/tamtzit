@@ -344,7 +344,7 @@ bold in the ink on a 3 px bar in `--fun-strip`).
 The tapped paragraph (`.blk-selected`) is a soft `--surface-2` well with
 a quiet `--field-line` frame and 10 px of room inside it (the padding is
 pushed into the gutter by a negative margin of the same size, so the lines
-keep their breaks). Its actions (`.blk-actions`: תגובה או שאלה, תיקון,
+keep their breaks). Its actions (`.blk-actions`: לכתוב לקבוצה, תיקון,
 אסוציאציה, לשאול) are one line of small pill buttons under it, sharing the
 width, at 360 px too. The lecture's action row scrolls sideways and fades
 over its last 24 px only, less than its 32 px end padding, so the last chip

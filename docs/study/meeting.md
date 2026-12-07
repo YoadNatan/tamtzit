@@ -43,7 +43,7 @@ with neither it says "הסימון נשמר רק אצלך.".
   בהקראה" ("לנחש", then "ניחשת …" and "לשנות"). "סדר היום": "היום: … ש׳ 1-5"
   (with "הקראה: שוהם" once someone read aloud), the pulse's hot spot when section U exists, and "שאלה
   פתוחה: …" (one sent "לשאלה פתוחה למחר" at an earlier meeting first, else
-  one open more than a day). The bottom bar: "לפתוח 3 לקפה", then
+  one open more than a day). The bottom bar: "לפתוח את שאלות הפתיחה", then
   "להתחיל להקריא" or "לעקוב אחרי ההקראה", and once someone read aloud,
   "לפתוח מבחן קבוצתי · 5 שאלות" (the closing, Z's preset `end` on the
   parts read). At most two rituals a study day (decision 7).

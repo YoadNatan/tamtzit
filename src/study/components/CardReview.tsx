@@ -122,6 +122,12 @@ function markHint(): void {
   }
 }
 
+/** "בעוד דקה", "בעוד 6 דק׳": when the next card in learning is back. */
+function inMinutes(ms: number): string {
+  const min = Math.max(1, Math.ceil(ms / 60_000));
+  return min === 1 ? "בעוד דקה" : `בעוד ${min} דק׳`;
+}
+
 /** "כדקה", "כ-2 דקות", "כ-6 דקות": the rest of a session at about 30 s a card. */
 function aboutMinutes(cards: number): string {
   const min = Math.max(1, Math.round(cards / 2));
@@ -668,7 +674,7 @@ export default function CardReview({ scope, ctx, limit, onEnd }: { scope: string
           <h1 className="a-h1">{nothingLeft ? "סיימת להיום" : "סיימת את החזרה"}</h1>
           {stats.answers ? (
             <p>
-              {stats.answers} כרטיסיות · {stats.answers - stats.again} נזכרו · {stats.again} ״שוב״ · {minutes} דק׳
+              {stats.answers === 1 ? "כרטיסייה אחת" : `${stats.answers} כרטיסיות`} · {stats.answers - stats.again === 1 ? "אחת נזכרה" : `${stats.answers - stats.again} נזכרו`} · {stats.again} ״שוב״ · {minutes} דק׳
             </p>
           ) : null}
           <p className="a-small a-muted">גלוי רק לך.</p>
@@ -676,7 +682,7 @@ export default function CardReview({ scope, ctx, limit, onEnd }: { scope: string
           {end.waiting.count > 0 && end.waiting.firstDue !== null ? (
             <>
               <p>
-                עוד {end.waiting.count} בלמידה. הבאה חוזרת בעוד {Math.max(1, Math.ceil((end.waiting.firstDue - now) / 60_000))} דק׳.
+                עוד {end.waiting.count === 1 ? "אחת" : end.waiting.count} בלמידה. הבאה חוזרת {inMinutes(end.waiting.firstDue - now)}.
               </p>
               <div className="a-row">
                 <button className="a-btn primary" disabled={waitTimer !== null} onClick={learnAhead}>
@@ -883,7 +889,7 @@ export default function CardReview({ scope, ctx, limit, onEnd }: { scope: string
         <p className="a-row a-small a-muted review-left">
           <Icon name="clock" size={14} />
           <span>
-            {left ? `נשארו עוד ${left}, ${aboutMinutes(left)}.` : "זו הכרטיסייה האחרונה בסבב."} מחר: {tomorrowN === 1 ? "כרטיסייה אחת" : `${tomorrowN} כרטיסיות`}.
+            {left === 1 ? `נשארה עוד אחת, ${aboutMinutes(1)}.` : left ? `נשארו עוד ${left}, ${aboutMinutes(left)}.` : "זו הכרטיסייה האחרונה בסבב."} מחר: {tomorrowN === 1 ? "כרטיסייה אחת" : `${tomorrowN} כרטיסיות`}.
           </span>
         </p>
       </div>

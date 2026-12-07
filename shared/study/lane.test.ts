@@ -191,10 +191,10 @@ test("plan.html s1's words: times, the next block's chip, read-and-quiz as one r
   const r = blockRow(rows[1].block, facts, rows[1].next);
   assert.equal(r.title, "Amebiasis");
   assert.ok(r.line.startsWith("הקראה ומבחן קבוצתי, 5 שאלות"), r.line);
-  assert.equal(r.line.includes("בלוקים"), rows[1].block.min >= 1.5 * LANE.BLOCK_MIN, "a long read says its blocks");
+  assert.equal(r.line.includes("ישיבות קריאה"), rows[1].block.min >= 1.5 * LANE.BLOCK_MIN, "a long read says its blocks");
   assert.deepEqual(r.slides, [1, facts.a.slides![rows[1].block.to!][1]]);
-  assert.equal(blockRow({ k: "read", l: "a", from: 0, to: 1, min: 100 }, facts, { k: "quiz", l: "a", n: 5, min: 10 }, "12:40").line, "הקראה ומבחן קבוצתי, 5 שאלות · שני בלוקים, עד 12:40", "a long read is ≈50-minute blocks (PL2)");
-  assert.equal(blockRow({ k: "read", l: "a", from: 0, to: 1, min: 160 }, facts).line, "הקראה · 3 בלוקים");
+  assert.equal(blockRow({ k: "read", l: "a", from: 0, to: 1, min: 100 }, facts, { k: "quiz", l: "a", n: 5, min: 10 }, "12:40").line, "הקראה ומבחן קבוצתי, 5 שאלות · 2 ישיבות קריאה, עד 12:40", "a long read is ≈50-minute blocks (PL2)");
+  assert.equal(blockRow({ k: "read", l: "a", from: 0, to: 1, min: 160 }, facts).line, "הקראה · 3 ישיבות קריאה");
   assert.deepEqual(blockRow({ k: "read", l: "a", from: 0, to: 3, min: 50, title: "סבב 2" }, facts, { k: "quiz", l: "a", n: 5, min: 10 }).line, "סבב 2: חזרה ומבחן קבוצתי, 5 שאלות");
   const p = plan();
   assert.deepEqual([kmOn(p, p.shared_from), kmOn(p, p.leave_from), kmOn(p, p.exam_date), kmOn(p, plus(0))], [0, 21, 42, 0]);
@@ -208,12 +208,12 @@ test("decision 3: the plan's meter, from the counts only", () => {
   const r = (answers_short: number, members_short: number): MeterRow => ({ lecture_id: "x", answers: 20 - answers_short, answers_short, members_short, bucket: answers_short || members_short ? null : "warm" });
   assert.deepEqual(planMeter([r(0, 0), r(12, 1), r(20, 3)]), {
     head: "התוכנית מדייקת ככל שמתרגלים: 1 מתוך 3 הרצאות עם נתונים",
-    next: "עוד כ-12 תשובות ועוד אדם אחד להרצאה הבאה",
+    next: "עוד כ-12 תשובות ועוד אדם אחד עד ההרצאה הבאה עם נתונים",
     have: 1,
     total: 3,
   });
-  assert.equal(planMeter([r(0, 2), r(20, 3)]).next, "עוד 2 אנשים להרצאה הבאה");
-  assert.equal(planMeter([r(5, 0)]).next, "עוד כ-5 תשובות להרצאה הבאה");
+  assert.equal(planMeter([r(0, 2), r(20, 3)]).next, "עוד 2 אנשים עד ההרצאה הבאה עם נתונים");
+  assert.equal(planMeter([r(5, 0)]).next, "עוד כ-5 תשובות עד ההרצאה הבאה עם נתונים");
   assert.deepEqual(planMeter([r(0, 0)]), { head: "התוכנית מדייקת ככל שמתרגלים: 1 מתוך 1 הרצאות עם נתונים", next: "", have: 1, total: 1 });
   assert.equal(planMeter([]).head, "התוכנית מדייקת ככל שמתרגלים: 0 מתוך 0 הרצאות עם נתונים");
 });

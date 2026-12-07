@@ -492,7 +492,7 @@ these are ranges, not promises:
 | Pulse | most lectures "עוד אדם אחד וזה נפתח" or "עוד 2 אנשים וזה נפתח"; a lecture all six practise may say "2 מתוך 5 נושאים פתוחים · עוד אדם אחד לנושא הבא" | 3 different members on a topic, counted at night |
 | Museum | "אין עדיין מוצגים · עוד 3 הימורי ׳על בטוח׳ שגויים למוצג הבא" (or 2, or 1) | 3 members choosing the same wrong option "על בטוח" |
 | Boss | "0 מתוך 8 נושאים חמים · עוד כ-12 תשובות לנושא הבא" and "הקרב נפתח משני נושאים חמים: עוד 2 נושאים." | hot topics from the pulse, then exhibits |
-| Plan | "התוכנית מדייקת ככל שמתרגלים: 0 מתוך 12 הרצאות עם נתונים" and "עוד כ-14 תשובות ועוד אדם אחד להרצאה הבאה" | 20 answers by 3 members on a lecture, in the 28 days before today's study day (today's answers count tomorrow) |
+| Plan | "התוכנית מדייקת ככל שמתרגלים: 0 מתוך 12 הרצאות עם נתונים" and "עוד כ-14 תשובות ועוד אדם אחד עד ההרצאה הבאה עם נתונים" | 20 answers by 3 members on a lecture, in the 28 days before today's study day (today's answers count tomorrow) |
 | "הקבוצה צריכה אותך" | "עוד אין שאלה בשבילך" with "עוד כ-2 תשובות נכונות על {topic} לנושא הבא." | the member's own right answers on a topic |
 | Own trap | "מלכודת שעוברת את הבדיקה נכנסת לבנק של כולם, בלי שם." (from the first draft of a day, also "נשארו היום 9 מלכודות חדשות.") | the member's own drafts |
 | Blank table | "N טבלאות בשקפים של ההרצאה" on PowerPoint lectures | the slides themselves |
@@ -755,7 +755,7 @@ accessibility problem in light and dark at 390×844 and 360×640. The boss's
 bar is 2/3 under "האתגר צריך לפחות 3 מתרגלים. עוד אדם אחד וזה נפתח.", with no
 heads chip; the museum shows no "0" chip; the plan says "התוכנית מדייקת ככל
 שמתרגלים: 0 מתוך 1 הרצאות עם נתונים" and "עוד כ-12 תשובות ועוד אדם אחד
-להרצאה הבאה"; Today's "הקבוצה צריכה אותך" says "עוד אין שאלה בשבילך" and
+עד ההרצאה הבאה עם נתונים"; Today's "הקבוצה צריכה אותך" says "עוד אין שאלה בשבילך" and
 "עוד כ-2 תשובות נכונות על Loop diuretics לנושא הבא."
 
 Known gaps:

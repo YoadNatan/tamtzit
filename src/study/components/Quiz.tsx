@@ -679,7 +679,7 @@ export default function Quiz({ quizId, ctx }: ScreenProps<"quiz"> & { quizId: st
         {card(null, mineChoice, {
           busy: Boolean(pending),
           picked: selected,
-          aside: <span className="a-small a-muted">{vote === 2 ? "סבב 2 · אחרי הוויכוח" : q && q.slides.length ? `מבוסס על ש׳ ${q.slides.join(", ")}` : ""}</span>,
+          aside: <span className="a-small a-muted">{vote === 2 ? "סבב 2 · אחרי הוויכוח" : q && q.slides.length ? `לפי ש׳ ${q.slides.join(", ")}` : ""}</span>,
           onChoose: (i) => {
             if (!canAnswer) return;
             if (i === null) return void send(null, null);

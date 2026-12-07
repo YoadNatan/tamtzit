@@ -280,8 +280,8 @@ const START = ".ph-foot .mk-start-btn";
       };
     });
     check(
-      "§5.11 a pick at 390 px: 'קודם לסמן כמה בטוחים' above the waiting 'לבדוק', the bet card scrolled clear of the bottom bar; 'מבוסס על שקף'",
-      q390.note === "קודם לסמן כמה בטוחים" && q390.describedBy === "pq-check-why" && q390.disabled && q390.betBottom <= q390.footTop && parseFloat(q390.margin) > 16 && based.startsWith("מבוסס על שקף "),
+      "§5.11 a pick at 390 px: 'קודם לסמן כמה בטוחים' above the waiting 'לבדוק', the bet card scrolled clear of the bottom bar; 'לפי שקף'",
+      q390.note === "קודם לסמן כמה בטוחים" && q390.describedBy === "pq-check-why" && q390.disabled && q390.betBottom <= q390.footTop && parseFloat(q390.margin) > 16 && based.startsWith("לפי שקף "),
       JSON.stringify({ ...q390, based }),
     );
     await shot(shoham, "sets-11-question-390", { primary: ".practice-session > .ph-foot .a-btn.primary" });
@@ -341,7 +341,7 @@ const START = ".ph-foot .mk-start-btn";
     check("1 the points now read: no read in the price ($0.04 a question, by type)", /^ליצור 10 שאלות · כ-\$0\.4\d$/.test(second) && (await shoham.locator(".mk-preview", { hasText: "כולל קריאת" }).count()) === 0, second);
     const cover = norm(await shoham.locator(".mk-cover p").first().innerText());
     const typesLine = norm(await shoham.locator(".mk-legend").innerText());
-    check("1 the preview: the types with their counts, the coverage as a percentage (never 'נקודות')", /^אחרי הסט: \d{1,3}% מההרצאה מכוסים בבנק$/.test(cover) && /\d+ \S/.test(typesLine) && !/נקודות/.test(await shoham.locator(".mk-preview").innerText()), JSON.stringify({ cover, typesLine }));
+    check("1 the preview: the types with their counts, the coverage as a percentage (never 'נקודות')", /^אחרי הסט: \d{1,3}% מההרצאה מכוסה בבנק$/.test(cover) && /\S: \d+/.test(typesLine) && !/נקודות/.test(await shoham.locator(".mk-preview").innerText()), JSON.stringify({ cover, typesLine }));
     await shot(shoham, "sets-04-create-read", { primary: FOOT_GO });
     P.budget = true;
     await shoham.locator(".mk-size").getByRole("radio", { name: "5 שאלות" }).click();

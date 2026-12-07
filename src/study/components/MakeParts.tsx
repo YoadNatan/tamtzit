@@ -37,7 +37,7 @@ function TypeTiles({ groups }: { groups: Preview["groups"] }) {
           <span key={g.key}>
             {i ? <span aria-hidden="true"> · </span> : null}
             <i className="mk-dot" data-g={g.key} aria-hidden="true" />
-            {g.n} {g.he}
+            {g.he}: {g.n}
           </span>
         ))}
       </p>

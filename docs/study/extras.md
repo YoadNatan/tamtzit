@@ -59,8 +59,8 @@ more needs, from real counts; nothing is a dead end.
 - **The blank table**: a lecture's practice says "3 טבלאות בשקפים של
   ההרצאה" and lists them. A lecture with none (a PDF, or slides without
   tables) shows the empty state: "בשקפים של ההרצאה הזו אין טבלה למילוי.",
-  what a table needs ("״טבלה ריקה״ צריכה טבלה עם 2 שורות לפחות מתחת לכותרת,
-  בשקף של מצגת PowerPoint.") and where the group's other tables are ("ב-2
+  what a table needs ("״טבלה ריקה״ צריכה טבלה בשקף PowerPoint, ובה לפחות 2
+  שורות מתחת לכותרת.") and where the group's other tables are ("ב-2
   הרצאות אחרות יש 4 טבלאות בשקפים.", with "לתרגול של הרצאה עם טבלה").
   The other lectures' count comes from the new `study_slide_tables(group)`,
   which reports every table's shape (rows, columns, longest cell) under the

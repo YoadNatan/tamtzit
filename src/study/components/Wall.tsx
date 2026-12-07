@@ -120,7 +120,7 @@ function WallList({ route, ctx, lecture, sections, figureUrl }: ScreenProps<"wal
   };
   const title = lecture?.title ?? route.d ?? "";
   const empty =
-    tab === "needed" ? "אין כרגע כרטיסייה שלפחות 3 מכם שוכחים." : tab === "mine" ? "כאן יופיעו האסוציאציות שנעצת לעצמך ומה שהעלית." : "עוד אין אסוציאציות בהרצאה הזו. לוחצים על פסקה ואז ״אסוציאציה״, או ״תנו לי 3 מצחיקות״. החרוז הגרוע הראשון עדיין פנוי.";
+    tab === "needed" ? "אין כרגע כרטיסייה שלפחות 3 מכם שוכחים." : tab === "mine" ? "כאן יופיעו האסוציאציות שנעצת לעצמך ומה שהעלית." : "עוד אין אסוציאציות בהרצאה הזו. לוחצים על פסקה ואז ״אסוציאציה״, או ״לבקש 3 מצחיקות״. החרוז הגרוע הראשון עדיין פנוי.";
   const paras = useMemo(() => (picking ? paragraphs(sections) : []), [picking, sections]);
 
   return (
@@ -181,7 +181,7 @@ function WallList({ route, ctx, lecture, sections, figureUrl }: ScreenProps<"wal
                       משלי
                     </button>
                     <button type="button" className="a-btn small primary" onClick={() => ctx.go({ v: "wall", l: lecture.id, at: { part: n.part, anchor: n.anchor }, x: "drafts" })}>
-                      תנו לי 3 מצחיקות
+                      לבקש 3 מצחיקות
                     </button>
                   </span>
                 ) : null}
@@ -192,7 +192,7 @@ function WallList({ route, ctx, lecture, sections, figureUrl }: ScreenProps<"wal
       {lecture ? (
         <StickyActions>
           <button className="a-btn primary wide" onClick={() => setPicking(true)}>
-            <Icon name="smile" size={14} /> תנו לי 3 מצחיקות
+            <Icon name="smile" size={14} /> לבקש 3 מצחיקות
           </button>
         </StickyActions>
       ) : null}

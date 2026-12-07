@@ -208,7 +208,7 @@ moves the solver to Haiku (its O9), the rate falls to about $0.032.
   a question, so coverage comes from the plan, never one point a question.
 - **`coverageAfter(points, covered, plan)`**: the preview's percentage of the
   lecture's points covered in the bank after the set ("אחרי הסט: {p}%
-  מההרצאה מכוסים בבנק"), and whether the bank already covers everything
+  מההרצאה מכוסה בבנק"), and whether the bank already covers everything
   ("הבנק כבר מכסה את כל ההרצאה"). It reads 100 only when every point is
   covered.
 - **`styleCounts(plan)`**: how many items of each type a plan writes (the
@@ -298,9 +298,9 @@ member began today, since a member cannot read the ledger), with
 Under them, **the preview** (`PreviewCard`), computed on the phone from one
 free `plan` with `inputs: true`, asked on open and when the lecture changes,
 never on a size or a type (D13): "10 שאלות · {lecture}", a small tile per
-question coloured by type with the legend ("6 אמריקאית · 2 מקרה · 1
-תמונה"), "כל שאלה נבדקת לפני שהיא נכנסת לבנק", the coverage bar "אחרי הסט:
-p% מההרצאה מכוסים בבנק" (or "הבנק כבר מכסה את כל ההרצאה"), "כולל קריאת
+question coloured by type with the legend ("אמריקאית: 6 · מקרה: 2 ·
+תמונה: 1"), "כל שאלה נבדקת לפני שהיא נכנסת לבנק", the coverage bar "אחרי הסט:
+p% מההרצאה מכוסה בבנק" (or "הבנק כבר מכסה את כל ההרצאה"), "כולל קריאת
 ההרצאה" when the points must be read first, and the bank line. **The price
 is on the button**: "ליצור 10 שאלות · כ-$0.40". "בבנק יש N שאלות שעוד לא
 נענו · לפתור בחינם ‹" (from 5) opens "סבב חדש". Everything else is closed
@@ -388,7 +388,7 @@ The fixes of the practice screens (§5.11), each with `flags.make`:
   `scroll-margin-bottom` (the bar plus 16 px) is right in the frame where a
   pick scrolls it into view (`reveal()`); while an option is picked and no
   bet, the bar says **"קודם לסמן כמה בטוחים"** above "לבדוק" (its
-  `aria-describedby`). "מבוסס על ש׳ 12" → "מבוסס על שקף 12".
+  `aria-describedby`). "לפי ש׳ 12" → "לפי שקף 12".
 - **"שאלה משלי"** (`ExtrasCard`): no "רק לך" chip (the question goes to
   everyone's bank); the heading's line reads "נכנסת לבנק של הקבוצה בלי שם".
 - **The review's verdict** (`PracticeBank`, `x=review`): "בבדיקה, Claude
@@ -636,7 +636,7 @@ in [`practice-2-api.md`](practice-2-api.md) ("A practice set"):
   offered once per count ("n שאלות חדשות מוכנות", with the button
   "להוסיף לסט", which runs the existing keep-all and adds them).
 - **The round's end** (§5.10): the attempt is finished once (scored on the
-  first answer per question), "רק אצלי" beside the score, the group's
+  first answer per question), "רק לך" beside the score, the group's
   numbers (compact: no bands), the name opt-in asked once, at the member's
   first finished set ("להציג את השם שלי ברשימת מי פתרו": "להציג" · "לא
   עכשיו"), "לחזור על הטעויות" as the free primary (then "סבב נוסף", which
@@ -651,7 +651,7 @@ in [`practice-2-api.md`](practice-2-api.md) ("A practice set"):
 mock's hooks for `create` with a set, its 409, L's trigger on keep and the
 answers' wrappers): create → the set's page as "סט בהכנה" → "להתחיל לפתור"
 → every answer through `study_qset_answer` with the attempt → the round's
-end ("רק אצלי", "פותרים: 1", the floor's line, the opt-in, "לחזור על
+end ("רק לך", "פותרים: 1", the floor's line, the opt-in, "לחזור על
 הטעויות") → the second member's shelf ("חדשים", "מאת שוהם"), the set's
 page and menu (no delete), hide and "להחזיר" → with 3 more finishers the
 average and the bands → the link signed out → D6's callout, "לפתוח את

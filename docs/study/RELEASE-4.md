@@ -67,7 +67,7 @@ Built and off, each behind its own flag, for you to turn on (step 5):
   - Votes "מצחיק" and "נתקע לי", pins ("שלי"), and the marks "לא מדויק" and
     "לא מתאים".
   - Credit to another member shows only after their yes.
-  - "תנו לי 3 מצחיקות": three drafts for a paragraph, about $0.02. They
+  - "לבקש 3 מצחיקות": three drafts for a paragraph, about $0.02. They
     are saved for the group, so the next member gets them free; two
     phones asking at the same moment pay once. Each person has 5 paid
     requests a day.
@@ -299,7 +299,7 @@ cards. Some steps need a third member, and are marked so.
   with "מחכים לצד השני".
 - Phone B: "יחד" shows "כרטיסים צהובים" without a reload. Open the card →
   "לכתוב את הצד השני", with one line and a slide.
-- Backing: with two phones the card says "החלוקה בין הצדדים מוצגת רק כשיש לפחות 3 מגבים.". The bars need
+- Backing: with two phones the card says "החלוקה בין הצדדים מוצגת רק כשיש לפחות 3 גיבויים.". The bars need
   three backers other than the reader.
 - Phone A taps VAR. The line shows "≈ $0.08" with the group's month. On
   phone B at the same moment: "כבר בודקים מול השקפים. התוצאה תופיע כאן.".
@@ -324,13 +324,13 @@ cards. Some steps need a third member, and are marked so.
   בסיכום" on "יחד", with "רק לך".
 
 **The wall** (`VITE_STUDY_WALL`):
-- Phone A: a lecture → the chip "אסוציאציות" → "תנו לי 3 מצחיקות" → a
+- Phone A: a lecture → the chip "אסוציאציות" → "לבקש 3 מצחיקות" → a
   paragraph. Three drafts arrive (about $0.02), with "נשארו היום 4".
   "לפרסם כמו שהיא" on one.
 - Phone B: the entry shows on the wall without a reload. Phone B opens
-  "תנו לי 3" on the same paragraph: the three drafts show at once, with no
+  "לבקש 3 מצחיקות" on the same paragraph: the three drafts show at once, with no
   call and no cost.
-- On another paragraph, both phones tap "תנו לי 3" at the same moment.
+- On another paragraph, both phones tap "לבקש 3 מצחיקות" at the same moment.
   One writes the drafts; the other says "הטיוטות לפסקה הזו נכתבות עכשיו
   בטלפון אחר. הן יופיעו כאן בעוד רגע." and then shows them. The ledger
   (end of this step) has one `mnemonic` row for that paragraph.

@@ -83,6 +83,6 @@ test("blankMeter: tables here, else the empty state with what is needed and wher
   const none = blankMeter(0, { tables: 1, lectures: 1 });
   assert.equal(none.empty, true);
   assert.equal(none.line, "בשקפים של ההרצאה הזו אין טבלה למילוי.");
-  assert.equal(none.next, "״טבלה ריקה״ צריכה טבלה עם 2 שורות לפחות מתחת לכותרת, בשקף של מצגת PowerPoint. בהרצאה אחרת יש טבלה אחת בשקפים.");
-  assert.match(blankMeter(0, { tables: 0, lectures: 0 }).next, /עוד אין טבלה כזו גם בהרצאות האחרות\.$/);
+  assert.equal(none.next, "״טבלה ריקה״ צריכה טבלה בשקף PowerPoint, ובה לפחות 2 שורות מתחת לכותרת. בהרצאה אחרת יש טבלה אחת בשקפים.");
+  assert.match(blankMeter(0, { tables: 0, lectures: 0 }).next, /גם בהרצאות האחרות עוד אין טבלה כזו\.$/);
 });

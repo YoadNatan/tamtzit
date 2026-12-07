@@ -119,7 +119,7 @@ export default function WallDrafts({ route, ctx, lecture, sections }: ScreenProp
   return (
     <main className="wall-screen wall-drafts">
       <Head back={<BackLink go={ctx.go} fallback={{ v: "wall", l: lecture.id }} label="→ לקיר" />}>
-        <h1 className="t">תנו לי 3 · {richText(topic, "tp")}</h1>
+        <h1 className="t">3 מצחיקות · {richText(topic, "tp")}</h1>
       </Head>
       <p className="ph-sub">
         <span>הטיוטות נכתבות פעם אחת לכל פסקה, ונשמרות לכל הקבוצה</span>
@@ -141,7 +141,7 @@ export default function WallDrafts({ route, ctx, lecture, sections }: ScreenProp
         <section className="a-card flat wall-ask a-stack">
           <p className="a-small a-muted">כ-$0.02 · נשמרות לכל הקבוצה{left !== null ? ` · נשארו היום ${left}` : ""}</p>
           <button className="a-btn primary wide" disabled={left === 0} onClick={() => void ask()}>
-            <Icon name="smile" size={14} /> תנו לי 3 מצחיקות
+            <Icon name="smile" size={14} /> לבקש 3 מצחיקות
           </button>
         </section>
       ) : null}

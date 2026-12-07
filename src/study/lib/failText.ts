@@ -131,7 +131,6 @@ const TEXT: Record<string, string> = {
   "ask:timeout": "התשובה נעצרה באמצע. אפשר לשאול שוב.",
   "ask:network": "התשובה נעצרה באמצע. אפשר לשאול שוב.",
   ...each(["mnemonic", "museum"], "timeout", "הכתיבה נעצרה באמצע. אפשר לנסות שוב."),
-  ...each(["mnemonic", "museum"], "network", "הכתיבה נעצרה באמצע. אפשר לנסות שוב."),
   "ask:daily_limit": "אפשר לשאול עד 20 שאלות ביום. מתחדש בחצות.",
   // Past exams (sources.md B8): 3 exams started a day per member (POLICY.exam).
   "exam:daily_limit": "אפשר להתחיל עד 3 מבחנים ביום. מתחדש בחצות.",
@@ -208,7 +207,7 @@ const TEXT: Record<string, string> = {
   "exam:unreadable": "לא הצלחנו לקרוא את העמודים האלה. אפשר לנסות שוב.",
   "exam:truncated": "ההעתקה נקטעה באמצע. אפשר לנסות שוב.",
   "exam:lost": "ההעתקה נקטעה כמה פעמים. אפשר לנסות שוב.",
-  "exam:retry limit": "היום כבר היו 3 קריאות חוזרות למבחן הזה. אפשר שוב מחר.",
+  "exam:retry limit": "היום כבר קראו מחדש את המבחן הזה 3 פעמים. אפשר שוב מחר.",
   "exam:nothing to retry": "אין עמודים לקרוא שוב.",
   "exam:question not found": "השאלה לא נמצאה. כדאי לרענן.",
   "exam:in quiz": "השאלה הזו נמצאת עכשיו במבחן קבוצתי. אפשר לחזור אליה אחרי החשיפה.",
@@ -236,7 +235,7 @@ const TEXT: Record<string, string> = {
   "exam:nothing to copy": "אין שאלות פתוחות להעתיק.",
   // The review's fixes: the sheets line held per sheet, a held sheet's retry, a sheet's hiding.
   "exam:sheets_cap": "התקציב לדפי תרגילים נגמר החודש. מתחדש ב-1 בחודש.",
-  "exam:paused": "ההעתקה מחכה לתקציב. כשהוא יתחדש, אפשר ללחוץ על ״להמשיך״ בכרטיס למעלה.",
+  "exam:paused": "ההעתקה מחכה לתקציב. כשיהיה, אפשר ללחוץ על ״להמשיך״ בכרטיס למעלה.",
   "exam:not an exam": "דף תרגילים לא נכנס לחישוב הנושאים של הקורס.",
 
   // practice 2.0 (docs/study/practice-2-api.md): the points to know, a request's
@@ -426,7 +425,7 @@ const TEXT: Record<string, string> = {
 
 /** §12.7.4's second line for "no heads": H adds it after failText("no heads",
  *  "boss") for a member the night did not count (study_pulse_ready is null). */
-export const BOSS_NOT_COUNTED = "האתגר נבנה מ״מה קשה לקבוצה״, שמוצג רק למי שנספרים בו.";
+export const BOSS_NOT_COUNTED = "האתגר נבנה מ״מה קשה לקבוצה״, שרואים רק כשהתשובות שלך נספרות.";
 
 const FALLBACK: Partial<Record<Area, string>> = {
   writing: "הכתיבה נעצרה. אפשר ללחוץ על ״המשך כתיבה״.",

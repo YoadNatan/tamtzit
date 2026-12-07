@@ -118,7 +118,7 @@ const CALLOUTS: Array<[RegExp, string]> = [
 
 /** The words of each paragraph action (the copy deck, §6.4 F/W 1.E). */
 export const ACTION_LABEL: Record<ParagraphAction, string> = {
-  comment: "תגובה או שאלה",
+  comment: "לכתוב לקבוצה",
   edit: "תיקון",
   mnemonic: "אסוציאציה",
   ask: "לשאול",

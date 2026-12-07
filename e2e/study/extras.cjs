@@ -207,7 +207,7 @@ const norm = (s) => s.replace(/\s+/g, " ").trim();
       const emptyText = norm(await empty.innerText());
       steps.empty = emptyText;
       expect(/בשקפים של ההרצאה הזו אין טבלה למילוי\./.test(emptyText), "a lecture without tables says so");
-      expect(/״טבלה ריקה״ צריכה טבלה עם 2 שורות לפחות מתחת לכותרת, בשקף של מצגת PowerPoint\./.test(emptyText) && /בהרצאה אחרת יש 3 טבלאות בשקפים\./.test(emptyText), "the meter: what a table needs, and the group's other tables (real counts)");
+      expect(/״טבלה ריקה״ צריכה טבלה בשקף PowerPoint, ובה לפחות 2 שורות מתחת לכותרת\./.test(emptyText) && /בהרצאה אחרת יש 3 טבלאות בשקפים\./.test(emptyText), "the meter: what a table needs, and the group's other tables (real counts)");
       await empty.scrollIntoViewIfNeeded();
       await shot(s, "e-05-blank-empty");
       await empty.getByRole("link", { name: "לתרגול של הרצאה עם טבלה" }).click();

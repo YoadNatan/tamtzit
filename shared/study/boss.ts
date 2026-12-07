@@ -91,7 +91,7 @@ export const SUB_LINE = `באתגר רק נושאים שלפחות ${FLOOR} מכ
 export const NO_HEADS_LINE = `עוד אין נושא קשה. האתגר בנוי מנושאים שלפחות ${FLOOR} מכם מתקשים בהם, וזה מתעדכן בלילה.`;
 export const RULE_LINE = "תשובה נכונה מקרבת לסגירת הנושא. טעות מורידה נקודות לקבוצה, אף פעם לא לאדם אחד.";
 export const LOST_LINE = "ואם לא מצליחים? למחרת נפתח ״סבב חוזר״, בלי מסך הפסד.";
-export const PLAYERS_LINE = `אתגר צריך לפחות ${BOSS.PLAYERS} משתתפים, כדי שאי אפשר יהיה לדעת מי טעה.`;
+export const PLAYERS_LINE = `אתגר צריך לפחות ${BOSS.PLAYERS} משתתפים, כדי שלא יהיה אפשר לדעת מי טעה.`;
 
 /** "נושא 3/4": the head on screen. */
 export function headChip(b: Pick<BossState, "head" | "heads">): string {
@@ -175,7 +175,7 @@ export function studyDayIso(now = Date.now()): string {
 /** P-14 for the boss (decision 1: a week in the group, no account). */
 export function waitingLine(daysLeft: number): string {
   const when = daysLeft <= 1 ? "מחר" : daysLeft === 2 ? "בעוד יומיים" : `בעוד ${daysLeft} ימים`;
-  return `האתגר נבנה מ״מה קשה לקבוצה״, שמוצג רק למי שנספרים בו: מי שבקבוצה שבוע לפחות. הספירה מתעדכנת בלילה, והנושאים ייפתחו לך ${when}.`;
+  return `האתגר נבנה מ״מה קשה לקבוצה״, שרואים אחרי שבוע בקבוצה. הספירה מתעדכנת בלילה, ואצלך הנושאים ייפתחו ${when}.`;
 }
 /** A group below the floor: the pulse's own meter. */
 export function groupNeedLine(need: number): string {

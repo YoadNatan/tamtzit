@@ -207,7 +207,7 @@ e2e did not open. Each finding was checked against the code first.
 | A course question's cost; "בטלפון הזה" in the bubble against "במכשיר הזה" on the screen | "…ובתקציב החודשי של הקבוצה" (budget.ts: `ask`); the bubble says "במכשיר הזה", as the screen | `guide.test.ts`, `guide.cjs`, `guide-screens.cjs` |
 | The tour's library line dropped the upload once COURSES was on | It keeps "מעלים מצגת או PDF…" and adds the course page | `guide.test.ts` (160 characters) |
 | Search: "מעלים", "סימולציות", "מהשנים", "איך…", "כמה זה עולה" found nothing | More words; two prefix letters; question words (איך, מה, זה, של, את, לעשות…) are left out of a query that has others | `guide.test.ts`: 40 phrasings |
-| No how-to for what costs | "מה עולה מהתקציב", each part with its flag; the budget row names past exams | `guide.test.ts` |
+| No how-to for what costs | "מה יורד מהתקציב", each part with its flag; the budget row names past exams | `guide.test.ts` |
 | The question types' hint pointed at "שאלות חדשות" (paid) | "בתרגול: ״סבב חדש״ ← ״סוג שאלה״"; the how-to says it too; the courses hint no longer promises practice | `guide.test.ts` |
 | Waiting summaries were said to start "when the app opens"; only the library or a course page releases them | "כשפותחים את הספרייה בטלפון הזה" (the batch, help) | `courses.cjs` |
 | Practising an exam silently left out the items without an answer | Under "לתרגל את המבחן": "N שאלות בלי תשובה לא נכנסות לתרגול עד שמסמנים להן תשובה."; help says it | `exams.test.ts`, `guide-screens.cjs` |

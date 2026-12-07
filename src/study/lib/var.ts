@@ -300,11 +300,11 @@ export function backingView(s: Pick<DisputeState, "backing_open" | "backers" | "
   | { kind: "bars"; a: number; b: number }
   | { kind: "hidden"; line: string } {
   if (s.backing_open) {
-    const n = s.backers === 0 ? "עוד אין גיבויים" : s.backers === 1 ? "גיבוי אחד" : `${s.backers} גיבו`;
-    return { kind: "open", line: `${n}. אחרי הבדיקה תוצג החלוקה בין הצדדים, אם יהיו לפחות 3 מגבים.` };
+    const n = s.backers === 0 ? "עוד אין גיבויים" : s.backers === 1 ? "גיבוי אחד" : `${s.backers} גיבויים`;
+    return { kind: "open", line: `${n}. החלוקה בין הצדדים תוצג אחרי הבדיקה, כשיש לפחות 3 גיבויים.` };
   }
   if (s.backs) return { kind: "bars", a: s.backs.a, b: s.backs.b };
-  return { kind: "hidden", line: "החלוקה בין הצדדים מוצגת רק כשיש לפחות 3 מגבים." };
+  return { kind: "hidden", line: "החלוקה בין הצדדים מוצגת רק כשיש לפחות 3 גיבויים." };
 }
 
 /** A bar's width in percent of the two sides' backers. */

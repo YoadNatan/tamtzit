@@ -366,7 +366,7 @@ export default function LectureCards({ lectureId, ctx }: { lectureId: string; ct
     try {
       await cardStillTrue(c.id);
       setCards((cur) => cur?.map((x) => (x.id === c.id ? { ...x, stale_at: null, checked_by: ctx.userId, checked_at: new Date().toISOString() } : x)) ?? cur);
-      ctx.say("סימנת שהכרטיסייה עדיין נכונה. היא חוזרת לחזרות.");
+      ctx.say("סימנת שהכרטיסייה עדיין נכונה. היא תופיע שוב בחזרות.");
     } catch (e) {
       ctx.say(errText(e));
     }
@@ -580,7 +580,7 @@ export default function LectureCards({ lectureId, ctx }: { lectureId: string; ct
           {deleted.length ? null : (
             <div className="a-row deck-links">
               <button className="a-link" disabled={!lecture} onClick={() => setSheet({ kind: "add" })}>
-                הוספת כרטיסייה
+                להוסיף כרטיסייה
               </button>
             </div>
           )}
@@ -700,16 +700,16 @@ export default function LectureCards({ lectureId, ctx }: { lectureId: string; ct
               </RouteLink>
             ) : null}
             <button className="a-link" onClick={() => setSheet({ kind: "browse" })}>
-              עיון בכרטיסיות
+              לעיין בכרטיסיות
             </button>
             <button className="a-link" disabled={!lecture} onClick={() => setSheet({ kind: "add" })}>
-              הוספת כרטיסייה
+              להוסיף כרטיסייה
             </button>
             {active.length >= MAX_ACTIVE ? (
               <span className="a-small a-muted">להרצאה הזו יש כבר 150 כרטיסיות.</span>
             ) : (
               <button className="a-link" disabled={!lecture || openRound} onClick={() => setSheet({ kind: "generate", round: latest + 1 })}>
-                עוד כרטיסיות
+                ליצור עוד כרטיסיות
               </button>
             )}
             {review ? (

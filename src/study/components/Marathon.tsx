@@ -321,7 +321,7 @@ function MarathonEdit({ ctx, id }: { ctx: ScreenProps<"marathon">["ctx"]; id?: s
             ))}
             {!order.length ? <p className="a-small a-muted">עוד אין הרצאות בספרייה.</p> : null}
           </fieldset>
-          <p className="a-small a-muted">סדר היום נבנה מההרצאות: הקראה ומבחן קבוצתי על כל אחת, והפסקות ביניהן. כולם יכולים לערוך, וכל שינוי נשמר עם שם.</p>
+          <p className="a-small a-muted">סדר היום נבנה מההרצאות: הקראה ומבחן קבוצתי על כל אחת, והפסקות ביניהן. כולם יכולים לערוך, וכל שינוי נשמר עם השם של מי שערכו אותו.</p>
         </section>
       )}
       {error ? (

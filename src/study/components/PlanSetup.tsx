@@ -200,7 +200,7 @@ export default function PlanSetup({
           {error}
         </p>
       ) : null}
-      <p className="a-small a-muted">כולם יכולים לערוך, וכל שינוי נשמר עם שם.</p>
+      <p className="a-small a-muted">כולם יכולים לערוך, וכל שינוי נשמר עם השם של מי שערכו אותו.</p>
       <StickyActions>
         <button type="button" className="a-btn primary wide" disabled={!ready || busy} onClick={() => void save()}>
           {plan ? "לשמור את התוכנית" : "לבנות את התוכנית"}

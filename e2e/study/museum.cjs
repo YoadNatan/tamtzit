@@ -124,10 +124,10 @@ const NAMES = new RegExp(`((?<!לפחות )\\d+ (מכם|אנשים|חברים|ת
       const more = await s.locator(".museum-list li").allInnerTexts();
       steps.more = more.map((r) => r.replace(/\n/g, " | "));
       expect(more.length === 3 && /עוד טועים בה/.test(more[0]) && /עדיין פתוחה/.test(more[1]) && /נסגרה/.test(more[2]), "\"עוד טעויות נפוצות\": falling, hanging, retired last");
-      expect((await s.getByRole("heading", { name: "עוד טעויות נפוצות" }).count()) === 1 && (await s.getByText("נסגרו: כולם ענו נכון ביומיים שונים").count()) === 1, "the section and its line");
+      expect((await s.getByRole("heading", { name: "עוד טעויות נפוצות" }).count()) === 1 && (await s.getByText("נסגרו: כולם ענו נכון בשני ימים שונים").count()) === 1, "the section and its line");
       const meter = await s.locator(".museum-meter").innerText();
       expect(/4 טעויות נפוצות · עוד 2 תשובות שגויות ׳על בטוח׳ לטעות הנפוצה הבאה/.test(meter), "decision 3's meter under the exhibits");
-      expect((await s.getByText("טעות חדשה מופיעה רק למחרת, כדי שאי אפשר יהיה לנחש מי טעה.").count()) === 1, "the footer");
+      expect((await s.getByText("טעות חדשה מופיעה רק למחרת, כדי שלא יהיה אפשר לנחש מי טעה.").count()) === 1, "the footer");
       const text = await s.locator("main").innerText();
       expect(!NAMES.test(text), "no member's name and no count of people");
       await shot(s, "h5-museum");
@@ -158,7 +158,7 @@ const NAMES = new RegExp(`((?<!לפחות )\\d+ (מכם|אנשים|חברים|ת
 
       /* ── 3. רוני: not counted yet ── */
       const r = await open("רוני", "/?v=museum");
-      await r.getByText(/הן ייפתחו לך בעוד 5 ימים\./).waitFor({ timeout: 15000 });
+      await r.getByText(/אצלך הן ייפתחו בעוד 5 ימים\./).waitFor({ timeout: 15000 });
       expect((await r.locator(".museum-feature, .museum-list").count()) === 0, "רוני: no exhibit before a night counts him");
       expect(!M.calls.some((c) => c.fn === "study_museum" && c.who === id("רוני")), "רוני's phone never asks for the exhibits");
       await shot(r, "h5-museum-waiting");

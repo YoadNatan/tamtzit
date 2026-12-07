@@ -162,7 +162,7 @@ export function ParagraphWallTab({ lc, spot }: { lc: LectureCtx; spot: Spot }) {
         </p>
       ) : null}
       <button className="a-btn primary wide" onClick={() => ctx.go({ v: "wall", l: lecture, at, x: "drafts" })}>
-        <Icon name="smile" size={14} /> תנו לי 3 מצחיקות
+        <Icon name="smile" size={14} /> לבקש 3 מצחיקות
       </button>
       <div className="a-grid2">
         <button className="a-btn" onClick={() => compose("line")}>

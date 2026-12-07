@@ -172,7 +172,7 @@ const until = async (fn, ms, what) => {
 
       /* ── 4. רוני: not counted yet ── */
       const r = await open("רוני", "/?v=boss&new=1");
-      await r.getByText(/הנושאים ייפתחו לך בעוד 5 ימים\./).waitFor({ timeout: 15000 });
+      await r.getByText(/אצלך הנושאים ייפתחו בעוד 5 ימים\./).waitFor({ timeout: 15000 });
       expect((await r.locator(".boss-heads").count()) === 0, "רוני: no heads before a night counts him");
       await shot(r, "h5-boss-waiting");
 

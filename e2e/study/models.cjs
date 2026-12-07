@@ -263,7 +263,7 @@ const MODEL_NAMES = /Claude|Opus|Sonnet|Haiku|Fable/;
       await has("איכות");
       await has("בחודש");
       await has("Claude Haiku 5.5 זול פי");
-      await has("ותאם למפתח ב-100% מתוך 30 שאלות (המודל הנוכחי: 100%).");
+      await has("והתאים למפתח ב-100% מתוך 30 שאלות (המודל הנוכחי: 100%).");
       await has("מדגם קטן");
       expect(true, "the recommendation at 20 checked items each (C34b), with מדגם קטן");
       await shot("models-board");

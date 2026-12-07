@@ -182,14 +182,14 @@ export default function Progress({ route, ctx }: ScreenProps<"progress">) {
           ) : null}
           {meter ? (
             <p className="a-small a-muted pr-meter">
-              טווח מופיע מ-{READINESS_MIN} תשובות לנושא. הכי קרוב: <bdi>{isolateLatin(meter.heading || "נושא")}</bdi>, עוד {meter.left === 1 ? "תשובה אחת" : `${meter.left} תשובות`}.
+              טווח מופיע אחרי {READINESS_MIN} תשובות בנושא. הכי קרוב: <bdi>{isolateLatin(meter.heading || "נושא")}</bdi>, עוד {meter.left === 1 ? "תשובה אחת" : `${meter.left} תשובות`}.
             </p>
           ) : null}
         </>
       ) : (
         <div className="a-card dashed empty pr-empty">
           <p>עוד אין תשובות ב-28 הימים האחרונים.</p>
-          <p className="a-small a-muted">טווח מוכנות מופיע מ-{READINESS_MIN} תשובות לנושא. עוד {READINESS_MIN} תשובות בנושא אחד וזה כאן.</p>
+          <p className="a-small a-muted">טווח מוכנות מופיע אחרי {READINESS_MIN} תשובות בנושא. עוד {READINESS_MIN} תשובות בנושא אחד וזה כאן.</p>
           {flags.questions ? (
             <RouteLink to={practice} go={ctx.go} className="a-btn small">
               לתרגל

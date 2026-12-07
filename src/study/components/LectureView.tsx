@@ -871,7 +871,7 @@ function Reader({ route, ctx, lecture, sections, refresh, patchSection, together
           {sections.length ? (
             <p className="a-small a-muted">
               {readyCount === sections.length
-                ? `${sections.length} חלקים · ${lecture.slides.length} שקפים`
+                ? `${sections.length === 1 ? "חלק אחד" : `${sections.length} חלקים`} · ${lecture.slides.length} שקפים`
                 : `נכתבו ${readyCount} מתוך ${sections.length} חלקים`}
             </p>
           ) : null}
@@ -909,7 +909,7 @@ function Reader({ route, ctx, lecture, sections, refresh, patchSection, together
             {writing.running || lecture.status === "outlining" ? (
               <>
                 <p className="writing-note">
-                  <span className="dot" /> מתכננים את מבנה הסיכום לפי נושאי ההרצאה…{lecture.queued_at ? "" : ""}
+                  <span className="dot" /> מתכננים את מבנה הסיכום לפי נושאי ההרצאה…
                 </p>
                 {/* Notifications: the uploader may ask to hear when it is ready (once on a device). */}
                 {lecture.created_by === ctx.userId ? <NotifyOffer ctx={ctx} /> : null}

@@ -214,7 +214,7 @@ export default function CardsToday({ ctx }: { ctx: Ctx }) {
           )}
           {waiting.count > 0 && waiting.firstDue !== null ? (
             <p className="a-small a-muted">
-              עוד {waiting.count} בלמידה. הבאה חוזרת בעוד {Math.max(1, Math.ceil((waiting.firstDue - now) / 60_000))} דק׳.
+              עוד {waiting.count === 1 ? "אחת" : waiting.count} בלמידה. הבאה חוזרת {Math.ceil((waiting.firstDue - now) / 60_000) <= 1 ? "בעוד דקה" : `בעוד ${Math.ceil((waiting.firstDue - now) / 60_000)} דק׳`}.
             </p>
           ) : null}
           {newLeft === 0 && allNew > 0 ? (
@@ -243,7 +243,7 @@ export default function CardsToday({ ctx }: { ctx: Ctx }) {
               <li key={r.lecture.id} className="a-li deck-row">
                 <RouteLink to={{ v: "cards", l: r.lecture.id }} go={ctx.go} className="deck-link">
                   <b dir="auto">{r.lecture.title}</b>
-                  <span className="m">{review && !anki ? `${r.due} לחזרה · ${r.fresh} חדשות · ${r.total} בסך הכול` : `${r.total} כרטיסיות`}</span>
+                  <span className="m">{review && !anki ? `${r.due} לחזרה · ${r.fresh === 1 ? "חדשה אחת" : `${r.fresh} חדשות`} · ${r.total} בסך הכול` : r.total === 1 ? "כרטיסייה אחת" : `${r.total} כרטיסיות`}</span>
                 </RouteLink>
                 {review && !anki ? (
                   <RouteLink to={{ v: "cards", s: `l.${r.lecture.id}` }} go={ctx.go} className="a-btn small">

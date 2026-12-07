@@ -161,7 +161,7 @@ export const SETS = {
     privacy: "התוצאות בלי שמות. ברשימת מי פתרו מופיעים רק מי שבחרו להציג את השם.",
     optin: "להציג את השם שלי ברשימת מי פתרו",
     mineNotYet: "שלי: עוד לא",
-    onlyMe: "רק אצלי",
+    onlyMe: "רק לך",
     optinYes: "להציג",
     optinNo: "לא עכשיו",
   },
@@ -189,8 +189,8 @@ export const SETS = {
 export const makeGo = (n: number): string => `ליצור ${questionsWord(n)}`;
 /** The preview's head: "10 שאלות · משתנים". */
 export const previewHead = (n: number, lecture: string): string => `${questionsWord(n)} · ${lecture}`;
-/** "אחרי הסט: 89% מההרצאה מכוסים בבנק". */
-export const previewCover = (percent: number): string => `אחרי הסט: ${percent}% מההרצאה מכוסים בבנק`;
+/** "אחרי הסט: 89% מההרצאה מכוסה בבנק". */
+export const previewCover = (percent: number): string => `אחרי הסט: ${percent}% מההרצאה מכוסה בבנק`;
 /** "בבנק יש 14 שאלות שעוד לא נענו". */
 export const previewFree = (n: number): string => (n === 1 ? "בבנק יש שאלה אחת שעוד לא נענתה" : `בבנק יש ${n} שאלות שעוד לא נענו`);
 /** "אפשר ליצור עוד 2 סטים היום" (shown only when k ≤ 2). */

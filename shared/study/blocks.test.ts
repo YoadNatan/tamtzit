@@ -145,7 +145,7 @@ test("the packages' hooks (blockExtras, blockState) draw beside the blocks and n
       const actions = els.filter((e) => attr(e, "class") === "blk-actions" && within(e, sel));
       const editOffered = html.slice(sel.start, sel.end).includes('<button type="button" class="a-btn small">תיקון</button>');
       if (selected === 4) assert.ok(actions.length === 1 && editOffered, `${name}: "תיקון" offered on an editable block`);
-      else assert.ok(!editOffered && html.slice(sel.start, sel.end).includes("תגובה או שאלה"), `${name}: "תיקון" hidden where editable is false`);
+      else assert.ok(!editOffered && html.slice(sel.start, sel.end).includes("לכתוב לקבוצה"), `${name}: "תיקון" hidden where editable is false`);
     }
   }
 });

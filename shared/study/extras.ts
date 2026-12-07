@@ -75,10 +75,10 @@ export type BlankMeter = {
  *  lectures (study_slide_tables, by shape: `others.tables` in
  *  `others.lectures` lectures). */
 export function blankMeter(here: number, others: { tables: number; lectures: number }): BlankMeter {
-  const need = `״טבלה ריקה״ צריכה טבלה עם ${BLANK.MIN_BODY_ROWS} שורות לפחות מתחת לכותרת, בשקף של מצגת PowerPoint.`;
+  const need = `״טבלה ריקה״ צריכה טבלה בשקף PowerPoint, ובה לפחות ${BLANK.MIN_BODY_ROWS} שורות מתחת לכותרת.`;
   const elsewhere = others.tables
     ? `ב${others.lectures === 1 ? "הרצאה אחרת" : `-${others.lectures} הרצאות אחרות`} יש ${count(others.tables, "טבלה אחת", "טבלאות")} בשקפים.`
     : "";
   if (here) return { here, empty: false, line: `${count(here, "טבלה אחת", "טבלאות")} בשקפים של ההרצאה`, next: elsewhere };
-  return { here, empty: true, line: "בשקפים של ההרצאה הזו אין טבלה למילוי.", next: [need, elsewhere || "עוד אין טבלה כזו גם בהרצאות האחרות."].join(" ") };
+  return { here, empty: true, line: "בשקפים של ההרצאה הזו אין טבלה למילוי.", next: [need, elsewhere || "גם בהרצאות האחרות עוד אין טבלה כזו."].join(" ") };
 }

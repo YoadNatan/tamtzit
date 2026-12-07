@@ -171,7 +171,7 @@ const boxIn = (loc) => loc.evaluate((el) => {
         await pg.getByRole("button", { name: `✓ הגיבוי שלך: ${side}` }).waitFor({ timeout: 10000 });
       }
       const roni = pages["רוני"];
-      await roni.getByText("3 גיבו. אחרי הבדיקה תוצג החלוקה בין הצדדים, אם יהיו לפחות 3 מגבים.").waitFor({ timeout: 10000 });
+      await roni.getByText("3 גיבויים. החלוקה בין הצדדים תוצג אחרי הבדיקה, כשיש לפחות 3 גיבויים.").waitFor({ timeout: 10000 });
       expect((await roni.locator(".v-backing .a-bar").count()) === 0, "no bars while backing is open (review SEC-10)");
       const text = await roni.locator("main").innerText();
       expect(!/מאיה|דניאל/.test(text), "no backer's name on the card");
@@ -289,7 +289,7 @@ const boxIn = (loc) => loc.evaluate((el) => {
       await itai2.getByRole("button", { name: "לבדוק מול השקפים", exact: true }).click();
       await itai2.locator(".v-verdict").waitFor({ timeout: 15000 });
       expect((await itai2.getByText("כתוב במפורש בשקף").count()) === 1, "a verdict the slide settles");
-      expect((await itai2.getByText("החלוקה בין הצדדים מוצגת רק כשיש לפחות 3 מגבים.").count()) === 1, "no backers: \"החלוקה בין הצדדים מוצגת רק כשיש לפחות 3 מגבים.\"");
+      expect((await itai2.getByText("החלוקה בין הצדדים מוצגת רק כשיש לפחות 3 גיבויים.").count()) === 1, "no backers: \"החלוקה בין הצדדים מוצגת רק כשיש לפחות 3 גיבויים.\"");
       await itai2.getByRole("button", { name: "בהרצאה נאמר אחרת" }).click();
       await itai2.getByLabel("מה נאמר בהרצאה (לא חובה)").fill("המרצה אמר שבפועל רוב המטופלים בסביבות 50%.");
       await itai2.getByRole("button", { name: "לשמור: בהרצאה נאמר אחרת" }).click();

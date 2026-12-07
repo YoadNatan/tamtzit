@@ -193,10 +193,10 @@ function andList(parts: Array<string | false>): string {
   return on.length > 1 ? `${on.slice(0, -1).join(", ")} ו${on[on.length - 1]}` : (on[0] ?? "");
 }
 
-/** "תגובה או שאלה לקבוצה, תיקון, אסוציאציה": what a paragraph opens under these flags. */
+/** "להגיב או לשאול את הקבוצה, להציע תיקון…": what a paragraph opens under these flags. */
 export function paragraphActions(f: Flags): string {
   const more = [f.corrections && "להציע תיקון", f.wall && "להוסיף אסוציאציה", f.ask && "לקבל תשובה מהשקפים"].filter(Boolean) as string[];
-  return ["להגיב או לשאול את הקבוצה", ...more].join(", ");
+  return andList(["להגיב או לשאול את הקבוצה", ...more]);
 }
 
 /** Each first step under these flags and facts, or null when it does not apply now. */
@@ -402,7 +402,7 @@ export type Until = "route" | "select" | "click" | "next" | "end";
 export type WalkStep = {
   /** The screen the step is on. */
   at: (r: Route) => boolean;
-  /** Its name, for "קודם: {place}". */
+  /** Its name, for "קודם עוברים אל {place}". */
   place: string;
   /** Where "קחו אותי" goes (a navigation, never a tap on anything). */
   go: Route;
@@ -422,8 +422,8 @@ export type WalkStep = {
 export type Walk = { id: WalkId; title: string; steps: WalkStep[] };
 
 export const STOP_LINE = {
-  group: "לחיצה כאן נראית לכל הקבוצה, אז ההחלטה שלך.",
-  cost: "לחיצה כאן נספרת בתקציב של הקבוצה, אז ההחלטה שלך.",
+  group: "לחיצה כאן נראית לכל הקבוצה, אז מכאן זה בידיים שלך.",
+  cost: "לחיצה כאן נספרת בתקציב של הקבוצה, אז מכאן זה בידיים שלך.",
 } as const;
 export const MISSING_LINE = "זה לא מופיע כרגע במסך. ננסה בפעם אחרת.";
 
@@ -611,7 +611,7 @@ export function walkOf(id: WalkId, f: Flags, x: Facts): Walk | null {
   const lecture: Route | null = x.ready[0] ? { v: "lecture", l: x.ready[0] } : null;
   switch (id) {
     case "read":
-      return { id, title: "לקרוא הרצאה", steps: readSteps(f, x, "מה שכותבים ב״תגובה או שאלה״ נראה לכל הקבוצה. שום דבר לא נשלח עד שלוחצים לשלוח.") };
+      return { id, title: "לקרוא הרצאה", steps: readSteps(f, x, "מה שכותבים לקבוצה נשלח רק כשלוחצים לשלוח, ואז כולם רואים.") };
     case "correct":
       return f.corrections
         ? { id, title: "לתקן טעות בסיכום", steps: readSteps(f, x, "תיקון שמציעים מחכה לאישור מהקבוצה, ואפשר לבטל אותו. שום דבר לא נשלח עד שלוחצים לשלוח.") }
@@ -623,11 +623,11 @@ export function walkOf(id: WalkId, f: Flags, x: Facts): Walk | null {
         steps: [
           toLibrary(f, "מעלים הרצאות מהספרייה."),
           { at: onLibrary, place: "הספרייה", go: { v: "library" }, target: sel(T.uploadButton), say: "מכאן מעלים.", until: "route" },
-          { at: onUpload, place: "העלאה", go: { v: "upload" }, target: sel(T.drop), say: "בוחרים pptx או PDF.", until: "select", select: T.uploadForm },
-          { at: onUpload, place: "העלאה", go: { v: "upload" }, target: sel(T.uploadForm), say: "השם, המרצה והקורס הם מה שהקבוצה תראה בספרייה.", until: "next" },
+          { at: onUpload, place: "מסך ההעלאה", go: { v: "upload" }, target: sel(T.drop), say: "בוחרים pptx או PDF.", until: "select", select: T.uploadForm },
+          { at: onUpload, place: "מסך ההעלאה", go: { v: "upload" }, target: sel(T.uploadForm), say: "השם, המרצה והקורס הם מה שהקבוצה תראה בספרייה.", until: "next" },
           {
             at: onUpload,
-            place: "העלאה",
+            place: "מסך ההעלאה",
             go: { v: "upload" },
             target: sel(T.uploadStart),
             say: x.serverWrites ? "״יצירת סיכום״: הכתיבה לוקחת כמה דקות, ואפשר לצאת בינתיים." : "״יצירת סיכום״: כדאי להשאיר את המסך פתוח עד שהסיכום נכתב.",
@@ -655,7 +655,7 @@ export function walkOf(id: WalkId, f: Flags, x: Facts): Walk | null {
           },
           {
             at: (r) => r.v === "practice" && r.x === "round",
-            place: "סבב חדש",
+            place: "״סבב חדש״",
             go: { v: "practice", l, x: "round" },
             target: sel(T.roundStart),
             say: "בוחרים אילו שאלות ומתחילים. הסבב בחינם, וגלוי רק לך.",
@@ -689,7 +689,7 @@ export function walkOf(id: WalkId, f: Flags, x: Facts): Walk | null {
             steps: [
               {
                 at: onToday,
-                place: "היום",
+                place: "״היום״",
                 go: { v: "today" },
                 target: sel(T.todayStart),
                 say: "כאן מתחילים. החזרה מותאמת לזמן שבחרת, ומה שלא נכנס עובר למחר.",
@@ -705,10 +705,10 @@ export function walkOf(id: WalkId, f: Flags, x: Facts): Walk | null {
         id,
         title: "להיכנס ל״יחד״",
         steps: [
-          { at: tabbedBut(f, "group"), place: "יחד", go: { v: "group" }, target: sel(T.groupTab), say: "ב״יחד״ רואים מה הקבוצה עושה עכשיו.", until: "route" },
+          { at: tabbedBut(f, "group"), place: "״יחד״", go: { v: "group" }, target: sel(T.groupTab), say: "ב״יחד״ רואים מה הקבוצה עושה עכשיו.", until: "route" },
           {
             at: onGroup,
-            place: "יחד",
+            place: "״יחד״",
             go: { v: "group" },
             target: sel(T.nowHead),
             say: `כאן רואים מי מקריאים עכשיו, ואפשר ״לעקוב״. מתחת: ${andList([f.meeting && "הפגישה", f.quiz && "המבחן הקבוצתי", "השאלות הפתוחות"])}.`,
@@ -748,7 +748,7 @@ export function walkOf(id: WalkId, f: Flags, x: Facts): Walk | null {
             title: "לפתוח מבחן קבוצתי",
             steps: [
               { at: onLecture, place: "ההרצאה", go: lecture, target: sel(T.quizChip), say: "ב״מבחן קבוצתי״ קובעים קודם את ההגדרות. לקבוצה עוד לא נפתח כלום.", until: "route" },
-              { at: (r) => r.v === "quiz" && Boolean(r.isNew), place: "מבחן חדש", go: { v: "quiz", isNew: true, l: lecture.l }, target: sel(T.quizOpen), say: "המבחן נפתח לכולם ברגע שלוחצים על ״לפתוח את המבחן״.", until: "end", stop: "group" },
+              { at: (r) => r.v === "quiz" && Boolean(r.isNew), place: "״מבחן חדש״", go: { v: "quiz", isNew: true, l: lecture.l }, target: sel(T.quizOpen), say: "המבחן נפתח לכולם ברגע שלוחצים על ״לפתוח את המבחן״.", until: "end", stop: "group" },
             ],
           }
         : null;
@@ -758,10 +758,10 @@ export function walkOf(id: WalkId, f: Flags, x: Facts): Walk | null {
             id,
             title: "לקבוע פגישה",
             steps: [
-              { at: tabbedBut(f, "group"), place: "יחד", go: { v: "group" }, target: sel(T.groupTab), say: "את הפגישה קובעים ב״יחד״.", until: "route" },
+              { at: tabbedBut(f, "group"), place: "״יחד״", go: { v: "group" }, target: sel(T.groupTab), say: "את הפגישה קובעים ב״יחד״.", until: "route" },
               {
                 at: onGroup,
-                place: "יחד",
+                place: "״יחד״",
                 go: { v: "group" },
                 target: sel(T.newMeeting),
                 say: "קובעים מתי נפגשים ומה קוראים. הפגישה מופיעה אצל כל הקבוצה, ומי שלוחצים על ״להקריא לקבוצה״ מקריאים.",
@@ -776,7 +776,7 @@ export function walkOf(id: WalkId, f: Flags, x: Facts): Walk | null {
             id,
             title: "לשאול את החומר",
             steps: [
-              toLibrary(f, "שואלים את החומר מהספרייה."),
+              toLibrary(f, "בספרייה שואלים שאלות על החומר."),
               { at: onLibrary, place: "הספרייה", go: { v: "library" }, target: sel(T.askBar), say: "החיפוש בכל ההרצאות בחינם. ב״לשאול״ מקבלים תשובה מהשקפים, וכל שאלה נספרת במכסה היומית.", until: "end" },
             ],
           }
@@ -836,13 +836,13 @@ export function walkOf(id: WalkId, f: Flags, x: Facts): Walk | null {
             id,
             title: "להוסיף למסך הבית",
             steps: [
-              { at: tabbedBut(f, "me"), place: "שלי", go: { v: "me" }, target: sel(T.meTab), say: "ההוספה למסך הבית נמצאת ב״שלי״.", until: "route" },
+              { at: tabbedBut(f, "me"), place: "״שלי״", go: { v: "me" }, target: sel(T.meTab), say: "ההוספה למסך הבית נמצאת ב״שלי״.", until: "route" },
               {
                 at: (r) => r.v === "me",
-                place: "שלי",
+                place: "״שלי״",
                 go: { v: "me" },
                 target: sel(T.installRow),
-                say: "מכאן מוסיפים. ההסבר מותאם לטלפון שלך.",
+                say: "מכאן מוסיפים את האפליקציה למסך הבית. ההסבר מותאם לטלפון שלך.",
                 until: "click",
                 empty: "כאן אין מה להוסיף: תמצית כבר פתוחה מהאייקון, או שהדפדפן הזה לא מציע התקנה.",
               },
@@ -856,10 +856,10 @@ export function walkOf(id: WalkId, f: Flags, x: Facts): Walk | null {
             id,
             title: "לקבל התראות",
             steps: [
-              { at: tabbedBut(f, "me"), place: "שלי", go: { v: "me" }, target: sel(T.meTab), say: "ההתראות נמצאות ב״שלי״.", until: "route" },
+              { at: tabbedBut(f, "me"), place: "״שלי״", go: { v: "me" }, target: sel(T.meTab), say: "ההתראות נמצאות ב״שלי״.", until: "route" },
               {
                 at: (r) => r.v === "me",
-                place: "שלי",
+                place: "״שלי״",
                 go: { v: "me" },
                 target: sel(T.notifyRow),
                 say: "כאן בוחרים מה מקבלים, ומפעילים במכשיר הזה.",
@@ -986,7 +986,7 @@ export function screenGuide(r: Route, f: Flags): MiniGuide | null {
     case "wall":
       return {
         screen: "קיר האסוציאציות",
-        steps: [m(T.wallTabs, "מסננים את הקיר בלשוניות, למשל ״הכי טובות״ או ״שלי״."), m(T.wallFoot, "״תנו לי 3 מצחיקות״: שלוש טיוטות בעזרת AI. אפשר לבקש עד 5 פעמים ביום, וזה נספר בתקציב.")],
+        steps: [m(T.wallTabs, "מסננים את הקיר בלשוניות, למשל ״הכי טובות״ או ״שלי״."), m(T.wallFoot, "״לבקש 3 מצחיקות״: 3 טיוטות בעזרת AI. אפשר לבקש עד 5 פעמים ביום, וזה נספר בתקציב.")],
       };
     case "me":
       return {
@@ -1143,12 +1143,12 @@ export function howTos(f: Flags, x: { codes?: boolean } = {}): HowTo[] {
     { on: true, key: "read", title: "לקרוא הרצאה", answer: "בספרייה לוחצים על הרצאה. לחיצה על פסקה פותחת את הפעולות שלה.", words: "סיכום קריאה לפתוח הרצאה", walk: "read" },
     { on: true, key: "upload", title: "להעלות הרצאה", answer: "״ספרייה״ ← ״העלאת הרצאה״. pptx או PDF, והסיכום מוכן תוך כמה דקות.", words: "העלאה מצגת קובץ פאוורפוינט pptx pdf סיכום חדש", walk: "upload" },
     { on: true, key: "invite", title: "להזמין לקבוצה", answer: "״ספרייה״ או ״שלי״ ← ״הזמנה לקבוצה״. נכנסים עם שם, בלי סיסמה.", words: "קישור קוד וואטסאפ חברים להצטרף", walk: "invite" },
-    { on: true, key: "comment", title: "לשאול את הקבוצה על פסקה", answer: "לוחצים על פסקה ← ״תגובה או שאלה״. כל הקבוצה רואה.", words: "תגובה שאלה הערה פסקה", walk: "read" },
+    { on: true, key: "comment", title: "לשאול את הקבוצה על פסקה", answer: "לוחצים על פסקה ← ״לכתוב לקבוצה״. כל הקבוצה רואה.", words: "תגובה שאלה הערה פסקה", walk: "read" },
     { on: f.questions, key: "practice", title: "לתרגל", answer: f.practice ? "בהרצאה ← ״תרגול״ ← ״סבב חדש״. התשובות רק לך." : "בהרצאה ← ״תרגול״. התשובות רק לך.", words: "שאלות אמריקאיות מבחן תרגול", walk: "practice" },
     {
       on: f.practice,
       key: "bet",
-      title: "מה זה ״על בטוח״",
+      title: "מה זה ׳על בטוח׳",
       answer: "אחרי שבוחרים תשובה, מסמנים כמה בטוחים. ככה רואים איפה הביטחון מטעה.",
       words: "כמה בטוחים ביטחון ניחוש נראה לי הימור",
       open: { label: "לנסות", route: { v: "try", s: "b" } },
@@ -1283,7 +1283,7 @@ export function howTos(f: Flags, x: { codes?: boolean } = {}): HowTo[] {
     {
       on: true,
       key: "cost",
-      title: "מה עולה מהתקציב",
+      title: "מה יורד מהתקציב",
       answer: `מהתקציב החודשי של הקבוצה: ${andList(["סיכום של הרצאה", f.questions && "שאלות חדשות", f.exams && "העלאת מבחן קודם", f.ask && "״לשאול״"])}. בחינם: ${andList(["קריאה", f.ask && "חיפוש", f.questions && "תרגול", f.exams && "סימולציה"])}. בהעלאה, המחיר מופיע לפני שמתחילים.`,
       words: "כמה עולה מחיר כסף תקציב חינם בחינם עלות דולר",
     },
@@ -1414,7 +1414,7 @@ export const COPY = {
   allDone: "סיימת את כל הצעדים.",
   close: "סגירה",
   tick: (done: number, total: number, title: string) => (done >= total ? "✓ סיימת את כל הצעדים. נשאר רק כל החומר." : `✓ ${done} מתוך ${total}: ${title}`),
-  first: (place: string) => `קודם: ${place}`,
+  first: (place: string) => `קודם עוברים אל ${place}`,
   takeMe: "לעבור לשם",
   next: "הבא",
   prev: "הקודם",

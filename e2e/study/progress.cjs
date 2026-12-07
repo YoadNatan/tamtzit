@@ -190,7 +190,7 @@ const NOTICES = ["התכונה הזו עוד לא פתוחה.", "״הטעויו�
       steps.bars = bars;
       expect(bars[0].includes("Carbonic anhydrase inhibitors") && bars[0].includes(`${ranged.lo}–${ranged.hi}%`), `the range as text: ${bars[0]}`);
       expect(bars.some((b) => b.includes("Loop diuretics: עדיין מעט תשובות") && b.includes("5/20")), "a part with 5 answers: \"עדיין מעט תשובות\" and 5/20");
-      expect(text.includes("טווח מופיע מ-20 תשובות לנושא. הכי קרוב: Loop diuretics, עוד 15 תשובות."), "the meter: the nearest part and how many more");
+      expect(text.includes("טווח מופיע אחרי 20 תשובות בנושא. הכי קרוב: Loop diuretics, עוד 15 תשובות."), "the meter: the nearest part and how many more");
       const iStyle = await noa.locator(".pr-ready .a-bars .r").first().locator(".pr-range > i").evaluate((el) => ({ m: el.style.marginInlineStart, w: el.style.width }));
       expect(iStyle.m === `${ranged.lo}%` && iStyle.w === `${ranged.hi - ranged.lo}%`, `the bar is the range (${JSON.stringify(iStyle)})`);
       // The danger list

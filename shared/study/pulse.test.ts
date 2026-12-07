@@ -50,7 +50,7 @@ test("decision 3: the meter's words, from the counts", () => {
   assert.equal(lectureMeterLine(undefined), "");
   assert.equal(groupNeedLine(1), "״מה קשה לקבוצה״ צריך לפחות 3 מתרגלים. עוד אדם אחד וזה נפתח.");
   assert.equal(groupNeedLine(3), "״מה קשה לקבוצה״ צריך לפחות 3 מתרגלים. עוד 3 אנשים וזה נפתח.");
-  assert.match(waitingLine(1), /הוא ייפתח לך מחר\.$/);
+  assert.match(waitingLine(1), /אצלך הוא ייפתח מחר\.$/);
   assert.match(waitingLine(2), /בעוד יומיים\.$/);
   assert.match(waitingLine(5), /בעוד 5 ימים\.$/);
   assert.ok(!/חשבון/.test(waitingLine(5)), "decision 1: no saved account in P-14");

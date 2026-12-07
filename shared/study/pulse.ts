@@ -104,7 +104,7 @@ export function groupNeedLine(need: number): string {
 /** P-14 with its meter: a member the night has not counted yet. */
 export function waitingLine(daysLeft: number): string {
   const when = daysLeft <= 1 ? "מחר" : daysLeft === 2 ? "בעוד יומיים" : `בעוד ${daysLeft} ימים`;
-  return `״מה קשה לקבוצה״ מוצג רק למי שנספרים בו: מי שבקבוצה שבוע לפחות. הספירה מתעדכנת בלילה, והוא ייפתח לך ${when}.`;
+  return `את ״מה קשה לקבוצה״ רואים אחרי שבוע בקבוצה, כשהתשובות שלך כבר נספרות בו. הספירה מתעדכנת בלילה, ואצלך הוא ייפתח ${when}.`;
 }
 
 /** P-8's opted-out line (§12.5.U's version). */

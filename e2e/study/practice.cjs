@@ -516,7 +516,7 @@ const level = (l, parts) =>
         sessionUrl === `?v=practice&l=${L}&s=l.${L}&n=5` &&
           head === `→ לתרגול תרגול · ${db.lectures[0].title} 1/5` &&
           (await shoham.locator(".pq-options button.a-opt").count()) === 5 &&
-          norm(await shoham.locator(".pq-based").innerText()).startsWith("מבוסס על ש׳") &&
+          norm(await shoham.locator(".pq-based").innerText()).startsWith("לפי ש׳") &&
           (await shoham.locator(".pq-bet .a-chip", { hasText: "רק לך" }).count()) === 1 &&
           (await shoham.locator(PRIMARY).isDisabled()),
         head,
@@ -816,7 +816,7 @@ const level = (l, parts) =>
       const failText = norm(await failedLine.innerText());
       check(
         "17 a batch that timed out: its part and reason, and להמשיך לכתוב (ממוקד's count, the rest written)",
-        failText.includes("החלק לא נכתב. החלק לקח יותר מדי זמן.") && rq2.count === nFocused && rq2.level === "focused" && bs2().filter((b) => b.status === "failed").length === 1,
+        failText.includes("השאלות לא נכתבו. החלק לקח יותר מדי זמן.") && rq2.count === nFocused && rq2.level === "focused" && bs2().filter((b) => b.status === "failed").length === 1,
         failText,
       );
       await shot(shoham, "practice-23-failed", { primary: PRIMARY });

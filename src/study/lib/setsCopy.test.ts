@@ -94,7 +94,7 @@ test("the design's strings, pinned", () => {
   assert.equal(C.makeGo(10), "ליצור 10 שאלות");
   assert.equal(C.makeGo(1), "ליצור שאלה אחת");
   assert.equal(C.about("$0.40"), "כ-$0.40");
-  assert.equal(C.previewCover(89), "אחרי הסט: 89% מההרצאה מכוסים בבנק");
+  assert.equal(C.previewCover(89), "אחרי הסט: 89% מההרצאה מכוסה בבנק");
   assert.equal(C.previewDaily(1), "אפשר ליצור עוד סט אחד היום");
   assert.equal(C.previewDaily(2), "אפשר ליצור עוד 2 סטים היום");
   assert.equal(C.genTitle("משתנים"), "סט בהכנה · משתנים");

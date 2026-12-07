@@ -94,8 +94,8 @@ export function museumGroupNeedLine(need: number): string {
 export const EMPTY_LINE = `טעות נכנסת לכאן כש-${MUSEUM.FLOOR} מכם בוחרים ׳על בטוח׳ באותה תשובה שגויה. הרשימה מתעדכנת בלילה.`;
 /** museum.html's sub line and footer. */
 export const SUB_LINE = `רק טעויות ׳על בטוח׳ של לפחות ${MUSEUM.FLOOR} מכם`;
-export const FOOT_LINE = "טעות חדשה מופיעה רק למחרת, כדי שאי אפשר יהיה לנחש מי טעה.";
-export const RETIRE_LINE = "נסגרו: כולם ענו נכון ביומיים שונים";
+export const FOOT_LINE = "טעות חדשה מופיעה רק למחרת, כדי שלא יהיה אפשר לנחש מי טעה.";
+export const RETIRE_LINE = "נסגרו: כולם ענו נכון בשני ימים שונים";
 
 /** The exhibit's claim, as the plaque says it, or the trap option itself in quotes. */
 export function claimOf(e: Pick<Exhibit, "plaque" | "claim">): string {
@@ -126,12 +126,12 @@ export function badgeText(k: TrapCardKind): { chip: string; tone: string; aside:
 }
 /** museum.html s2's "למה זה כאן?". */
 export const VACCINE_WHY =
-  "כמה מכם טעו בזה ׳על בטוח׳, אז הכרטיסייה מגיעה לכולם, גם אם לא טעית בזה. היא יוצאת מהחזרות כשכל הקבוצה עונה נכון ביומיים שונים.";
+  "כמה מכם טעו בזה ׳על בטוח׳, אז הכרטיסייה מגיעה לכולם, גם אם לא טעית בזה. היא יוצאת מהחזרות כשכל הקבוצה עונה נכון בשני ימים שונים.";
 
 /** P-8's line, for the museum: an opted-out member reads no exhibit (reading is reciprocal, review SEC-8). */
 export const OUT_LINE = "התשובות שלך לא נספרות, ולכן גם הטעויות הנפוצות לא מוצגות לך. אפשר לחזור לספירה ב״שלי״, והן יחזרו אחרי הספירה של הלילה.";
 /** P-14 with its meter, for the museum (decision 1: a week in the group, no account). */
 export function waitingLine(daysLeft: number): string {
   const when = daysLeft <= 1 ? "מחר" : daysLeft === 2 ? "בעוד יומיים" : `בעוד ${daysLeft} ימים`;
-  return `הטעויות הנפוצות מוצגות רק למי שנספרים: מי שבקבוצה שבוע לפחות. הספירה מתעדכנת בלילה, והן ייפתחו לך ${when}.`;
+  return `את הטעויות הנפוצות רואים אחרי שבוע בקבוצה, כשהתשובות שלך כבר נספרות. הספירה מתעדכנת בלילה, ואצלך הן ייפתחו ${when}.`;
 }

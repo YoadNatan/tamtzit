@@ -405,7 +405,7 @@ function lastSixPm() {
     check("C3. a marked card says so; 'עדיין נכון' clears it", furoCard.stale_at === null && furoCard.checked_by === shohamId, JSON.stringify({ stale: furoCard.stale_at, by: furoCard.checked_by }));
 
     /* ── release 5: "עיון בכרטיסיות", and no control opens a review session ── */
-    await sh.getByRole("button", { name: "עיון בכרטיסיות" }).click();
+    await sh.getByRole("button", { name: "לעיין בכרטיסיות" }).click();
     const browse = sh.locator(".browse");
     await browse.getByRole("button", { name: "להציג את התשובה" }).waitFor();
     a11y.push(...(await snap(sh, out, "cards-r5-browse-front", { primary: ".browse .ph-foot .a-btn.primary" })));
@@ -492,7 +492,7 @@ function lastSixPm() {
       await until(async () => (await deckCount(sh)) === madeL2, 10_000, "the written cards in the deck");
       check(
         "STUCK-ROUND: after a reload, one 'לנסות שוב' under the bar writes every part the 402 stopped",
-        retryCount === 1 && madeL2 === stopped().reduce((n, b) => n + b.made, 0) && madeL2 > 0 && (await sh.getByRole("button", { name: "עוד כרטיסיות" }).isEnabled()),
+        retryCount === 1 && madeL2 === stopped().reduce((n, b) => n + b.made, 0) && madeL2 > 0 && (await sh.getByRole("button", { name: "ליצור עוד כרטיסיות" }).isEnabled()),
         JSON.stringify({ retryCount, madeL2, parts: stopped().map((b) => [b.part_idx, b.status, b.made]) }),
       );
       return;
@@ -634,7 +634,7 @@ function lastSixPm() {
     await sh.goto(mock.base + "/?v=cards");
     await sh.getByText("חדשות היום, מתוך 5").waitFor();
     await sh.goto(mock.base + `/?v=cards&l=${L}`);
-    await sh.getByRole("button", { name: "הוספת כרטיסייה" }).click();
+    await sh.getByRole("button", { name: "להוסיף כרטיסייה" }).click();
     const add = sh.locator(".a-sheet", { hasText: "כרטיסייה חדשה" });
     await add.getByText("השם שלך יופיע על הכרטיסייה.").waitFor();
     await add.getByRole("radio", { name: "השלמה" }).click();
@@ -759,7 +759,7 @@ function lastSixPm() {
     /* ── 15 (rest). The budget: the sheet says so; a 402 ends the round at once ── */
     await sh.goto(mock.base + `/?v=cards&l=${L}`);
     db.spent = 33;
-    await sh.getByRole("button", { name: "עוד כרטיסיות" }).click();
+    await sh.getByRole("button", { name: "ליצור עוד כרטיסיות" }).click();
     const more = sh.locator(".a-sheet", { hasText: "עוד כרטיסיות" });
     await more.getByText("הקבוצה הגיעה לתקרת התקציב של החודש.").waitFor();
     check("15. at the cap the sheet says so and 'ליצור' is off", await more.getByRole("button", { name: "ליצור" }).isDisabled());
@@ -768,7 +768,7 @@ function lastSixPm() {
     db.spent = 12.4;
     m.budget = true;
     const calls0 = m.api.length;
-    await sh.getByRole("button", { name: "עוד כרטיסיות" }).click();
+    await sh.getByRole("button", { name: "ליצור עוד כרטיסיות" }).click();
     await more.getByText(/כ-1 כרטיסיות נוספות/).waitFor();
     await more.getByRole("button", { name: "ליצור" }).click();
     await sh.locator(".a-toast", { hasText: "הקבוצה הגיעה לתקרת התקציב של החודש." }).waitFor({ timeout: 10_000 });

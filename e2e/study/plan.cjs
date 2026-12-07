@@ -154,7 +154,7 @@ const addDays = (day, n) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86_400
       await noa.locator(".pl-empty").getByRole("link", { name: "לבנות תוכנית" }).click();
       await noa.locator("main.pl-setup").waitFor({ timeout: 15000 });
       const setup = await text(noa, "main.pl-setup");
-      for (const w of ["תוכנית עד המבחן", "מ-3 שבועות לפני", "סבב משותף על כל הסיכומים", "כ-3 שעות ביום", "בחופש הלמידה", "מבחנים קודמים ומה שלא ישב טוב", "כ-10 שעות ביום", "כל הרצאה חוזרת 3 פעמים", "המרווחים גדלים עד המבחן, וסבב נגמר רק כשכל שאלת מפתח נענית נכון.", "כולם יכולים לערוך, וכל שינוי נשמר עם שם.", "כל ההרצאות של הבלוק מסומנות"])
+      for (const w of ["תוכנית עד המבחן", "מ-3 שבועות לפני", "סבב משותף על כל הסיכומים", "כ-3 שעות ביום", "בחופש הלמידה", "מבחנים קודמים ומה שלא ישב טוב", "כ-10 שעות ביום", "כל הרצאה חוזרת 3 פעמים", "המרווחים גדלים עד המבחן, וסבב נגמר רק כשכל שאלת מפתח נענית נכון.", "כולם יכולים לערוך, וכל שינוי נשמר עם השם של מי שערכו אותו.", "כל ההרצאות של הבלוק מסומנות"])
         expect(setup.includes(w), `the setup says "${w}"`);
       expect((await noa.locator(".pl-lectures input[type=checkbox]:checked").count()) === 3, "every lecture is checked");
       await noa.getByLabel("שם המבחן").fill("מבחן בלוק פתוגן-מאכסן");
@@ -179,7 +179,7 @@ const addDays = (day, n) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86_400
       expect(km.includes("אמצע הדרך") && km.includes("כל הסיכומים נקראו") && km.includes("בסוף: המבחן") && !km.includes("ק״מ"), `the way to the exam: ${km}`);
       expect(/^\d+% מהדרך למבחן$/.test((await noa.locator(".pl-km .a-bar").getAttribute("aria-label")) || ""), "the bar says how far, in percent");
       expect(km.includes("התוכנית מדייקת ככל שמתרגלים: 0 מתוך 3 הרצאות עם נתונים"), "decision 3's meter: nothing practised");
-      expect(km.includes("עוד כ-20 תשובות ועוד 3 אנשים להרצאה הבאה"), "and how far the next lecture is");
+      expect(km.includes("עוד כ-20 תשובות ועוד 3 אנשים עד ההרצאה הבאה עם נתונים"), "and how far the next lecture is");
       expect((await text(noa, "main.plan")).includes("שינוי אחרון: נועה"), "the last change's name");
       const rows = await noa.locator(".pl-day:not(.pl-mine) .pl-row").count();
       expect(rows >= 3 && (await text(noa, ".pl-day")).includes("שאלות פתיחה"), "the day's blocks, from the opening");
@@ -200,7 +200,7 @@ const addDays = (day, n) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86_400
       await noa.waitForTimeout(800);
       const km2 = await text(noa, ".pl-km");
       expect(km2.includes("התוכנית מדייקת ככל שמתרגלים: 1 מתוך 3 הרצאות עם נתונים"), `one lecture has data: ${km2}`);
-      expect(km2.includes("עוד כ-12 תשובות ועוד אדם אחד להרצאה הבאה"), "the next: 12 answers and one more person, never who");
+      expect(km2.includes("עוד כ-12 תשובות ועוד אדם אחד עד ההרצאה הבאה עם נתונים"), "the next: 12 answers and one more person, never who");
       await shot(noa, "plan-3-day");
 
       /* ── 3. Yesterday did not finish: the block moved, the two prices ── */

@@ -339,7 +339,7 @@ export default function PracticeBank({ route, ctx }: ScreenProps<"practice">) {
         <ul className="a-stack pb-failed">
           {failedBatches.map((b) => (
             <li key={b.id} className="a-small">
-              <bdi>{b.heading || partTitle(b.part_idx)}</bdi>: החלק לא נכתב. {failText(b.error ?? "empty", "practice")}
+              <bdi>{b.heading || partTitle(b.part_idx)}</bdi>: השאלות לא נכתבו. {failText(b.error ?? "empty", "practice")}
             </li>
           ))}
         </ul>

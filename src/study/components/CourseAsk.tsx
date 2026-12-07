@@ -38,7 +38,7 @@ function askError(code: string): string {
 
 type Live = { q: string; a: string; ctx: CourseContext | null };
 
-const leftLine = (left: number | null) => (left !== null ? `נשארו היום ${left} שאלות · השאלות נשמרות רק במכשיר הזה` : "השאלות נשמרות רק במכשיר הזה");
+const leftLine = (left: number | null) => (left !== null ? `${left === 0 ? "המכסה היומית נגמרה" : left === 1 ? "נשארה היום שאלה אחת" : `נשארו היום ${left} שאלות`} · השאלות נשמרות רק במכשיר הזה` : "השאלות נשמרות רק במכשיר הזה");
 
 export default function CourseAsk({ route, ctx }: ScreenProps<"ask">) {
   const courseId = route.c!;

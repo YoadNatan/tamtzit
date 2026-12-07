@@ -454,7 +454,7 @@ function SetupScreen({ route, ctx }: ScreenProps<"practice">) {
               ? failText("summary not ready", "practice")
               : "מהסיכום נקראות התרופות, המנגנונים, ההתוויות, תופעות הלוואי, התוויות הנגד והמספרים שצריך לזכור. לפי הנקודות האלה נקבע כמה שאלות ליצור, והן נקראות פעם אחת לכל הקבוצה."}
           </p>
-          {writing && never ? null : <p className="a-small a-muted">כל חלק נקרא בנפרד, כמה בבת אחת: {readTime(plan.points.stale.length)}.</p>}
+          {writing && never ? null : <p className="a-small a-muted">החלקים נקראים בנפרד, כמה במקביל, וזה לוקח {readTime(plan.points.stale.length)}.</p>}
         </section>
       ) : null}
       {readError || error ? (

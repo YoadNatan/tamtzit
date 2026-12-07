@@ -154,8 +154,8 @@ const START = ".ph-foot .mk-start-btn";
       finished: calls("study_qset_attempt_finish").length,
     };
     check(
-      "round end (§5.10): 'רק אצלי', 'פותרים: 1' with the floor's line and no average, the opt-in once, 'לחזור על הטעויות' as primary, new questions on the mistakes and the link",
-      end.only === "רק אצלי" && /פותרים: 1/.test(end.stats) && /יופיעו כשלפחות 3 אחרים בקבוצה יפתרו את הסט/.test(end.stats) && !/ממוצע הקבוצה/.test(end.stats) && end.optin === 1 && end.primary === "לחזור על הטעויות" && /שאלות חדשות על הטעויות/.test(end.links) && /לשלוח קישור/.test(end.links) && end.finished === 1,
+      "round end (§5.10): 'רק לך', 'פותרים: 1' with the floor's line and no average, the opt-in once, 'לחזור על הטעויות' as primary, new questions on the mistakes and the link",
+      end.only === "רק לך" && /פותרים: 1/.test(end.stats) && /יופיעו כשלפחות 3 אחרים בקבוצה יפתרו את הסט/.test(end.stats) && !/ממוצע הקבוצה/.test(end.stats) && end.optin === 1 && end.primary === "לחזור על הטעויות" && /שאלות חדשות על הטעויות/.test(end.links) && /לשלוח קישור/.test(end.links) && end.finished === 1,
       JSON.stringify(end),
     );
     await shot(shoham, "setsb-02-round-end");

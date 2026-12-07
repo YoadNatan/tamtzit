@@ -507,7 +507,7 @@ function Composer({ s, lectureId }: { s: AskState; lectureId: string | null }) {
   );
 }
 
-const leftLine = (left: number | null) => (left !== null ? `נשארו היום ${left} שאלות · השאלות נשמרות רק במכשיר הזה` : "השאלות נשמרות רק במכשיר הזה");
+const leftLine = (left: number | null) => (left !== null ? `${left === 0 ? "המכסה היומית נגמרה" : left === 1 ? "נשארה היום שאלה אחת" : `נשארו היום ${left} שאלות`} · השאלות נשמרות רק במכשיר הזה` : "השאלות נשמרות רק במכשיר הזה");
 
 /** "לשאול על כל הקורס" (?v=ask&c=<course id>; sources.md, phase 1): its own chunk. */
 const CourseAsk = lazy(() => import("./CourseAsk"));

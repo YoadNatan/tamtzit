@@ -390,7 +390,7 @@ const COVERS = (spec, n) =>
       return { x: r.left + 20, y: r.top + 8 };
     });
     await shoham.mouse.click(para.x, para.y);
-    await shoham.getByRole("button", { name: "תגובה או שאלה" }).first().click();
+    await shoham.getByRole("button", { name: "לכתוב לקבוצה" }).first().click();
     await shoham.locator(".a-sheet").first().waitFor({ timeout: 5000 });
     await shoham.goBack();
     await shoham.locator(".a-sheet").first().waitFor({ state: "detached", timeout: 5000 });

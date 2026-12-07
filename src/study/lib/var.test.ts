@@ -15,13 +15,13 @@ before(async () => {
  * the certainty's words. The screens' flows are e2e/study/var.cjs. */
 
 test("backing: the total only while it is open; the split once closed; else the line about three", () => {
-  assert.deepEqual(V.backingView({ backing_open: true, backers: 4, backs: null }), { kind: "open", line: "4 גיבו. אחרי הבדיקה תוצג החלוקה בין הצדדים, אם יהיו לפחות 3 מגבים." });
-  assert.deepEqual(V.backingView({ backing_open: true, backers: 1, backs: null }), { kind: "open", line: "גיבוי אחד. אחרי הבדיקה תוצג החלוקה בין הצדדים, אם יהיו לפחות 3 מגבים." });
-  assert.deepEqual(V.backingView({ backing_open: true, backers: 0, backs: null }), { kind: "open", line: "עוד אין גיבויים. אחרי הבדיקה תוצג החלוקה בין הצדדים, אם יהיו לפחות 3 מגבים." });
+  assert.deepEqual(V.backingView({ backing_open: true, backers: 4, backs: null }), { kind: "open", line: "4 גיבויים. החלוקה בין הצדדים תוצג אחרי הבדיקה, כשיש לפחות 3 גיבויים." });
+  assert.deepEqual(V.backingView({ backing_open: true, backers: 1, backs: null }), { kind: "open", line: "גיבוי אחד. החלוקה בין הצדדים תוצג אחרי הבדיקה, כשיש לפחות 3 גיבויים." });
+  assert.deepEqual(V.backingView({ backing_open: true, backers: 0, backs: null }), { kind: "open", line: "עוד אין גיבויים. החלוקה בין הצדדים תוצג אחרי הבדיקה, כשיש לפחות 3 גיבויים." });
   // Even a split the server sent while open is never drawn (it never does: SEC-10).
   assert.equal(V.backingView({ backing_open: true, backers: 4, backs: { a: 3, b: 1 } }).kind, "open");
   assert.deepEqual(V.backingView({ backing_open: false, backers: 5, backs: { a: 3, b: 2 } }), { kind: "bars", a: 3, b: 2 });
-  assert.deepEqual(V.backingView({ backing_open: false, backers: 2, backs: null }), { kind: "hidden", line: "החלוקה בין הצדדים מוצגת רק כשיש לפחות 3 מגבים." });
+  assert.deepEqual(V.backingView({ backing_open: false, backers: 2, backs: null }), { kind: "hidden", line: "החלוקה בין הצדדים מוצגת רק כשיש לפחות 3 גיבויים." });
   assert.equal(V.share(3, 5), 60);
   assert.equal(V.share(0, 0), 0);
 });

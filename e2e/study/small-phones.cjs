@@ -322,7 +322,7 @@ const uncovered = (loc) =>
         await para.waitFor({ timeout: 20000 });
         await pause(1500); // the read marks and chips arrive and redraw the paragraphs
         await para.click({ position: { x: 10, y: 10 } });
-        await page.getByRole("button", { name: "תגובה או שאלה" }).click({ timeout: 8000 });
+        await page.getByRole("button", { name: "לכתוב לקבוצה" }).click({ timeout: 8000 });
         const ta = page.locator(".a-sheet .composer textarea");
         await ta.waitFor({ timeout: 8000 });
         await ta.focus();

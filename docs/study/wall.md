@@ -31,7 +31,7 @@ built, and Yoad's steps to turn it on. Branch `study/w4-j`, on top of
   "לא מתאים" (the house rule, "צולים את התרופה, אף פעם לא אנשים או
   מטופלים.") hides it from everyone but its author, who reads why. The
   marker or the author lifts a mark; the check's mark goes only with a fix.
-- **"תנו לי 3 מצחיקות"** (the wall's one action, "על איזו פסקה?", or the
+- **"לבקש 3 מצחיקות"** (the wall's one action, "על איזו פסקה?", or the
   paragraph's sheet): three drafts for one paragraph, one per technique
   (משחק מילים · חרוז · סצנה הזויה), with its deciding fact. Saved for the
   whole group by the paragraph's text: the next member who opens that
@@ -54,7 +54,7 @@ built, and Yoad's steps to turn it on. Branch `study/w4-j`, on top of
 - **On "יחד"**: "אסוציאציית השבוע" with "ביום חמישי מקריאים אותה בפגישה." and
   "לקיר", and the credit requests.
 - **The paragraph**: the sheet's "אסוציאציה" tab (K-1's frame) with the
-  paragraph's entries, "תנו לי 3 מצחיקות" · "משלי" · "צילום של שרבוט" and
+  paragraph's entries, "לבקש 3 מצחיקות" · "משלי" · "צילום של שרבוט" and
   "לקיר של ההרצאה"; N's chip row shows the leading entry's first words.
   Under a member's answer in the thread (K6): "להעביר לקיר האסוציאציות",
   the composer prefilled, with a credit request to the answer's author.

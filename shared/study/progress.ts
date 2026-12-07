@@ -111,7 +111,7 @@ export function calibrationPick(rows: readonly CalibrationRow[]): { row: Calibra
 
 /** "Me"'s progress row's line: what there is so far, from the counts. */
 export function progressLine(c: ProgressCounts | null): string {
-  if (!c || c.answers === 0) return `עוד אין תשובות. טווח מוכנות מופיע מ-${READINESS_MIN} תשובות לנושא.`;
+  if (!c || c.answers === 0) return `עוד אין תשובות. טווח מוכנות מופיע אחרי ${READINESS_MIN} תשובות בנושא.`;
   const parts: string[] = [`${count(c.answers, "תשובה אחת", "תשובות")} ב-28 הימים האחרונים`];
   if (c.danger_due) parts.push(c.danger_due === 1 ? "טעות ׳על בטוח׳ אחת להיום" : `${c.danger_due} טעויות ׳על בטוח׳ להיום`);
   else if (c.danger) parts.push(c.danger === 1 ? "טעות ׳על בטוח׳ אחת" : `${c.danger} טעויות ׳על בטוח׳`);

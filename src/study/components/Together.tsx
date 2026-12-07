@@ -28,9 +28,9 @@ import type { Comment, CommentKind, InRoom } from "../lib/api";
 export function timeAgo(iso: string, now = Date.now()): string {
   const m = Math.round((now - new Date(iso).getTime()) / 60000);
   if (m < 1) return "עכשיו";
-  if (m < 60) return `לפני ${m} דק׳`;
+  if (m < 60) return m === 1 ? "לפני דקה" : `לפני ${m} דק׳`;
   const h = Math.round(m / 60);
-  if (h < 24) return `לפני ${h} שע׳`;
+  if (h < 24) return h === 1 ? "לפני שעה" : h === 2 ? "לפני שעתיים" : `לפני ${h} שע׳`;
   const d = new Date(iso);
   return `${d.getDate()}.${d.getMonth() + 1}`;
 }

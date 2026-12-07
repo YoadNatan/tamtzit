@@ -29,7 +29,7 @@ of this branch.
   "קשה לנו · כדאי להאט" on the reader's own screen while reading aloud).
 - **The hooks wave 4 left for U**:
   - J's wall: "דרושות" and the request card "דרושה אסוציאציה. כמה מכם
-    שוכחים את זה: …" with its slide and "משלי" · "תנו לי 3 מצחיקות" on the
+    שוכחים את זה: …" with its slide and "משלי" · "לבקש 3 מצחיקות" on the
     paragraph; also at the top of the paragraph sheet's "אסוציאציה" tab. A
     paragraph whose wall has a winner is left out.
   - M's agenda: "נקודה חמה: {topic} · {aspect}" with its slide.

@@ -41,7 +41,7 @@ type Loaded = { state: DisputeState; row: DisputeRow | null; partTitle: string; 
 const codeOf = (e: unknown) => (e instanceof Error ? e.message : "");
 function words(e: unknown): string {
   const c = codeOf(e);
-  if (!c || c === "Failed to fetch" || c === "TypeError") return "אין חיבור כרגע. כדאי לבדוק את החיבור ולנסות שוב.";
+  if (c === "Failed to fetch" || c === "TypeError") return "אין חיבור כרגע. כדאי לבדוק את החיבור ולנסות שוב.";
   return failText(c, "dispute");
 }
 

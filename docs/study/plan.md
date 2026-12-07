@@ -17,13 +17,13 @@ the extras open early, with a meter instead of a lock (decision 3).
   לבד."), "מ-3 שבועות לפני · סבב משותף על כל הסיכומים · כ-3 שעות ביום"
   (2, 3 or 4 hours), "בחופש הלמידה · מבחנים קודמים ומה שלא ישב טוב · כ-10 שעות
   ביום" (8, 10 or 12), "כל הרצאה חוזרת 3 פעמים" (2-4) with the growing
-  gaps, and "כולם יכולים לערוך, וכל שינוי נשמר עם שם." Any member saves it;
+  gaps, and "כולם יכולים לערוך, וכל שינוי נשמר עם השם של מי שערכו אותו." Any member saves it;
   every change carries a name.
 - **A day** (s1): "מרתון · {title}" with "יום 6/14"; the phase and "המבחן
   ב-7.12"; the marathon meter ("ק״מ 21 ✓ כל הסיכומים נקראו" once every
   lecture was read by half the members · "ק״מ 42: המבחן"); decision 3's line
   **"התוכנית מדייקת ככל שמתרגלים: N מתוך M הרצאות עם נתונים"** and how far
-  the nearest lecture is ("עוד כ-12 תשובות ועוד אדם אחד להרצאה הבאה");
+  the nearest lecture is ("עוד כ-12 תשובות ועוד אדם אחד עד ההרצאה הבאה עם נתונים");
   **"המסלול הקבוצתי"** with "שינוי אחרון: {name}" and the day's blocks (the
   time, the lecture, its slides, "הקראה ומבחן קבוצתי, 5 שאלות", "בעוד 20
   דק׳" within 90 minutes, "הוזז מאתמול"); **"המסלול שלך" · "רק לך"**; the
@@ -85,7 +85,7 @@ the plan show "הלילה שלפני" with each lecture.
 
 | Meter | Words | From | Thresholds |
 |---|---|---|---|
-| The plan | "התוכנית מדייקת ככל שמתרגלים: N מתוך M הרצאות עם נתונים" · "עוד כ-{a} תשובות ועוד {p} להרצאה הבאה" | `study_group_plan_meter(plan)`: per lecture, first answers per member, question and day in 28 days, by current members, and how many more answers and people; a bucket (hot · warm · ok) only from 20 answers by 3 members | `PLAN` in `shared/study/meters.ts` (re-exported by `lane.ts`) = section G's `study_private.plan_lecture_answers()` 20, `plan_floor()` 3, `plan_window_days()` 28, `plan_hot_below()` 60, `plan_ok_from()` 80 |
+| The plan | "התוכנית מדייקת ככל שמתרגלים: N מתוך M הרצאות עם נתונים" · "עוד כ-{a} תשובות ועוד {p} עד ההרצאה הבאה עם נתונים" | `study_group_plan_meter(plan)`: per lecture, first answers per member, question and day in 28 days, by current members, and how many more answers and people; a bucket (hot · warm · ok) only from 20 answers by 3 members | `PLAN` in `shared/study/meters.ts` (re-exported by `lane.ts`) = section G's `study_private.plan_lecture_answers()` 20, `plan_floor()` 3, `plan_window_days()` 28, `plan_hot_below()` 60, `plan_ok_from()` 80 |
 | "הקבוצה צריכה אותך" | "עוד אין שאלה בשבילך" · "עוד כ-2 תשובות נכונות על {topic} לנושא הבא." | `study_needs_me_meter(group)`: her own topics mastered and her nearest topic | `NEEDS_ME` in `shared/study/meters.ts` (re-exported by `today.ts`) = section T's `study_private.needs_me_min_answers()` 3, `needs_me_master_pct()` 80, `needs_me_window_days()` 14, `needs_me_wait_hours()` 2 |
 | The exam eve | each empty part says what fills it | her own reads | `EVE_EMPTY` in `shared/study/eve.ts`; `LANE.EVE_DAYS` 2 |
 

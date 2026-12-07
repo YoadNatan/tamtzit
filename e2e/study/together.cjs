@@ -114,9 +114,9 @@ const notesOf = (page, part, blk) =>
     const para = noa.locator(`[data-part="1"] [data-blk="2"]`);
     await para.scrollIntoViewIfNeeded();
     await para.click({ position: { x: 10, y: 10 } });
-    await noa.getByRole("button", { name: "תגובה או שאלה" }).waitFor({ timeout: 5000 });
+    await noa.getByRole("button", { name: "לכתוב לקבוצה" }).waitFor({ timeout: 5000 });
     steps.selectedOutline = await para.evaluate((el) => `${getComputedStyle(el).outlineStyle} focused=${document.activeElement === el}`);
-    await noa.getByRole("button", { name: "תגובה או שאלה" }).click();
+    await noa.getByRole("button", { name: "לכתוב לקבוצה" }).click();
     await noa.getByRole("radio", { name: "שאלה לקבוצה" }).click();
     await noa.locator(".composer textarea").fill("למה Acetazolamide מפסיקה לעבוד אחרי כמה ימים?");
     await noa.getByRole("button", { name: "לשלוח" }).click();

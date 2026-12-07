@@ -248,7 +248,7 @@ const boxIn = (loc) => loc.evaluate((el) => {
       ok.push("and not from its author, who reads why");
 
       /* ── 5. "תנו לי 3" ── */
-      await noa.getByRole("button", { name: "תנו לי 3 מצחיקות" }).click();
+      await noa.getByRole("button", { name: "לבקש 3 מצחיקות" }).click();
       const pick = noa.locator(".a-sheet", { hasText: "על איזו פסקה?" });
       await pick.waitFor({ timeout: 10000 });
       a11y.push(...(await snap(noa, out, "j-5-pick")));
@@ -256,7 +256,7 @@ const boxIn = (loc) => loc.evaluate((el) => {
       await noa.waitForURL(/x=drafts/, { timeout: 15000 });
       await noa.getByText("כ-$0.02 · נשמרות לכל הקבוצה · נשארו היום 5").waitFor({ timeout: 15000 });
       a11y.push(...(await snap(noa, out, "j-6-drafts-ask")));
-      await noa.locator(".wall-ask").getByRole("button", { name: "תנו לי 3 מצחיקות" }).click();
+      await noa.locator(".wall-ask").getByRole("button", { name: "לבקש 3 מצחיקות" }).click();
       await noa.locator(".wall-draft").nth(2).waitFor({ timeout: 15000 });
       await noa.getByRole("button", { name: "לפרסם כמו שהיא" }).first().waitFor({ timeout: 10000 });
       steps.drafts = await noa.locator(".wall-draft .a-chip").allInnerTexts();
@@ -354,7 +354,7 @@ const boxIn = (loc) => loc.evaluate((el) => {
       db.comments.push({ id: "c0c00001-0000-4000-8000-000000000001", lecture_id: L, part_idx: 2, anchor: 2, quote: "", kind: "question", body: "איך זוכרים שהן החזקות?", author_id: id("שוהם"), parent_id: null, resolved: false, created_at: t });
       db.comments.push({ id: "c0c00001-0000-4000-8000-000000000002", lecture_id: L, part_idx: 2, anchor: 2, quote: "", kind: "comment", body: "חושבים על הלולאה הארוכה: עד 25% מה-Na⁺.", author_id: id("איתי"), parent_id: "c0c00001-0000-4000-8000-000000000001", resolved: false, created_at: t });
       const sk = await open("שוהם");
-      await act(sk, MECH, "תגובה או שאלה");
+      await act(sk, MECH, "לכתוב לקבוצה");
       await sk.getByRole("button", { name: "להעביר לקיר האסוציאציות" }).click();
       await sk.waitForURL(/x=post/, { timeout: 15000 });
       expect((await sk.getByLabel("האסוציאציה").inputValue()).includes("הלולאה הארוכה") && (await sk.getByText("לתת קרדיט לאיתי?").count()) === 1, "K6: the composer prefilled with the answer, a credit to its author offered");

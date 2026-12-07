@@ -94,7 +94,7 @@ code, off until a key and the owner's approval: [`RELEASE-Y2.md`](RELEASE-Y2.md)
    model's month at this rate.
 4. **The results:** "תוצאות" shows a card per model (quality as the match
    with the key, the price a call and a month, refusals, false rejects).
-   The recommendation ("Claude Haiku 5.5 זול פי …, ותאם למפתח ב-…%") shows
+   The recommendation ("Claude Haiku 5.5 זול פי …, והתאים למפתח ב-…%") shows
    only after **20 checked questions for both models** with the match within
    2 points and no more false rejects; under 50 it says "מדגם קטן". Its button
    "להשתמש בו ל״…״" opens the route sheet; "להחליף" sets that kind's model,

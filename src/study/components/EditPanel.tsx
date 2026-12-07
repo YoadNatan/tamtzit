@@ -523,7 +523,7 @@ function ProposalView({
               <span className="k-ok">
                 <Icon name="check" size={14} />
               </span>
-              <span>עדכון ב״היום״ למי שכבר תרגלו אותן</span>
+              <span>מי שכבר תרגלו אותן יקבלו ״עדכון בסיכום״ ב״היום״</span>
             </div>
           ) : null}
         </div>

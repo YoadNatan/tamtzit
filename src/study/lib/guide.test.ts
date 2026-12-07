@@ -395,7 +395,7 @@ test("the sandbox route: on with the guide, and without it what it always was (t
 
 test("the paragraph's actions are named as the build has them", () => {
   assert.equal(paragraphActions(flagSet([])), "להגיב או לשאול את הקבוצה");
-  assert.equal(paragraphActions(flagSet(W4)), "להגיב או לשאול את הקבוצה, להציע תיקון, להוסיף אסוציאציה, לקבל תשובה מהשקפים");
+  assert.equal(paragraphActions(flagSet(W4)), "להגיב או לשאול את הקבוצה, להציע תיקון, להוסיף אסוציאציה ולקבל תשובה מהשקפים");
 });
 
 test("every sentence is gender-neutral and short", () => {
@@ -453,7 +453,7 @@ test("the copy reads whole: no stray fragment, no dangling ending", () => {
   assert.ok(!text.includes("כאן זה."), "no \"כאן זה.\"");
   for (const line of text.split("\n")) assert.ok(!/\. רק (לך|אצלך)\.$/.test(line), `no dangling "רק לך.": ${line}`);
   // The STOP lines and the hints are said as they are written.
-  for (const line of Object.values(STOP_LINE)) assert.ok(!line.includes("כאן זה") && line.startsWith("לחיצה כאן"), line);
+  for (const line of Object.values(STOP_LINE)) assert.ok(!/(^|\s)כאן זה/.test(line) && line.startsWith("לחיצה כאן"), line);
   const source = readFileSync(join(root, "src/study/lib/guide.ts"), "utf8");
   assert.ok(!/\. רק (לך|אצלך)\."/.test(source), "no sentence of the registry ends on a lone \"רק לך.\"");
 });

@@ -61,7 +61,7 @@ export default function PracticeTab({ lc, spot }: { lc: LectureCtx; spot: Spot }
     setChecking(id);
     try {
       await (kind === "question" ? questionStillTrue(id) : cardStillTrue(id));
-      lc.ctx.say(kind === "question" ? "סימנת שהשאלה עדיין נכונה. היא חוזרת לתרגול." : "סימנת שהכרטיסייה עדיין נכונה. היא חוזרת לחזרות.");
+      lc.ctx.say(kind === "question" ? "סימנת שהשאלה עדיין נכונה. היא חוזרת לתרגול." : "סימנת שהכרטיסייה עדיין נכונה. היא תופיע שוב בחזרות.");
       setTry((n) => n + 1);
     } catch (e) {
       lc.ctx.say(failText(e instanceof Error ? e.message : "", kind === "question" ? "practice" : "cards"));

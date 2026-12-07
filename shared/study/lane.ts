@@ -332,7 +332,7 @@ export function planMeter(rows: readonly MeterRow[]): { head: string; next: stri
   if (!wait.length) return { head, next: "", have, total };
   const best = [...wait].sort((a, b) => a.answers_short + 10 * a.members_short - (b.answers_short + 10 * b.members_short))[0];
   const parts = [best.answers_short > 0 ? `עוד כ-${best.answers_short} תשובות` : "", best.members_short > 0 ? morePeople(best.members_short) : ""].filter(Boolean);
-  return { head, next: `${parts.join(" ו")} להרצאה הבאה`, have, total };
+  return { head, next: `${parts.join(" ו")} עד ההרצאה הבאה עם נתונים`, have, total };
 }
 
 const DAY_NAMES = ["ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"];
@@ -381,11 +381,11 @@ export function slipPrices(plan: Pick<GroupPlan, "exam_date">, missedDay: string
 /** How many ≈50-minute blocks a read of these minutes is. */
 export const blocksIn = (min: number): number => Math.max(1, Math.round(min / LANE.BLOCK_MIN));
 
-/** "שני בלוקים, עד 12:40" for a long read (plan.html s1), or "". */
+/** "2 ישיבות קריאה, עד 12:40" for a long read (plan.html s1), or "". */
 export function blocksLine(min: number, end?: string): string {
   const n = blocksIn(min);
   if (n < 2) return "";
-  return `${n === 2 ? "שני בלוקים" : `${n} בלוקים`}${end ? `, עד ${end}` : ""}`;
+  return `${n} ישיבות קריאה${end ? `, עד ${end}` : ""}`;
 }
 
 export function blockRow(b: Block, facts: Record<string, LectureFact>, next?: Block, end?: string): { title: string; line: string; slides: [number, number] | null } {

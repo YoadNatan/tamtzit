@@ -176,7 +176,7 @@ export default function PlanScreen({ route, ctx }: ScreenProps<"plan">) {
             לבנות תוכנית
           </RouteLink>
         </section>
-        <p className="a-small a-muted">כולם יכולים לערוך, וכל שינוי נשמר עם שם.</p>
+        <p className="a-small a-muted">כולם יכולים לערוך, וכל שינוי נשמר עם השם של מי שערכו אותו.</p>
       </main>
     );
 

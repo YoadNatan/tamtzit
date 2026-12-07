@@ -141,7 +141,7 @@ test("below the floor the meter says how many more people, in the floor's own nu
   const short: MeterRow = { lecture_id: "x", answers: 40, answers_short: 0, members_short: 1, bucket: null };
   const m = planMeter([short]);
   assert.equal(m.have, 0);
-  assert.equal(m.next, "עוד אדם אחד להרצאה הבאה");
+  assert.equal(m.next, "עוד אדם אחד עד ההרצאה הבאה עם נתונים");
 });
 
 test("A2's and E's meters count the member's own rows against these numbers", () => {

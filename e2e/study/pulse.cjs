@@ -205,7 +205,7 @@ const NUMBERS_OR_NAMES = new RegExp(`(\\d+ (מכם|אנשים|חברים|תרג�
       const r = await open("רוני", `/?v=pulse&l=${L}`);
       await r.locator('[data-meter="waiting"]').waitFor({ timeout: 15000 });
       const wait = await r.locator('[data-meter="waiting"]').innerText();
-      expect(/מי שבקבוצה שבוע לפחות/.test(wait) && /הוא ייפתח לך בעוד 5 ימים/.test(wait) && !/חשבון/.test(wait), `P-14 with the days left, no account (${wait.replace(/\n/g, " ")})`);
+      expect(/רואים אחרי שבוע בקבוצה/.test(wait) && /אצלך הוא ייפתח בעוד 5 ימים/.test(wait) && !/חשבון/.test(wait), `P-14 with the days left, no account (${wait.replace(/\n/g, " ")})`);
       expect((await r.locator(".pulse-section:not(.pulse-mine)").count()) === 0, "none of the group's words");
       expect((await r.locator(".pulse-mine .pulse-row").count()) === 3, "his own rows");
       await shot(r, "u-6-waiting");
@@ -237,7 +237,7 @@ const NUMBERS_OR_NAMES = new RegExp(`(\\d+ (מכם|אנשים|חברים|תרג�
       expect(!P.out.has(id("נועה")), "her row is gone");
       await go(n, `/?v=pulse&l=${L}`);
       await n.locator('[data-meter="waiting"]').waitFor({ timeout: 15000 });
-      expect(/הוא ייפתח לך מחר/.test(await n.locator('[data-meter="waiting"]').innerText()), "back in: the next night counts her (\"מחר\")");
+      expect(/אצלך הוא ייפתח מחר/.test(await n.locator('[data-meter="waiting"]').innerText()), "back in: the next night counts her (\"מחר\")");
       P.night(all.filter((u) => u !== id("רוני")));
       await go(n, `/?v=pulse&l=${L}`);
       await n.locator(".pulse-row").first().waitFor({ timeout: 15000 });
@@ -259,9 +259,9 @@ const NUMBERS_OR_NAMES = new RegExp(`(\\d+ (מכם|אנשים|חברים|תרג�
         expect(/דרושה אסוציאציה\. כמה מכם שוכחים את זה: Furosemide/.test(await need.innerText()) && /ש׳ 6/.test(await need.innerText()), "J's \"דרושה אסוציאציה\" with the card and its slide");
         expect((await s.locator(".wall-list .empty").count()) === 0, "no empty line beside a request");
         await shot(s, "u-10-wall-needed");
-        await need.getByRole("button", { name: "תנו לי 3 מצחיקות" }).click();
+        await need.getByRole("button", { name: "לבקש 3 מצחיקות" }).click();
         await s.waitForURL((u) => u.search.includes("x=drafts") && u.search.includes("at=2.2"), { timeout: 15000 });
-        expect(true, "\"תנו לי 3 מצחיקות\" opens the paragraph's drafts");
+        expect(true, "\"לבקש 3 מצחיקות\" opens the paragraph's drafts");
         await go(s, `/?v=wall&l=${L}&t=needed`);
         await s.locator(".wall-needed").getByRole("button", { name: "משלי" }).click();
         await s.waitForURL((u) => u.search.includes("x=post") && u.search.includes("at=2.2"), { timeout: 15000 });
