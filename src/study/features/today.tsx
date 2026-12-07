@@ -33,13 +33,18 @@ import type { Ctx } from "./types";
  *  - lane (G, row 9, flags.groupPlan): the private lane's rows that Today
  *    has no row for (a relearning round that is due, a lecture the group
  *    read without her), from lib/laneMine.ts (package G, decision 3).
+ *  - review (F5, row 11, flags.review): the member's due review steps,
+ *    study_my_review, from lib/reviewRows.ts (package RV, slice 2), each
+ *    opening ?v=practice&s=u.<lecture>.
  *  - loot (H, row 7) comes through study_today. */
 export type TodaySlot = (ctx: Ctx) => Promise<QueueItem[]>;
-export const TODAY_SLOTS: { again: TodaySlot; pulse: TodaySlot; lane: TodaySlot } = {
+export const TODAY_SLOTS: { again: TodaySlot; pulse: TodaySlot; lane: TodaySlot; review: TodaySlot } = {
   again: async (ctx) => (await import("../lib/todaySlots")).againRows(ctx.group.id), // Q-2 (A2's counts)
   pulse: async (ctx) => (await import("../lib/todaySlots")).pulseRows(ctx.group.id), // U-2
   // G (decision 3: usable early): the private lane's due rounds and catch-ups, from the group's plan.
   lane: async (ctx) => (await import("../lib/laneMine")).laneItems(ctx.group.id, ctx.userId),
+  // Slice 2 (docs/study/review.md): a lecture read, back after 1, 3, 7, 14 and 30 days.
+  review: async (ctx) => (await import("../lib/reviewRows")).reviewToday(ctx.group.id),
 };
 
 /** Today (?v=today, "/" with flags.today; run=1 the session). */

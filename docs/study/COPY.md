@@ -521,6 +521,15 @@ words, and every count goes through ״שאלה אחת״ for one.
 | The points read from each summary | עובדות מרכזיות: the name from now on; slice 1's help still says ״הנקודות שצריך לדעת״, as the screens do, until one change renames every place (one screen never shows two names) |
 | How much of a lecture the bank covers | {p}% מההרצאה מכוסה בבנק |
 
+### New words: remember over time (`review.md`, slice 2)
+
+The review rows' words live in `shared/study/review.ts` and `today.ts`,
+״אוטומציות״'s in `shared/study/autos.ts`, the reader's in its components.
+
+| Concept | Now |
+|---|---|
+| Back to ״אוטומציות״ | → לאוטומציות |
+
 ### New words: uploaded sheets (`sheets.md`, release A0)
 
 Design-exams §6's vocabulary, as built in O2 and O3. **תשובה** is the final

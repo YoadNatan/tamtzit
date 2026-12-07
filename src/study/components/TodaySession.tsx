@@ -220,18 +220,20 @@ function TodayUnclear({ ctx, row, onDone }: { ctx: Ctx; row: UnclearRow; onDone:
   );
 }
 
-/** Another package's row (Q-2's mistakes, U's topic, G's lane): its route, or a plain step.
+/** Another package's row (Q-2's mistakes, U's topic, G's lane, a review): its route, or a plain step.
  *  `run` items of Q-2's row in a row are one session of that many questions. */
 function TodayOther({ ctx, item, run = 1, onDone }: { ctx: Ctx; item: QueueItem; run?: number; onDone: () => void }) {
   const given = item.ref?.route as Route | undefined;
   const route: Route | undefined = given && given.v === "practice" && item.kind === "again" ? { ...given, n: practiceSize(run) } : given;
   const row = ROWS[rowOf(item)];
+  // A review (slice 2): ״חזרה על ״{lecture}״״, with when she read it (the item's own chip).
+  const title = item.kind === "review" ? rowLabel("review", 1, { topic: item.example }) : item.example || (item.kind === "again" ? rowLabel("again", run) : row?.chip) || "";
   return (
     <>
       <section className="a-card t-other">
         <div className="a-row between">
-          <b dir="rtl">{isolateLatin(item.example || (item.kind === "again" ? rowLabel("again", run) : row?.chip) || "", `to${item.key}`)}</b>
-          {row ? <span className={`a-chip${row.tone ? ` ${row.tone}` : ""}`}>{row.chip}</span> : null}
+          <b dir="rtl">{isolateLatin(title, `to${item.key}`)}</b>
+          {row ? <span className={`a-chip${row.tone ? ` ${row.tone}` : ""}`}>{item.chip ?? row.chip}</span> : null}
         </div>
       </section>
       <StickyActions>
@@ -340,7 +342,7 @@ export default function TodaySession({ ctx }: { ctx: Ctx }) {
       </Suspense>
     );
 
-  const chip = ROWS[rowOf(item)]?.chip;
+  const chip = item.chip ?? ROWS[rowOf(item)]?.chip;
   return (
     <main className="today t-session" data-kind={item.kind}>
       <Top ctx={ctx} done={plan.i} total={total} chip={chip} />

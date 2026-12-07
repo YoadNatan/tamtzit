@@ -2,6 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import { TrapChip } from "../features/extras";
 import { ASPECTS } from "../../../shared/study/aspects";
 import { studyDay } from "../../../shared/study/day";
+import type { ReviewRow } from "../../../shared/study/review";
 import type { ScreenProps } from "../features/types";
 import { paragraphPractice, practiceable } from "../lib/anchorTab";
 import { getLecture, getSections, lectureTitles, listLectures, partTitles, type Lecture } from "../lib/api";
@@ -73,6 +74,8 @@ const SheetSimilar = lazy(() => import("./SimilarSheet").then((m) => ({ default:
 const TwinChip = lazy(() => import("./SimilarSheet").then((m) => ({ default: m.TwinChip })));
 /** Practice first's tip at a set's end (slice 1, T2; package PF, only with VITE_STUDY_PRACTICE_FIRST). */
 const TipLine = lazy(() => import("./TipLine"));
+/** A review step's end (slice 2; package RV, only with VITE_STUDY_REVIEW): when the lecture comes back. */
+const ReviewEnd = lazy(() => import("./ReviewEnd"));
 /** An open or a numeric question (section O 2): answered in SheetAnswer, not by choosing. */
 const sheetForm = (q: Pick<PublicQuestion, "form"> | undefined): boolean => Boolean(flags.sheetForms && q && (q.form === "open" || q.form === "numeric"));
 
@@ -139,8 +142,9 @@ const firstWords = (text: string, n = 8) => {
 };
 const codeOf = (e: unknown) => (e instanceof Error ? e.message : String(e ?? ""));
 
-/** The scope's questions: every one, active or not (pickQueue takes the active ones). */
-async function scopeQuestions(scope: S.Scope, groupId: string): Promise<PublicQuestion[]> {
+/** The scope's questions: every one, active or not (pickQueue takes the active ones).
+ *  A review step's come from its row (study_my_review), read by the screen first. */
+async function scopeQuestions(scope: S.Scope, groupId: string, review?: ReviewRow | null): Promise<PublicQuestion[]> {
   switch (scope.kind) {
     case "lecture":
       return listLectureQuestions(scope.lecture);
@@ -182,6 +186,15 @@ async function scopeQuestions(scope: S.Scope, groupId: string): Promise<PublicQu
       const d = await openSet(scope.set);
       const at = new Map(d.items.map((i) => [i.question_id, i.pos]));
       const qs = d.items.length ? sheetSafe(await listQuestionsByIds(d.items.map((i) => i.question_id))) : [];
+      return qs.sort((a, b) => (at.get(a.id) ?? 0) - (at.get(b.id) ?? 0));
+    }
+    case "review": {
+      // A lecture's review step (slice 2): its key questions in the row's order, as many as today's
+      // minutes ask. Without a row (a saved session resuming) none: the saved ids are loaded by id.
+      if (!review || review.state !== "due") return [];
+      const ids = (await import("../lib/reviewRows")).reviewSessionIds(review);
+      const at = new Map(ids.map((x, i) => [x, i]));
+      const qs = ids.length ? sheetSafe(await listQuestionsByIds(ids)) : [];
       return qs.sort((a, b) => (at.get(a.id) ?? 0) - (at.get(b.id) ?? 0));
     }
     case "paragraph": {
@@ -258,6 +271,8 @@ function parentOf(scope: S.Scope | null): Route {
   if (scope?.kind === "paragraph") return { v: "lecture", l: scope.lecture, at: { part: scope.part, anchor: scope.anchor } };
   if (scope?.kind === "again") return { v: "progress" };
   if (scope?.kind === "set") return { v: "sets", k: scope.set };
+  // A review step opens from ״החזרה של היום״ (slice 2) and goes back there.
+  if (scope?.kind === "review") return { v: "today" };
   return { v: "practice" };
 }
 
@@ -292,6 +307,8 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
   const [endStats, setEndStats] = useState<Stats | null>(null);
   const [askName, setAskName] = useState(false);
   const setId = scope?.kind === "set" ? scope.set : null;
+  /** A review step's row as this screen started it (slice 2): its end line compares the row after with it. */
+  const reviewBefore = useRef<ReviewRow | null>(null);
   const timedOut = useRef<string | null>(null);
   /** Practice first (slice 1): this screen's answers per lecture, until one reaches 5 (the guide's mark ״five״, once). */
   const perLecture = useRef<Map<string, number> | null>(new Map());
@@ -319,7 +336,7 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
     async (timed: boolean, pick?: S.SessionPick): Promise<{ data: Data; state: S.SessionState | null }> => {
       if (!scope) return { data: { byId: {}, candidates: [], latest: new Map(), mistakes: [], hidden: new Set(), ...NO_AGAIN }, state: null };
       const [candidates, latest, mistakes, more, signals] = await Promise.all([
-        scopeQuestions(scope, groupId),
+        scopeQuestions(scope, groupId, reviewBefore.current),
         myLatest(groupId),
         myMistakes(groupId),
         againOf(scope, groupId),
@@ -356,7 +373,12 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
     (async () => {
       if (!scope) return setPhase("empty");
       const start = S.peekStart(ctx.userId, route);
-      const saved = start ? null : S.loadSession(storeKey);
+      let saved = start ? null : S.loadSession(storeKey);
+      // A review step saved on an earlier study day is over: today's row asks afresh (slice 2).
+      if (saved && scope.kind === "review" && studyDay(saved.shownAt) !== studyDay(Date.now())) {
+        S.dropSession(storeKey);
+        saved = null;
+      }
       if (saved && saved.key === key) {
         const [candidates, latest, mistakes, more] = await Promise.all([scopeQuestions(scope, groupId), myLatest(groupId), myMistakes(groupId), againOf(scope, groupId)]);
         const byId: Record<string, PublicQuestion> = Object.fromEntries(candidates.map((q) => [q.id, q]));
@@ -368,6 +390,13 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
         setS(saved);
         setPhase("ready");
         return;
+      }
+      if (scope.kind === "review") {
+        // The lecture's row now: nothing due (an old link, a step already sat today) opens its practice (D-12).
+        const row = (await (await import("../lib/reviewRows")).myReview(groupId)).find((x) => x.lecture_id === scope.lecture) ?? null;
+        if (!alive) return;
+        if (!row || row.state !== "due") return ctx.go({ v: "practice", l: scope.lecture }, { replace: true });
+        reviewBefore.current = row;
       }
       const r = await newRound(start?.timed ?? false, start?.pick);
       if (!alive) return;
@@ -781,7 +810,7 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
       {backWords === BACK_LABEL.exams && scope?.kind === "exam" && data?.examKinds?.[scope.exam] === "sheet" ? "→ לדף" : backWords}
     </button>
   );
-  const lectureTitle = scope?.kind === "lecture" || scope?.kind === "paragraph" ? titles[scope.lecture] : undefined;
+  const lectureTitle = scope?.kind === "lecture" || scope?.kind === "paragraph" || scope?.kind === "review" ? titles[scope.lecture] : undefined;
   const examTitle = scope?.kind === "exam" ? data?.examTitles?.[scope.exam] : undefined;
   const title =
     scope?.kind === "mistakes" ? (
@@ -790,6 +819,15 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
       "חוזרות היום"
     ) : scope?.kind === "mockWrong" ? (
       "הטעויות מהסימולציה"
+    ) : scope?.kind === "review" ? (
+      // ״החזרה של היום״'s row, as it was labelled there (slice 2).
+      lectureTitle ? (
+        <>
+          חזרה על ״<bdi>{lectureTitle}</bdi>״
+        </>
+      ) : (
+        "חזרה על הרצאה"
+      )
     ) : scope?.kind === "set" ? (
       // The set's own name (a sheet's set is long: "שאלות דומות · תרגיל 3 · …"), whole on a phone; "תרגול" without one.
       setInfo?.title ? (
@@ -959,7 +997,7 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
         onSlide={(n) => openSlide(n, l)}
         chips={
           <>
-            {scope?.kind !== "lecture" && scope?.kind !== "paragraph" && l && titles[l] ? (
+            {scope?.kind !== "lecture" && scope?.kind !== "paragraph" && scope?.kind !== "review" && l && titles[l] ? (
               <span className="a-chip pq-source">
                 <bdi>{titles[l]}</bdi>
               </span>
@@ -1136,6 +1174,12 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
             </b>{" "}
             <span>נכונות</span> <span className="a-chip">{setId ? SETS.stats.onlyMe : "רק לך"}</span>
           </p>
+          {scope?.kind === "review" ? (
+            // Slice 2: when the lecture comes back, and ״לא לחזור על ההרצאה הזו״ (package RV).
+            <Suspense fallback={null}>
+              <ReviewEnd ctx={ctx} lecture={scope.lecture} before={reviewBefore.current} />
+            </Suspense>
+          ) : null}
           {flags.practiceFirst && setId && finish && !s.timed ? (
             // T2 (slice 1): a low first score is expected; the wrong ones come back in ״הטעויות שלי״.
             <Suspense fallback={null}>
@@ -1233,11 +1277,21 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
             </div>
           ) : null}
           {left > 0 ? <p className="a-muted">{left === 1 ? "נשארה עוד שאלה אחת שלא ענית עליה." : `נשארו עוד ${left} שאלות שלא ענית עליהן.`}</p> : null}
-          <button type="button" className="a-btn ghost pq-back" onClick={close}>
-            חזרה לתרגול
-          </button>
+          {scope?.kind === "review" ? null : (
+            <button type="button" className="a-btn ghost pq-back" onClick={close}>
+              חזרה לתרגול
+            </button>
+          )}
         </section>
-        {setId && wrongAgain.length ? (
+        {scope?.kind === "review" ? (
+          // A review step is sat once a day (what was wrong comes back tomorrow): no second round
+          // here, only on with ״החזרה של היום״.
+          <StickyActions>
+            <button type="button" className="a-btn primary wide pq-review-on" onClick={close}>
+              להמשיך
+            </button>
+          </StickyActions>
+        ) : setId && wrongAgain.length ? (
           // A set's end (design §5.10): going over the mistakes is the free primary.
           <StickyActions>
             <button type="button" className="a-btn primary wide" onClick={onlyWrong}>

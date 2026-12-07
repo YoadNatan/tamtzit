@@ -62,7 +62,7 @@ const VALID: Record<string, (x: string, v: string) => boolean> = {
   c: (x, v) => (v === "course" || v === "upload" || v === "ask" || v === "mock" ? UUID(x) : x.length <= 200),
   many: (x) => x === "1",
   seg: (x) => ["exams", "lectures", "made"].includes(x),
-  s: (x) => x.length <= 200 && (!/^[pbrxwk]\./.test(x) || /^p\.[0-9a-f-]{36}\.\d+\.\d+$|^b\.[0-9a-f-]{36}\.[1-9]\d{0,2}$|^[rxwk]\.[0-9a-f-]{36}$/.test(x)),
+  s: (x) => x.length <= 200 && (!/^[pbrxwku]\./.test(x) || /^p\.[0-9a-f-]{36}\.\d+\.\d+$|^b\.[0-9a-f-]{36}\.[1-9]\d{0,2}$|^[rxwku]\.[0-9a-f-]{36}$/.test(x)),
   t: (x, v) => (v === "wall" ? ["top", "new", "needed", "mine"].includes(x) : x.length <= 200),
   first: (x) => x.length <= 500,
   new: (x) => x === "1",
@@ -230,6 +230,8 @@ const ALL_ROUTES: Route[] = [
   { v: "models", x: "board", k: "fix_check" }, // a kind's results
   { v: "models", x: "routes" }, // "מי כותב מה"
   { v: "models", r: ID }, // one run
+  { v: "autos" }, // ״אוטומציות״ (flags.review): what happens without a press
+  { v: "practice", s: `u.${ID}` }, // a lecture's review step (flags.review)
 ];
 
 test("routeUrl writes every route of §5.2 and §12.2.1 so parseRoute reads it back exactly", () => {
@@ -367,6 +369,8 @@ test("tabOf: the spec's four tabs, Today's set, and immersive screens with none"
     [{ v: "models", x: "board", k: "solver" }, "me", "me"],
     [{ v: "models", x: "new" }, null, null], // a new comparison: a back arrow
     [{ v: "models", r: ID }, null, null], // a run: a back arrow
+    [{ v: "autos" }, "me", "me"], // ״אוטומציות״ opens from "שלי"
+    [{ v: "practice", s: `u.${ID}` }, null, null], // a review step: a session
   ];
   for (const [r, without, withToday] of cases) {
     assert.equal(tabOf(r, off), without, `${routeUrl(r)} without Today`);
@@ -894,6 +898,34 @@ test("?v=models: the owner's tabs, a run and a kind with the flag; without it, t
   assert.deepEqual(parseRoute("?v=models&r=nope"), { v: "models" }, "a run's id is an id");
   assert.equal(routeUrl({ v: "models", x: "board", k: "solver" }), "/?v=models&x=board&k=solver");
   assert.equal(BACK_LABEL.models, "→ להשוואות");
+});
+
+test("?v=autos and s=u.<lecture> (slice 2): with review; without it, home and the lecture's practice, with no notice", () => {
+  const base = { VITE_STUDY_QUESTIONS: "1", VITE_STUDY_PRACTICE: "1", VITE_STUDY_TODAY: "1" };
+  const on = flagsFrom({ ...base, VITE_STUDY_REVIEW: "1" });
+  const off = flagsFrom(base);
+  const offNone = flagsFrom({ VITE_STUDY_QUESTIONS: "1", VITE_STUDY_PRACTICE: "1" });
+  assert.ok(on.review && !off.review && !offNone.review);
+  // ״אוטומציות״: under "שלי"; without the flag, the home (as models' and notify's).
+  assert.deepEqual(parseRoute("?v=autos"), { v: "autos" });
+  assert.deepEqual(parseRoute("?v=autos&x=set&l=" + ID), { v: "autos" }, "it takes no parameter");
+  assert.equal(routeUrl({ v: "autos" }), "/?v=autos");
+  assert.deepEqual(allowed({ v: "autos" }, on), { route: { v: "autos" } });
+  assert.deepEqual(allowed({ v: "autos" }, off), { route: { v: "today" } }, "Today is the home, and nothing is said");
+  assert.deepEqual(allowed({ v: "autos" }, offNone), { route: { v: "library" } }, "the library is the home until Today");
+  assert.equal(tabOf({ v: "autos" }, on), "me");
+  assert.equal(BACK_LABEL.autos, "→ לאוטומציות");
+  // A review step: its lecture's key (u.<id>); without review, that lecture's practice, with no notice.
+  const u = `u.${ID}`;
+  assert.deepEqual(parseRoute(`?v=practice&s=${u}`), { v: "practice", s: u });
+  assert.deepEqual(parseRoute("?v=practice&s=u.nope"), { v: "practice" }, "u. is a keyed session");
+  assert.deepEqual(parseRoute(`?v=practice&s=${u}.2`), { v: "practice" }, "a lecture's id and nothing after it");
+  assert.equal(routeUrl({ v: "practice", s: u }), `/?v=practice&s=${u}`);
+  assert.deepEqual(allowed({ v: "practice", s: u }, on), { route: { v: "practice", s: u } });
+  assert.deepEqual(allowed({ v: "practice", s: u }, off), { route: { v: "practice", l: ID } }, "a stale row's link: the lecture's practice");
+  assert.deepEqual(allowed({ v: "practice", l: ID2, s: u }, off), { route: { v: "practice", l: ID2 } });
+  assert.deepEqual(allowed({ v: "practice", s: u }, flagsFrom({ VITE_STUDY_QUESTIONS: "1" })), { route: { v: "practice", l: ID }, notice: NOTICE.off }, "without practice, as every session: the key names its lecture");
+  assert.equal(tabOf({ v: "practice", s: u }, on), null, "a session");
 });
 
 test("VITE_STUDY_MAKE: practice sets' generator, on practice, with no SQL section of its own", () => {

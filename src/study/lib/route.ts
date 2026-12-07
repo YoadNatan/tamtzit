@@ -38,6 +38,7 @@ export type Route =
   //      Practice sets (flags.make): new is "סט חדש", also without l (the screen picks the lecture);
   //      from=m (with new): the member's mistakes' parts prefilled
   //   s=k.<set> (flags.sets): solving a practice set, its questions in the set's order
+  //   s=u.<lecture> (flags.review): a lecture's review step, its key questions (״החזרה של היום״'s review row)
   | { v: "exams"; e?: string; c?: string; isNew?: true | "sheet"; l?: string } // new=sheet (flags.sheets): a sheet, with its lecture (l)
   | { v: "quiz"; q?: string; l?: string; c?: string; isNew?: true; mk?: string; m?: string; preset?: "end" | "coffee" | "stop"; pf?: number; pt?: number } // m, preset, pf, pt: Z/M, from a meeting or a part range
   | { v: "cards"; l?: string; s?: string } // s: today · l.<lecture> · c.<course>
@@ -63,7 +64,8 @@ export type Route =
   | { v: "install" } // adding the app to the home screen (docs/study/install.md), its steps for this device
   | { v: "notify"; x?: "set" } // notifications (section R): the inbox; x=set its settings
   | { v: "sets"; k?: string; l?: string } // practice sets (flags.sets): the shelf (l: the sets on a lecture); k: a set (being made, then its page)
-  | { v: "models"; x?: ModelsTab; r?: string; k?: string }; // "השוואת מודלים" (flags.models): the owner's tabs (x), a run (r), a kind (k: a route key)
+  | { v: "models"; x?: ModelsTab; r?: string; k?: string } // "השוואת מודלים" (flags.models): the owner's tabs (x), a run (r), a kind (k: a route key)
+  | { v: "autos" }; // ״אוטומציות״ (flags.review): what the app does without a press, under "שלי"
 
 export type Tab = "today" | "library" | "practice" | "group" | "me";
 
@@ -96,6 +98,7 @@ const KEYED = [
   { prefix: "x.", re: new RegExp(`^x\\.${UUID}$`) },
   { prefix: "w.", re: new RegExp(`^w\\.${UUID}$`) },
   { prefix: "k.", re: new RegExp(`^k\\.${UUID}$`) },
+  { prefix: "u.", re: new RegExp(`^u\\.${UUID}$`) },
 ];
 
 const id = (x: string | null): string | undefined => (x && ID.test(x) ? x : undefined);
@@ -276,6 +279,8 @@ export function parseRoute(search: string, _hash?: string): Route {
       const k = g("k");
       return clean({ v: "models" as const, x, r, k: x === "new" || x === "board" ? (k && ROUTE_KEY.test(k) ? k : undefined) : undefined });
     }
+    case "autos":
+      return { v: "autos" };
     case null: {
       const l = id(g("l"));
       return l ? lecture(l, q) : { ...HOME };
@@ -499,6 +504,7 @@ export function tabOf(r: Route, f: Flags): Tab | null {
     case "progress":
     case "help":
     case "install":
+    case "autos":
       return "me";
     case "models":
       // The comparisons, the results and "מי כותב מה" sit under "שלי"; a run and a new one have a back arrow.
@@ -515,9 +521,9 @@ export const NOTICE = {
   off: "התכונה הזו עוד לא פתוחה.",
 } as const;
 
-/** The lecture a session key names (l.<id>, m.<id>, p.<id>.…, b.<id>.…), if any. */
+/** The lecture a session key names (l.<id>, m.<id>, p.<id>.…, b.<id>.…, u.<id>), if any. */
 function lectureOfKey(s: string | undefined): string | undefined {
-  const m = /^[lmpb]\.([0-9a-f-]{36})(?:$|\.)/.exec(s ?? "");
+  const m = /^[lmpbu]\.([0-9a-f-]{36})(?:$|\.)/.exec(s ?? "");
   return m ? m[1] : undefined;
 }
 
@@ -557,6 +563,8 @@ export function allowed(r: Route, f: Flags): { route: Route; notice?: string } {
       if (r.s.startsWith("p.")) return f.anchor ? ok : off(practiceOf(l));
       if (r.s.startsWith("b.")) return f.blankTable ? ok : off(practiceOf(l));
       if (r.s.startsWith("k.")) return f.sets ? ok : off(practiceOf());
+      // A review step (slice 2): without review, the lecture's practice, with no notice (a stale link from Today).
+      if (r.s.startsWith("u.")) return f.review ? ok : { route: practiceOf(l) };
       return ok;
     }
     case "exams":
@@ -627,6 +635,9 @@ export function allowed(r: Route, f: Flags): { route: Route; notice?: string } {
     case "models":
       // Without its flag a notice's or a shared link goes home, with no notice (as notify's).
       return f.models ? ok : { route: f.today ? { v: "today" } : { v: "library" } };
+    case "autos":
+      // ״אוטומציות״ (flags.review): without it, home, with no notice (as models').
+      return f.review ? ok : { route: f.today ? { v: "today" } : { v: "library" } };
     default:
       return ok;
   }
@@ -702,4 +713,5 @@ export const BACK_LABEL: Record<string, string> = {
   notify: "→ להתראות",
   sets: "→ סטים של הקבוצה",
   models: "→ להשוואות",
+  autos: "→ לאוטומציות",
 };

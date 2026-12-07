@@ -32,7 +32,7 @@ export function useTodayQueue(ctx: Ctx, on = true): { data: TodayData | null; it
     loadToday(ctx.group.id)
       .then((d) => alive && setData(d))
       .catch(() => alive && setError(true));
-    const slots = [flags.mistakes && TODAY_SLOTS.again, flags.pulse && TODAY_SLOTS.pulse, flags.groupPlan && TODAY_SLOTS.lane].filter(
+    const slots = [flags.mistakes && TODAY_SLOTS.again, flags.pulse && TODAY_SLOTS.pulse, flags.groupPlan && TODAY_SLOTS.lane, flags.review && TODAY_SLOTS.review].filter(
       (s): s is TodaySlot => Boolean(s),
     );
     void Promise.all([

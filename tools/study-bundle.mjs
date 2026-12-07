@@ -21,7 +21,9 @@
 // models package, Y, "השוואת מודלים": 1,500 B, the workflow's room for it in
 // the 410 kB limit; practice first, PF: 300 B, slice 1 of
 // docs/study/practice-first.md, which has no slot module, so none of it may
-// be there) and only its slot module in the entry: every other
+// be there; reading over time, RV: 700 B, the ״תצוגה״ button through its
+// slot, the reading modes, AutosScreen, review rows, slice 2 of
+// docs/study/spec-d.md) and only its slot module in the entry: every other
 // module of it must load lazily. WP1 (the design's "6 kB" of entry code
 // moved to lazy chunks) was done in slice 2 (docs/study/review.md): the
 // cards' data (lib/cardsData.ts) and the cards rows of the practice hub and
@@ -53,9 +55,9 @@ for (const f of FLAGS) {
 const LIMIT = 410_000;
 const PACKAGE_BUDGET = 8_000;
 /** A package's hard cap on its static share, where it has one (failing the check). */
-const PACKAGE_CAP = { R: 1_200, QS: 2_000, O: 1_500, Y: 1_500, PF: 300 };
+const PACKAGE_CAP = { R: 1_200, QS: 2_000, O: 1_500, Y: 1_500, PF: 300, RV: 700 };
 /** Packages whose only module in the entry may be their slot (features/<slot>.tsx; PF has none, so nothing of it may be there). */
-const SLOT_ONLY = ["R", "QS", "O", "Y", "PF"];
+const SLOT_ONLY = ["R", "QS", "O", "Y", "PF", "RV"];
 const FORBIDDEN = ["מבחן חי", "תחרותי", "נקודות על תשובה נכונה ומהירה"];
 /** A package's screen: never in the entry chunk. */
 const SCREEN = /^src\/study\/components\/(?:\w+Screen|Catchup|Museum|Pulse|Wall|Boss)\.tsx$/;
@@ -71,9 +73,10 @@ const SLOT = {
   qsets: "QS", // practice sets: "סט חדש", the shelf, the set page (docs/study/sets.md)
   sheets: "O", // uploaded sheets: the upload, the wide review, the landing card (docs/study/sheets.md)
   models: "Y", // "השוואת מודלים": routes, the comparison, blind rating (section Y, design-models)
+  review: "RV", // reading over time: ״תצוגה״, the reading modes, ״אוטומציות״, review rows (slice 2, docs/study/review.md)
 };
 /** A style sheet named otherwise than its package's slot. */
-const STYLE = { sets: "QS", similar: "O", practiceFirst: "PF" };
+const STYLE = { sets: "QS", similar: "O", practiceFirst: "PF", review: "RV" };
 const COMPONENT = {
   Q: ["PracticeHome", "LecturePractice", "PracticeSession", "PracticeQuestion", "PracticeCreate", "PracticeBank", "PracticeRound", "FlagSheet", "FixSheet", "Exams"],
   Z: ["QuizSetup", "Quiz", "QuizParts", "QuizBanner", "QuizQuestion"],
@@ -99,9 +102,11 @@ const COMPONENT = {
   Y: ["ModelsScreen", "ModelsNewScreen", "ModelsRunScreen", "ModelsParts", "ModelsRows"],
   // Practice first (slice 1, docs/study/practice-first.md): every part lazy, mounted by QS, T, S, Q and D.
   PF: ["AfterReading", "TodayPractice", "ExamCard", "NoQuestionsSheet", "CourseCoverage", "TipLine"],
+  // Reading over time (slice 2, docs/study/review.md): the slot's lazy parts.
+  RV: ["AutosScreen", "AutosMeRow", "ReaderParts", "ReviewEnd"],
 };
 const LIB = {
-  W: ["generate", "writing", "transcript", "transcribe", "transcribe.worker", "pdf-export"],
+  W: ["generate", "writing", "transcript", "transcribe", "transcribe.worker", "pdf-export", "showRecNotes"],
   Q: ["practice", "practice2", "practiceGenerate", "practiceSession", "questionText", "exams"],
   Z: ["quiz", "useQuiz", "useOpenQuiz"],
   C: ["cards", "cardsData", "cardsGenerate", "cardsQueue", "cardsOutbox", "anki", "sqljs.d"],
@@ -116,6 +121,7 @@ const LIB = {
   O: ["sheets", "sheetForms", "sheetPure", "similarCopy", "similar"],
   Y: ["models", "modelsPure", "modelsCopy"],
   PF: ["practiceFirst", "practiceFirstCopy", "tipsStore"],
+  RV: ["reviewRows"],
 };
 const SHARED = {
   C: ["cloze", "fsrs"], K: ["edits"], T: ["today"], G: ["lane"], E: ["blankTable", "extras"], A: ["estimates", "plan", "agenda"], U: ["pulse"], S: ["batch"],
@@ -123,6 +129,7 @@ const SHARED = {
   O: ["sheetPrice", "coverage"],
   Y: ["models", "estimate"],
   PF: ["tips"],
+  RV: ["review", "autos"],
 };
 const byName = (table) => Object.fromEntries(Object.entries(table).flatMap(([pkg, names]) => names.map((n) => [n, pkg])));
 const COMPONENT_OF = byName(COMPONENT);
@@ -193,7 +200,7 @@ for (const [id, m] of Object.entries(entry.modules)) {
 for (const [who, cap] of Object.entries(PACKAGE_CAP)) {
   if (!flagsOff && (share[who] ?? 0) > cap) problems.push(`package ${who}'s share of the study entry chunk is ${share[who]} B (its cap: ${cap.toLocaleString("en")} B)`);
 }
-const ORDER = ["F", "W", "Q", "Z", "C", "K", "A", "M", "N", "V", "T", "U", "J", "H", "B", "G", "E", "D", "S", "L", "R", "QS", "O", "Y", "PF", "libraries", "other"];
+const ORDER = ["F", "W", "Q", "Z", "C", "K", "A", "M", "N", "V", "T", "U", "J", "H", "B", "G", "E", "D", "S", "L", "R", "QS", "O", "Y", "PF", "RV", "libraries", "other"];
 const lines = [...ORDER, ...Object.keys(share).filter((k) => !ORDER.includes(k))]
   .filter((k) => k in share || k in PACKAGE_CAP) // a capped package shows its 0 too
   .map((k) => {

@@ -622,6 +622,22 @@ test("k.<set>: a practice set's scope, recorded as a lecture's, its questions in
   assert.equal(unpracticed({ key: `k.${SET}`, questions: qs, latest: new Map(), answered: [] }), 0, "a set has no 'נשארו'");
 });
 
+// ── Review over time (slice 2, docs/study/review.md): s=u.<lecture> ──
+test("u.<lecture>: a lecture's review step, recorded as a lecture's, its questions in the order given", () => {
+  assert.deepEqual(parseScope(`u.${L1}`), { kind: "review", lecture: L1 });
+  assert.equal(parseScope("u.nope"), null, "a lecture's id is an id");
+  assert.equal(parseScope(`u.${L1}.2`), null, "and nothing after it");
+  assert.equal(modeOf({ kind: "review", lecture: L1 }), "lecture", "study_answers takes it as a lecture's answer");
+  // study_my_review's order (wrong first, then not asked, then right), the hidden left out, no tiers and no size.
+  const qs = [q("c", { part_idx: 3 }), q("a", { part_idx: 0 }), q("b", { part_idx: 1, study_question_flags: flag }), q("d")];
+  const got = pickQueue({ key: `u.${L1}`, questions: qs, latest: latest([["c", false, "2026-11-02T10:00:00Z"], ["a", true, "2026-11-02T10:00:00Z"]]), hidden: new Set(["d"]), size: 2, random: seeded(1) });
+  assert.deepEqual(got, ["c", "a", "b"], "the order given: the caller asks as many as the minutes do");
+  assert.equal(unpracticed({ key: `u.${L1}`, questions: qs, latest: new Map(), answered: [] }), 0, "a review has no 'נשארו'");
+  const s0 = startSession({ key: `u.${L1}`, timed: false, queue: [q("c"), q("a")], now: 1000, random: seeded(2) });
+  assert.equal(s0.mode, "lecture");
+  assert.deepEqual(s0.ids, ["c", "a"]);
+});
+
 test("a set's attempt rides with its session, and questions ready later join its end once", () => {
   const s0 = startSession({ key: `k.${SET}`, timed: false, queue: [q("a"), q("b")], now: 1000, random: seeded(2), attempt: "att-1" });
   assert.equal(s0.attempt, "att-1");
