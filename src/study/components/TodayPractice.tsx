@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import type { Ctx } from "../features/types";
 import { flags } from "../lib/flags";
 import { armOneTap } from "../lib/make";
-import { afterState, DAILY_SETS, onePlan, oneTapShown, type AgainStep, type OnePlan, type PracticeStep, type TodayState } from "../lib/practiceFirst";
+import { DAILY_SETS, onePlan, readAction, type AgainStep, type OnePlan, type PracticeStep, type TodayState } from "../lib/practiceFirst";
 import { againGo, againLine, dailyLine, free, mixedLine, PF, readLine } from "../lib/practiceFirstCopy";
 import { requestStart } from "../lib/practiceSession";
 import { isolateLatin } from "../lib/rich";
@@ -21,7 +21,9 @@ const ExamCard = lazy(() => import("./ExamCard"));
  * free round over the lectures read in one course, else today's card
  * (`card`, with T4's tip when it is due). Its button is the screen's
  * primary only while the queue is empty (`primary`); ״סט חדש ‹״ and
- * ״סטים חדשים בקבוצה (n) ‹״ stay as links. */
+ * ״סטים חדשים בקבוצה (n) ‹״ stay as links. A lecture read can leave the card
+ * without a button (nothing unanswered, and no one tap): `onAction` tells
+ * TodayScreen, whose start bar then keeps the primary. */
 
 export default function TodayPractice({
   ctx,
@@ -31,6 +33,7 @@ export default function TodayPractice({
   fresh,
   primary,
   card,
+  onAction,
 }: {
   ctx: Ctx;
   step: PracticeStep | null;
@@ -42,6 +45,8 @@ export default function TodayPractice({
   primary: boolean;
   /** Today's PracticeCard, with the tip to put under its title. */
   card: (tip: ReactNode) => ReactNode;
+  /** Whether this card has a button (or one on its way: the plan asked); false on today's card. */
+  onAction?: (has: boolean) => void;
 }) {
   const read = state === "read" ? step?.read ?? null : null;
   const lectureId = read && read.unanswered < 5 ? read.lecture_id : null;
@@ -55,6 +60,9 @@ export default function TodayPractice({
       alive = false;
     };
   }, [ctx.group.id, ctx.userId, lectureId]);
+  const ra = state === "read" && read ? readAction(read.unanswered, plan) : null;
+  const has = state === "exam" ? !!step?.exam : state === "again" ? !!again : state === "mixed" ? !!step?.mixed : !!ra?.action;
+  useEffect(() => onAction?.(has), [has, onAction]);
 
   // T4: practised from one lecture only lately; its link, a round over the course (or the practice hub).
   const one = step?.tips.one_lecture ?? null;
@@ -99,7 +107,7 @@ export default function TodayPractice({
         {againGo(again.size)}
       </button>
     );
-  } else if (state === "read" && read) {
+  } else if (state === "read" && read && ra) {
     newFor = read.lecture_id;
     line = readLine(read.title, read.answered);
     const n = Math.min(10, read.unanswered);
@@ -108,34 +116,28 @@ export default function TodayPractice({
         {free(n)}
       </button>
     );
-    if (read.unanswered >= 5) action = freeBtn(btn("pf-free"));
-    else if (!plan) action = <span className="pf-today-wait" aria-busy="true" />;
-    else {
-      // The card after reading's action (F1), without its own set or today's answers.
-      const s = afterState({ mine: false, block: plan.block, answeredToday: 0, unanswered: read.unanswered, planKnown: plan.known });
-      if (s === "paused" || s === "off" || s === "daily") {
-        note = s === "paused" ? PF.paused : s === "off" ? PF.off : dailyLine(DAILY_SETS);
-        action = n > 0 ? freeBtn(btn("pf-free")) : null;
-      } else if (oneTapShown({ state: s, planKnown: plan.known, block: plan.block, usd: plan.usd })) {
-        bank = true;
-        action = (
-          <>
-            <button
-              type="button"
-              className={btn("pf-one")}
-              data-usd={plan.usd}
-              onClick={() => {
-                armOneTap(read.lecture_id, plan.usd);
-                ctx.go({ v: "practice", l: read.lecture_id, x: "new" });
-              }}
-            >
-              {PF.one} · <Price dollars={plan.usd} />
-            </button>
-            {n > 0 ? freeBtn("a-link pf-free") : null}
-          </>
-        );
-      } else action = n > 0 ? freeBtn(btn("pf-free")) : null;
-    }
+    // The card after reading's action (F1), without its own set or today's answers (readAction).
+    note = ra.note === "paused" ? PF.paused : ra.note === "off" ? PF.off : ra.note === "daily" ? dailyLine(DAILY_SETS) : "";
+    if (ra.action === "wait") action = <span className="pf-today-wait" aria-busy="true" />;
+    else if (ra.action === "one" && plan) {
+      bank = true;
+      action = (
+        <>
+          <button
+            type="button"
+            className={btn("pf-one")}
+            data-usd={plan.usd}
+            onClick={() => {
+              armOneTap(read.lecture_id, plan.usd);
+              ctx.go({ v: "practice", l: read.lecture_id, x: "new" });
+            }}
+          >
+            {PF.one} · <Price dollars={plan.usd} />
+          </button>
+          {n > 0 ? freeBtn("a-link pf-free") : null}
+        </>
+      );
+    } else if (ra.action === "free") action = freeBtn(btn("pf-free"));
   } else if (state === "mixed" && step.mixed) {
     const course = step.mixed.course;
     line = mixedLine(course);

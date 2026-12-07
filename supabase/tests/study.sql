@@ -12822,8 +12822,9 @@ select pg_temp.yok('Y-end', not exists (select 1 from public.study_lab_runs wher
 -- the unpractised count, u5 a member of another group only, u6 mixed, u7
 -- one lecture. An earlier day is an hour of an earlier study day
 -- (pg_temp.dday: noon unless an edge needs another hour), never "now minus
--- hours" across 04:00, except the 17-hour edge. On fixtures of their own,
--- removed at the end; every title is invented.
+-- hours" across 04:00, except the 17-hour edge. An exam's date counts from
+-- Israel's calendar day (pg_temp.dtoday), as the course page's does. On
+-- fixtures of their own, removed at the end; every title is invented.
 \set ON_ERROR_STOP 1
 reset role;
 set request.jwt.claim.sub = '';
@@ -12901,7 +12902,7 @@ insert into public.study_lectures (id, group_id, course, title, source_kind, sli
 select id as dc1 from public.study_courses where group_id = :'dg' and name_key = study_private.course_key('פרמקולוגיה') \gset
 select id as dc2 from public.study_courses where group_id = :'dg' and name_key = study_private.course_key('מיקרוביולוגיה') \gset
 select id as dcx from public.study_courses where group_id = :'dgx' and name_key = study_private.course_key('קורס זר') \gset
-insert into public.study_courses (group_id, name, exam_date) values (:'dg', 'אימונולוגיה', study_private.day_of(now()) + 5);
+insert into public.study_courses (group_id, name, exam_date) values (:'dg', 'אימונולוגיה', (now() at time zone 'Asia/Jerusalem')::date + 5);
 select id as dc3 from public.study_courses where group_id = :'dg' and name = 'אימונולוגיה' \gset
 insert into public.study_courses (group_id, name, deleted_at) values (:'dg', 'קורס בדוי שנמחק', now());
 select id as dcz from public.study_courses where group_id = :'dg' and name = 'קורס בדוי שנמחק' \gset
@@ -12957,6 +12958,14 @@ begin
 exception when others then
   return jsonb_build_object('error', sqlerrm);
 end $$;
+-- The course page as a member sees it (study_course_overview: its days_left).
+create or replace function pg_temp.dover(p_user text, p_course uuid) returns jsonb language plpgsql as $$
+begin
+  perform set_config('request.jwt.claim.sub', p_user, true);
+  return public.study_course_overview(p_course);
+exception when others then
+  return jsonb_build_object('error', sqlerrm);
+end $$;
 -- The again card's set for a member of the group, 'null' without one.
 create or replace function pg_temp.dagain(p_user text) returns text language sql as $$
   select coalesce(pg_temp.dstep(p_user, 'd1000000-0000-4000-8001-000000000001') #>> '{again,set_id}', 'null') $$;
@@ -12965,6 +12974,9 @@ create or replace function pg_temp.dok(p_label text, p_ok boolean, p_what text) 
 -- An hour (noon unless given) of the study day k days before today, Israel time.
 create or replace function pg_temp.dday(k int, h int default 12) returns timestamptz language sql stable as $$
   select ((study_private.day_of(now()) - k)::timestamp + make_time(h, 0, 0)) at time zone 'Asia/Jerusalem' $$;
+-- Today's calendar date in Israel (an exam's days count from it, as on the course page).
+create or replace function pg_temp.dtoday() returns date language sql stable as $$
+  select (now() at time zone 'Asia/Jerusalem')::date $$;
 \pset tuples_only on
 
 -- ── Who may call them ──
@@ -13137,9 +13149,9 @@ select pg_temp.dok('D1-8b', :'d8_retired' = 'null' and pg_temp.dstep(:'du3', :'d
 
 -- ── "היום": the exam ──
 select pg_temp.dok('D1-9a', pg_temp.dstep(:'du4', :'dg') -> 'exam' = 'null'::jsonb, 'no exam date: no exam card');
-update public.study_courses set exam_date = study_private.day_of(now()) + 10 where id = :'dc1';
+update public.study_courses set exam_date = pg_temp.dtoday() + 10 where id = :'dc1';
 select pg_temp.dok('D1-9b', s -> 'exam' = jsonb_build_object('course_id', :'dc1'::uuid, 'course', 'פרמקולוגיה',
-    'exam_date', study_private.day_of(now()) + 10, 'days', 10, 'lectures', 3, 'with_questions', 2, 'without', 1,
+    'exam_date', pg_temp.dtoday() + 10, 'days', 10, 'lectures', 3, 'with_questions', 2, 'without', 1,
     'questions', 8, 'simulation', false, 'other', null),
   'the exam in 10 days: 3 ready lectures (not L4, not the deleted L6), 2 with questions, 8 questions; a past exam without questions or a sheet is no simulation; the course in 5 days has no ready lecture: skipped')
   from pg_temp.dstep(:'du4', :'dg') s;
@@ -13169,20 +13181,20 @@ update public.study_group_plans set state = 'archived' where id = :'dgp';
 select pg_temp.dok('D1-9d', :'d9_plan_other' = :'dc1' and :'d9_plan_deleted' = :'dc1' and :'d9_plan' = 'null'
   and pg_temp.dstep(:'du4', :'dg') #>> '{exam,course_id}' = :'dc1',
   'an active group plan holding one of the course''s lectures hides the card (the plan''s lane shows it); one holding other lectures, or only a deleted one, does not; an archived one does not');
-update public.study_courses set exam_date = study_private.day_of(now()) where id = :'dc1';
+update public.study_courses set exam_date = pg_temp.dtoday() where id = :'dc1';
 select coalesce((pg_temp.dstep(:'du4', :'dg') -> 'exam')::text, '"missing"') as d9_today \gset
-update public.study_courses set exam_date = study_private.day_of(now()) + 21 where id = :'dc1';
+update public.study_courses set exam_date = pg_temp.dtoday() + 21 where id = :'dc1';
 select coalesce((pg_temp.dstep(:'du4', :'dg') #>> '{exam,days}')::text, 'missing') as d9_21 \gset
-update public.study_courses set exam_date = study_private.day_of(now()) + 22 where id = :'dc1';
+update public.study_courses set exam_date = pg_temp.dtoday() + 22 where id = :'dc1';
 select coalesce((pg_temp.dstep(:'du4', :'dg') -> 'exam')::text, '"missing"') as d9_22 \gset
-update public.study_courses set exam_date = study_private.day_of(now()) - 1 where id = :'dc1';
+update public.study_courses set exam_date = pg_temp.dtoday() - 1 where id = :'dc1';
 select coalesce((pg_temp.dstep(:'du4', :'dg') -> 'exam')::text, '"missing"') as d9_past \gset
-update public.study_courses set exam_date = study_private.day_of(now()) + 10 where id = :'dc1';
+update public.study_courses set exam_date = pg_temp.dtoday() + 10 where id = :'dc1';
 select pg_temp.dok('D1-9e', :'d9_today' = 'null' and :'d9_21' = '21' and :'d9_22' = 'null' and :'d9_past' = 'null',
-  'the exam 1 to 21 study days away: not today, not in 22 days, not past');
-update public.study_courses set exam_date = study_private.day_of(now()) + 15 where id = :'dc2';
+  'the exam 1 to 21 calendar days away: not today, not in 22 days, not past');
+update public.study_courses set exam_date = pg_temp.dtoday() + 15 where id = :'dc2';
 select pg_temp.dok('D1-9f', s #>> '{exam,course_id}' = :'dc1' and s #> '{exam,other}' = jsonb_build_object('course_id', :'dc2'::uuid,
-    'course', 'מיקרוביולוגיה', 'exam_date', study_private.day_of(now()) + 15, 'days', 15),
+    'course', 'מיקרוביולוגיה', 'exam_date', pg_temp.dtoday() + 15, 'days', 15),
   'a second course in 15 days: the next exam, as other')
   from pg_temp.dstep(:'du4', :'dg') s;
 update study_private.features set enabled = false where name = 'courses';
@@ -13195,6 +13207,25 @@ select pg_temp.dok('D1-9g', :'d9_off' = 'null'
   and (:'d9_deleted')::jsonb ->> 'course_id' = :'dc2' and (:'d9_deleted')::jsonb -> 'other' = 'null'::jsonb
   and (:'d9_deleted')::jsonb -> 'lectures' = '1'::jsonb,
   'the switch courses off: no exam card; a deleted course is skipped (the second course comes first, with nothing after it)');
+-- At night: on the exam day at 01:30 the study day is still the day before
+-- (it turns at 04:00), and the card counts Israel's calendar days, as the
+-- course page does. Pinned moments, in winter (+02) and summer (+03).
+update public.study_courses set exam_date = date '2030-03-10' where id = :'dc1';
+select coalesce(study_private.pf_exam(:'dg', timestamptz '2030-03-10 01:30:00+02')::text, 'null') as d9_night,
+       coalesce(study_private.pf_exam(:'dg', timestamptz '2030-03-10 04:30:00+02')::text, 'null') as d9_morning,
+       coalesce(study_private.pf_exam(:'dg', timestamptz '2030-03-09 01:30:00+02') ->> 'days', 'null') as d9_eve_night,
+       coalesce(study_private.pf_exam(:'dg', timestamptz '2030-03-08 23:30:00+02') ->> 'days', 'null') as d9_two,
+       coalesce(study_private.pf_exam(:'dg', timestamptz '2030-02-17 01:30:00+02') ->> 'days', 'null') as d9_far,
+       coalesce(study_private.pf_exam(:'dg', timestamptz '2030-02-16 01:30:00+02')::text, 'null') as d9_too_far \gset
+update public.study_courses set exam_date = date '2030-07-15' where id = :'dc1';
+select coalesce(study_private.pf_exam(:'dg', timestamptz '2030-07-15 01:30:00+03')::text, 'null') as d9_summer_night,
+       coalesce(study_private.pf_exam(:'dg', timestamptz '2030-07-14 01:30:00+03') ->> 'days', 'null') as d9_summer_eve \gset
+update public.study_courses set exam_date = pg_temp.dtoday() + 10 where id = :'dc1';
+select pg_temp.dok('D1-9h', study_private.day_of(timestamptz '2030-03-10 01:30:00+02') = date '2030-03-09'
+  and :'d9_night' = 'null' and :'d9_morning' = 'null' and :'d9_eve_night' = '1' and :'d9_two' = '2'
+  and :'d9_far' = '21' and :'d9_too_far' = 'null' and :'d9_summer_night' = 'null' and :'d9_summer_eve' = '1'
+  and (pg_temp.dstep(:'du4', :'dg') #>> '{exam,days}')::int = (pg_temp.dover(:'du4', :'dc1') ->> 'days_left')::int,
+  'the exam''s days are calendar days: at 01:30 on the exam day (study day: the day before) no card, as the course page says the exam is today; at 01:30 the day before, 1; 21 days at 01:30, 22 not; in summer too; now, the card''s days are the course page''s days_left');
 
 -- ── The tips' facts ──
 insert into public.study_answers (user_id, question_id, correct, answered_at) values
@@ -13235,12 +13266,12 @@ select pg_temp.dok('D1-11', :'d11_before' = '2' and s #>> '{tips,unpractised}' =
 
 -- ── A course's coverage ──
 select pg_temp.dok('D1-12a', c #>> '{course,id}' = :'dc1' and c #>> '{course,name}' = 'פרמקולוגיה'
-  and (c #>> '{course,exam_date}')::date = study_private.day_of(now()) + 10
+  and (c #>> '{course,exam_date}')::date = pg_temp.dtoday() + 10
   and c -> 'lectures' = jsonb_build_array(
-        jsonb_build_object('id', :'dl1'::uuid, 'title', 'הרצאה בדויה 1', 'questions', 6, 'points', 3, 'chars', null, 'parts', null),
-        jsonb_build_object('id', :'dl2'::uuid, 'title', 'הרצאה בדויה 2', 'questions', 2, 'points', 1, 'chars', null, 'parts', null),
-        jsonb_build_object('id', :'dl3'::uuid, 'title', 'הרצאה בדויה 3', 'questions', 0, 'points', 0, 'chars', 2000, 'parts', 2)),
-  'the ready lectures in lecture order (no date last; not L4, not the deleted L6): questions and points; a lecture without points has the length and number of its ready parts')
+        jsonb_build_object('id', :'dl1'::uuid, 'title', 'הרצאה בדויה 1', 'questions', 6, 'points', 3),
+        jsonb_build_object('id', :'dl2'::uuid, 'title', 'הרצאה בדויה 2', 'questions', 2, 'points', 1),
+        jsonb_build_object('id', :'dl3'::uuid, 'title', 'הרצאה בדויה 3', 'questions', 0, 'points', 0)),
+  'the ready lectures in lecture order (no date last; not L4, not the deleted L6): questions and points, nothing else')
   from pg_temp.dcov(:'du1', :'dc1') c;
 update study_private.features set enabled = false where name = 'courses';
 select coalesce((pg_temp.dcov(:'du1', :'dc1') ->> 'error')::text, 'missing') as d12_off \gset
@@ -13257,10 +13288,11 @@ select pg_temp.dok('D1-13a', not has_function_privilege('anon', 'public.study_my
   and has_function_privilege('authenticated', 'public.study_my_practice_step(uuid, uuid)', 'execute')
   and has_function_privilege('authenticated', 'public.study_course_coverage(uuid)', 'execute')
   and not exists (select 1 from unnest(array['study_private.coverage_percent(int, int)', 'study_private.pf_bank_n(uuid)',
-                                             'study_private.pf_unanswered_n(uuid, uuid)', 'study_private.pf_answered_since(uuid, uuid, timestamptz)']) f,
+                                             'study_private.pf_unanswered_n(uuid, uuid)', 'study_private.pf_answered_since(uuid, uuid, timestamptz)',
+                                             'study_private.pf_exam(uuid, timestamptz)']) f,
                                 unnest(array['anon', 'authenticated', 'public']) r
                    where has_function_privilege(r, f, 'execute')),
-  'both functions to authenticated only (not anon, not public); the four helpers to no one');
+  'both functions to authenticated only (not anon, not public); the five helpers to no one');
 set role authenticated;
 select pg_temp.dok('D1-13b', (pg_temp.dstep(:'du1', :'dg', :'dl1') #>> '{lecture,questions}')::int = 6
   and pg_temp.dcov(:'du1', :'dc1') #>> '{course,name}' = 'פרמקולוגיה',
@@ -13278,7 +13310,7 @@ select pg_temp.dok('D1-15', (public.study_schema() ->> 'D')::int = 1
   and (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
         where n.nspname = 'public' and p.proname in ('study_my_practice_step', 'study_course_coverage')) = 2
   and (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-        where n.nspname = 'study_private' and p.proname in ('coverage_percent', 'pf_bank_n', 'pf_unanswered_n', 'pf_answered_since')) = 4,
+        where n.nspname = 'study_private' and p.proname in ('coverage_percent', 'pf_bank_n', 'pf_unanswered_n', 'pf_answered_since', 'pf_exam')) = 5,
   'the registry says D 1; one function of each name');
 
 -- ── The fixtures go ──

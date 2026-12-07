@@ -153,7 +153,7 @@ test("onePreview is the create screen's preview at 5 questions with the member's
 });
 
 test("onePlan: no server here, so not known and no block (the free ways only)", async () => {
-  assert.deepEqual(await P.onePlan("g1", "l1", "u1", false, 50), { known: false, block: null, usd: 0, perQuestionUsd: 0, styles: [] });
+  assert.deepEqual(await P.onePlan("g1", "l1", "u1", false, 50), { known: false, block: null, usd: 0 });
 });
 
 /* ── ״היום״ ── */
@@ -175,6 +175,22 @@ test("todayState: an exam (with the course pages), then a set again (with the gr
   assert.equal(P.todayState({ exam: null, read: null, mixed: null }, { again: null }, F), "card");
 });
 
+test("readAction (״היום״'s lecture read): the free round from 5, the plan's wait, the card after reading's action, or nothing to tap", () => {
+  const plan = (o: Partial<{ known: boolean; block: Block | null; usd: number }> = {}) => ({ known: true, block: null as Block | null, usd: 0.2, ...o });
+  assert.deepEqual(P.readAction(5, null), { action: "free", note: null }, "5 unanswered: the free round, no plan asked");
+  assert.deepEqual(P.readAction(4, null), { action: "wait", note: null }, "the plan is asked");
+  assert.deepEqual(P.readAction(4, plan()), { action: "one", note: null }, "the one tap (the free round as its link)");
+  assert.deepEqual(P.readAction(0, plan()), { action: "one", note: null });
+  for (const [b, note] of [["cap", "paused"], ["off", "off"], ["daily", "daily"]] as const) {
+    assert.deepEqual(P.readAction(3, plan({ block: b })), { action: "free", note }, `${b}: its line and the free round`);
+    assert.deepEqual(P.readAction(0, plan({ block: b })), { action: null, note }, `${b} with nothing unanswered: nothing to tap (the bar keeps the primary)`);
+  }
+  assert.deepEqual(P.readAction(0, plan({ known: false })), { action: null, note: null }, "a plan late, nothing unanswered: nothing to tap");
+  assert.deepEqual(P.readAction(2, plan({ known: false })), { action: "free", note: null });
+  for (const b of ["full", "noTypes", "noPoints", "notReady"] as const) assert.deepEqual(P.readAction(0, plan({ block: b })), { action: null, note: null }, b);
+  assert.deepEqual(P.readAction(0, plan({ usd: 1.5 })), { action: null, note: null }, "above $1: the create screen asks first");
+});
+
 test("examAction at 8, 7, 4 and 3 days: the simulation within a week, the lectures without questions from 4 days, else the free round", () => {
   const on = { exams: true };
   const off = { exams: false };
@@ -193,16 +209,36 @@ test("examAction at 8, 7, 4 and 3 days: the simulation within a week, the lectur
   assert.equal(P.examAction(e(1, { simulation: false, without: 0 }), on), "free");
 });
 
-/* ── the sheet's prices, the minutes, the coverage ── */
+/* ── the sheet, the minutes, the coverage ── */
 
-test("sheetRowUsd: 5 questions at the sticky types' average weight, plus reading the points of a lecture never read", () => {
-  const row = { points: 12, chars: 20_000, parts: 3 };
-  assert.equal(P.sheetRowUsd(row, 0.04, []), 0.2, "no sticky types: weight 1");
-  assert.equal(P.sheetRowUsd(row, 0.04, ["case", "mechanism"]), 0.2);
-  assert.equal(P.sheetRowUsd(row, 0.04, ["case", "steps"]), 0.35, "a staged case weighs 2.5: average 1.75");
-  assert.equal(P.sheetRowUsd({ ...row, points: 0 }, 0.04, []), 0.4, "+ $0.20 to read 20,000 characters in 3 parts");
-  assert.equal(P.sheetRowUsd({ points: 0, chars: null, parts: null }, 0.04, []), 0.24, "unknown size: one empty part, $0.04");
-  assert.equal(P.sheetRowUsd(row, 0, []), 0);
+test("the sheet: the first row's plan says the stop once; each row has its own plan's one tap, else ״סט חדש ‹״", () => {
+  const plan = (o: Partial<{ known: boolean; block: Block | null; usd: number }> = {}) => ({ known: true, block: null as Block | null, usd: 0.2, ...o });
+  assert.equal(P.SHEET_PLAN_MS, 10_000, "longer than a card's 3 s: the member opened the sheet to create");
+  assert.equal(P.sheetStop(undefined), null);
+  assert.equal(P.sheetStop(plan()), null);
+  for (const b of ["cap", "capMine", "line", "tooBig"] as const) assert.equal(P.sheetStop(plan({ block: b })), "paused", b);
+  assert.equal(P.sheetStop(plan({ known: false, block: "off" })), "off", "a refusal with ״off״");
+  assert.equal(P.sheetStop(plan({ block: "daily" })), "daily");
+  for (const b of ["full", "noTypes", "noPoints", "notReady"] as const) assert.equal(P.sheetStop(plan({ block: b })), null, `${b}: one row's matter`);
+  // A row's way on.
+  assert.equal(P.sheetRow(undefined, undefined), "wait", "the first plan is asked");
+  assert.equal(P.sheetRow(plan({ block: "cap" }), undefined), "none", "paused: the line says it once, the rows have nothing to tap");
+  assert.equal(P.sheetRow(plan({ known: false, block: "off" }), undefined), "none");
+  assert.equal(P.sheetRow(plan({ known: false }), undefined), "link", "a plan that does not answer: ״סט חדש ‹״, the create screen asks for itself");
+  assert.equal(P.sheetRow(plan({ known: false }), plan({ known: false })), "link");
+  assert.equal(P.sheetRow(plan(), undefined), "wait", "its own plan is asked");
+  assert.equal(P.sheetRow(plan(), plan({ usd: 0.34 })), "go", "its own plan's price, not the first row's");
+  assert.equal(P.sheetRow(plan(), plan({ known: false })), "link", "its own plan late");
+  for (const b of ["full", "noTypes", "noPoints", "notReady", "cap", "daily"] as const) assert.equal(P.sheetRow(plan(), plan({ block: b })), "link", `its own block ${b}: the create screen says it`);
+  assert.equal(P.sheetRow(plan(), plan({ usd: 1.01 })), "link", "above $1: the create screen asks first");
+  assert.equal(P.sheetRow(plan(), plan({ usd: 0 })), "link", "no price: no one tap");
+});
+
+test("the sheet's row price is the card's: one plan per lecture, priced by onePreview (the create screen's)", () => {
+  const src = readFileSync(join(process.cwd(), "src", "study", "components", "NoQuestionsSheet.tsx"), "utf8");
+  assert.ok(src.includes("onePlan(ctx.group.id, r.id, ctx.userId, flags.qtypes, SHEET_PLAN_MS)"), "each row asks its own lecture's plan");
+  assert.ok(src.includes("armOneTap(r.id, own.usd)") && src.includes("data-usd={own.usd}") && src.includes("<Price dollars={own.usd} />"), "the row shows, arms and marks its own plan's price");
+  assert.ok(!("sheetRowUsd" in P), "no estimate of its own");
 });
 
 test("minutesOf: 75 s a question, 120 s a case or a staged case; previewMinutes counts the size while the points are not read", () => {

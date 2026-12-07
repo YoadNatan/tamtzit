@@ -21,8 +21,9 @@ import "../styles/practiceFirst.css";
  * questions for the group in one tap. The bank's coverage under the
  * buttons, and D6's line while another member makes a set here. The price
  * is the create screen's own (onePreview); a plan that does not answer in
- * 3 s leaves the free ways only. Section D's read failing: MakeEntry's row
- * (`fallback`), as before this card. */
+ * 3 s leaves the free ways only, and without the one tap (late, blocked,
+ * above $1) the free round is the card's action, as on ״היום״. Section D's
+ * read failing: MakeEntry's row (`fallback`), as before this card. */
 
 export default function AfterReading({
   ctx,
@@ -129,12 +130,15 @@ export default function AfterReading({
         );
       break;
     case "make":
+      // Without the one tap the free round (when there is one) is the action, and the bank's line goes with the tap.
       primary = one ? (
         <button type="button" className={`${lead} pf-one`} data-usd={plan.usd} onClick={oneTap}>
           {PF.one} · <Price dollars={plan.usd} />
         </button>
+      ) : n > 0 ? (
+        freeBtn(true)
       ) : null;
-      links = n > 0 ? [freeBtn(false), newLink] : [newLink];
+      links = one && n > 0 ? [freeBtn(false), newLink] : [newLink];
       break;
   }
 
@@ -158,7 +162,7 @@ export default function AfterReading({
           facts={{ after: { read: readNow, unpractised: step.tips.unpractised + (read && !lecture.read_at ? 1 : 0) } }}
         />
       ) : null}
-      {state === "make" ? <p className="a-small a-muted pf-bank">{PF.bank}</p> : null}
+      {state === "make" && one ? <p className="a-small a-muted pf-bank">{PF.bank}</p> : null}
       {primary ? <div className="a-row pf-actions">{primary}</div> : null}
       {links.length ? (
         <div className="a-row pf-links">

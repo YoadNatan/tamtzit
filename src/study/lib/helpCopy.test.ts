@@ -409,3 +409,13 @@ test("practice first (slice 1): ״למה ומתי ליצור סט?״ only with i
   assert.equal(titles.indexOf("למה ומתי ליצור סט?"), titles.indexOf("סט חדש") + 1, "right after ״סט חדש״");
   for (const bad of ["!", '"', "'"]) assert.ok(!row(on)!.text.includes(bad), bad);
 });
+
+test("practice first (slice 1): help names the create screen ״סט חדש״, as the app does; without the flag, as before", () => {
+  const on = flagSet([...S2, "INSTALL", "NOTIFY", "MAKE", "SETS", "PRACTICE_FIRST"]);
+  const off = flagSet([...S2, "INSTALL", "NOTIFY", "MAKE", "SETS"]);
+  for (const r of helpRows(on, W, ALL_ENDS)) assert.ok(!r.text.includes("״שאלות חדשות״"), `${r.title}: ${r.text}`);
+  const points = (f: Flags) => helpRows(f, W, ALL_ENDS).find((r) => r.title === "הנקודות שצריך לדעת")!.text;
+  assert.ok(points(on).includes("כדי ש״סט חדש״ ייפתח עם המספרים."), points(on));
+  assert.ok(points(off).includes("כדי ש״שאלות חדשות״ ייפתח עם המספרים."), points(off));
+  assert.equal(points(on).replace("״סט חדש״", "״שאלות חדשות״"), points(off), "nothing else changes");
+});

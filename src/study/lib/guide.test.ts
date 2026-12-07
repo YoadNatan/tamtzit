@@ -917,11 +917,12 @@ test("the one tap's STOP says what it creates, with the price on the button or w
   for (const line of Object.values(STOP_LINE)) assert.ok(line.startsWith("לחיצה כאן"), line);
 });
 
-test("under the flag the guide says ״סט חדש״ and its price; without it, the old words", () => {
+test("under the flag the guide says ״סט חדש״, and no fixed price; without it, the old words", () => {
   const f = flagSet(PF);
   const before = flagSet(PF.filter((n) => n !== "PRACTICE_FIRST"));
   const empty = (g: Flags) => walkOf("practice", g, FULL)!.steps.find((s) => s.target.sel === TARGETS.roundLink)!.empty;
-  assert.equal(empty(f), "עוד אין שאלות להרצאה הזו. אפשר ליצור 5, כ-$0.20 מהתקציב של הקבוצה, והן נשמרות לכל הקבוצה.");
+  // The page under it shows no price, and 5 questions cost what the lecture's plan says (types, route, points): none said.
+  assert.equal(empty(f), "עוד אין שאלות להרצאה הזו. אפשר ליצור 5 מהתקציב של הקבוצה, והן נשמרות לכל הקבוצה.");
   assert.equal(empty(before), "עוד אין שאלות להרצאה הזו. שאלות חדשות נכתבות בעזרת AI ונספרות בתקציב החודשי, אז זו החלטה של הקבוצה.");
   const mini = (g: Flags, target: string) => screenGuide({ v: "practice", l: ID }, g)!.steps.find((s) => s.target.sel === target)!.say;
   for (const t of [TARGETS.practiceMore, TARGETS.practiceEmptyMore]) {

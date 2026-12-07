@@ -92,7 +92,23 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.pf-row-go {
+.pf-row-go,
+.pf-row-wait {
+  min-height: var(--hit);
+}
+.pf-row-wait {
+  display: inline-block;
+  min-width: 1px;
+}
+.pf-sheet-failed {
+  display: grid;
+  gap: var(--sp-4);
+}
+.pf-sheet-failed .a-error {
+  margin: 0;
+}
+.pf-sheet-retry {
+  justify-self: start;
   min-height: var(--hit);
 }
 

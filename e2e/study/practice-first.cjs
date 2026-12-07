@@ -64,7 +64,7 @@ const PHONE = { width: 390, height: 844 };
 const HOUR = 3_600_000;
 const iso = (ms) => new Date(ms).toISOString();
 const hex = (prefix, n) => `${prefix}-0000-4000-8000-${String(n).padStart(12, "0")}`;
-const { studyDay, dayStart, dateOfDay } = pfMock;
+const { studyDay, calendarDay, dayStart, dateOfDay } = pfMock;
 
 // The words this slice pins (src/study/lib/practiceFirstCopy.ts, shared/study/tips.ts, guide.ts).
 const W = {
@@ -450,6 +450,24 @@ const W = {
     const page = await open("שוהם", `/?l=${lid}`, { storage: { ...sticky(SHOHAM), ...tipsOff(SHOHAM) } });
     await waitCard(page, "make");
     check("9 plan timeout: the free ways render, no one tap", (await count(page, `${card} .pf-one`)) === 0 && (await text(page, `${card} .pf-free`)) === "לתרגל 3 שאלות · בחינם" && (await count(page, `${card} .pf-new`)) === 1);
+    // Read an hour ago: the card's action is the page's primary; without the one tap it is the free round, and no bank line.
+    const uid = member("ענבר");
+    read(uid, lid, Date.now() - HOUR);
+    const page2 = await open("ענבר", `/?l=${lid}`, { storage: { ...sticky(uid), ...tipsOff(uid) } });
+    await waitCard(page2, "make");
+    const got = {
+      bank: await count(page2, `${card} .pf-bank`),
+      free: await count(page2, `${card} .pf-actions .pf-free.a-btn.primary`),
+      one: await count(page2, `${card} .pf-one`),
+      links: (await page2.locator(`${card} .pf-links a, ${card} .pf-links button`).allInnerTexts()).map(norm),
+      primaries: await page2.locator("main .a-btn.primary").evaluateAll((els) => els.filter((e) => !e.closest(".g-offer")).length),
+    };
+    check(
+      "9 plan timeout, read: ״לתרגל 3 שאלות · בחינם״ is the card's primary, the page's only; ״סט חדש ‹״ the one link; no bank line without the one tap",
+      got.bank === 0 && got.free === 1 && got.one === 0 && got.links.join("|") === W.newSet && got.primaries === 1,
+      JSON.stringify(got),
+    );
+    await shot(page2, "after-slow-plan", { at: card });
     P.delayMs = 0;
   });
 
@@ -606,6 +624,18 @@ const W = {
     inCard = await count(page, ".pf-today .a-btn.primary");
     const bar = await count(page, ".t-start .a-btn.primary");
     check("15 one primary: with rows in the list, the start bar's only; the card's action is secondary", all === 1 && bar === 1 && inCard === 0, `${all} ${bar} ${inCard} ${await which()}`);
+    // A lecture read with nothing unanswered while making is paused: the card has no button, so the bar's free way keeps the primary.
+    const uid2 = member("תמר");
+    const lid2 = addLecture({ title: "נוגדי דלקת: קורטיקוסטרואידים", course: "קורס ראשי 2" });
+    read(uid2, lid2, Date.now() - HOUR);
+    db.spent = 27;
+    page = await open("תמר", "/", { storage: tipsOff(uid2) });
+    await page.locator('.pf-today[data-state="read"] .pf-note').waitFor({ timeout: 15000 });
+    await page.waitForTimeout(600);
+    all = await primaries();
+    const got = { all, bar: await count(page, ".t-start .a-btn.primary"), card: await count(page, ".pf-today .a-btn"), note: await text(page, ".pf-today .pf-note"), queue: await count(page, ".t-queue") };
+    check("15 one primary: read, paused, nothing unanswered, an empty list: the card has no button and the bar's ״תרגול מהבנק״ is the one primary", got.all === 1 && got.bar === 1 && got.card === 0 && got.note === W.paused && got.queue === 0, `${JSON.stringify(got)} ${await which()}`);
+    db.spent = 12.4;
   });
 
   /* ── 21. T4 on ״היום״ ── */
@@ -631,7 +661,8 @@ const W = {
   const setExam = (courseName, days) => {
     require("./mocks/courses.cjs").ensure(db);
     const row = db.coursesMock.rows.find((r) => r.name === courseName);
-    row.exam_date = days === null ? null : dateOfDay(today() + days);
+    // An exam's days are Israel's calendar days, as on the course page (study_private.pf_exam).
+    row.exam_date = days === null ? null : dateOfDay(calendarDay(Date.now()) + days);
     return row;
   };
   scenario(16, "exam card", async () => {
@@ -740,6 +771,61 @@ const W = {
     await until(async () => createsFor(exam.e3).length === 1, 20000, "the create for the row's lecture");
     const c = createsFor(exam.e3)[0].body;
     check("17 sheet: a row's tap creates 5 for that lecture through the create screen", c.options?.count === 5 && c.lectureId === exam.e3, JSON.stringify(c));
+    // Each row's price is its own lecture's plan, the create screen's: with staged cases, with the points never
+    // read, and with a part corrected since they were (its read added, though the lecture has points).
+    exam.e4 = addLecture({ title: "מבחן: הרצאה רביעית", course: "קורס מבחן", lecture_date: "2026-10-22", points: false });
+    exam.e5 = addLecture({ title: "מבחן: הרצאה חמישית", course: "קורס מבחן", lecture_date: "2026-10-29" });
+    const fixedPart = db.sections.find((x) => x.lecture_id === exam.e5 && x.status === "ready");
+    fixedPart.markdown = `${fixedPart.markdown}\n\nתיקון.`;
+    const mixed = ["case", "steps"];
+    const rowGo = (pg, title) => pg.locator(".pf-sheet .pf-row", { hasText: title }).locator(".pf-row-go");
+    page = await open("יעל", "/", { storage: { ...sticky(uid, { size: 10, styles: mixed }), ...tipsOff(uid) } });
+    await page.locator(".pf-exam .pf-none").click();
+    await rowGo(page, "מבחן: הרצאה רביעית").waitFor({ timeout: 20000 });
+    await rowGo(page, "מבחן: הרצאה חמישית").waitFor({ timeout: 20000 });
+    const rows = { e4: Number(await rowGo(page, "מבחן: הרצאה רביעית").getAttribute("data-usd")), e5: Number(await rowGo(page, "מבחן: הרצאה חמישית").getAttribute("data-usd")) };
+    const words = { e4: await text(page, '.pf-sheet .pf-row:has-text("מבחן: הרצאה רביעית") .pf-row-go'), e5: await text(page, '.pf-sheet .pf-row:has-text("מבחן: הרצאה חמישית") .pf-row-go') };
+    await shot(page, "sheet-prices");
+    const scr4 = await screenPrice("יעל", uid, exam.e4, mixed);
+    const scr5 = await screenPrice("יעל", uid, exam.e5, mixed);
+    check(
+      "17 sheet: each row's price is the create screen's for its lecture (staged cases; points never read: 5 × $0.04 + $0.14; a corrected part: its read added), on its button and in its data-usd",
+      rows.e4 === scr4.usd && rows.e5 === scr5.usd && rows.e4 === 0.34 && priceOf(words.e4) === rows.e4 && priceOf(words.e5) === rows.e5 && words.e5.startsWith("ליצור 5 שאלות · כ-$"),
+      `${JSON.stringify(rows)} ${JSON.stringify(words)} | ${scr4.line} | ${scr5.line}`,
+    );
+    // A plan slower than the sheet's 10 s: every row still has a way on, ״סט חדש ‹״ to its create screen.
+    P.delayMs = 10_500;
+    page = await open("יעל", "/", { storage: { ...sticky(uid), ...tipsOff(uid) } });
+    await page.locator(".pf-exam .pf-none").click();
+    await page.locator(".pf-sheet .pf-row").first().waitFor({ timeout: 15000 });
+    await until(async () => (await count(page, ".pf-sheet .pf-row-new")) > 0, 20000, "the rows' links");
+    const slow = { rows: await count(page, ".pf-sheet .pf-row"), links: (await page.locator(".pf-sheet .pf-row-new").allInnerTexts()).map(norm), go: await count(page, ".pf-sheet .pf-row-go") };
+    check("17 sheet: the plan slower than 10 s → each row has ״סט חדש ‹״, no price", slow.rows >= 2 && slow.links.length === slow.rows && slow.links.every((t) => t === W.newSet) && slow.go === 0, JSON.stringify(slow));
+    await shot(page, "sheet-slow-plan");
+    P.delayMs = 0;
+    await page.locator('.pf-sheet .pf-row:has-text("מבחן: הרצאה חמישית") .pf-row-new').click();
+    await until(async () => search(page).get("x") === "new" && search(page).get("l") === exam.e5, 10000, "the create screen");
+    await page.waitForTimeout(1500);
+    check("17 sheet: ״סט חדש ‹״ opens the lecture's create screen and creates nothing", (await count(page, ".pf-sheet")) === 0 && createsFor(exam.e5).length === 0);
+    // The list failing: its line and ״לנסות שוב״, which reads it again.
+    db.pf.fail = "study_course_coverage";
+    page = await open("יעל", "/", { storage: { ...sticky(uid), ...tipsOff(uid) } });
+    await page.locator(".pf-exam .pf-none").click();
+    await page.locator(".pf-sheet .pf-sheet-retry").waitFor({ timeout: 15000 });
+    const failed = { error: await text(page, ".pf-sheet .a-error"), retry: await text(page, ".pf-sheet .pf-sheet-retry") };
+    check("17 sheet: the list failing → ״הרשימה לא נטענה…״ and ״לנסות שוב״", failed.error === "הרשימה לא נטענה. כדאי לבדוק את החיבור ולנסות שוב." && failed.retry === "לנסות שוב", JSON.stringify(failed));
+    await shot(page, "sheet-failed");
+    db.pf.fail = false;
+    await page.locator(".pf-sheet .pf-sheet-retry").click();
+    await rowGo(page, "מבחן: הרצאה רביעית").waitFor({ timeout: 20000 });
+    check("17 sheet: ״לנסות שוב״ reads the list again", (await count(page, ".pf-sheet .a-error")) === 0 && (await count(page, ".pf-sheet .pf-row")) >= 2);
+    // The one tap at the row's own price goes straight through, also for a part to read again (an estimate
+    // without that read was lower than the create screen's price, which refused the tap).
+    await rowGo(page, "מבחן: הרצאה חמישית").waitFor({ timeout: 20000 });
+    const tapped = Number(await rowGo(page, "מבחן: הרצאה חמישית").getAttribute("data-usd"));
+    await rowGo(page, "מבחן: הרצאה חמישית").click();
+    await until(async () => createsFor(exam.e5).length === 1, 45000, "the create for the lecture with a corrected part");
+    check("17 sheet: the row's one tap creates 5 for a lecture with a part to read again, at the row's price", createsFor(exam.e5)[0].body.options?.count === 5 && tapped > 0.2, `${tapped}`);
   });
 
   scenario(18, "course page", async () => {

@@ -25284,11 +25284,11 @@ on conflict (section) do update set version = excluded.version, loaded_at = now(
 --                            practised, a course read across lectures, the
 --                            nearest exam); always, the facts two tips need.
 --    study_course_coverage   per ready lecture of a course, its practicable
---                            questions and points, and for a lecture without
---                            points what pricing their read needs.
---  and four private helpers. Days are study days (04:00 Israel time,
---  study_private.day_of; shared/study/day.ts). A deleted lecture, exam or
---  course counts nowhere.
+--                            questions and points.
+--  and five private helpers. Days are study days (04:00 Israel time,
+--  study_private.day_of; shared/study/day.ts), except an exam's, which count
+--  Israel's calendar days as the course page does (study_course_overview's
+--  days_left). A deleted lecture, exam or course counts nowhere.
 --
 --  Order: last in this file; part 13 of supabase/parts starts here. It reads
 --  sections F, Q, M, G, S, L and O; the check below names any that is not
@@ -25349,7 +25349,57 @@ returns int language sql stable set search_path = public as $$
 $$;
 revoke all on function study_private.pf_answered_since(uuid, uuid, timestamptz) from public;
 
--- D1-5. study_my_practice_step: the member's next practice step (spec F1, F2,
+-- D1-5. The exam card's course (study_my_practice_step's `exam`): the
+-- nearest course exam 1 to 21 days after p_at, of a course with a ready
+-- lecture, when no active group plan holds any of the course's lectures; the
+-- next such course as `other`. Days count Israel's calendar days, as the
+-- course page counts them (study_course_overview's days_left): between
+-- midnight and 04:00 the card and the course page say the same day.
+create or replace function study_private.pf_exam(p_group uuid, p_at timestamptz)
+returns jsonb language sql stable set search_path = public as $$
+  with c as (
+    select co.id, co.name, co.name_key, co.exam_date,
+           co.exam_date - (p_at at time zone 'Asia/Jerusalem')::date as days
+      from public.study_courses co
+     where co.group_id = p_group and co.deleted_at is null and co.exam_date is not null
+       and co.exam_date - (p_at at time zone 'Asia/Jerusalem')::date between 1 and 21
+       and not exists (
+         select 1 from public.study_group_plans gp
+          where gp.group_id = p_group and gp.state = 'active'
+            and gp.lecture_ids && array(select lx.id from public.study_lectures lx
+                                         where lx.group_id = p_group and lx.deleted_at is null
+                                           and study_private.course_key(lx.course) = co.name_key))
+  ), lec as (
+    select c.id as course_id, study_private.pf_bank_n(lx.id) as n
+      from c join public.study_lectures lx
+        on lx.group_id = p_group and lx.status = 'ready' and lx.deleted_at is null
+       and study_private.course_key(lx.course) = c.name_key
+  ), ranked as (
+    select c.*, x.lectures, x.with_q, x.questions,
+           row_number() over (order by c.exam_date, c.name, c.id) as rn
+      from c
+      join (select lec.course_id, count(*)::int as lectures,
+                   (count(*) filter (where lec.n > 0))::int as with_q,
+                   coalesce(sum(lec.n), 0)::int as questions
+              from lec group by lec.course_id) x on x.course_id = c.id
+  )
+  select jsonb_build_object(
+           'course_id', a.id, 'course', a.name, 'exam_date', a.exam_date, 'days', a.days,
+           'lectures', a.lectures, 'with_questions', a.with_q, 'without', a.lectures - a.with_q,
+           'questions', a.questions,
+           'simulation', exists (
+             select 1 from public.study_exams e
+              where e.group_id = p_group and e.kind = 'exam' and e.status = 'ready' and e.deleted_at is null
+                and study_private.course_key(e.course) = a.name_key
+                and (select count(*) from public.study_questions q
+                      where q.exam_id = e.id and q.retired_at is null) >= 5),
+           'other', (select jsonb_build_object('course_id', b.id, 'course', b.name, 'exam_date', b.exam_date, 'days', b.days)
+                       from ranked b where b.rn = 2))
+    from ranked a where a.rn = 1
+$$;
+revoke all on function study_private.pf_exam(uuid, timestamptz) from public;
+
+-- D1-6. study_my_practice_step: the member's next practice step (spec F1, F2,
 -- F4). Every key is always there; what does not apply is null.
 --   day       the study day.
 --   lecture   with p_lecture (the after-reading card): its practicable
@@ -25369,10 +25419,11 @@ revoke all on function study_private.pf_answered_since(uuid, uuid, timestamptz) 
 --             lectures that have practicable questions, the most recently
 --             read one: its name as the latest read lecture writes it, those
 --             lectures, and the practicable questions of all its lectures.
---   exam      the nearest course exam 1 to 21 days away of a course with a
---             ready lecture, when no active group plan holds any of the
---             course's lectures (the plan's lane shows it instead); the next
---             such course as `other`. Needs the switch courses.
+--   exam      the nearest course exam 1 to 21 calendar days away of a
+--             course with a ready lecture, when no active group plan holds
+--             any of the course's lectures (the plan's lane shows it
+--             instead); the next such course as `other` (D1-5). Needs the
+--             switch courses.
 --   tips      always: one_lecture (answers on 3 or more of the last 7 study
 --             days, all on one lecture's questions: its id and course) and
 --             unpractised (lectures read in the last 14 days with fewer than
@@ -25483,47 +25534,9 @@ begin
       into v_mixed
       from per p order by p.last desc, p.k limit 1;
 
-    -- Exam.
+    -- Exam (calendar days: D1-5).
     if study_private.feature_on('courses') then
-      with c as (
-        select co.id, co.name, co.name_key, co.exam_date, co.exam_date - v_day as days
-          from public.study_courses co
-         where co.group_id = p_group and co.deleted_at is null and co.exam_date is not null
-           and co.exam_date - v_day between 1 and 21
-           and not exists (
-             select 1 from public.study_group_plans gp
-              where gp.group_id = p_group and gp.state = 'active'
-                and gp.lecture_ids && array(select lx.id from public.study_lectures lx
-                                             where lx.group_id = p_group and lx.deleted_at is null
-                                               and study_private.course_key(lx.course) = co.name_key))
-      ), lec as (
-        select c.id as course_id, study_private.pf_bank_n(lx.id) as n
-          from c join public.study_lectures lx
-            on lx.group_id = p_group and lx.status = 'ready' and lx.deleted_at is null
-           and study_private.course_key(lx.course) = c.name_key
-      ), ranked as (
-        select c.*, x.lectures, x.with_q, x.questions,
-               row_number() over (order by c.exam_date, c.name, c.id) as rn
-          from c
-          join (select lec.course_id, count(*)::int as lectures,
-                       (count(*) filter (where lec.n > 0))::int as with_q,
-                       coalesce(sum(lec.n), 0)::int as questions
-                  from lec group by lec.course_id) x on x.course_id = c.id
-      )
-      select jsonb_build_object(
-               'course_id', a.id, 'course', a.name, 'exam_date', a.exam_date, 'days', a.days,
-               'lectures', a.lectures, 'with_questions', a.with_q, 'without', a.lectures - a.with_q,
-               'questions', a.questions,
-               'simulation', exists (
-                 select 1 from public.study_exams e
-                  where e.group_id = p_group and e.kind = 'exam' and e.status = 'ready' and e.deleted_at is null
-                    and study_private.course_key(e.course) = a.name_key
-                    and (select count(*) from public.study_questions q
-                          where q.exam_id = e.id and q.retired_at is null) >= 5),
-               'other', (select jsonb_build_object('course_id', b.id, 'course', b.name, 'exam_date', b.exam_date, 'days', b.days)
-                           from ranked b where b.rn = 2))
-        into v_exam
-        from ranked a where a.rn = 1;
+      v_exam := study_private.pf_exam(p_group, now());
     end if;
   end if;
 
@@ -25550,12 +25563,11 @@ begin
 end;
 $$;
 
--- D1-6. study_course_coverage: per ready lecture of a course (by course_key,
--- in lecture order), its practicable questions and points; for a lecture
--- without points, the length and number of its ready parts, which price the
--- points' read (pointsUsd, as the plan action's readUsd does:
--- server/study/practice2.ts). Errors: 'not signed in', 'course not found'
--- (also a deleted one, or another group's), 'off' (the switch courses).
+-- D1-7. study_course_coverage: per ready lecture of a course (by course_key,
+-- in lecture order), its practicable questions and points (the sheet
+-- ״הרצאות בלי שאלות״ asks each lecture's own plan for its price). Errors:
+-- 'not signed in', 'course not found' (also a deleted one, or another
+-- group's), 'off' (the switch courses).
 create or replace function public.study_course_coverage(p_course uuid)
 returns jsonb
 language plpgsql stable security definer set search_path = public as $$
@@ -25570,17 +25582,11 @@ begin
     'course', jsonb_build_object('id', co.id, 'name', co.name, 'exam_date', co.exam_date),
     'lectures', coalesce((
       select jsonb_agg(jsonb_build_object(
-               'id', x.id, 'title', x.title, 'questions', x.n, 'points', x.points,
-               'chars', case when x.points = 0 then x.chars end,
-               'parts', case when x.points = 0 then x.parts end)
+               'id', x.id, 'title', x.title, 'questions', x.n, 'points', x.points)
              order by x.lecture_date nulls last, x.created_at, x.id)
         from (select lx.id, lx.title, lx.lecture_date, lx.created_at,
                      study_private.pf_bank_n(lx.id) as n,
-                     (select count(*)::int from public.study_points p where p.lecture_id = lx.id) as points,
-                     (select coalesce(sum(char_length(s.markdown)), 0)::int from public.study_sections s
-                       where s.lecture_id = lx.id and s.status = 'ready') as chars,
-                     (select count(*)::int from public.study_sections s
-                       where s.lecture_id = lx.id and s.status = 'ready') as parts
+                     (select count(*)::int from public.study_points p where p.lecture_id = lx.id) as points
                 from public.study_lectures lx
                where lx.group_id = co.group_id and lx.status = 'ready' and lx.deleted_at is null
                  and study_private.course_key(lx.course) = co.name_key) x), '[]'::jsonb));

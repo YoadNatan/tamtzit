@@ -242,8 +242,10 @@ function TodayHome({ ctx }: { ctx: Ctx }) {
 
   const sets = useTodaySets(ctx);
   const pf = useTodayStep(ctx, flags.practiceFirst, sets?.rows ?? null);
-  // Practice first: with an empty queue, its card's action is the screen's one primary (but on today's card).
-  const barPrimary = !flags.practiceFirst || (!pf.loading && pf.state === "card");
+  // Practice first: with an empty queue, its card's action is the screen's one primary (but on today's card,
+  // or when the card has no button: a lecture read with nothing unanswered and no one tap).
+  const [cardAction, setCardAction] = useState(true);
+  const barPrimary = !flags.practiceFirst || (!pf.loading && (pf.state === "card" || !cardAction));
   const practice = (queue: boolean) =>
     flags.practiceFirst ? (
       pf.loading ? (
@@ -259,6 +261,7 @@ function TodayHome({ ctx }: { ctx: Ctx }) {
               fresh={sets?.fresh ?? null}
               primary={!queue && pf.state !== "card"}
               card={(tip) => <PracticeCard ctx={ctx} queue={queue} sets={sets} tip={tip} />}
+              onAction={setCardAction}
             />
           </Suspense>
         </ErrorBoundary>

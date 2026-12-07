@@ -11,19 +11,21 @@
 //                               with p_lecture its bank, coverage and the member's read;
 //                               without, ״היום״'s steps; always the two tips' facts;
 //   rpc/study_course_coverage   {course, lectures}: each ready lecture of the course, its
-//                               practicable questions and points (chars and parts without points).
+//                               practicable questions and points.
 // Errors with the SQL's texts: 'not signed in', 'group not found', 'lecture
 // not found', 'course not found', 'off'. Days are study days (04:00 Israel
-// time, shared/study/day.ts, ported here).
+// time, shared/study/day.ts, ported here), except an exam's: Israel's
+// calendar days, as the course page counts them (mocks/courses.cjs).
 // Levers, on db.pf:
 //   override   an object merged into the step's answer, or a function (answer, body) => answer
-//   fail       true: both reads fail as on a database without section D (PGRST202, 404)
+//   fail       true: both reads fail as on a database without section D (PGRST202, 404);
+//              a function's name ("study_course_coverage"): that one only
 //   switches   the SQL's feature switches the reads look at: { qsets, courses } (both on)
 //   calls      every call (fn, who, body)
 //   creates    every "create" of op "questions" ({ body, who, at }), seen before
 //              mocks/practice.cjs answers it (apiGuard)
-// The scripts' helpers (on the module): studyDay(ms), dayStart(day), dateOfDay(day),
-// dayOfDate(iso), keyOf(text).
+// The scripts' helpers (on the module): studyDay(ms), calendarDay(ms), dayStart(day),
+// dateOfDay(day), dayOfDate(iso), keyOf(text).
 const DAY_MS = 86_400_000;
 const HOUR = 3_600_000;
 const PARTS = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
@@ -37,6 +39,11 @@ function studyDay(ms) {
   const w = wall(ms);
   const day = Date.UTC(w.y, w.m - 1, w.d) / DAY_MS;
   return w.h < 4 ? day - 1 : day;
+}
+/** Israel's calendar date (days since 1970-01-01): an exam's days count from it (study_private.pf_exam). */
+function calendarDay(ms) {
+  const w = wall(ms);
+  return Date.UTC(w.y, w.m - 1, w.d) / DAY_MS;
 }
 /** The instant a study day starts: 04:00 Israel time on its date. */
 function dayStart(day) {
@@ -166,9 +173,10 @@ function examStep(db, me) {
   require("./courses.cjs").ensure(db);
   const r = reads(db, me);
   const plans = (db.planMock?.plans ?? []).filter((p) => p.group_id === r.group && p.state === "active");
+  const today = calendarDay(r.now);
   const ranked = C.rows
     .filter((c) => c.group_id === r.group && !c.deleted_at && c.exam_date)
-    .map((c) => ({ c, days: dayOfDate(c.exam_date) - r.today }))
+    .map((c) => ({ c, days: dayOfDate(c.exam_date) - today }))
     .filter(({ days }) => days >= 1 && days <= 21)
     .filter(({ c }) => {
       const ids = db.lectures.filter((l) => r.live(l) && keyOf(l.course) === c.name_key).map((l) => l.id);
@@ -251,15 +259,7 @@ function courseCoverage(db, me, body) {
       if (a.created_at !== b.created_at) return a.created_at < b.created_at ? -1 : 1;
       return a.id < b.id ? -1 : 1;
     })
-    .map((l) => {
-      const points = r.pointsOf(l.id).length;
-      const parts = db.sections.filter((s) => s.lecture_id === l.id && s.status === "ready");
-      return {
-        id: l.id, title: l.title, questions: r.bank(l.id).length, points,
-        chars: points === 0 ? parts.reduce((n, s) => n + [...String(s.markdown ?? "")].length, 0) : null,
-        parts: points === 0 ? parts.length : null,
-      };
-    });
+    .map((l) => ({ id: l.id, title: l.title, questions: r.bank(l.id).length, points: r.pointsOf(l.id).length }));
   return { ok: { course: { id: co.id, name: co.name, exam_date: co.exam_date ?? null }, lectures } };
 }
 
@@ -267,6 +267,7 @@ const FNS = { study_my_practice_step: practiceStep, study_course_coverage: cours
 
 module.exports = {
   studyDay,
+  calendarDay,
   dayStart,
   dateOfDay,
   dayOfDate,
@@ -283,7 +284,7 @@ module.exports = {
     check.rpc(fn, body, where);
     const me = who?.id ?? null;
     db.pf.calls.push({ fn, who: me, body });
-    if (db.pf.fail) {
+    if (db.pf.fail === true || db.pf.fail === fn) {
       await answer({ code: "PGRST202", details: null, hint: null, message: `Could not find the function public.${fn} in the schema cache` }, 404);
       return true;
     }

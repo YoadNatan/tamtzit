@@ -1,10 +1,9 @@
 import { dayOfDate, studyDay } from "../../../shared/study/day";
-import { weightOf } from "../../../shared/study/forms";
-import { plannedStyles, pointsUsd, type PlanAnswer } from "../../../shared/study/practice2";
+import { plannedStyles, type PlanAnswer } from "../../../shared/study/practice2";
 import { CASE_SECONDS } from "../../../shared/study/today";
 import { sb } from "./api";
 import type { Flags } from "./flags";
-import { blockOf, blockOfCode, cents, FREE_MIN, initialChoices, isBig, previewOf, readSticky, type Block, type Preview } from "./make";
+import { blockOf, blockOfCode, FREE_MIN, initialChoices, isBig, previewOf, readSticky, type Block, type Preview } from "./make";
 import { askPlanInputs } from "./practice2";
 
 /* ── Practice first (slice 1, docs/study/practice-first.md; package PF) ──
@@ -43,7 +42,7 @@ export type ExamStep = {
   course_id: string;
   course: string;
   exam_date: string;
-  /** Study days to the exam (1-21). */
+  /** Israel's calendar days to the exam (1-21), as the course page counts them (its days_left). */
   days: number;
   lectures: number;
   with_questions: number;
@@ -64,7 +63,7 @@ export type PracticeStep = {
   exam: ExamStep | null;
   tips: { one_lecture: { lecture_id: string; course: string | null } | null; unpractised: number };
 };
-export type CoverageRow = { id: string; title: string; questions: number; points: number; chars: number | null; parts: number | null };
+export type CoverageRow = { id: string; title: string; questions: number; points: number };
 export type CourseCoverage = { course: { id: string; name: string; exam_date: string | null }; lectures: CoverageRow[] };
 
 function client() {
@@ -75,7 +74,6 @@ function fail(error: { message?: string }): never {
   throw error instanceof Error ? error : new Error(error.message || "unknown");
 }
 const num = (x: unknown): number => (typeof x === "number" ? x : Number(x ?? 0) || 0);
-const numOrNull = (x: unknown): number | null => (x === null || x === undefined ? null : num(x));
 const str = (x: unknown): string => (typeof x === "string" ? x : x === null || x === undefined ? "" : String(x));
 type Raw = Record<string, unknown> | null | undefined;
 const obj = (x: unknown): Raw => (x && typeof x === "object" ? (x as Record<string, unknown>) : null);
@@ -186,7 +184,7 @@ export async function courseCoverage(courseId: string): Promise<CourseCoverage> 
     lectures: rows
       .map(obj)
       .filter((r): r is Record<string, unknown> => r !== null)
-      .map((r) => ({ id: str(r.id), title: str(r.title), questions: num(r.questions), points: num(r.points), chars: numOrNull(r.chars), parts: numOrNull(r.parts) })),
+      .map((r) => ({ id: str(r.id), title: str(r.title), questions: num(r.questions), points: num(r.points) })),
   };
 }
 
@@ -251,9 +249,6 @@ export type OnePlan = {
   block: Block | null;
   /** 5 questions' price (0 when not known). */
   usd: number;
-  /** The plan's price of a question, and the types 5 questions would have (the sheet's rows). */
-  perQuestionUsd: number;
-  styles: readonly string[];
 };
 
 const codeOf = (e: unknown) => (e instanceof Error ? e.message : String(e ?? ""));
@@ -263,13 +258,13 @@ const codeOf = (e: unknown) => (e instanceof Error ? e.message : String(e ?? "")
  *  or no inputs: not known (the free ways only). A refusal: not known, but
  *  ״off״ when the server says question making is off. */
 export async function onePlan(groupId: string, lectureId: string, user: string, qtypes: boolean, ms = 3000): Promise<OnePlan> {
-  const unknown: OnePlan = { known: false, block: null, usd: 0, perQuestionUsd: 0, styles: [] };
+  const unknown: OnePlan = { known: false, block: null, usd: 0 };
   try {
     const a = await withTimeout(askPlanInputs(lectureId), ms);
     const one = a ? onePreview(a, user, qtypes) : null;
     if (!a?.inputs || !one) return unknown;
     pausedMark(groupId, isPausedBlock(one.block));
-    return { known: true, block: one.block, usd: one.preview.usd.total, perQuestionUsd: a.inputs.perQuestionUsd, styles: one.preview.styles };
+    return { known: true, block: one.block, usd: one.preview.usd.total };
   } catch (e) {
     return blockOfCode(codeOf(e)) === "off" ? { ...unknown, block: "off" } : unknown;
   }
@@ -291,6 +286,22 @@ export function todayState(step: Pick<PracticeStep, "exam" | "read" | "mixed">, 
   return "card";
 }
 
+/** ״היום״'s card for a lecture read and not practised: the card after
+ *  reading's action (F1) without the member's own set or today's answers.
+ *  "wait" while the plan is asked; null when there is nothing to tap (none
+ *  left unanswered, and no one tap: paused, off, the day's sets, a plan late
+ *  or blocked), so the start bar's free way stays the screen's primary
+ *  (TodayScreen). `note`: the line paused, off or the day's sets says. */
+export function readAction(unanswered: number, plan: OnePlan | null): { action: "free" | "one" | "wait" | null; note: "paused" | "off" | "daily" | null } {
+  const free = unanswered > 0 ? "free" : null;
+  if (unanswered >= FREE_MIN) return { action: "free", note: null };
+  if (!plan) return { action: "wait", note: null };
+  const s = afterState({ mine: false, block: plan.block, answeredToday: 0, unanswered, planKnown: plan.known });
+  if (s === "paused" || s === "off" || s === "daily") return { action: free, note: s };
+  if (oneTapShown({ state: s, planKnown: plan.known, block: plan.block, usd: plan.usd })) return { action: "one", note: null };
+  return { action: free, note: null };
+}
+
 /** The exam card's action: the simulation within a week (a ready past exam),
  *  the lectures without questions from 4 days out (or when the course has
  *  none yet), else practising what the course has, free. */
@@ -300,12 +311,29 @@ export function examAction(e: Pick<ExamStep, "days" | "simulation" | "without" |
   return "free";
 }
 
-/** A row's price in ״הרצאות בלי שאלות״: 5 questions at the average weight of
- *  the sticky types (1 without), plus reading its points when it has none.
- *  An estimate: the create screen asks the plan again before it creates. */
-export function sheetRowUsd(row: Pick<CoverageRow, "points" | "chars" | "parts">, perQuestionUsd: number, styles: readonly string[]): number {
-  const avgWeight = styles.length ? weightOf(styles) / styles.length : 1;
-  return cents(cents(5 * avgWeight * perQuestionUsd) + (row.points === 0 ? cents(pointsUsd(row.chars ?? 0, row.parts ?? 1)) : 0));
+/* ─────────────────────────── ״הרצאות בלי שאלות״ ─────────────────────────── */
+
+/** The sheet's plans may take longer than a card's 3 s: the member opened it to create. */
+export const SHEET_PLAN_MS = 10_000;
+
+/** What stops question making for the whole sheet, said once above its rows
+ *  (the first row's plan tells): paused, off, or the day's sets used. */
+export function sheetStop(plan: OnePlan | null | undefined): "paused" | "off" | "daily" | null {
+  const b = plan?.block ?? null;
+  return isPausedBlock(b) ? "paused" : b === "off" ? "off" : b === "daily" ? "daily" : null;
+}
+
+/** A row's way on, from the first row's plan (`head`) and its own: "wait"
+ *  while they are asked; "none" while the sheet's stop holds; "go", the one
+ *  tap at its own plan's price (the create screen's: onePreview); else
+ *  "link", ״סט חדש ‹״ to the create screen, which asks for its own price
+ *  and says what blocks (a plan that does not answer, a block, above $1). */
+export function sheetRow(head: OnePlan | undefined, own: OnePlan | undefined): "wait" | "none" | "go" | "link" {
+  if (!head) return "wait";
+  if (sheetStop(head)) return "none";
+  if (!head.known) return "link";
+  if (!own) return "wait";
+  return own.usd > 0 && oneTapShown({ state: "make", planKnown: own.known, block: own.block, usd: own.usd }) ? "go" : "link";
 }
 
 /** A question's time to solve (today.ts's rows: 75 s; a case or staged case 120 s). */

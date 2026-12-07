@@ -137,9 +137,10 @@ export function helpRows(f: Flags, w: WritingHelp, ends: Ends = ENDS): HelpRow[]
       // package B as Yoad's decision 2 (17 Nov 2026) redefines it (not the server design's bank):
       // the points to know are read after the summary; questions and cards only on a tap.
       // Decision 4 (Dec 2026): that read goes on to the cap, like the summaries.
+      // Practice first names the create screen as the app does, ״סט חדש״ (the guide's rule: guide.ts).
       title: "הנקודות שצריך לדעת",
       on: f.practice && ends.B,
-      text: "כשהסיכום של הרצאה מוכן, הנקודות שצריך לדעת נקראות ממנו מעצמן, פעם אחת לכל הקבוצה (בערך רבע דולר להרצאה), כדי ש״שאלות חדשות״ ייפתח עם המספרים. הקריאה הזו היא חלק מכתיבת הסיכום, ולכן ממשיכה עד התקרה החודשית, כמו הסיכומים. שאלות וכרטיסיות לא נכתבות מעצמן: רק כשבוחרים ליצור אותן.",
+      text: `כשהסיכום של הרצאה מוכן, הנקודות שצריך לדעת נקראות ממנו מעצמן, פעם אחת לכל הקבוצה (בערך רבע דולר להרצאה), כדי ש${f.practiceFirst ? "״סט חדש״" : "״שאלות חדשות״"} ייפתח עם המספרים. הקריאה הזו היא חלק מכתיבת הסיכום, ולכן ממשיכה עד התקרה החודשית, כמו הסיכומים. שאלות וכרטיסיות לא נכתבות מעצמן: רק כשבוחרים ליצור אותן.`,
     },
     {
       title: "קריאה יחד",

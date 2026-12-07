@@ -25,6 +25,7 @@ export const PF = {
   sheetTitle: "הרצאות בלי שאלות",
   sheetWhy: BANK_WHY,
   sheetFailed: "הרשימה לא נטענה. כדאי לבדוק את החיבור ולנסות שוב.",
+  retry: "לנסות שוב",
   sim: "סימולציה",
   toCourse: "לקורס ‹",
   close: "לסגור",

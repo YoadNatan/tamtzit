@@ -1,4 +1,3 @@
-import { requestUsd } from "../../../shared/study/practice2";
 import type { Flags } from "./flags";
 import type { InstallFact } from "./installLazy";
 import type { PushState } from "./notify";
@@ -717,8 +716,9 @@ export function walkOf(id: WalkId, f: Flags, x: Facts): Walk | null {
             target: sel(T.roundLink),
             say: "״סבב חדש״: שאלות שכבר יש, בחינם.",
             until: "route",
+            // No price: the page shows none, and 5 questions' price is the lecture's plan's (types, route, points).
             empty: f.practiceFirst
-              ? `עוד אין שאלות להרצאה הזו. אפשר ליצור 5, כ-${dollars(requestUsd(5))} מהתקציב של הקבוצה, והן נשמרות לכל הקבוצה.`
+              ? "עוד אין שאלות להרצאה הזו. אפשר ליצור 5 מהתקציב של הקבוצה, והן נשמרות לכל הקבוצה."
               : "עוד אין שאלות להרצאה הזו. שאלות חדשות נכתבות בעזרת AI ונספרות בתקציב החודשי, אז זו החלטה של הקבוצה.",
           },
           {

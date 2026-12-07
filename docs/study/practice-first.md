@@ -43,7 +43,7 @@ The first state that applies wins (`afterState` in
 | `daily` | the member made 5 sets today (`SETS_DAILY`) | ״יצרת היום 5 סטים. אפשר ליצור עוד מחר.״ | as paused | none |
 | `done` | the member answered 5 or more of the lecture's questions today | ״ענית היום על {n} שאלות מההרצאה.״ | none | ״סט חדש ‹״ |
 | `free` | 5 or more bank questions the member never answered (`FREE_MIN`) | (the tip line) | ״לתרגל {n} שאלות · בחינם״, n at most 10 (`s=l.<lecture>`, source new) | ״סט חדש ‹״, ״סטים על ההרצאה ({n}) ‹״ |
-| `make` | fewer than 5 | ״השאלות נשמרות בבנק לכל הקבוצה.״ | ״ליצור 5 שאלות · כ-$0.20״ (`.pf-one`, `data-usd`) | ״לתרגל {n} שאלות · בחינם״ when n > 0, ״סט חדש ‹״ |
+| `make` | fewer than 5 | ״השאלות נשמרות בבנק לכל הקבוצה.״ (only with the one tap) | ״ליצור 5 שאלות · כ-$0.20״ (`.pf-one`, `data-usd`); without the one tap, ״לתרגל {n} שאלות · בחינם״ when n > 0 | with the one tap: ״לתרגל {n} שאלות · בחינם״ when n > 0, ״סט חדש ‹״; without it: ״סט חדש ‹״ |
 
 - **One primary on the page.** Until the member marks the lecture read on
   this page, ״לסמן שקראתי״ is the page's primary and the card's action is a
@@ -52,7 +52,9 @@ The first state that applies wins (`afterState` in
   refusal other than off), when it blocks for any other reason (a full bank,
   no types, no points, a summary still being written), or when 5 questions
   would cost more than $1 (a big set asks first, on the create screen). The
-  free paths stay.
+  free paths stay: the free round (when n > 0) is then the card's action
+  (the page's primary once the lecture is read, as on ״היום״), and the bank's
+  line, the one tap's caption, is not said.
 - **Coverage.** When the lecture has points: ״{p}% מההרצאה מכוסה בבנק״
   (`.pf-cover`), the share of the lecture's points that the bank's questions
   cover, from section D (the same rule as `coverageAfter`'s `before`).
@@ -93,7 +95,7 @@ that applies (`todayState`):
 
 | State | When | Line | Action |
 |---|---|---|---|
-| `exam` | an exam within 21 study days (with the courses) | the exam card, below | |
+| `exam` | an exam within 21 days (Israel's calendar days, as the course page counts them; with the courses) | the exam card, below | |
 | `again` | the member's own set, solved once, 18 hours to 4 days ago, on an earlier study day (with the sets) | ״הסט על ״{lecture}״ מאתמול. לפתור שוב אחרי יום עוזר לזכור.״ (״מלפני יומיים״, ״מלפני {d} ימים״) | ״לפתור שוב · {n} שאלות · בחינם״ (`k.<set>`) |
 | `read` | the latest lecture the member read in the last 3 days, with fewer than 5 answers since | ״קראת את ״{lecture}״, ועוד לא ענית על שאלות ממנה.״ (with 1 to 4: ״…וענית רק על {n} שאלות ממנה.״) | as on the card after reading: the free round from 5 unanswered, else the one tap and ״השאלות נשמרות בבנק לכל הקבוצה.״; when paused, off or the day's sets are used, that line under it |
 | `mixed` | 2 or more read lectures of one course with bank questions | ״שאלות מכמה הרצאות שקראת בקורס ״{course}״.״ | ״לתרגל 10 שאלות · בחינם״ (`c.<course>`; fewer when the course has fewer) |
@@ -106,12 +108,17 @@ that applies (`todayState`):
   exam; then the start bar's ״לפתור״ and ״תרגול מהבנק״ lose `primary`. With
   rows in the list, the bar keeps its primary and the card's action is a plain
   button. While section D answers (3 s at most) a placeholder keeps the place
-  (`.t-practice-wait`) and neither shows a primary. The guide's one-time offer
-  of the app tour (״להתחיל סיור״) has its own primary, as before this slice.
+  (`.t-practice-wait`) and neither shows a primary. A read card can have no
+  button (nothing unanswered, and no one tap: paused, off, the day's sets, a
+  plan late or blocked; `readAction`): it tells the screen (`onAction`), and
+  the start bar keeps its primary. The guide's one-time offer of the app tour
+  (״להתחיל סיור״) has its own primary, as before this slice.
 
 ### The exam card and ״הרצאות בלי שאלות״
 
-From 21 study days to 1 before a course's exam date (`study_courses.exam_date`),
+From 21 days to 1 before a course's exam date (`study_courses.exam_date`), in
+Israel's calendar days as the course page counts them (its ״המבחן היום״ and
+the card never disagree between midnight and 04:00),
 for a course with a ready lecture, unless an active group plan holds any of the
 course's lectures (its rows already do the job). With two exams in that time
 the nearer one's card shows, and the other is a line in it.
@@ -130,13 +137,19 @@ the nearer one's card shows, and the other is a line in it.
   budget's why (״התקציב לשאלות מתחדש בכל חודש, והשאלות נשארות בבנק. מה שנוצר
   עכשיו מחכה לכל הקבוצה לפני המבחן, בחינם.״) and lists the course's ready
   lectures that have no bank question, each with ״ליצור 5 שאלות · כ-${x}״
-  (OD8: a set per lecture, never a course set). A row's price is an estimate
-  from one free plan (5 questions at the sticky types' weight, plus the points'
-  read when it has none); its tap arms the one tap for that lecture, and the
-  create screen asks the plan again before it creates. Paused, off or the
-  day's sets used: the sheet says so once at its top and the rows have no
-  button; a plan that does not answer leaves the rows without buttons.
-  Escape closes it and focus goes back.
+  (OD8: a set per lecture, never a course set). Each row's price is its own
+  lecture's free plan, priced as the card and the create screen price it
+  (`onePlan`: the sticky types' weight, a stale part's read), so its tap, which
+  arms the one tap for that lecture, goes straight through. The plans are asked
+  up to 10 s each (`SHEET_PLAN_MS`; the member opened the sheet to create): the
+  first row's first, then the others three at a time, a placeholder in each
+  row until its own answers. Paused, off or the day's sets used (the first
+  row's plan says): the sheet says so once at its top and the rows have no
+  button. A row without its one tap (a plan that does not answer, a block,
+  above $1) has ״סט חדש ‹״ to its create screen, which asks for its own price
+  (`sheetRow`). The list failing: ״הרשימה לא נטענה. כדאי לבדוק את החיבור
+  ולנסות שוב.״ and ״לנסות שוב״, which reads it again. Escape closes it and
+  focus goes back.
 
 ## The course page (F3)
 
@@ -243,12 +256,14 @@ on their model until Yoad moves them in ״השוואת מודלים״ (OD11).
 
 ## Section D 1 (SQL)
 
-Read-only: two public functions and four private helpers
+Read-only: two public functions and five private helpers
 (`study_private.coverage_percent`, `pf_bank_n`, `pf_unanswered_n`,
-`pf_answered_since`), no table, no switch. Both functions are stable, security
-definer, check membership, skip deleted lectures, exams and courses, and are
-granted to `authenticated` only (never `anon`). Days are study days (04:00
-Israel time, `study_private.day_of`). Part 13 starts with a guard: run before
+`pf_answered_since`, `pf_exam`), no table, no switch. Both functions are
+stable, security definer, check membership, skip deleted lectures, exams and
+courses, and are granted to `authenticated` only (never `anon`). Days are
+study days (04:00 Israel time, `study_private.day_of`), except an exam's:
+`pf_exam(p_group, p_at)` counts Israel's calendar days, as the course page's
+`study_course_overview` does. Part 13 starts with a guard: run before
 the sections it reads, it stops with `section D needs <list> first (run parts
 1 to 12, then part 13)`. The behaviour checks are D1-1 to D1-15 in
 `supabase/tests/study.sql`.
@@ -278,9 +293,11 @@ the sections it reads, it stops with `section D needs <list> first (run parts
 ```
 
 Every key is present, null where it does not apply; `again`, `read`, `mixed`
-and `exam` only without `p_lecture`. `exam.days` and `again.days` count study
-days (`study_course_overview`'s `days_left` counts calendar days: never both
-on one screen). `exam.course` is the course's name; `mixed.course` is the
+and `exam` only without `p_lecture`. `again.days` counts study days;
+`exam.days` (and its 1-to-21 window) counts Israel's calendar days, as
+`study_course_overview`'s `days_left` does, so at 01:30 on the exam day there
+is no card and the course page says ״המבחן היום״ (D1-9h pins it).
+`exam.course` is the course's name; `mixed.course` is the
 latest read lecture's own spelling (what `c.<course>` matches without the
 courses). Errors: `not signed in`, `group not found`, `lecture not found`.
 
@@ -289,13 +306,13 @@ courses). Errors: `not signed in`, `group not found`, `lecture not found`.
 ```
 {
   "course": { "id", "name", "exam_date" },
-  "lectures": [ { "id", "title", "questions", "points", "chars", "parts" } ]
+  "lectures": [ { "id", "title", "questions", "points" } ]
 }
 ```
 
-The course's ready lectures, ordered by date, then creation; `chars` and
-`parts` only when `points` is 0 (for the price of reading them); `[]` when
-there is none. Errors: `not signed in`, `course not found` (also deleted, or
+The course's ready lectures, ordered by date, then creation; `[]` when there
+is none. The sheet prices each row with its lecture's own plan, so no price
+input comes from here. Errors: `not signed in`, `course not found` (also deleted, or
 another group's), `off` (the switch `courses`).
 
 Section D's later versions come one slice at a time, each a new run of part
@@ -381,7 +398,7 @@ and `db.pf.creates`; the practice mock's `P.inputs`, `P.delayMs` and
 14. New strings the spec did not give, in the voice: the walk's bubbles, the
     two mini-guides, the hint, ״לסגור״, the off, edge and read lines.
 15. Section D 1 returns `tips` and `day` besides the spec's keys, through
-    four private helpers.
+    five private helpers.
 16. The one tap goes through the create screen, armed for 60 s, not a new
     server call: it keeps practice sets' existing action (nothing harder for
     decision 1(b)).
@@ -399,6 +416,22 @@ and `db.pf.creates`; the practice mock's `P.inputs`, `P.delayMs` and
 22. N1 and T6 are asked again when the member marks the lecture read on the
     page (a tip is picked once per showing), and the lecture just read counts
     among the unpractised.
+23. The exam card counts Israel's calendar days, not study days, as the
+    course page does: between midnight and 04:00 the two screens one tap
+    apart said different days (the spec's 21 days, 7 and 4 hold, counted so).
+24. The sheet's rows are priced by each lecture's own plan, not by one
+    plan's estimate: the same set had two prices, and a row's tap that priced
+    lower than the create screen was refused. A row without its one tap has
+    ״סט חדש ‹״; the list failing has ״לנסות שוב״ (a string the spec did not
+    give, in the voice).
+25. The practice walk's empty line says no price: the spec's ״אפשר ליצור 5,
+    כ-$0.20 מהתקציב של הקבוצה…״ printed a fixed price (5 × the default
+    model's), while 5 questions cost what the lecture's plan says (the
+    types, the group's route, the points' read), and the page under the line
+    shows none. Now: ״עוד אין שאלות להרצאה הזו. אפשר ליצור 5 מהתקציב של
+    הקבוצה, והן נשמרות לכל הקבוצה.״
+26. Help's row ״הנקודות שצריך לדעת״ names the create screen ״סט חדש״ under
+    the flag (it said ״שאלות חדשות״, a name the app no longer shows there).
 
 ## The gate to slice 2
 
