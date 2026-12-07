@@ -9,7 +9,7 @@
  * disagree. The battle's numbers (hit points, the moments) are the
  * database's; these functions only choose the words. No React, no Supabase. */
 
-import { BOSS, FLOOR } from "./meters";
+import { BOSS, FLOOR } from "./meters.js";
 
 export { BOSS };
 

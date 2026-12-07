@@ -28,8 +28,8 @@
  * mirror study_group_plan_save's; lane.test.ts reads the SQL and fails if
  * they differ. */
 
-import { dateOfDay, dayOfDate, weekday } from "./day";
-import { PLAN } from "./meters";
+import { dateOfDay, dayOfDate, weekday } from "./day.js";
+import { PLAN } from "./meters.js";
 
 export { PLAN };
 

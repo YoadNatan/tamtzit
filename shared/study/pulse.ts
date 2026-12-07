@@ -9,8 +9,8 @@
  * functions only choose the words ("עוד אדם אחד וזה נפתח") from what it sent.
  * No React and no Supabase, so the tests run in Node. */
 
-import { ASPECT_HE, aspectOf } from "./aspects";
-import { FLOOR, PULSE } from "./meters";
+import { ASPECT_HE, aspectOf } from "./aspects.js";
+import { FLOOR, PULSE } from "./meters.js";
 
 export { PULSE };
 

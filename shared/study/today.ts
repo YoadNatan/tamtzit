@@ -10,7 +10,7 @@
  * (the minute chips, each kind's estimate, the flame's 4 of 7) are in this
  * one place, with today.test.ts. */
 
-import { NEEDS_ME } from "./meters";
+import { NEEDS_ME } from "./meters.js";
 
 /** A row of the table. `again` is Q-2's: due mistakes in another wording
  *  ("הטעויות שלי", study_my_rewordings), beside the danger row. */

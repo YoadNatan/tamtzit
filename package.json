@@ -12,7 +12,7 @@
     "build": "tsc -b && tsc -p tsconfig.api.json && vite build",
     "preview": "vite preview --port 4173",
     "test:study": "node tools/study-tests.mjs",
-    "test:contract": "node tools/study-contract.mjs",
+    "test:contract": "node tools/study-contract.mjs && node tools/study-functions.mjs",
     "test:bundle": "node tools/study-bundle.mjs",
     "sql:parts": "node tools/sql-parts.mjs"
   },

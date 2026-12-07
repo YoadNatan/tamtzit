@@ -11,7 +11,7 @@
  * counts: the counts come from the night (study_museum_meter), and these
  * functions only choose the words. No React and no Supabase. */
 
-import { MUSEUM } from "./meters";
+import { MUSEUM } from "./meters.js";
 
 export { MUSEUM };
 

@@ -16,7 +16,7 @@
  * (§12.5.U) has nothing to count here: the trap meter is the author's own,
  * and the table meter counts tables, not people. */
 
-import { BLANK, TRAPS } from "./meters";
+import { BLANK, TRAPS } from "./meters.js";
 
 export { BLANK, TRAPS };
 

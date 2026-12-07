@@ -9,7 +9,7 @@
  * decision 3 asks of every screen that grows with use. Nothing here invents a
  * number: every meter is a threshold minus a count the database returned. */
 
-import { ASPECT_MIN, CALIBRATION_MIN, DANGER_RIGHTS, DANGER_SECOND_DAYS, READINESS_MIN } from "./meters";
+import { ASPECT_MIN, CALIBRATION_MIN, DANGER_RIGHTS, DANGER_SECOND_DAYS, READINESS_MIN } from "./meters.js";
 
 export { ASPECT_MIN, CALIBRATION_MIN, DANGER_RIGHTS, DANGER_SECOND_DAYS, READINESS_MIN };
 

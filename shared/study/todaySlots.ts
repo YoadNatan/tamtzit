@@ -20,7 +20,7 @@
  *
  * Every number is a count the database returned; nothing is invented. */
 
-import { pulseLabel, type MergedRow } from "./pulse";
+import { pulseLabel, type MergedRow } from "./pulse.js";
 import type { ProgressCounts } from "./progress";
 import type { QueueItem } from "./today";
 
