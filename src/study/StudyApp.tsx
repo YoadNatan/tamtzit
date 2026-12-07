@@ -19,6 +19,7 @@ import { ModelsRoute } from "./features/models";
 import { NotifyRoute } from "./features/notify";
 import { CatchupScreen, MeetingScreen } from "./features/meeting";
 import { PlanScreen } from "./features/plan";
+import { AutosRoute } from "./features/review";
 import { SetsRoute } from "./features/qsets";
 import { ExamsScreen, MockScreen, PracticeScreen } from "./features/practice";
 import { EveScreen, MarathonScreen, ProgressScreen } from "./features/progress";
@@ -466,6 +467,8 @@ function renderRoute(route: Route, ctx: Ctx, courses: string[]) {
       return <SetsRoute route={route} ctx={ctx} />;
     case "models":
       return <ModelsRoute route={route} ctx={ctx} />;
+    case "autos":
+      return <AutosRoute route={route} ctx={ctx} />;
     case "library":
       return <Library ctx={ctx} />;
     default:

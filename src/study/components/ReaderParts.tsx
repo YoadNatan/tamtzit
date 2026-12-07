@@ -1,12 +1,13 @@
-import { useMemo, useState } from "react";
+import { lazy, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { studyDay } from "../../../shared/study/day";
 import type { TipFacts } from "../../../shared/study/tips";
 import { MODE_KEY, type ReaderProps, type ReadMode } from "../features/review";
-import type { LectureCtx } from "../features/types";
+import type { LectureCtx, ScreenProps } from "../features/types";
 import { flags } from "../lib/flags";
 import { radioProps } from "../lib/radios";
 import { saveShowRecNotes, useShowRecNotes } from "../lib/showRecNotes";
+import { retryImport } from "../lib/staleChunk";
 import { Sheet, SIZES } from "./Shell";
 import TipLine from "./TipLine";
 import "../styles/review.css";
@@ -23,6 +24,8 @@ import "../styles/review.css";
  *    recordings; slices 3-5 add their rows behind their own flags).
  *  - Nudge: N2 under the title of a lecture read before today, in
  *    ״קריאה רגילה״ (shared/study/tips.ts decides; slice 1's TipLine draws).
+ *  - Autos: ?v=autos, ״אוטומציות״ (F7), whose screen (AutosScreen) is a lazy
+ *    chunk of its own, so the reader never loads it.
  * The slot holds the mode as stored; choosing one here saves it on this
  * device (localStorage, behind try/catch: a refused write keeps the mode
  * until the reader closes) and, for ״חזרה מהזיכרון״, says the toast. */
@@ -124,4 +127,11 @@ export function Nudge(p: ReaderProps) {
   // Once ״חזרה מהזיכרון״ or ״רק כותרות וטבלאות״ is on, the nudge has done its work.
   if (mode !== "normal") return null;
   return <TipLine ctx={p.lx.ctx} place="reader" facts={facts} onLink={() => choose("recall")} />;
+}
+
+const AutosScreen = lazy(retryImport(() => import("./AutosScreen")));
+
+/** ״אוטומציות״ (?v=autos): RV's route, through the slot's parts. */
+export function Autos(p: ScreenProps<"autos">) {
+  return <AutosScreen {...p} />;
 }

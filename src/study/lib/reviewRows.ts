@@ -1,5 +1,5 @@
 import { studyDay } from "../../../shared/study/day";
-import { reviewItems, reviewQuestions, type ReviewRow } from "../../../shared/study/review";
+import { reviewItems, reviewQuestions, reviewSoonLine, type ReviewRow } from "../../../shared/study/review";
 import { asMinutes, MINUTES_KEY, type Minutes, type QueueItem } from "../../../shared/study/today";
 import { sb } from "./api";
 
@@ -52,6 +52,12 @@ export async function myReview(groupId: string): Promise<ReviewRow[]> {
   const { data, error } = await client().rpc("study_my_review", { p_group: groupId });
   if (error) fail(error);
   return (Array.isArray(data) ? data : []).map(toRow).filter((r): r is ReviewRow => r !== null);
+}
+
+/** The after-reading card's ״ענית היום…״ line's end: when this lecture comes back (reviewSoonLine), or null. */
+export async function reviewSoon(groupId: string, lectureId: string): Promise<string | null> {
+  const row = (await myReview(groupId)).find((r) => r.lecture_id === lectureId);
+  return reviewSoonLine(row, studyDay(Date.now()));
 }
 
 /** ״החזרה של היום״'s review rows (TODAY_SLOTS.review): the steps due by today's study day. */

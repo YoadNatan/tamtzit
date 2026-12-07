@@ -1,7 +1,8 @@
 import { lazy, useState, type ComponentType } from "react";
 import { stored } from "../components/Shell";
 import { flags } from "../lib/flags";
-import type { LectureCtx, LectureExt } from "./types";
+import { retryImport } from "../lib/staleChunk";
+import type { LectureCtx, LectureExt, ScreenProps } from "./types";
 
 /* ── Package RV's slot (slice 2 of docs/study/spec-d.md): remember over time ──
  * Package RV owns this file; the study entry carries only these lines
@@ -15,7 +16,9 @@ import type { LectureCtx, LectureExt } from "./types";
  * the reader veils them by `ext.veil` (F's), reading any value but "skim"
  * and "recall" as ״קריאה רגילה״. It is this device's (localStorage, read
  * behind try/catch). Without the flag: nothing, and the reader keeps ״א-״
- * and ״א+״. */
+ * and ״א+״. ?v=autos (״אוטומציות״, F7) is AutosRoute, a part too, whose
+ * screen is a lazy chunk of its own (allowed() sends the route home without
+ * the flag). */
 
 export type ReadMode = "normal" | "skim" | "recall";
 export const MODE_KEY = "study-read-mode";
@@ -23,13 +26,14 @@ export const MODE_KEY = "study-read-mode";
 export type ReaderProps = { lx: LectureCtx; mode: string | null; setMode: (m: ReadMode) => void };
 
 type Parts = typeof import("../components/ReaderParts");
-/** One of RV's parts, loaded lazily from components/ReaderParts.tsx. */
+/** One of RV's parts, loaded lazily from components/ReaderParts.tsx (tried once more on a dropped connection). */
 function part<P extends object>(name: keyof Parts): ComponentType<P> {
-  return lazy(() => import("../components/ReaderParts").then((m) => ({ default: m[name] as unknown as ComponentType<P> }))) as unknown as ComponentType<P>;
+  return lazy(retryImport(() => import("../components/ReaderParts").then((m) => ({ default: m[name] as unknown as ComponentType<P> })))) as unknown as ComponentType<P>;
 }
 
 const Tool = part<ReaderProps>("Tool");
 const Nudge = part<ReaderProps>("Nudge");
+export const AutosRoute = part<ScreenProps<"autos">>("Autos");
 
 export function useLectureRV(lx: LectureCtx): LectureExt {
   const [mode, setMode] = useState(() => stored(MODE_KEY));

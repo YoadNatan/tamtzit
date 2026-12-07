@@ -230,6 +230,12 @@ export function helpRows(f: Flags, w: WritingHelp, ends: Ends = ENDS): HelpRow[]
       text: `כמה שאלות ביום הקריאה עוזרות לזכור יותר מקריאה חוזרת. מספיקות 5 שאלות. כדאי לפתור אותן שוב למחרת. לפני המבחן, תרגול מכמה הרצאות עדיף על הרצאה אחת שוב ושוב. ${BANK_WHY}`,
     },
     {
+      // Remember over time (slice 2, docs/study/review.md): the steps, the questions a step asks, what never comes back, the switch.
+      title: "חזרה על הרצאות",
+      on: f.review,
+      text: "אחרי ״קראתי״, ההרצאה חוזרת ב״החזרה של היום״ אחרי יום, 3, 7, 14 ו-30 ימים, עם השאלות המרכזיות שלה: 4 ב-10 דקות, 8 ב-20 או ב-45. מה שטעית בו חוזר למחרת. לא חוזרות הרצאות מהתוכנית של הקבוצה, מקורס שהמבחן שלו עבר, ולא הרצאות עם פחות מ-3 שאלות מרכזיות. מכבים ב״שלי״ ← ״אוטומציות״.",
+    },
+    {
       // question types (docs/study/question-types.md)
       title: "סוגי שאלות",
       on: f.qtypes,

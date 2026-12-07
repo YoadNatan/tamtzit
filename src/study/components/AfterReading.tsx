@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import type { Ctx } from "../features/types";
 import { flags } from "../lib/flags";
-import { armOneTap } from "../lib/make";
+import { armOneTap, FREE_MIN } from "../lib/make";
 import { afterState, DAILY_SETS, myPracticeStep, onePlan, oneTapShown, type OnePlan, type PracticeStep } from "../lib/practiceFirst";
 import { cover, dailyLine, doneToday, free, PF } from "../lib/practiceFirstCopy";
 import { requestStart } from "../lib/practiceSession";
@@ -23,7 +23,9 @@ import "../styles/practiceFirst.css";
  * is the create screen's own (onePreview); a plan that does not answer in
  * 3 s leaves the free ways only, and without the one tap (late, blocked,
  * above $1) the free round is the card's action, as on ״היום״. Section D's
- * read failing: MakeEntry's row (`fallback`), as before this card. */
+ * read failing: MakeEntry's row (`fallback`), as before this card. With
+ * flags.review (slice 2), ״ענית היום…״ also says when the lecture comes
+ * back to ״החזרה של היום״ (its review row, read once, lazily). */
 
 export default function AfterReading({
   ctx,
@@ -61,6 +63,22 @@ export default function AfterReading({
       alive = false;
     };
   }, [groupId, lectureId, ctx.userId]);
+
+  // Slice 2: once enough was answered today (the ״done״ line), when the lecture comes back.
+  const [soon, setSoon] = useState<string | null>(null);
+  const answeredEnough = flags.review && (step?.lecture?.answered_today ?? 0) >= FREE_MIN;
+  useEffect(() => {
+    setSoon(null);
+    if (!answeredEnough) return;
+    let alive = true;
+    import("../lib/reviewRows")
+      .then((m) => m.reviewSoon(groupId, lectureId))
+      .then((line) => alive && setSoon(line))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [groupId, lectureId, answeredEnough]);
 
   const lecture = step?.lecture ?? null;
   if (failed || (step && !lecture)) return <>{fallback}</>;
@@ -116,7 +134,7 @@ export default function AfterReading({
       primary = n > 0 ? freeBtn(true) : null;
       break;
     case "done":
-      line = doneToday(lecture.answered_today);
+      line = soon ? `${doneToday(lecture.answered_today)} ${soon}` : doneToday(lecture.answered_today);
       links = [newLink];
       break;
     case "free":

@@ -80,6 +80,8 @@ const RELEASES: Array<[string, string[]]> = [
   ["production with practice sets' generator (pm)", [...S2, "INSTALL", "NOTIFY", "MAKE"]],
   // Practice first (slice 1, docs/study/practice-first.md): needs practice and ״סט חדש״.
   ["practice first (slice 1)", [...S2, "INSTALL", "NOTIFY", "MAKE", "SETS", "PRACTICE_FIRST"]],
+  // Remember over time (slice 2, docs/study/review.md): needs practice and Today; ״חזרה על הרצאות״ after slice 1's row.
+  ["remember over time (slice 2)", [...S2, "INSTALL", "NOTIFY", "MAKE", "SETS", "PRACTICE_FIRST", "REVIEW"]],
 ];
 const flagSet = (names: string[]): Flags => flagsFrom(Object.fromEntries(names.map((n) => [`VITE_STUDY_${n}`, "1"])));
 const W = { serverWrites: false, devicePrint: false };
@@ -105,6 +107,7 @@ const HELP: Array<[string, (f: Flags) => boolean]> = [
   ["תרגול", (f) => f.practice],
   ["סט חדש", (f) => f.make], // practice sets (docs/study/sets.md)
   ["למה ומתי ליצור סט?", (f) => f.practiceFirst], // practice first (slice 1)
+  ["חזרה על הרצאות", (f) => f.review], // remember over time (slice 2)
   ["סוגי שאלות", (f) => f.qtypes], // question types (docs/study/question-types.md)
   ["מבחנים קודמים", (f) => f.exams],
   ["שאלה משלי", (f) => f.traps],

@@ -28,6 +28,7 @@ import { PulseSettingRow } from "../features/pulse";
 import { NeedsMeSetting } from "../features/today";
 import type { ScreenProps } from "../features/types";
 import { Head, readSize, RouteLink, saveSize, shareInvite, SIZES } from "./Shell";
+import AutosMeRow from "./AutosMeRow";
 import ErrorBoundary from "./ErrorBoundary";
 
 // Notifications (VITE_STUDY_NOTIFY): "הגדרות התראות", loaded only with the flag.
@@ -220,6 +221,8 @@ export default function Me({ ctx }: ScreenProps<"me">) {
           </Suspense>
         </ErrorBoundary>
       ) : null}
+      {/* ״אוטומציות״ (slice 2, F7): the one way to ?v=autos, right after the notifications row. */}
+      {flags.review ? <AutosMeRow ctx={ctx} /> : null}
       {flags.models ? (
         <ErrorBoundary reset="models" fallback="none">
           <Suspense fallback={null}>

@@ -39,3 +39,66 @@
   text-align: start;
   white-space: normal;
 }
+
+/* ═════════════ ״אוטומציות״ (F7) ═════════════ */
+
+.rv-autos {
+  display: grid;
+  align-content: start; /* main is at least a screen tall: the rows keep their own height */
+  gap: var(--sp-6);
+}
+.rv-intro {
+  margin: 0;
+}
+/* A row: its name, then what it does, its cost and limit and a note, with
+   the switch (or its state) at the row's end beside the name. The label is
+   the switch's 44 px target. */
+.rv-auto-row {
+  align-items: flex-start;
+}
+.rv-auto-text,
+.rv-auto-about {
+  display: grid;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+.rv-auto-row > input,
+.rv-auto-row > .a-chip {
+  flex: none;
+  margin-top: var(--sp-1);
+}
+/* The lectures stopped from coming back, under the review row. */
+.rv-stopped {
+  display: grid;
+  gap: var(--sp-2);
+  padding-block-end: var(--sp-4);
+}
+.rv-stopped h3 {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+  font-weight: 700;
+}
+.rv-stopped ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rv-stopped li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  min-height: var(--hit);
+}
+.rv-stopped li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rv-stopped .a-btn {
+  flex: none;
+}
+.rv-auto-error {
+  margin: 0 0 var(--sp-4);
+}
