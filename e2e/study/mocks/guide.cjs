@@ -121,6 +121,15 @@ const READS = new Set([
   // course page's coverage line read these on their own.
   "study_my_practice_step",
   "study_course_coverage",
+  // Uploaded sheets (section O 2): an exam's review with the sheet reader's fields (ExamView, sheet forms on).
+  "study_sheet_review",
+  // The model lab (section Y 1): ״שלי״'s rows ask whether the member runs the lab and what waits there.
+  "study_lab_owner",
+  "study_lab_todo",
+  "study_models",
+  // Remember over time (section D 2): Today's review rows and the after-reading card read the member's rows.
+  // study_review_pref stays a write: no guided step opens ״אוטומציות״.
+  "study_my_review",
 ]);
 
 /** Whether a request writes to the group's data. */

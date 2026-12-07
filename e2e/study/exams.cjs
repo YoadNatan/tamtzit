@@ -39,8 +39,14 @@
 // nothing of it shows: no "מבחנים קודמים" on the course page, ?v=exams, ?v=mock
 // and s=x. lead elsewhere, no call of the exams' RPCs.
 //
+// With VITE_STUDY_SHEETS (E2E_FLAGS o0 and later, as y) a new exam is SheetUpload, not
+// ExamUpload (features/practice.tsx; docs/study/sheets.md): 1, 2 and 7 go through its screen
+// (the course page's empty line and link, the tiles, its page cards and fields, the same priced
+// button), SheetUpload's own lines standing for ExamUpload's one for one; the exam row, the
+// pages handed over and everything after are asserted as before.
+//
 //   NODE_PATH=$(npm root -g) node e2e/study/exams.cjs <dist> <out dir>
-// E2E_FLAGS: "s2" ("s1" with VITE_STUDY_EXAMS), or a set without it ("s1", "prod").
+// E2E_FLAGS: "s2" ("s1" with VITE_STUDY_EXAMS), or a set without it ("s1", "prod"); "y" on a dist built with y's flags.
 const fs = require("fs");
 const path = require("path");
 const { chromium } = require("playwright");
@@ -55,6 +61,10 @@ if (!dist || !out) {
 }
 fs.mkdirSync(out, { recursive: true });
 const flags = flagSetOf();
+const sheets = Boolean(flags.sheets);
+const UPLOAD = sheets ? "העלאת מבחן או דף תרגילים" : "העלאת מבחן קודם";
+/** Words about where an exam goes, which the upload never says (decision 1). */
+const WHERE = ["לאן", "נשמר", "לא יוצא", "פרטיות", "Claude"];
 const norm = (s) => String(s).replace(/[\u2066-\u2069]/g, "").replace(/\s+/g, " ").trim();
 const ID0 = "e0e00000-0000-4000-8000-000000000999";
 
@@ -144,27 +154,50 @@ const ID0 = "e0e00000-0000-4000-8000-000000000999";
 
       /* ── 1. the course page: the exams' segment ── */
       await go(`/?v=course&c=${CID}&seg=exams`);
-      await page.getByText("עוד אין מבחנים קודמים בקורס.").waitFor({ timeout: 15000 });
+      await page.getByText(sheets ? "עוד אין כאן מבחנים או דפי תרגילים." : "עוד אין מבחנים קודמים בקורס.").waitFor({ timeout: 15000 });
       expect((await page.getByRole("link", { name: "סימולציה" }).count()) === 0, "no simulation before a ready exam");
-      await page.getByRole("link", { name: "העלאת מבחן קודם" }).click();
-      await page.getByRole("heading", { level: 1, name: "העלאת מבחן קודם" }).waitFor({ timeout: 15000 });
+      await page.getByRole("link", { name: UPLOAD }).click();
+      await page.getByRole("heading", { level: 1, name: UPLOAD }).waitFor({ timeout: 15000 });
 
       /* ── 2. the upload: a PDF and its key sheet ── */
       const main = page.locator("main");
       const text = norm(await main.innerText());
-      for (const said of ["לאן", "נשמר", "לא יוצא", "פרטיות", "Claude"]) expect(!text.includes(said), `no sentence about where the exam goes (${said})`);
-      // The guidance pass's lines: the price and the timing only (decision 1).
-      const costNote = norm(await page.locator(".x-cost-note").innerText());
-      expect(costNote.includes("המחיר יופיע על הכפתור אחרי שבוחרים קובץ") && costNote.includes("בתקציב החודשי של הקבוצה") && costNote.includes("לכל מי שבקבוצה בנפרד") && text.includes("10–20 דקות"), `above the button: when the price comes, what it costs, whose limit, how long (${costNote})`);
-      expect(text.includes("התשובה מוקפת או מסומנת על הדף.") && text.includes("דף תשובות בקובץ או בתמונות משלו."), "each answer option says what it means");
-      await page.locator("#x-pdf").setInputFiles(files.pdf);
-      await page.locator(".x-picked", { hasText: "12 דפים" }).waitFor({ timeout: 60000 });
-      await page.getByRole("textbox", { name: "שנה" }).fill("2025");
-      await page.getByRole("radio", { name: "א׳" }).click();
-      await page.getByLabel("בקובץ נפרד").check();
-      await page.locator("#x-keyfile").setInputFiles(files.keyPdf);
-      await page.getByText(/exam-2025-a-key\.pdf · דף אחד/).waitFor({ timeout: 60000 });
-      await page.getByRole("textbox", { name: "כמה זמן היה המבחן? (דקות)" }).fill("30");
+      for (const said of WHERE) expect(!text.includes(said), `no sentence about where the exam goes (${said})`);
+      if (!sheets) {
+        // The guidance pass's lines: the price and the timing only (decision 1).
+        const costNote = norm(await page.locator(".x-cost-note").innerText());
+        expect(costNote.includes("המחיר יופיע על הכפתור אחרי שבוחרים קובץ") && costNote.includes("בתקציב החודשי של הקבוצה") && costNote.includes("לכל מי שבקבוצה בנפרד") && text.includes("10–20 דקות"), `above the button: when the price comes, what it costs, whose limit, how long (${costNote})`);
+        expect(text.includes("התשובה מוקפת או מסומנת על הדף.") && text.includes("דף תשובות בקובץ או בתמונות משלו."), "each answer option says what it means");
+        await page.locator("#x-pdf").setInputFiles(files.pdf);
+        await page.locator(".x-picked", { hasText: "12 דפים" }).waitFor({ timeout: 60000 });
+        await page.getByRole("textbox", { name: "שנה" }).fill("2025");
+        await page.getByRole("radio", { name: "א׳" }).click();
+        await page.getByLabel("בקובץ נפרד").check();
+        await page.locator("#x-keyfile").setInputFiles(files.keyPdf);
+        await page.getByText(/exam-2025-a-key\.pdf · דף אחד/).waitFor({ timeout: 60000 });
+        await page.getByRole("textbox", { name: "כמה זמן היה המבחן? (דקות)" }).fill("30");
+      } else {
+        // SheetUpload's own lines, one for one: the price only on the button once there are pages (no button
+        // before a file); the pages, how long, what it costs and whose limit above it; the three answer options.
+        expect((await page.locator(".ph-foot .a-btn.primary").count()) === 0, "no button, so no price, before a file is chosen");
+        await page.locator('input[type=file][accept="application/pdf,.pdf"]').setInputFiles(files.pdf);
+        await page.locator(".sx-count", { hasText: "12 עמודים" }).waitFor({ timeout: 60000 });
+        expect((await page.getByRole("radio", { name: "מבחן קודם" }).getAttribute("aria-checked")) === "true", "from the course, a new upload starts as a past exam");
+        const withDetails = norm(await main.innerText());
+        for (const said of WHERE) expect(!withDetails.includes(said), `no sentence about where the exam goes, the details open (${said})`);
+        const keys = (await page.locator(".sx-keys label.a-choice").allInnerTexts()).map(norm);
+        expect(JSON.stringify(keys) === JSON.stringify(["מסומנות על הדף", "בקובץ נפרד", "אין תשובות"]) && (await page.getByLabel("מסומנות על הדף").isChecked()), `each answer option says where the answers are, marked on the page first (${keys.join(" | ")})`);
+        await page.getByRole("textbox", { name: "שנה" }).fill("2025");
+        await page.getByRole("radio", { name: "א׳" }).click();
+        await page.getByLabel("בקובץ נפרד").check();
+        await page.locator('input[type=file][accept="application/pdf,.pdf,image/*"]').setInputFiles(files.keyPdf);
+        const keyList = page.getByRole("list", { name: "קובץ התשובות, לפי הסדר" });
+        await keyList.locator("li.sx-page").first().waitFor({ timeout: 60000 });
+        expect((await keyList.locator("li.sx-page").count()) === 1 && norm(await keyList.innerText()).includes("עמוד אחד"), "the key sheet apart: one page");
+        await page.getByRole("textbox", { name: "כמה זמן היה המבחן? (דקות, לא חובה)" }).fill("30");
+        const costNote = norm(await page.locator(".x-cost-note").innerText());
+        expect(/^13 עמודים · לרוב \d+–\d+ דקות\./.test(costNote) && costNote.includes("בתקציב החודשי של הקבוצה") && costNote.includes("לכל מי שבקבוצה בנפרד"), `above the button: the pages and how long, what it costs, whose limit (${costNote})`);
+      }
       const btn = page.locator(".ph-foot .a-btn.primary");
       const label = norm(await btn.innerText());
       expect(/^להעלות ולהעתיק( את השאלות)? · כ-\$\d+\.\d\d$/.test(label), `the price on the button before the upload: ${label}`);
@@ -414,15 +447,25 @@ const ID0 = "e0e00000-0000-4000-8000-000000000999";
 
       /* ── 7. photos, no answers ── */
       await go(`/?v=exams&new=1&c=${CID}`);
-      await page.getByRole("radio", { name: "לצלם דפים" }).click();
-      await page.locator("#x-photos").setInputFiles([...files.photos, files.photos[0]]);
-      await page.locator(".x-th").nth(12).waitFor({ timeout: 15000 });
-      expect((await page.locator(".x-th").count()) === 13, "13 photos in the strip");
-      await page.getByRole("button", { name: "למחוק את דף 13", exact: true }).click();
-      await page.getByRole("button", { name: "לאחר את דף 1", exact: true }).click();
-      await page.getByRole("button", { name: "להקדים את דף 2", exact: true }).click();
-      await page.getByRole("button", { name: "לסובב את דף 5", exact: true }).click();
-      expect((await page.locator(".x-th").count()) === 12, "one removed: 12 pages");
+      // A photo's card and its tools: ExamUpload's strip, or SheetUpload's page cards (its labels name the page).
+      const PH = sheets
+        ? { th: "ol.sx-pages > li.sx-page", drop: (n) => `להסיר: עמוד ${n}`, later: (n) => `לאחר: עמוד ${n}`, earlier: (n) => `להקדים: עמוד ${n}`, turn: (n) => `לסובב: עמוד ${n}` }
+        : { th: ".x-th", drop: (n) => `למחוק את דף ${n}`, later: (n) => `לאחר את דף ${n}`, earlier: (n) => `להקדים את דף ${n}`, turn: (n) => `לסובב את דף ${n}` };
+      if (sheets) {
+        // ״לצלם דפים״ opens this input (the other image input is a page's retake, with capture).
+        await page.getByRole("heading", { level: 1, name: UPLOAD }).waitFor({ timeout: 15000 });
+        await page.locator('input[type=file][accept="image/*"]:not([capture])').setInputFiles([...files.photos, files.photos[0]]);
+      } else {
+        await page.getByRole("radio", { name: "לצלם דפים" }).click();
+        await page.locator("#x-photos").setInputFiles([...files.photos, files.photos[0]]);
+      }
+      await page.locator(PH.th).nth(12).waitFor({ timeout: 15000 });
+      expect((await page.locator(PH.th).count()) === 13, "13 photos in the strip");
+      await page.getByRole("button", { name: PH.drop(13), exact: true }).click();
+      await page.getByRole("button", { name: PH.later(1), exact: true }).click();
+      await page.getByRole("button", { name: PH.earlier(2), exact: true }).click();
+      await page.getByRole("button", { name: PH.turn(5), exact: true }).click();
+      expect((await page.locator(PH.th).count()) === 12, "one removed: 12 pages");
       await page.getByRole("textbox", { name: "שנה" }).fill("2023");
       const priceMarked = norm(await page.locator(".ph-foot .a-btn.primary").innerText());
       await page.getByLabel("אין תשובות").check();

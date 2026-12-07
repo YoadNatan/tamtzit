@@ -634,7 +634,9 @@ export function stepWalk(run: Extract<Run, { kind: "walk" }>, r: Route, miss: { 
 /** Places the ring around the element and docks the bubble away from it.
  *  An element taller than the room the bubble leaves (a whole card at
  *  360×640) gets the bubble at the top and a ring around only its part
- *  below the bubble: the bubble never covers what the ring shows. */
+ *  below the bubble: the bubble never covers what the ring shows. So does
+ *  one the page cannot scroll clear of either dock (near the page's end):
+ *  the ring keeps the part beside the bubble. */
 function place(el: HTMLElement | null, ring: HTMLDivElement | null, bubble: HTMLElement | null): void {
   const box = el?.getBoundingClientRect() ?? null;
   const shown = Boolean(bubble && !bubble.hidden);
@@ -654,7 +656,11 @@ function place(el: HTMLElement | null, ring: HTMLDivElement | null, bubble: HTML
     const overBottom = r.bottom > bottomTop - 4 && r.top < innerHeight - bottomGap;
     const overTop = r.top < top + h + 4 && r.bottom > top;
     if (overBottom && !overTop) dock = "top";
-    else if (overBottom && overTop) dock = r.top - top > bottomTop - r.bottom ? "top" : "bottom";
+    else if (overBottom && overTop) {
+      dock = r.top - top > bottomTop - r.bottom ? "top" : "bottom";
+      r = dock === "top" ? { ...r, top: Math.max(r.top, top + h + 2 * pad) } : { ...r, bottom: Math.min(r.bottom, bottomTop - 2 * pad) };
+      if (r.bottom < r.top) r.bottom = r.top;
+    }
   }
   if (ring && r) {
     // Clipped, never shifted: a target partly above the screen (or under the

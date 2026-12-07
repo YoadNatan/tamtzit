@@ -14,11 +14,13 @@
 //   WP6 the ask screen keeps a 320 px page 320 wide; an exam photo's tools
 //       never overlap or leave their card; the contents open in view after
 //       scrolling; following on an SE shows the whole status; a failed exam
-//       says so with "להעלות מבחן מחדש" and no empty list;
+//       says so with "להעלות מבחן מחדש" and no empty list (with VITE_STUDY_SHEETS,
+//       E2E_FLAGS o0 and later, the upload is SheetUpload: its page cards);
 //   WP7 on an iPhone 15 with its insets emulated (59 top, 34 bottom), the top
 //       bar under the live banner does not pad for the notch again.
 //
 //   NODE_PATH=$(npm root -g) E2E_FLAGS=s2 node e2e/study/small-phones.cjs <dist> <out dir>
+//   NODE_PATH=$(npm root -g) E2E_FLAGS=y node e2e/study/small-phones.cjs <dist of y> <out dir>
 const fs = require("fs");
 const path = require("path");
 const { chromium, devices } = require("playwright");
@@ -33,6 +35,9 @@ if (!dist || !out) {
 }
 fs.mkdirSync(out, { recursive: true });
 const flags = flagSetOf(process.env.E2E_FLAGS || "s2");
+// With VITE_STUDY_SHEETS a new exam is SheetUpload, not ExamUpload (features/practice.tsx; docs/study/sheets.md).
+const sheets = Boolean(flags.sheets);
+const UPLOAD_H1 = sheets ? "העלאת מבחן או דף תרגילים" : "העלאת מבחן קודם";
 
 const SE = devices["iPhone SE"];
 const I15 = devices["iPhone 15"];
@@ -383,15 +388,26 @@ const uncovered = (loc) =>
       for (const [key, opt] of [["iphone-se", { device: SE }], ["desktop-1280", DESK]]) {
         await step(`${key}: exam photos`, async () => {
           const { page, ctx } = await openAs(fresh(), { ...opt, path: `/?v=exams&new=1&c=${CID}` });
-          await page.getByRole("radio", { name: "לצלם דפים" }).click({ timeout: 20000 });
-          await page.locator("#x-photos").setInputFiles(files.photos.slice(0, 6));
-          await page.locator(".x-th").nth(5).waitFor({ timeout: 30000 });
+          if (sheets) {
+            // SheetUpload: ״לצלם דפים״ opens this input (the other image input is a page's retake, with capture).
+            await page.getByRole("heading", { level: 1, name: UPLOAD_H1 }).waitFor({ timeout: 20000 });
+            await page.locator('input[type=file][accept="image/*"]:not([capture])').setInputFiles(files.photos.slice(0, 6));
+            await page.locator("ol.sx-pages > li.sx-page").nth(5).waitFor({ timeout: 30000 });
+          } else {
+            await page.getByRole("radio", { name: "לצלם דפים" }).click({ timeout: 20000 });
+            await page.locator("#x-photos").setInputFiles(files.photos.slice(0, 6));
+            await page.locator(".x-th").nth(5).waitFor({ timeout: 30000 });
+          }
           await pause(400);
-          const bad = await page.evaluate(() => {
+          const sel = sheets ? { card: "ol.sx-pages > li.sx-page", tools: ".sx-tools .a-btn", strip: "ol.sx-pages" } : { card: ".x-th", tools: ".x-tools .a-btn", strip: ".x-strip" };
+          const bad = await page.evaluate((sel) => {
             const out = [];
-            for (const th of document.querySelectorAll(".x-th")) {
+            const cards = document.querySelectorAll(sel.card);
+            if (cards.length < 6) out.push(`${cards.length} page cards`);
+            for (const th of cards) {
               const card = th.getBoundingClientRect();
-              const bs = [...th.querySelectorAll(".x-tools .a-btn")].map((b) => b.getBoundingClientRect());
+              const bs = [...th.querySelectorAll(sel.tools)].map((b) => b.getBoundingClientRect());
+              if (bs.length !== 4) out.push(`${bs.length} tools on a photo`);
               bs.forEach((a, i) => {
                 if (a.left < card.left - 0.5 || a.right > card.right + 0.5) out.push(`button ${i + 1} leaves its card`);
                 if (a.height < 43.5) out.push(`button ${i + 1} is ${Math.round(a.height)} px tall`);
@@ -401,8 +417,8 @@ const uncovered = (loc) =>
               });
             }
             return out;
-          });
-          const strip = await page.locator(".x-strip").evaluate((s) => ({ sw: s.scrollWidth, cw: s.clientWidth }));
+          }, sel);
+          const strip = await page.locator(sel.strip).evaluate((s) => ({ sw: s.scrollWidth, cw: s.clientWidth }));
           check(`${key}: an exam photo's tools: 2×2, 44 px, inside the card, no overlap`, bad.length === 0, bad.slice(0, 4).join("; "));
           if (key === "desktop-1280") check("desktop-1280: with a mouse the photo strip wraps (nothing to scroll sideways)", strip.sw <= strip.cw + 1, JSON.stringify(strip));
           await shot(page, `wp6-exam-photos-${key}`);
@@ -421,7 +437,7 @@ const uncovered = (loc) =>
         const again = page.getByRole("link", { name: "להעלות מבחן מחדש" });
         check("a failed exam: its failure, \"להעלות מבחן מחדש\", no empty list", (await again.isVisible()) && (await page.locator("ul.r-rows").count()) === 0, await page.locator("main").innerText());
         await again.click();
-        await page.getByRole("heading", { level: 1, name: "העלאת מבחן קודם" }).waitFor({ timeout: 15000 });
+        await page.getByRole("heading", { level: 1, name: UPLOAD_H1 }).waitFor({ timeout: 15000 });
         check("\"להעלות מבחן מחדש\" opens a new upload", new URL(page.url()).searchParams.get("new") === "1");
         await ctx.close();
       });

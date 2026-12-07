@@ -51,6 +51,18 @@ const { snap } = require("./a11y.cjs");
 const { makePptx } = require("./fixtures/make-pptx.cjs");
 
 const [dist, out] = process.argv.slice(2);
+let pdfPath = null;
+/** A one-page PDF (Chromium prints it once), for SheetUpload's "?" with a page picked. */
+const onePagePdf = async () => {
+  if (pdfPath) return pdfPath;
+  const b = await chromium.launch();
+  const pg = await b.newPage();
+  await pg.setContent('<p dir="rtl" style="font: 20px sans-serif">שאלה 1: מה נכון לגבי Mockacillin?</p>');
+  pdfPath = path.join(out, "guide-sheet.pdf");
+  await pg.pdf({ path: pdfPath, format: "A4" });
+  await b.close();
+  return pdfPath;
+};
 if (!dist || !out) {
   console.error("usage: node e2e/study/guide.cjs <dist> <out dir>");
   process.exit(2);
@@ -734,6 +746,13 @@ const SMALL = { width: 360, height: 640 };
         const opener = url.includes("?l=") ? mp.locator(".guide-chip") : mp.locator("main .guide-btn").first();
         await opener.waitFor({ timeout: 15000 });
         await mp.waitForTimeout(1200);
+        if (flags.sheets && url === COURSE_SCREENS.upload) {
+          // SheetUpload shows its pages, fields, answers and priced button once there is a page (before, only
+          // its tiles): the member picks a one-page PDF (nothing is sent before the button), and the "?" walks them all.
+          await mp.locator('input[type=file][accept="application/pdf,.pdf"]').setInputFiles(await onePagePdf());
+          await mp.locator(".sx-count").waitFor({ timeout: 30000 });
+          await mp.waitForTimeout(800);
+        }
         if (url === COURSE_SCREENS.review) {
           // The member opens an item first (the guide never taps), so its "לאשר"/"לסמן" row is there.
           await mp.locator(".r-head").first().click();
@@ -765,9 +784,17 @@ const SMALL = { width: 360, height: 640 };
         check("the course page's ?: what is free, what counts, who sees a change", /בחינם/.test(all("course")) && /במכסה היומית/.test(all("course")) && /לכל הקבוצה/.test(all("course")) && said[COURSE_SCREENS.course].length >= 5, all("course"));
         check("the batch's ?: never ״יצירת סיכום״, says what each file becomes", !/יצירת סיכום/.test(all("many") + all("manyLib")) && /בשם של הקובץ/.test(all("many")) && /הקורס שאליו/.test(all("manyLib")), `${all("many")} || ${all("manyLib")}`);
         if (flags.exams) {
-          check("the exam upload's ?: its cost, nothing about where the exam goes", /תקציב/.test(all("upload")) && !/לאן|נשמר|לא יוצא|פרטיות/.test(all("upload")) && said[COURSE_SCREENS.upload].length === 3, all("upload"));
+          // ExamUpload's three steps, or (VITE_STUDY_SHEETS, a page picked) SheetUpload's five: the zone, the pages, the kind, the answers, the button.
+          check("the exam upload's ?: its cost, nothing about where the exam goes", /תקציב/.test(all("upload")) && !/לאן|נשמר|לא יוצא|פרטיות/.test(all("upload")) && said[COURSE_SCREENS.upload].length === (flags.sheets ? 5 : 3), all("upload"));
           const rv = said[COURSE_SCREENS.review];
-          check("the review's ?: its last step, a mark is the whole group's", rv.length >= 3 && rv[rv.length - 1].includes("לכל הקבוצה"), rv.join(" | "));
+          // With the sheet reader's forms (VITE_STUDY_SHEETS_FORMS) two steps follow the mark's: ״לתקן טקסט״ (its change
+          // is the whole group's too) and adding a question that was not copied.
+          const tail = flags.sheetForms ? 2 : 0;
+          check(
+            "the review's ?: the mark's step is the whole group's, and last (before the sheet forms' two)",
+            rv.length >= 3 && rv[rv.length - 1 - tail].includes("משנה אותה לכל הקבוצה") && (!tail || rv[rv.length - 2].includes("כל שינוי הוא לכל הקבוצה")),
+            rv.join(" | "),
+          );
           check("the simulation's ?: free, and the clock goes on", /בחינם/.test(all("mock")) && /ממשיך/.test(all("mock")), all("mock"));
           check("the exams' segment ?: the past exams' step", /מבחן משנים קודמות/.test(all("seg")), all("seg"));
         }
