@@ -12,7 +12,8 @@
  *    (PL4: the gaps grow), with "שחזורים" and what did not sit well each day.
  *    A lecture the group finds hard (its bucket, decision 3's meter, from 3
  *    members) gets more minutes, one that sits well fewer (PL6). Blocks a day
- *    did not reach move to the next day, marked "moved" (PL5); the price the
+ *    did not reach move to the next day, marked "moved" (PL5), also into a
+ *    day saved before (movedToSaved, savedWithMoved); the price the
  *    group chose (plan.slips) makes the following days longer or drops one
  *    review day. Nothing is ever "late" and nothing is counted as late.
  *  - planMeter(rows): "התוכנית מדייקת ככל שמתרגלים: N מתוך M הרצאות עם
@@ -233,9 +234,7 @@ export function buildLane(plan: GroupPlan, facts: Record<string, LectureFact>, m
     const day = byDay.get(next)!;
     const moved = m.blocks.filter((b) => b.k === "read" || b.k === "quiz" || b.k === "questions").map((b) => ({ ...b, moved: true }));
     if (!moved.length) continue;
-    const head = day.blocks[0]?.k === "intro" ? [day.blocks[0]] : [{ k: "intro" as const, min: LANE.INTRO_MIN, title: "שאלות פתיחה" }];
-    const rest = day.blocks[0]?.k === "intro" ? day.blocks.slice(1) : day.blocks;
-    day.blocks = [...head, ...moved, ...(rest.length ? [{ k: "break" as const, min: LANE.BREAK_MIN }, ...rest] : [])];
+    day.blocks = withMoved(day.blocks, moved);
     day.movedFrom = m.day;
     const slip = [...(plan.slips ?? [])].reverse().find((s) => s.day === m.day);
     if (slip?.choice === "longer") {
@@ -262,6 +261,40 @@ export function buildLane(plan: GroupPlan, facts: Record<string, LectureFact>, m
 /** The day's minutes for its marathon (section P: 30-720). */
 export const marathonMinutes = (d: Pick<LaneDay, "blocks" | "minutes">): number =>
   Math.max(30, Math.min(LANE.MAX_DAY_MIN, Math.max(d.minutes, d.blocks.reduce((s, b) => s + b.min, 0))));
+
+/** PL5: a day's blocks with the blocks that moved to it: its opening, what
+ *  moved, a break, then the rest of the day. */
+export function withMoved(blocks: readonly Block[], moved: readonly Block[]): Block[] {
+  const intro = blocks[0]?.k === "intro";
+  const head: Block[] = intro ? [blocks[0]] : [{ k: "intro", min: LANE.INTRO_MIN, title: "שאלות פתיחה" }];
+  const rest = intro ? blocks.slice(1) : [...blocks];
+  return [...head, ...moved, ...(rest.length ? [{ k: "break" as const, min: LANE.BREAK_MIN }, ...rest] : [])];
+}
+
+/** A day of the plan as section P saved it (a marathon of the plan), as far as PL5 needs it. */
+export type SavedDay = { state: string; agenda: Block[]; lecture_ids?: string[]; minutes: number };
+
+/** PL5 on a day saved before a day slipped (PL2 saves the days ahead): the
+ *  blocks that moved to it, while it has not started and its run-of-show does
+ *  not have them yet; they move once the day they come from is over (before
+ *  `today`). [] otherwise: a day not saved shows the lane's blocks, and a day
+ *  that is live or over keeps its run-of-show. */
+export function movedToSaved(d: Pick<LaneDay, "blocks" | "movedFrom">, row: Pick<SavedDay, "state" | "agenda"> | undefined, today: string): Block[] {
+  if (!row || row.state !== "planned" || !d.movedFrom || d.movedFrom >= today || row.agenda.some((b) => b.moved)) return [];
+  return d.blocks.filter((b) => b.moved);
+}
+
+/** A saved day's run-of-show with what moved to it (withMoved, the lane's
+ *  rule), its lectures and its minutes: longer by what moved, as the lane's
+ *  day before a price; within section P's limits (20 lectures, 40 steps). */
+export function savedWithMoved(row: SavedDay, moved: readonly Block[]): { agenda: Block[]; lectures: string[]; minutes: number } {
+  const ids = [...(row.lecture_ids ?? []), ...row.agenda.map((b) => b.l), ...moved.map((b) => b.l)].filter((l): l is string => Boolean(l));
+  const lectures = [...new Set(ids)].slice(0, 20);
+  const agenda = withMoved(row.agenda, moved)
+    .filter((b) => !b.l || lectures.includes(b.l))
+    .slice(0, LANE.MAX_STEPS);
+  return { agenda, lectures, minutes: marathonMinutes({ blocks: agenda, minutes: row.minutes + moved.reduce((s, b) => s + b.min, 0) }) };
+}
 
 /** "HH:MM" → minutes after midnight. */
 export const minutesOfClock = (t: string): number => {
