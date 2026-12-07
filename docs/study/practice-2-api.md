@@ -203,7 +203,8 @@ gives 12, 24 and 40, as the approved screen shows.
   are now (a stale part counts its old points).
 - `spent`: the group's spend this month, the member's own optional spend,
   the cap, and where optional spending stops (80% of the cap; 40% for one
-  member). `null` when a figure could not be read.
+  member; the points read ahead, §10, go on to the cap since decision 4).
+  `null` when a figure could not be read.
 - **Fresh first** (practice sets D5, `sets.md`): the plan knows the bank.
   Points that the lecture's active questions test (not retired, not hidden
   by two flags) come after the ones no question tests yet (red flags still
@@ -549,7 +550,10 @@ Every model call reserves its worst case first (`study_reserve`, with the
 server key) and settles its real cost after it, failed and stopped ones too.
 The month's cap (`STUDY_MONTHLY_USD`) holds for all of them; every kind here
 is optional: it stops at 80% of the cap (the rest stays for summaries) and
-at 40% of the cap for one member.
+at 40% of the cap for one member. One read is not, since Yoad's decision 4
+(Dec 2026): the points read ahead (§10, no member) are part of writing a
+summary and go on to the cap, as the summaries do (`POLICY.points.aheadShare`,
+1). A member's own "לקרוא את הנקודות" keeps the 80% line, 40% and 20 a day.
 
 | Kind (POLICY) | Call | Daily limit a member | Reserved (worst, a typical lecture) | Expected |
 |---|---|---|---|---|
@@ -746,9 +750,13 @@ is read on a member's tap, as before).
    table). Null: nothing to do (200 `{claimed:false}`). So a text is never
    read ahead twice, and a part that failed waits for a member.
 2. The first call is reserved with kind `points`, ref `ahead`. The worker's
-   rows name no member, so no member's share or daily limit counts them; the
-   optional features' line (80% of `STUDY_MONTHLY_USD`) and the cap do. A
-   refusal (`reserve`, `budget`, `off`) gives the claim back quietly
+   rows name no member, so no member's share or daily limit counts them.
+   Since decision 4 (Dec 2026) the read ahead is part of writing a summary:
+   this call and each part's call reserve with share 1
+   (`POLICY.points.aheadShare`), so the read goes on to the cap
+   (`STUDY_MONTHLY_USD`), like the summaries, with no 80% stop; a member's
+   own "לקרוא את הנקודות" keeps the 80% line. A refusal (`budget` at the
+   cap, `off`) gives the claim back quietly
    (`study_points_ahead_release`: the parts look as before, their try given
    back, no reason shown) and answers 200 `{claimed:false, skipped}`. The
    setup screen still offers "לקרוא את הנקודות", which a member's tap reads.

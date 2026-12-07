@@ -213,8 +213,8 @@ const POINTS = [4, 4, 6, 6, 5, 4, 5, 4]; // mocks/practice.cjs's points per part
         failed: await shoham.locator(".pc-failed, .pc-reading, .a-error").count(),
       };
       check(
-        "6 at the optional features' line the read ahead skips quietly: no failure shown, and לקרוא את הנקודות stays a tap",
-        capped.skipped === "reserve" && skip.bar === "לקרוא את הנקודות · כ-$0.14" && !skip.off && skip.failed === 0,
+        "6 at the cap the read ahead skips quietly: no failure shown, and לקרוא את הנקודות stays a tap",
+        capped.skipped === "budget" && skip.bar === "לקרוא את הנקודות · כ-$0.14" && !skip.off && skip.failed === 0,
         JSON.stringify(skip),
       );
       await shot(shoham, "ahead-05-skipped", { primary: PRIMARY });
@@ -226,8 +226,10 @@ const POINTS = [4, 4, 6, 6, 5, 4, 5, 4]; // mocks/practice.cjs's points per part
       await shoham.locator(".help-rows summary", { hasText: "הנקודות שצריך לדעת" }).click();
       const help = norm(await shoham.locator("main").textContent());
       check(
-        "7 help: the points read after the summary, the cap's skip, and questions and cards only on a tap",
+        "7 help: the points read after the summary, on to the cap (decision 4), and questions and cards only on a tap",
         help.includes("הנקודות שצריך לדעת נקראות ממנו מעצמן, פעם אחת לכל הקבוצה") &&
+          help.includes("הקריאה הזו היא חלק מכתיבת הסיכום, ולכן ממשיכה עד התקרה החודשית, כמו הסיכומים.") &&
+          !help.includes("מגיע ל-80% מהתקרה") &&
           help.includes("שאלות וכרטיסיות לא נכתבות מעצמן: רק כשבוחרים ליצור אותן.") &&
           !help.includes("במצב החסכוני") &&
           !help.includes("להכין גם שאלות וכרטיסיות"),

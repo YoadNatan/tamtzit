@@ -160,9 +160,10 @@ const kick = (body: unknown, auth = `Bearer ${KEY}`) =>
 const rpcs = (name: string) => log.filter((l) => l.who === "rest" && l.path === `/rest/v1/rpc/${name}`);
 const modelCalls = () => log.filter((l) => l.who === "anthropic");
 
-test("work.ts's bank branch needs section B (OP_SCHEMA.bank), the points' kind is optional (80% of the cap)", () => {
+test("work.ts's bank branch needs section B (OP_SCHEMA.bank); a member's read stops at 80% of the cap, the read ahead goes on to the cap (decision 4)", () => {
   assert.deepEqual(OP_SCHEMA.bank, { B: 1 });
   assert.equal(POLICY.points.share, 0.8);
+  assert.equal(POLICY.points.aheadShare, 1);
   assert.equal(AHEAD_REF, "ahead");
 });
 
@@ -189,7 +190,7 @@ test("a written lecture's points are read ahead: claimed with the key alone, res
   assert.deepEqual(rpcs("study_points_ahead_claim").map((l) => l.body), [{ p_lecture: LECTURE, p_key: KEY }]);
   const reserves = rpcs("study_reserve").map((l) => l.body);
   assert.equal(reserves.length, 2, "one reservation per call");
-  assert.ok(reserves.every((r) => r.p_kind === "points" && r.p_group === GROUP && r.p_lecture === LECTURE && r.p_cap === 33 && r.p_share === 0.8), JSON.stringify(reserves));
+  assert.ok(reserves.every((r) => r.p_kind === "points" && r.p_group === GROUP && r.p_lecture === LECTURE && r.p_cap === 33 && r.p_share === 1), JSON.stringify(reserves));
   assert.equal(reserves[0].p_ref, AHEAD_REF, "the read's first call");
   assert.equal(reserves[1].p_ref, "part 1");
   assert.equal(rpcs("study_settle").length, 2, "each call settled");
@@ -217,8 +218,8 @@ test("nothing to read ahead (the switch, a live read, nothing new): 200, nothing
   assert.equal(modelCalls().length, 0);
 });
 
-test("at the optional features' line the ledger refuses: the claim is given back quietly, nothing fails, no model call", async () => {
-  for (const code of ["reserve", "budget", "off"]) {
+test("at the cap (or with the switch off) the ledger refuses: the claim is given back quietly, nothing fails, no model call", async () => {
+  for (const code of ["budget", "off"]) {
     log = [];
     reserveRefusal = code;
     const res = await kick({ points: LECTURE });

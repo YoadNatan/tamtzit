@@ -1338,7 +1338,8 @@ test("the router logs a 500 and a refused session (op, action, status, code), ne
 
 test("POLICY: practice 2.0's kinds are optional (80%), 40% a member, with daily limits; the writer and the solver keep theirs", async () => {
   const { POLICY } = await import("./budget.js");
-  assert.deepEqual(POLICY.points, { share: 0.8, memberShare: 0.4, daily: 20, dailyRef: "read" });
+  // aheadShare: the points read ahead go on to the cap (decision 4, bank.ts); a member's read stops at 80%.
+  assert.deepEqual(POLICY.points, { share: 0.8, memberShare: 0.4, daily: 20, dailyRef: "read", aheadShare: 1 });
   assert.deepEqual(POLICY.style, { share: 0.8, memberShare: 0.4, daily: 10 });
   assert.deepEqual(POLICY.reword, { share: 0.8, memberShare: 0.4, daily: 40 });
   assert.deepEqual(POLICY.practice, { share: 0.8, memberShare: 0.4, daily: null });

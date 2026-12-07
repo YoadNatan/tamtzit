@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// supabase/study-schema.sql in 12 parts, for Supabase's SQL Editor, which
+// supabase/study-schema.sql in 13 parts, for Supabase's SQL Editor, which
 // does not take the whole file (about 1.5 MB) in one paste.
 //
-//   npm run sql:parts            writes supabase/parts/1.sql … 12.sql
+//   npm run sql:parts            writes supabase/parts/1.sql … 13.sql
 //   node tools/sql-parts.mjs --check   exits 1 if those files are not what
 //                                      the schema makes now (a unit test
 //                                      runs this check)
@@ -10,7 +10,7 @@
 // The parts are the file itself, cut only between its sections (the
 // "-- ════ BEGIN SECTION X" lines, which are top-level comments) or at a
 // section's own "-- ════ SECTION X CONTINUES · X n" line, so running
-// parts 1 to 12 in order, each to the end, does exactly what running the
+// parts 1 to 13 in order, each to the end, does exactly what running the
 // whole file does. Every part is safe to run again, as the file is.
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -28,8 +28,11 @@ const DIR = join(root, "supabase", "parts");
  *  Section O (uploaded sheets) followed L in part 10 until its version 2
  *  (the sheet reader, open and numeric forms) took part 10 past 170 KB:
  *  O starts part 11. Section Y (models: routes and the comparison) follows
- *  O 3 in part 12, which stays under 170 KB with it. */
-const STARTS = ["Q", "Z", "C", "P", "V", "H", "S", "I", "L", "O", "O 3"];
+ *  O 3 in part 12, which stays under 170 KB with it. Section D (practice
+ *  first, docs/study/practice-first.md) starts part 13: its versions D 1 to
+ *  D 7 come one slice at a time, and the owner runs part 13 again for each,
+ *  so it is a part of its own. */
+const STARTS = ["Q", "Z", "C", "P", "V", "H", "S", "I", "L", "O", "O 3", "D"];
 /** A part starts at a section's BEGIN line, or, for an entry such as
  *  "O 3", at the "-- ════ SECTION O CONTINUES · O 3 " line inside it: O 3
  *  (similar questions) would take part 11 past 170 KB, so the section goes

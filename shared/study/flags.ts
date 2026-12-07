@@ -94,6 +94,10 @@ export function flagsFrom(e: Record<string, unknown>) {
     // shelf ("סטים של הקבוצה"), the set page, solving a set (s=k.<set>) and
     // the group's numbers on it. Section L at 1.
     sets: practice && on(e.VITE_STUDY_MAKE) && on(e.VITE_STUDY_SETS),
+    // Practice first (slice 1, docs/study/practice-first.md): the
+    // after-reading card, "היום"'s practice and exam cards, course coverage,
+    // tips and the guide's step. Needs `make`; section D at 1.
+    practiceFirst: practice && on(e.VITE_STUDY_MAKE) && on(e.VITE_STUDY_PRACTICE_FIRST),
     // Uploaded sheets, release A0 (docs/study/sheets.md): "העלאת מבחן או דף
     // תרגילים", the course page by kind, the wide review, keying by hand,
     // printed order. A sheet is a past exam's row of kind 'sheet': section O 1.
@@ -208,5 +212,8 @@ export function requiredSchema(f: Flags, ends: Ends = ENDS): Record<string, numb
     ...(f.similar ? { O: 3, L: 1 } : {}),
     // "השוואת מודלים": routes, providers and the comparison (section Y 1).
     ...(f.models ? { Y: 1 } : {}),
+    // Practice first: the member's next practice step and a course's
+    // coverage (section D 1).
+    ...(f.practiceFirst ? { D: 1 } : {}),
   };
 }

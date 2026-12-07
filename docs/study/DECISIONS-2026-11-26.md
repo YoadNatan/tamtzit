@@ -81,7 +81,7 @@ order.
 | OD8 | Yoad sends a run to the group's WhatsApp from the app |
 | OD9 | "לשאול" comparisons leave out threads and corrections |
 | OD10 | Kinds that cannot be compared may move to another Claude model only |
-| OD11 | Answer-key kinds move first (Haiku 5.5 for the question check and fix_check; Sonnet 5.5 for points and exam reading), each after its comparison |
+| OD11 | Answer-key kinds move first (Haiku 5.5 for the question check and fix_check; Sonnet 5.5 for points and exam reading), each after its comparison. Decision 4 (Dec 2026) leaves the points on their current model until that comparison holds, and lets the points read ahead go on to the cap like the summaries (a member's own read keeps the 80% line) |
 | OD12 | The AI score is off by default, from slice 3 only |
 | OD13 | Frozen inputs are kept 60 days |
 | OD14 | Claude Fable 5.2 in comparisons; a production route to it needs a second confirmation |

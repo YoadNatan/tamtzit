@@ -341,6 +341,9 @@ export async function readPoints(o: {
   pieceMinMs?: number;
   /** The points key's model (routes.ts; left out: the default). */
   model?: string;
+  /** The share of the cap each call may reach (budget.ts): the read ahead's
+   *  POLICY.points.aheadShare; left out, the kind's own (a member's read). */
+  share?: number;
 }): Promise<PointsResult> {
   const routed = o.model ?? MODEL;
   const lectureSlides = new Set(o.lecture.slides.map((s) => s.n));
@@ -407,6 +410,7 @@ export async function readPoints(o: {
           ref: pointsRef(pc),
           estimateUsd: pieceEstimate(pc, routed),
           daily: false, // the read's first call counted it
+          ...(o.share === undefined ? {} : { share: o.share }),
         }));
     } catch (e) {
       halt ??= e;
@@ -423,7 +427,12 @@ export async function readPoints(o: {
       res = await generateItems({
         client: o.client,
         model: routed,
-        reserveFallback: fallbackReserve(o.sb, { groupId: o.lecture.group_id, lectureId: o.lecture.id, kind: "points", ref: pointsRef(pc) }, () => (out.unsettled += 1), (sp) => (cost += sp.costUsd)),
+        reserveFallback: fallbackReserve(
+          o.sb,
+          { groupId: o.lecture.group_id, lectureId: o.lecture.id, kind: "points", ref: pointsRef(pc), ...(o.share === undefined ? {} : { share: o.share }) },
+          () => (out.unsettled += 1),
+          (sp) => (cost += sp.costUsd),
+        ),
         kind: "points",
         ref: pointsRef(pc),
         system: call.system,

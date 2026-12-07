@@ -559,6 +559,14 @@
     "required": 2
    }
   ],
+  "study_course_coverage": [
+   {
+    "args": [
+     "p_course"
+    ],
+    "required": 1
+   }
+  ],
   "study_course_merge": [
    {
     "args": [
@@ -2090,6 +2098,15 @@
    }
   ],
   "study_my_mistakes": [
+   {
+    "args": [
+     "p_group",
+     "p_lecture"
+    ],
+    "required": 1
+   }
+  ],
+  "study_my_practice_step": [
    {
     "args": [
      "p_group",

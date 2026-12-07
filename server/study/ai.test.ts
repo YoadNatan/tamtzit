@@ -103,6 +103,8 @@ test("health's schemaOk asks for the server's sections and what the app built wi
   assert.deepEqual(healthSchema(set(["COURSES"])), { F: 1, W: 2, Q: 1, C: 1, K: 1, S: 1 }, "courses: section S at 1");
   assert.deepEqual(healthSchema(set(["QUESTIONS", "PRACTICE", "COURSES", "EXAMS"])), { F: 1, W: 2, Q: 2, C: 1, K: 1, S: 2 }, "past exams: section S at 2");
   assert.deepEqual(healthSchema(set(["QUESTIONS", "EXAMS"])), { F: 1, W: 2, Q: 2, C: 1, K: 1 }, "past exams without the course pages show nothing");
+  assert.deepEqual(healthSchema(set(["QUESTIONS", "PRACTICE", "MAKE", "PRACTICE_FIRST"])), { F: 1, W: 2, Q: 2, C: 1, K: 1, D: 1 }, "practice first: section D at 1");
+  assert.equal(healthSchema(set(["QUESTIONS", "PRACTICE", "PRACTICE_FIRST"])).D, undefined, "practice first without the create screen is off");
 });
 
 test("the per-op needs are §12.2.2's (questions at Q 2, cards at C 2 and ask at K 2 with their ends)", () => {

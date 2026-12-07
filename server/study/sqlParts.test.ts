@@ -10,13 +10,13 @@ import { pathToFileURL } from "node:url";
 const tool = (): Promise<{ PART_MAX_BYTES: number; sqlParts: (text: string) => string[] }> =>
   import(pathToFileURL(join(process.cwd(), "tools", "sql-parts.mjs")).href);
 
-// supabase/parts/1.sql … 12.sql are study-schema.sql cut for the SQL Editor
+// supabase/parts/1.sql … 13.sql are study-schema.sql cut for the SQL Editor
 // (tools/sql-parts.mjs). A schema change without `npm run sql:parts` would
 // leave someone running the old SQL in parts.
-test("supabase/parts is study-schema.sql as it is now, in 12 parts", () => {
+test("supabase/parts is study-schema.sql as it is now, in 13 parts", () => {
   const r = spawnSync(process.execPath, [join(process.cwd(), "tools", "sql-parts.mjs"), "--check"], { encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr || r.stdout);
-  assert.match(r.stdout, /\(12 parts\)/);
+  assert.match(r.stdout, /\(13 parts\)/);
 });
 
 // Supabase's SQL Editor does not run a much bigger paste: every part,
@@ -25,33 +25,46 @@ test("every part is at most 170 KB", async () => {
   const { PART_MAX_BYTES, sqlParts } = await tool();
   assert.equal(PART_MAX_BYTES, 170_000, "the smaller reading of 170 KB");
   const parts = sqlParts(readFileSync(join(process.cwd(), "supabase", "study-schema.sql"), "utf8"));
-  assert.equal(parts.length, 12);
+  assert.equal(parts.length, 13);
+  parts.forEach((p, k) => assert.match(p, new RegExp(`^-- ═══ study-schema\\.sql, part ${k + 1} of 13 \\(`), `part ${k + 1}'s header`));
   parts.forEach((p, k) => {
     const made = Buffer.byteLength(p);
     const written = readFileSync(join(process.cwd(), "supabase", "parts", `${k + 1}.sql`)).length;
     assert.ok(made <= PART_MAX_BYTES, `part ${k + 1} is ${made} bytes`);
     assert.ok(written <= PART_MAX_BYTES, `parts/${k + 1}.sql is ${written} bytes`);
   });
-  assert.match(parts[7], /^-- ═══ study-schema\.sql, part 8 of 12 \(section S\) ═══/);
+  assert.match(parts[7], /^-- ═══ study-schema\.sql, part 8 of 13 \(section S\) ═══/);
   // Part 9: the personal code, then notifications (R), which ship before the
   // wave's other sections (Yoad, 26 Nov 2026).
-  assert.match(parts[8], /^-- ═══ study-schema\.sql, part 9 of 12 \(sections I, R\) ═══/);
+  assert.match(parts[8], /^-- ═══ study-schema\.sql, part 9 of 13 \(sections I, R\) ═══/);
   // Part 10: practice sets (L), which would take part 9 past 170 KB.
-  assert.match(parts[9], /^-- ═══ study-schema\.sql, part 10 of 12 \(section L\) ═══/);
+  assert.match(parts[9], /^-- ═══ study-schema\.sql, part 10 of 13 \(section L\) ═══/);
   // Part 11: uploaded sheets (O). O 1 followed L in part 10; O 2 (the sheet
   // reader, open and numeric forms) would take part 10 past 170 KB.
-  assert.match(parts[10], /^-- ═══ study-schema\.sql, part 11 of 12 \(section O\) ═══/);
+  assert.match(parts[10], /^-- ═══ study-schema\.sql, part 11 of 13 \(section O\) ═══/);
   // Part 12: section O goes on at O 3 (similar questions), which would take
   // part 11 past 170 KB; the cut is O's own "SECTION O CONTINUES · O 3" line.
   // Section Y (models: routes and the comparison) follows O 3 in part 12, which stays under 170 KB with it.
-  assert.match(parts[11], /^-- ═══ study-schema\.sql, part 12 of 12 \(section O, continued: O 3; section Y\) ═══/);
+  assert.match(parts[11], /^-- ═══ study-schema\.sql, part 12 of 13 \(section O, continued: O 3; section Y\) ═══/);
   assert.match(parts[11], /^-- ════ SECTION O CONTINUES · O 3 /m);
   assert.match(parts[11], /insert into study_private\.schema_sections \(section, version\) values \('O', 3\)/);
   assert.match(parts[11], /^-- ════ END SECTION O ════$/m);
   const y = parts[11].indexOf("-- ════ BEGIN SECTION Y ");
   assert.ok(y > parts[11].indexOf("-- ════ END SECTION O ════"), "Y after O 3");
   assert.match(parts[11].slice(y), /insert into study_private\.schema_sections \(section, version\) values \('Y', 1\)\non conflict[^\n]*\n-- ════ END SECTION Y ════\n$/);
-  for (const k of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]) assert.ok(!parts[k].includes("BEGIN SECTION Y"), `section Y only in part 12, not ${k + 1}`);
+  for (const k of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12]) assert.ok(!parts[k].includes("BEGIN SECTION Y"), `section Y only in part 12, not ${k + 1}`);
+  // Part 13: section D (practice first), alone, so the owner can run it again
+  // for each slice (D 1 to D 7); it starts with a check that names any section
+  // it needs and does not find, and ends with D's registry line.
+  assert.match(parts[12], /^-- ═══ study-schema\.sql, part 13 of 13 \(section D\) ═══/);
+  assert.ok(!parts[12].includes("-- Next: part"), "the last part names no next part");
+  assert.match(parts[12], /^-- ════ BEGIN SECTION D /m);
+  assert.match(parts[12], /raise exception 'section D needs % first \(run parts 1 to 12, then part 13\)'/);
+  assert.match(parts[12], /insert into study_private\.schema_sections \(section, version\) values \('D', 1\)\non conflict[^\n]*\n-- ════ END SECTION D ════\n$/);
+  for (const k of [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]) assert.ok(!parts[k].includes("SECTION D "), `section D only in part 13, not ${k + 1}`);
+  const text = readFileSync(join(process.cwd(), "supabase", "study-schema.sql"), "utf8");
+  assert.ok(text.includes("-- ════ END SECTION Y ════\n\n-- ════ BEGIN SECTION D "), "one blank line between Y's end and D");
+  assert.ok(text.endsWith("-- ════ END SECTION D ════\n"), "D ends the file");
 });
 
 // Section L (practice sets, OD14) redefines study_private.kind_on so the

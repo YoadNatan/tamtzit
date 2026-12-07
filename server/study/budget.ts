@@ -107,8 +107,12 @@ export function fallbackUsd(inputChars: number, maxTokens: number, extraInputTok
  *  kind, so the last 20% stays for summaries); `memberShare` × the cap
  *  bounds one member's optional spend this month; `daily` counts one
  *  member's calls of the kind per day (only those with `ref = dailyRef` when
- *  set); `noCap` kinds cost nothing and obey only their daily limit. */
-export type Policy = { share: number; memberShare: number | null; daily: number | null; dailyRef?: string; noCap?: true };
+ *  set); `noCap` kinds cost nothing and obey only their daily limit.
+ *  `aheadShare`: the share of the cap a read nobody asked for may reach (the
+ *  points read ahead, bank.ts). Decision 4 (Dec 2026): the points read ahead
+ *  are part of writing a summary and go on to the cap, like summaries; a
+ *  member's own read keeps `share`. */
+export type Policy = { share: number; memberShare: number | null; daily: number | null; dailyRef?: string; noCap?: true; aheadShare?: number };
 export const POLICY: Record<string, Policy> = {
   outline: { share: 1, memberShare: null, daily: null },
   part: { share: 1, memberShare: null, daily: null },
@@ -137,7 +141,8 @@ export const POLICY: Record<string, Policy> = {
   // is "practice" and the blind solver "solver", as above.
   // Points: one call per part (points.ts); the daily limit counts reads, not
   // calls: a read's first call has ref "read", its other calls skip the check.
-  points: { share: 0.8, memberShare: 0.4, daily: 20, dailyRef: "read" },
+  // The read ahead (bank.ts, no member) reserves with aheadShare: the cap.
+  points: { share: 0.8, memberShare: 0.4, daily: 20, dailyRef: "read", aheadShare: 1 },
   style: { share: 0.8, memberShare: 0.4, daily: 10 },
   reword: { share: 0.8, memberShare: 0.4, daily: 40 },
   // Similar questions (section O 3, design D20): the op reserves a run's
@@ -206,7 +211,9 @@ const REFUSAL_STATUS: Record<string, number> = {
 /** Reserves the call's estimate, with the member's client (`sb`) or
  *  serverClient(), and returns the reservation's id. Refusals throw
  *  HttpError: budget, reserve and member_share 402; daily_limit 429; off and
- *  forbidden 403 (no server key in Vault, or not the lecture's group). */
+ *  forbidden 403 (no server key in Vault, or not the lecture's group).
+ *  `share` replaces the kind's share for this call (the points read ahead:
+ *  POLICY.points.aheadShare). */
 export async function reserve(
   sb: SupabaseClient,
   r: {
@@ -219,6 +226,8 @@ export async function reserve(
      *  the daily limit (the points of a lecture, read part by part): no daily
      *  check. The caps still apply. */
     daily?: boolean;
+    /** The share of the cap this call may reach, instead of the kind's. */
+    share?: number;
   },
 ): Promise<number> {
   const policy = POLICY[r.kind];
@@ -232,7 +241,7 @@ export async function reserve(
       p_ref: r.ref ?? null,
       p_estimate: r.estimateUsd,
       p_cap: policy.noCap ? NO_CAP : monthlyCap(),
-      p_share: policy.share,
+      p_share: r.share ?? policy.share,
       p_member_share: policy.memberShare,
       p_daily: r.daily === false ? null : policy.daily,
       p_daily_ref: r.daily === false ? null : (policy.dailyRef ?? null),

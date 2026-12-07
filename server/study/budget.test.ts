@@ -381,6 +381,19 @@ test("reserve: the kind's policy and the server key go to study_reserve; the id 
   assert.equal(POLICY.notes.share, 0.8);
 });
 
+test("reserve's share replaces the kind's for that call (the points read ahead: to the cap, decision 4); the rest of the policy stays", async () => {
+  const { sb, calls } = fakeSb(() => ({ data: 78, error: null }));
+  await reserve(sb, { groupId: "g", lectureId: "l", kind: "points", ref: "ahead", estimateUsd: 0.2, share: POLICY.points.aheadShare });
+  await reserve(sb, { groupId: "g", lectureId: "l", kind: "points", ref: "read", estimateUsd: 0.2 });
+  assert.deepEqual(
+    calls.map((c) => [c.args.p_ref, c.args.p_share, c.args.p_member_share, c.args.p_daily, c.args.p_daily_ref]),
+    [
+      ["ahead", 1, 0.4, 20, "read"],
+      ["read", 0.8, 0.4, 20, "read"],
+    ],
+  );
+});
+
 test("reserve maps budget/reserve/member_share to 402, daily_limit to 429, off and forbidden to 403", async () => {
   const cases: Array<[string, number]> = [
     ["budget", 402],

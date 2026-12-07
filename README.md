@@ -48,22 +48,22 @@ npm run dev                  # http://localhost:5173/
 - דגלי שחרור `VITE_STUDY_*`: הרשימה ב-[`.env.example`](.env.example).
   רק ב-Production, ואחרי שינוי Redeploy.
 
-## קובץ ה-SQL ואיך מריצים אותו (11 חלקים)
+## קובץ ה-SQL ואיך מריצים אותו (13 חלקים)
 
 כל מסד הנתונים של האפליקציה הוא קובץ אחד:
 [`supabase/study-schema.sql`](supabase/study-schema.sql). אפשר להריץ אותו שוב
 בבטחה. הוא גדול מדי (כ-1.5 MB) להדבקה אחת ב-SQL Editor של Supabase, ולכן הוא
-מחולק לשנים-עשר קבצים ב-[`supabase/parts/`](supabase/parts/):
+מחולק לשלושה-עשר קבצים ב-[`supabase/parts/`](supabase/parts/):
 
 1. Supabase → **SQL Editor** → New query.
 2. לפתוח את `supabase/parts/1.sql` ב-GitHub → **Copy raw file** → להדביק → **Run**.
 3. לחכות לסיום בלי שגיאה (הודעות NOTICE כמו "already exists, skipping" תקינות).
-4. אותו דבר עם `2.sql`, `3.sql` וכן הלאה, **לפי הסדר**, עד `12.sql`.
+4. אותו דבר עם `2.sql`, `3.sql` וכן הלאה, **לפי הסדר**, עד `13.sql`.
 5. לבדוק: `select public.study_schema();` ו-`/api/study/health` עם `"schemaOk":true`.
 
-החלקים הם הקובץ עצמו, חתוך רק בין הסעיפים שלו, כך ששנים-עשר חלקים לפי הסדר עושים
+החלקים הם הקובץ עצמו, חתוך רק בין הסעיפים שלו, כך ששלושה-עשר חלקים לפי הסדר עושים
 בדיוק מה שהקובץ כולו עושה. שגיאה בחלק מסוים: לתקן ולהריץ שוב מאותו חלק.
-**כל הרצה ממשיכה עד `12.sql`**, גם כשמריצים שוב רק חלק מוקדם: חלק 8 (סעיף S)
+**כל הרצה ממשיכה עד `13.sql`**, גם כשמריצים שוב רק חלק מוקדם: חלק 8 (סעיף S)
 מצמצם שתי הרשאות שהחלקים הקודמים פותחים (העלאה לתיקיית `exams/` ושינוי ישיר
 של מצב מבחן), והן נשארות פתוחות עד שחלק 8 רץ שוב; חלק 9 (סעיף I, הקוד האישי)
 מגדיר מחדש את `study_member_saved` (הסימון "יש קוד"), שחלק 1 מחזיר לגרסה הישנה;
@@ -72,7 +72,10 @@ npm run dev                  # http://localhost:5173/
 דורשת שחלקים 2 עד 9 ירוצו לפניו (שינויים במקום בסעיפים Q, Z, M, H, T); בלעדיהם הוא
 נעצר עם הודעה. חלק 12 הוא המשך סעיף O (גרסה 3, שאלות דומות; עם חלק 11 היה עובר את
 170 KB), והוא נעצר עם הודעה אם חלק 11 לא רץ לפניו; גרסה 3 משנה במקום גם את סעיף E
-(חלק 7) ואת `kind_on` בחלקים 1 ו-10.
+(חלק 7) ואת `kind_on` בחלקים 1 ו-10. חלק 13 הוא סעיף D (התרגול אחרי הקריאה, כרטיסי
+התרגול והמבחן במסך היום והכיסוי של הקורס, `docs/study/practice-first.md`): כל שלב שלו
+מוסיף לו גרסה, ובכל פעם מריצים שוב את חלק 13, בבטחה. אם מריצים אותו לפני חלקים 1
+עד 12, הוא נעצר עם הודעה שאומרת אילו סעיפים חסרים.
 אחרי כל שינוי בקובץ: `npm run sql:parts` (בדיקת היחידה נכשלת אם החלקים לא
 מעודכנים). מריצים את ה-SQL **לפני** שהקוד החדש עולה.
 
@@ -118,7 +121,7 @@ order are in [`docs/study/`](docs/study/README.md); the move out of the
 | `shared/study/` | code used by both the page and the server |
 | `api/study/*.ts` | the Vercel functions: `health`, `outline`, `section`, `work`, `ai`, `code` (the personal code, `docs/study/personal-code.md`) |
 | `server/study/` | the functions' shared code (outside `api/`, so Vercel does not count it as a function) |
-| `supabase/study-schema.sql` | the whole database; `supabase/parts/` the same in 12 parts |
+| `supabase/study-schema.sql` | the whole database; `supabase/parts/` the same in 13 parts |
 | `supabase/tests/` | SQL behaviour and concurrency tests, the stubs, a test copy of the board app's schema |
 | `e2e/study/` | Playwright flows against a mocked Supabase |
 | `tools/` | the unit-test runner, the contract and bundle checks, the SQL splitter, evals |
@@ -187,27 +190,27 @@ only after its SQL has run and its code is merged
 `E2E_FLAGS`, `NODE_PATH`, `STUDY_CONTRACT_PG`, `STUDY_CONTRACT_KEEP` and
 `STUDY_EVAL_FIXTURES`.
 
-## The SQL file, in 12 parts
+## The SQL file, in 13 parts
 
 [`supabase/study-schema.sql`](supabase/study-schema.sql) is the whole
 database: tables, Row Level Security, functions, the Storage bucket `study`,
 the realtime policies, the pg_cron jobs. It is safe to run again. At about
 1.5 MB it is too big for one paste into Supabase's SQL Editor, so
-[`supabase/parts/1.sql` … `12.sql`](supabase/parts/) hold the same file cut
+[`supabase/parts/1.sql` … `13.sql`](supabase/parts/) hold the same file cut
 between its sections, and once inside section O (`tools/sql-parts.mjs`):
 
 1. Supabase → **SQL Editor** → New query.
 2. Open `supabase/parts/1.sql` on GitHub → **Copy raw file** → paste → **Run**.
 3. Wait until it finishes without an error (NOTICEs such as "… already
    exists, skipping" are harmless).
-4. The same with `2.sql`, `3.sql` and on, **in order**, through `12.sql`.
+4. The same with `2.sql`, `3.sql` and on, **in order**, through `13.sql`.
 5. Check: `select public.study_schema();` lists every section, and
    `/api/study/health` says `"schemaOk":true`.
 
-Running the twelve in order does exactly what running the whole file does
+Running the thirteen in order does exactly what running the whole file does
 (checked on a local Postgres, fresh and over an existing schema, with the
 full behaviour test). If one part fails, fix the cause and run again from
-that part. **Every run goes on through `12.sql`**, also when only an earlier
+that part. **Every run goes on through `13.sql`**, also when only an earlier
 part is run again: part 8 (section S) narrows two permissions the earlier
 parts open (an upload into an `exams/` folder, and a member updating an
 exam's status directly), and they stay open until part 8 runs again; part 9
@@ -231,7 +234,11 @@ edits section E (part 7) and `kind_on` (parts 1 and 10) in place. Part 12 also
 holds section Y after O 3 (models: routes, providers and "השוואת מודלים", the
 switch `lab` inserted off, [`docs/study/models.md`](docs/study/models.md);
 its release steps, with the flag `VITE_STUDY_MODELS`, are
-[`docs/study/RELEASE-Y1.md`](docs/study/RELEASE-Y1.md)); nothing else needs it. After editing the schema, run `npm run sql:parts`; a unit test
+[`docs/study/RELEASE-Y1.md`](docs/study/RELEASE-Y1.md)); nothing else needs it. Part 13 is
+section D (practice first, [`docs/study/practice-first.md`](docs/study/practice-first.md)):
+its versions come one slice at a time, and each is a new run of part 13, which
+is safe to run again; run before parts 1 to 12, it stops with a message naming
+the sections it needs. After editing the schema, run `npm run sql:parts`; a unit test
 fails while the parts are stale, or while one is over 170 KB (the SQL Editor's
 limit). Run the SQL **before** the code that needs
 it deploys: until then `/api/study/health` says `"schemaOk":false`.
@@ -246,7 +253,7 @@ board's staff. Keep it identical to the board app's own `board-schema.sql`.
 is already set up):
 
 1. Authentication: anonymous sign-ins on.
-2. Run the SQL in 12 parts as above. If it prints "realtime.messages not
+2. Run the SQL in 13 parts as above. If it prints "realtime.messages not
    found", the project has no Realtime Authorization and follow-the-reader
    cannot connect.
 3. The server key: a random value of 32+ letters and digits, set on Vercel as
@@ -315,7 +322,7 @@ deleting the secret turns server writing off, and the phones write.
 
 ## Updating
 
-1. Run the new SQL (in 12 parts) *before* the new code deploys.
+1. Run the new SQL (in 13 parts) *before* the new code deploys.
 2. Merge; after the deploy, check `/api/study/health` (`"schemaOk":true`).
 3. Ask the group to close the app and open it again: a copy opened before the
    deploy keeps the old code until then.

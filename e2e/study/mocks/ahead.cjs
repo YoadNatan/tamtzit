@@ -61,8 +61,10 @@ module.exports = {
         }
         run.claimed = true;
         if (o.capped) {
-          // study_reserve answers 'reserve': study_points_ahead_release gives the claim back, quietly.
-          run.skipped = "reserve";
+          // study_reserve answers 'budget' (the cap: since decision 4 the read ahead
+          // reserves with share 1, so the 80% line never stops it):
+          // study_points_ahead_release gives the claim back, quietly.
+          run.skipped = "budget";
           for (const s of due) {
             const was = before.get(s.idx);
             const pp = was ? { ...was, tried: s.markdown, updated_at: now() } : { lecture_id: lectureId, part_idx: s.idx, src_md5: "", try_md5: "y", status: "pending", attempts: 0, lease_until: null, error: null, model: null, cost_usd: 0, updated_at: now(), ahead_at: null, tried: s.markdown };

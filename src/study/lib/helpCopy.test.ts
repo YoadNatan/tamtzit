@@ -307,7 +307,21 @@ test("B: help says the points are read after the summary, and nothing is written
   const f = flagSet([...R1, "QUIZ"]);
   const help = helpRows(f, { serverWrites: true, devicePrint: true }).find((r) => r.title === "הנקודות שצריך לדעת")?.text ?? "";
   assert.ok(help.includes("הנקודות שצריך לדעת נקראות ממנו מעצמן, פעם אחת לכל הקבוצה"), help);
-  assert.ok(help.includes("כשהשימוש החודשי מגיע ל-80% מהתקרה הקריאה מדלגת, ו״לקרוא את הנקודות״ נשאר בלחיצה."), "the cap: skipped, and the tap stays");
+  // Decision 4 (Dec 2026): the read goes on to the cap, like the summaries (no 80% stop).
+  assert.ok(help.includes("הקריאה הזו היא חלק מכתיבת הסיכום, ולכן ממשיכה עד התקרה החודשית, כמו הסיכומים."), help);
+  assert.ok(!help.includes("80%"), "no 80% line for the read");
+  const budget = (names: string[], ends = ENDS) => helpRows(flagSet(names), W, ends).find((r) => r.title === "התקציב החודשי")?.text ?? "";
+  assert.ok(
+    budget([...R1, "QUIZ"]).includes(
+      "סיכומים, וגם הנקודות שצריך לדעת שנקראות מהם, ממשיכים עד התקרה. כל השאר נעצר ב-80% ממנה, כדי שיישאר תקציב לסיכומים של ההרצאות הבאות, והשימוש האישי מוגבל ל-40% ממנה בחודש.",
+    ),
+    budget([...R1, "QUIZ"]),
+  );
+  // Without the points (no practice, or section B's end not in the build) the row says it as before.
+  for (const text of [budget(["CARDS"]), budget([...R1, "QUIZ"], { ...ENDS, B: false })]) {
+    assert.ok(text.includes("כל מה שאינו סיכום נעצר ב-80% ממנה, כדי שיישאר תקציב לסיכומים של ההרצאות הבאות,"), text);
+    assert.ok(!text.includes("הנקודות שצריך לדעת"), text);
+  }
   assert.ok(help.includes("שאלות וכרטיסיות לא נכתבות מעצמן: רק כשבוחרים ליצור אותן."), "decision 2: no automatic questions or cards");
   const text = shown(f, ENDS);
   for (const gone of ["במצב החסכוני", "במצב ה-Batch", "שאלות וכרטיסיות נכתבות אוטומטית", "להכין גם שאלות וכרטיסיות"]) assert.ok(!text.includes(gone), `the bank's words are gone: ${gone}`);

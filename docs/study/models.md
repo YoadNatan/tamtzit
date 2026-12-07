@@ -232,6 +232,13 @@ model's id and fields (`claudeFields`).
 and key units share the ref `unit`, counted as `exam_read`; kind `lab` has
 none of its own).
 
+**The points' model (decision 4, Dec 2026).** The points stay on their
+current model. Yoad moves them to Sonnet 5.5 in "השוואת מודלים" once a
+comparison holds (OD11, decision 4). What decision 4 does change is the
+budget: the points read ahead (`bank.ts`) go on to the cap like the
+summaries (`POLICY.points.aheadShare`), and a member's own read keeps the 80%
+line.
+
 **`run()`** (`claude.ts`, a documented signature change): `model` (left out:
 the default), `fallbacks` (false: no server-side fallback, for comparisons),
 `appFallback` and `reserveFallback` (D8), `reservedUsd` (the adapters' floor);

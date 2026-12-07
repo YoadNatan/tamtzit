@@ -258,18 +258,26 @@ export function stalePrices(routed: readonly string[], now: number = Date.now())
 }
 
 /** D8's own reservation for a rerun on the default: the same group,
- *  lecture, kind and ref as the call, without the daily count (the call
- *  already counted), settled through settleFor. `onFail` counts a settle
- *  that failed, as the call's own ledger does; `onSpend` sees the rerun's
- *  spend (a batch's cost, its serving model). */
+ *  lecture, kind, ref and share of the cap as the call, without the daily
+ *  count (the call already counted), settled through settleFor. `onFail`
+ *  counts a settle that failed, as the call's own ledger does; `onSpend`
+ *  sees the rerun's spend (a batch's cost, its serving model). */
 export function fallbackReserve(
   sb: SupabaseClient,
-  r: { groupId: string; lectureId?: string | null; kind: string; ref?: string | null },
+  r: { groupId: string; lectureId?: string | null; kind: string; ref?: string | null; share?: number },
   onFail?: () => void,
   onSpend?: (s: Spend) => void,
 ): FallbackReserve {
   return async (estimateUsd) => {
-    const id = await reserve(sb, { groupId: r.groupId, lectureId: r.lectureId ?? null, kind: r.kind, ref: r.ref ?? null, estimateUsd, daily: false });
+    const id = await reserve(sb, {
+      groupId: r.groupId,
+      lectureId: r.lectureId ?? null,
+      kind: r.kind,
+      ref: r.ref ?? null,
+      estimateUsd,
+      daily: false,
+      ...(r.share === undefined ? {} : { share: r.share }),
+    });
     const settle = settleFor(sb, id, onFail);
     return onSpend
       ? async (s) => {

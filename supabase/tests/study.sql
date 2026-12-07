@@ -12811,3 +12811,485 @@ select pg_temp.yok('Y-end', not exists (select 1 from public.study_lab_runs wher
   and not exists (select 1 from public.study_model_route_log where group_id = :'yg'),
   'the fixtures are gone');
 -- ════ END SECTION Y ════
+
+-- ════ BEGIN SECTION D ════ (checks for supabase/tests/study.sql)
+-- Practice first (D 1, docs/study/practice-first.md): the member's next
+-- practice step (the after-reading card's lecture and coverage; "היום"'s
+-- again, read, mixed and exam; the tips' facts) and a course's coverage:
+-- who may call them, each rule's edges, deleted rows, the switches, the
+-- grants and the registry. One member per scenario, so the facts do not
+-- mix: u1 the lecture and its coverage, u2 again, u3 read, u4 the exam and
+-- the unpractised count, u5 a member of another group only, u6 mixed, u7
+-- one lecture. An earlier day is an hour of an earlier study day
+-- (pg_temp.dday: noon unless an edge needs another hour), never "now minus
+-- hours" across 04:00, except the 17-hour edge. On fixtures of their own,
+-- removed at the end; every title is invented.
+\set ON_ERROR_STOP 1
+reset role;
+set request.jwt.claim.sub = '';
+\set du1 'd1000000-0000-4000-8000-000000000001'
+\set du2 'd1000000-0000-4000-8000-000000000002'
+\set du3 'd1000000-0000-4000-8000-000000000003'
+\set du4 'd1000000-0000-4000-8000-000000000004'
+\set du5 'd1000000-0000-4000-8000-000000000005'
+\set du6 'd1000000-0000-4000-8000-000000000006'
+\set du7 'd1000000-0000-4000-8000-000000000007'
+\set dg 'd1000000-0000-4000-8001-000000000001'
+\set dgx 'd1000000-0000-4000-8001-000000000002'
+\set dl1 'd1000000-0000-4000-8002-000000000001'
+\set dl2 'd1000000-0000-4000-8002-000000000002'
+\set dl3 'd1000000-0000-4000-8002-000000000003'
+\set dl4 'd1000000-0000-4000-8002-000000000004'
+\set dl5 'd1000000-0000-4000-8002-000000000005'
+\set dl6 'd1000000-0000-4000-8002-000000000006'
+\set dl7 'd1000000-0000-4000-8002-000000000007'
+\set dl8 'd1000000-0000-4000-8002-000000000008'
+\set dlx 'd1000000-0000-4000-8002-000000000009'
+\set dp1 'd1000000-0000-4000-8003-000000000001'
+\set dp2 'd1000000-0000-4000-8003-000000000002'
+\set dp3 'd1000000-0000-4000-8003-000000000003'
+\set dp4 'd1000000-0000-4000-8003-000000000004'
+\set dq11 'd1000000-0000-4000-8004-000000000011'
+\set dq12 'd1000000-0000-4000-8004-000000000012'
+\set dq13 'd1000000-0000-4000-8004-000000000013'
+\set dq14 'd1000000-0000-4000-8004-000000000014'
+\set dq15 'd1000000-0000-4000-8004-000000000015'
+\set dq16 'd1000000-0000-4000-8004-000000000016'
+\set dq17 'd1000000-0000-4000-8004-000000000017'
+\set dq18 'd1000000-0000-4000-8004-000000000018'
+\set dq19 'd1000000-0000-4000-8004-000000000019'
+\set dq1a 'd1000000-0000-4000-8004-00000000001a'
+\set dq21 'd1000000-0000-4000-8004-000000000021'
+\set dq22 'd1000000-0000-4000-8004-000000000022'
+\set dq51 'd1000000-0000-4000-8004-000000000051'
+\set dq52 'd1000000-0000-4000-8004-000000000052'
+\set de1 'd1000000-0000-4000-8005-000000000001'
+\set de2 'd1000000-0000-4000-8005-000000000002'
+\set de3 'd1000000-0000-4000-8005-000000000003'
+\set de4 'd1000000-0000-4000-8005-000000000004'
+\set ds1 'd1000000-0000-4000-8006-000000000001'
+\set ds2 'd1000000-0000-4000-8006-000000000002'
+\set da1 'd1000000-0000-4000-8006-000000000011'
+\set da2 'd1000000-0000-4000-8006-000000000012'
+\set dgp 'd1000000-0000-4000-8008-000000000001'
+select coalesce((select enabled from study_private.features where name = 'qsets'), true) as d_qsets_was \gset
+select coalesce((select enabled from study_private.features where name = 'courses'), true) as d_courses_was \gset
+update study_private.features set enabled = true where name in ('qsets', 'courses');
+insert into auth.users (id, raw_user_meta_data) values
+ (:'du1', '{"app":"study","full_name":"אביב"}'), (:'du2', '{"app":"study","full_name":"בן"}'),
+ (:'du3', '{"app":"study","full_name":"גפן"}'), (:'du4', '{"app":"study","full_name":"דור"}'),
+ (:'du5', '{"app":"study","full_name":"הדר"}'), (:'du6', '{"app":"study","full_name":"ויה"}'),
+ (:'du7', '{"app":"study","full_name":"זיו"}');
+insert into public.study_groups (id, name, join_code, created_by) values
+ (:'dg', 'קבוצת התרגול', 'DPF001', :'du1'), (:'dgx', 'קבוצה זרה', 'DPF002', :'du5');
+insert into public.study_members (group_id, user_id, name) values
+ (:'dg', :'du1', 'אביב'), (:'dg', :'du2', 'בן'), (:'dg', :'du3', 'גפן'), (:'dg', :'du4', 'דור'),
+ (:'dg', :'du6', 'ויה'), (:'dg', :'du7', 'זיו'), (:'dgx', :'du5', 'הדר');
+-- The course: L1 and L2 (spelled with spaces after it) with questions, L3
+-- without, L4 not ready yet, L6 deleted. L5 and L8 have no course; L7 is the
+-- only lecture of a second course; LX is another group's.
+insert into public.study_lectures (id, group_id, course, title, source_kind, slides, status, lecture_date, created_by, deleted_at) values
+ (:'dl1', :'dg', 'פרמקולוגיה', 'הרצאה בדויה 1', 'pptx', '[]', 'ready', study_private.day_of(now()) - 30, :'du1', null),
+ (:'dl2', :'dg', 'פרמקולוגיה  ', 'הרצאה בדויה 2', 'pptx', '[]', 'ready', study_private.day_of(now()) - 20, :'du1', null),
+ (:'dl3', :'dg', 'פרמקולוגיה', 'הרצאה בדויה 3', 'pptx', '[]', 'ready', null, :'du1', null),
+ (:'dl4', :'dg', 'פרמקולוגיה', 'הרצאה בדויה 4', 'pptx', '[]', 'writing', null, :'du1', null),
+ (:'dl5', :'dg', '', 'הרצאה בדויה בלי קורס', 'pptx', '[]', 'ready', null, :'du1', null),
+ (:'dl8', :'dg', '', 'הרצאה בדויה שנייה בלי קורס', 'pptx', '[]', 'ready', null, :'du1', null),
+ (:'dl6', :'dg', 'פרמקולוגיה', 'הרצאה בדויה שנמחקה', 'pptx', '[]', 'ready', study_private.day_of(now()) - 25, :'du1', now()),
+ (:'dl7', :'dg', 'מיקרוביולוגיה', 'הרצאה בדויה בקורס שני', 'pptx', '[]', 'ready', null, :'du1', null),
+ (:'dlx', :'dgx', 'קורס זר', 'הרצאה בדויה של קבוצה אחרת', 'pptx', '[]', 'ready', null, :'du5', null);
+select id as dc1 from public.study_courses where group_id = :'dg' and name_key = study_private.course_key('פרמקולוגיה') \gset
+select id as dc2 from public.study_courses where group_id = :'dg' and name_key = study_private.course_key('מיקרוביולוגיה') \gset
+select id as dcx from public.study_courses where group_id = :'dgx' and name_key = study_private.course_key('קורס זר') \gset
+insert into public.study_courses (group_id, name, exam_date) values (:'dg', 'אימונולוגיה', study_private.day_of(now()) + 5);
+select id as dc3 from public.study_courses where group_id = :'dg' and name = 'אימונולוגיה' \gset
+insert into public.study_courses (group_id, name, deleted_at) values (:'dg', 'קורס בדוי שנמחק', now());
+select id as dcz from public.study_courses where group_id = :'dg' and name = 'קורס בדוי שנמחק' \gset
+insert into public.study_sections (lecture_id, idx, title, slide_from, slide_to, status, markdown) values
+ (:'dl1', 0, 'א', 1, 4, 'ready', 'סיכום בדוי של ההרצאה הראשונה'),
+ (:'dl2', 0, 'א', 1, 4, 'ready', 'סיכום בדוי של ההרצאה השנייה'),
+ (:'dl3', 0, 'א', 1, 4, 'ready', repeat('א', 1200)),
+ (:'dl3', 1, 'ב', 5, 8, 'ready', repeat('ב', 800)),
+ (:'dl3', 2, 'ג', 9, 9, 'pending', '');
+insert into public.study_point_parts (lecture_id, part_idx, src_md5, status)
+select s.lecture_id, s.idx, md5(s.markdown), 'ready' from public.study_sections s where s.lecture_id in (:'dl1', :'dl2');
+insert into public.study_points (id, lecture_id, part_idx, n, kind, text, anchor, slides) values
+ (:'dp1', :'dl1', 0, 1, 'drug', 'נקודה בדויה ראשונה', 1, '{2}'),
+ (:'dp2', :'dl1', 0, 2, 'mechanism', 'נקודה בדויה שנייה', 1, '{3}'),
+ (:'dp3', :'dl1', 0, 3, 'adverse', 'נקודה בדויה שלישית', 1, '{4}'),
+ (:'dp4', :'dl2', 0, 1, 'drug', 'נקודה בדויה בהרצאה השנייה', 1, '{2}');
+-- L1: Q11-Q16 practicable (Q11 covers point 1, Q12 point 2); Q17 retired
+-- and Q18 hidden by two flags (both on point 3, which they do not cover);
+-- Q19 marked by a correction (stale); Q1A without a key. L2: two; L5: two;
+-- L6 (deleted): three; L7, L8 and LX: one each.
+insert into public.study_questions (id, group_id, lecture_id, part_idx, kind, question, options, slides, points, retired_at, hidden_at, stale_at, has_key, created_by) values
+ (:'dq11', :'dg', :'dl1', 0, 'mcq', 'שאלה בדויה 11?', '{א,ב,ג,ד}', '{2}', array[:'dp1']::uuid[], null, null, null, true, :'du1'),
+ (:'dq12', :'dg', :'dl1', 0, 'mcq', 'שאלה בדויה 12?', '{א,ב,ג,ד}', '{3}', array[:'dp2']::uuid[], null, null, null, true, :'du1'),
+ (:'dq13', :'dg', :'dl1', 0, 'mcq', 'שאלה בדויה 13?', '{א,ב,ג,ד}', '{2}', '{}', null, null, null, true, :'du1'),
+ (:'dq14', :'dg', :'dl1', 0, 'mcq', 'שאלה בדויה 14?', '{א,ב,ג,ד}', '{2}', '{}', null, null, null, true, :'du1'),
+ (:'dq15', :'dg', :'dl1', 0, 'mcq', 'שאלה בדויה 15?', '{א,ב,ג,ד}', '{2}', '{}', null, null, null, true, :'du1'),
+ (:'dq16', :'dg', :'dl1', 0, 'mcq', 'שאלה בדויה 16?', '{א,ב,ג,ד}', '{2}', '{}', null, null, null, true, :'du1'),
+ (:'dq17', :'dg', :'dl1', 0, 'mcq', 'שאלה בדויה 17?', '{א,ב,ג,ד}', '{4}', array[:'dp3']::uuid[], now(), null, null, true, :'du1'),
+ (:'dq18', :'dg', :'dl1', 0, 'mcq', 'שאלה בדויה 18?', '{א,ב,ג,ד}', '{4}', array[:'dp3']::uuid[], null, now(), null, true, :'du1'),
+ (:'dq19', :'dg', :'dl1', 0, 'mcq', 'שאלה בדויה 19?', '{א,ב,ג,ד}', '{4}', '{}', null, null, now(), true, :'du1'),
+ (:'dq1a', :'dg', :'dl1', 0, 'mcq', 'שאלה בדויה 1א?', '{א,ב,ג,ד}', '{4}', '{}', null, null, null, false, :'du1'),
+ (:'dq21', :'dg', :'dl2', 0, 'mcq', 'שאלה בדויה 21?', '{א,ב,ג,ד}', '{2}', '{}', null, null, null, true, :'du1'),
+ (:'dq22', :'dg', :'dl2', 0, 'mcq', 'שאלה בדויה 22?', '{א,ב,ג,ד}', '{2}', '{}', null, null, null, true, :'du1'),
+ (:'dq51', :'dg', :'dl5', 0, 'mcq', 'שאלה בדויה 51?', '{א,ב,ג,ד}', '{1}', '{}', null, null, null, true, :'du1'),
+ (:'dq52', :'dg', :'dl5', 0, 'mcq', 'שאלה בדויה 52?', '{א,ב,ג,ד}', '{1}', '{}', null, null, null, true, :'du1');
+insert into public.study_questions (group_id, lecture_id, part_idx, kind, question, options, slides, created_by)
+select :'dg'::uuid, :'dl6'::uuid, 0, 'mcq', 'שאלה בדויה שנמחקה ' || i || '?', '{א,ב,ג,ד}'::text[], '{1}'::int[], :'du1'::uuid from generate_series(1, 3) i
+union all select :'dg'::uuid, :'dl7'::uuid, 0, 'mcq', 'שאלה בדויה בקורס השני?', '{א,ב,ג,ד}'::text[], '{1}'::int[], :'du1'::uuid
+union all select :'dg'::uuid, :'dl8'::uuid, 0, 'mcq', 'שאלה בדויה בלי קורס?', '{א,ב,ג,ד}'::text[], '{1}'::int[], :'du1'::uuid
+union all select :'dgx'::uuid, :'dlx'::uuid, 0, 'mcq', 'שאלה בדויה של קבוצה אחרת?', '{א,ב,ג,ד}'::text[], '{1}'::int[], :'du5'::uuid;
+-- As a member ('' for no one): the step or the coverage, or {"error": …}.
+create or replace function pg_temp.dstep(p_user text, p_group uuid, p_lecture uuid default null) returns jsonb language plpgsql as $$
+begin
+  perform set_config('request.jwt.claim.sub', p_user, true);
+  return public.study_my_practice_step(p_group, p_lecture);
+exception when others then
+  return jsonb_build_object('error', sqlerrm);
+end $$;
+create or replace function pg_temp.dcov(p_user text, p_course uuid) returns jsonb language plpgsql as $$
+begin
+  perform set_config('request.jwt.claim.sub', p_user, true);
+  return public.study_course_coverage(p_course);
+exception when others then
+  return jsonb_build_object('error', sqlerrm);
+end $$;
+-- The again card's set for a member of the group, 'null' without one.
+create or replace function pg_temp.dagain(p_user text) returns text language sql as $$
+  select coalesce(pg_temp.dstep(p_user, 'd1000000-0000-4000-8001-000000000001') #>> '{again,set_id}', 'null') $$;
+create or replace function pg_temp.dok(p_label text, p_ok boolean, p_what text) returns text language sql as $$
+  select p_label || case when coalesce(p_ok, false) then '. ok: ' else '. FAIL: ' end || p_what $$;
+-- An hour (noon unless given) of the study day k days before today, Israel time.
+create or replace function pg_temp.dday(k int, h int default 12) returns timestamptz language sql stable as $$
+  select ((study_private.day_of(now()) - k)::timestamp + make_time(h, 0, 0)) at time zone 'Asia/Jerusalem' $$;
+\pset tuples_only on
+
+-- ── Who may call them ──
+select pg_temp.dok('D1-1', pg_temp.dstep('', :'dg') ->> 'error' = 'not signed in'
+  and pg_temp.dstep('', :'dg', :'dl1') ->> 'error' = 'not signed in'
+  and pg_temp.dcov('', :'dc1') ->> 'error' = 'not signed in',
+  'no one signed in: both functions refuse');
+select pg_temp.dok('D1-2', pg_temp.dstep(:'du5', :'dg') ->> 'error' = 'group not found'
+  and pg_temp.dstep(:'du1', null) ->> 'error' = 'group not found'
+  and pg_temp.dstep(:'du1', :'dgx') ->> 'error' = 'group not found'
+  and pg_temp.dstep(:'du1', :'dg', :'dlx') ->> 'error' = 'lecture not found'
+  and pg_temp.dstep(:'du1', :'dg', :'dl6') ->> 'error' = 'lecture not found'
+  and pg_temp.dcov(:'du5', :'dc1') ->> 'error' = 'course not found'
+  and pg_temp.dcov(:'du1', :'dcx') ->> 'error' = 'course not found'
+  and pg_temp.dcov(:'du1', :'dcz') ->> 'error' = 'course not found'
+  and pg_temp.dcov(:'du1', null) ->> 'error' = 'course not found',
+  'not a member, no group, another group''s lecture or course, a deleted lecture, a deleted course: refused');
+
+-- ── The after-reading card: the lecture ──
+select pg_temp.dok('D1-3a', s #>> '{lecture,id}' = :'dl1' and s #>> '{lecture,title}' = 'הרצאה בדויה 1'
+  and s #>> '{lecture,course}' = 'פרמקולוגיה' and s #> '{lecture,ready}' = 'true'::jsonb
+  and (s #>> '{lecture,questions}')::int = 6 and (s #>> '{lecture,unanswered}')::int = 6
+  and (s #>> '{lecture,answered_today}')::int = 0 and s #> '{lecture,read_at}' = 'null'::jsonb
+  and s #> '{lecture,course_exam}' = 'false'::jsonb
+  and s -> 'again' = 'null'::jsonb and s -> 'read' = 'null'::jsonb and s -> 'mixed' = 'null'::jsonb and s -> 'exam' = 'null'::jsonb
+  and (s ->> 'day')::date = study_private.day_of(now())
+  and (select array_agg(k order by k) from jsonb_object_keys(s) k) = array['again', 'coverage', 'day', 'exam', 'lecture', 'mixed', 'read', 'tips'],
+  'L1 for u1: 6 practicable questions (not the retired, hidden, stale or keyless ones), none answered, no read, no past exam; every key there, the cards null')
+  from pg_temp.dstep(:'du1', :'dg', :'dl1') s;
+insert into public.study_answers (user_id, question_id, correct, answered_at) values
+ (:'du1', :'dq11', true, now()), (:'du1', :'dq11', true, now() - interval '1 minute'),
+ (:'du1', :'dq17', true, now()), (:'du1', :'dq13', true, pg_temp.dday(1));
+select pg_temp.dok('D1-3b', (s #>> '{lecture,unanswered}')::int = 4 and (s #>> '{lecture,answered_today}')::int = 2
+  and (s #>> '{lecture,questions}')::int = 6,
+  'answers today (one question twice, one retired) and one yesterday: 4 never answered, 2 questions answered today')
+  from pg_temp.dstep(:'du1', :'dg', :'dl1') s;
+insert into public.study_reads (lecture_id, user_id, read_at) values (:'dl1', :'du1', now() - interval '2 hours');
+select pg_temp.dok('D1-3c', (s #>> '{lecture,read_at}')::timestamptz = (select read_at from public.study_reads where lecture_id = :'dl1' and user_id = :'du1'),
+  'the member''s read') from pg_temp.dstep(:'du1', :'dg', :'dl1') s;
+insert into public.study_exams (id, group_id, course, title, status, kind, created_by) values
+ (:'de3', :'dg', 'פרמקולוגיה', 'מבחן בדוי שעוד לא נקרא', 'new', 'exam', :'du1'),
+ (:'de2', :'dg', 'פרמקולוגיה', 'דף תרגילים בדוי', 'ready', 'sheet', :'du1'),
+ (:'de4', :'dg', '', 'מבחן בדוי בלי קורס', 'ready', 'exam', :'du1');
+insert into public.study_exams (id, group_id, course, title, status, kind, created_by, deleted_at) values
+ (:'de1', :'dg', 'פרמקולוגיה ', 'מבחן בדוי', 'ready', 'exam', :'du1', now());
+select coalesce((pg_temp.dstep(:'du1', :'dg', :'dl1') #>> '{lecture,course_exam}')::text, 'missing') as d3_before \gset
+update public.study_exams set deleted_at = null where id = :'de1';
+select pg_temp.dok('D1-3d', :'d3_before' = 'false' and s #> '{lecture,course_exam}' = 'true'::jsonb
+  and pg_temp.dstep(:'du1', :'dg', :'dl5') #> '{lecture,course_exam}' = 'false'::jsonb,
+  'course_exam: not for an exam not read yet, a sheet or a deleted exam; yes for a ready one (its course spelled with a space); never for a lecture without a course')
+  from pg_temp.dstep(:'du1', :'dg', :'dl1') s;
+
+-- ── The after-reading card: the coverage ──
+select pg_temp.dok('D1-4a', s -> 'coverage' = '{"points": 3, "covered": 2, "percent": 67}'::jsonb
+  and pg_temp.dstep(:'du1', :'dg', :'dl2') -> 'coverage' = '{"points": 1, "covered": 0, "percent": 0}'::jsonb
+  and pg_temp.dstep(:'du1', :'dg', :'dl3') -> 'coverage' = 'null'::jsonb,
+  'L1: 2 of 3 points (a retired or hidden question covers nothing); L2: 0 of 1; L3 has no points: null')
+  from pg_temp.dstep(:'du1', :'dg', :'dl1') s;
+update public.study_questions set points = array[:'dp3']::uuid[] where id = :'dq19';
+select pg_temp.dok('D1-4b', s -> 'coverage' = '{"points": 3, "covered": 3, "percent": 100}'::jsonb,
+  'a question marked by a correction still covers its point (bankCoverage''s rule): 100')
+  from pg_temp.dstep(:'du1', :'dg', :'dl1') s;
+update public.study_questions set points = '{}' where id = :'dq19';
+select pg_temp.dok('D1-5', study_private.coverage_percent(0, 0) = 0 and study_private.coverage_percent(3, 1) = 33
+  and study_private.coverage_percent(3, 2) = 67 and study_private.coverage_percent(200, 199) = 99
+  and study_private.coverage_percent(3, 3) = 100 and study_private.coverage_percent(3, 4) = 100
+  and study_private.coverage_percent(null, null) = 0 and study_private.coverage_percent(3, null) = 0,
+  'coverageAfter''s rule: 0 without points, 100 only when all are covered, otherwise at most 99');
+
+-- ── "היום": again ──
+insert into public.study_qsets (id, group_id, kind, title, lecture_id, want, state, created_by) values
+ (:'ds1', :'dg', 'lecture', 'סט בדוי', :'dl1', 5, 'ready', :'du2');
+insert into public.study_qset_items (set_id, question_id, pos) values
+ (:'ds1', :'dq11', 1), (:'ds1', :'dq12', 2), (:'ds1', :'dq13', 3), (:'ds1', :'dq14', 4), (:'ds1', :'dq15', 5);
+insert into public.study_qset_attempts (id, set_id, user_id, started_at, finished_at) values
+ (:'da1', :'ds1', :'du2', pg_temp.dday(2) - interval '10 minutes', pg_temp.dday(2));
+select pg_temp.dok('D1-6a', s #>> '{again,set_id}' = :'ds1' and (s #>> '{again,size}')::int = 5 and (s #>> '{again,days}')::int = 2
+  and s #>> '{again,lecture_id}' = :'dl1' and s #>> '{again,lecture_title}' = 'הרצאה בדויה 1' and s #>> '{again,title}' = 'סט בדוי'
+  and (s #>> '{again,finished_at}')::timestamptz = pg_temp.dday(2)
+  and s -> 'lecture' = 'null'::jsonb and s -> 'coverage' = 'null'::jsonb,
+  'u2''s own set, solved once 2 study days ago: again, with its size and days; no lecture without p_lecture')
+  from pg_temp.dstep(:'du2', :'dg') s;
+insert into public.study_qset_attempts (id, set_id, user_id, started_at) values (:'da2', :'ds1', :'du2', now() - interval '1 hour');
+select pg_temp.dagain(:'du2') as d6_open \gset
+update public.study_qset_attempts set started_at = pg_temp.dday(3) - interval '10 minutes', finished_at = pg_temp.dday(3) where id = :'da2';
+select pg_temp.dagain(:'du2') as d6_twice \gset
+delete from public.study_qset_attempts where id = :'da2';
+update public.study_qsets set created_by = :'du1' where id = :'ds1';
+select pg_temp.dagain(:'du2') as d6_other \gset
+update public.study_qsets set created_by = :'du2' where id = :'ds1';
+update public.study_qset_attempts set started_at = pg_temp.dday(5) - interval '10 minutes', finished_at = pg_temp.dday(5) where id = :'da1';
+select pg_temp.dagain(:'du2') as d6_old \gset
+update public.study_qset_attempts set started_at = now() - interval '17 hours 10 minutes', finished_at = now() - interval '17 hours' where id = :'da1';
+select pg_temp.dagain(:'du2') as d6_17h \gset
+update public.study_qset_attempts set started_at = pg_temp.dday(2) - interval '10 minutes', finished_at = pg_temp.dday(2) where id = :'da1';
+insert into public.study_qset_marks (user_id, set_id, seen_at, hidden_at) values (:'du2', :'ds1', now(), now());
+select pg_temp.dagain(:'du2') as d6_hidden \gset
+update public.study_qset_marks set hidden_at = null where user_id = :'du2' and set_id = :'ds1';
+select pg_temp.dagain(:'du2') as d6_seen \gset
+update public.study_qsets set deleted_at = now() where id = :'ds1';
+select pg_temp.dagain(:'du2') as d6_deleted \gset
+update public.study_qsets set deleted_at = null, state = 'making' where id = :'ds1';
+select pg_temp.dagain(:'du2') as d6_making \gset
+update public.study_qsets set state = 'ready' where id = :'ds1';
+update public.study_lectures set deleted_at = now() where id = :'dl1';
+select pg_temp.dagain(:'du2') as d6_lecture \gset
+update public.study_lectures set deleted_at = null where id = :'dl1';
+delete from public.study_qset_items where set_id = :'ds1';
+select pg_temp.dagain(:'du2') as d6_empty \gset
+insert into public.study_qset_items (set_id, question_id, pos) values
+ (:'ds1', :'dq11', 1), (:'ds1', :'dq12', 2), (:'ds1', :'dq13', 3), (:'ds1', :'dq14', 4), (:'ds1', :'dq15', 5);
+update study_private.features set enabled = false where name = 'qsets';
+select pg_temp.dagain(:'du2') as d6_off \gset
+update study_private.features set enabled = true where name = 'qsets';
+insert into public.study_qset_attempts (set_id, user_id, started_at, finished_at) values (:'ds1', :'du1', now() - interval '1 hour', now() - interval '50 minutes');
+select pg_temp.dagain(:'du2') as d6_others \gset
+select pg_temp.dok('D1-6b', :'d6_open' = 'null' and :'d6_twice' = 'null' and :'d6_other' = 'null' and :'d6_old' = 'null'
+  and :'d6_17h' = 'null' and :'d6_hidden' = 'null' and :'d6_seen' = :'ds1' and :'d6_deleted' = 'null' and :'d6_making' = 'null'
+  and :'d6_lecture' = 'null' and :'d6_empty' = 'null' and :'d6_off' = 'null' and :'d6_others' = :'ds1',
+  'not again: a second attempt (open or finished), another member''s set, 5 days ago, 17 hours ago, hidden for u2 (seen is fine), deleted, not ready, its lecture deleted, empty, the switch qsets off; another member''s solve changes nothing');
+update public.study_qset_attempts set started_at = pg_temp.dday(1, 5) - interval '10 minutes', finished_at = pg_temp.dday(1, 5) where id = :'da1';
+select coalesce((pg_temp.dstep(:'du2', :'dg') #>> '{again,days}')::text, 'missing') as d6_days1 \gset
+insert into public.study_qsets (id, group_id, kind, title, lecture_id, want, state, created_by) values
+ (:'ds2', :'dg', 'lecture', 'סט בדוי שני', :'dl2', 5, 'ready', :'du2');
+insert into public.study_qset_items (set_id, question_id, pos) values (:'ds2', :'dq21', 1), (:'ds2', :'dq22', 2);
+insert into public.study_qset_attempts (set_id, user_id, started_at, finished_at) values
+ (:'ds2', :'du2', pg_temp.dday(3) - interval '10 minutes', pg_temp.dday(3));
+select pg_temp.dok('D1-6c', :'d6_days1' = '1' and s #>> '{again,set_id}' = :'ds2' and (s #>> '{again,days}')::int = 3
+  and (s #>> '{again,size}')::int = 2,
+  'yesterday at 05:00 is 1 day; of two sets, the one solved earlier (nearer to leaving the 4 days) comes first')
+  from pg_temp.dstep(:'du2', :'dg') s;
+
+-- ── "היום": read, not practised ──
+insert into public.study_reads (lecture_id, user_id, read_at) values
+ (:'dl1', :'du3', now() - interval '1 hour'), (:'dl2', :'du3', pg_temp.dday(2)), (:'dl3', :'du3', pg_temp.dday(4)),
+ (:'dl6', :'du3', now() - interval '10 minutes'), (:'dl4', :'du3', now() - interval '5 minutes');
+insert into public.study_answers (user_id, question_id, correct, answered_at) values
+ (:'du3', :'dq13', true, now() - interval '2 hours'), (:'du3', :'dq11', true, now() - interval '30 minutes'),
+ (:'du3', :'dq12', true, now() - interval '20 minutes'), (:'du3', :'dq12', false, now() - interval '19 minutes');
+select pg_temp.dok('D1-7a', s #>> '{read,lecture_id}' = :'dl1' and s #>> '{read,title}' = 'הרצאה בדויה 1'
+  and s #>> '{read,course}' = 'פרמקולוגיה' and (s #>> '{read,answered}')::int = 2
+  and (s #>> '{read,questions}')::int = 6 and (s #>> '{read,unanswered}')::int = 3 and (s #>> '{read,points}')::int = 3
+  and (s #>> '{read,read_at}')::timestamptz = (select read_at from public.study_reads where lecture_id = :'dl1' and user_id = :'du3'),
+  'u3 read L1 an hour ago and answered 2 of its questions since (an answer before the read does not count; a question answered twice is one); a later read of a deleted lecture or one not ready never shows')
+  from pg_temp.dstep(:'du3', :'dg') s;
+insert into public.study_answers (user_id, question_id, correct, answered_at) values
+ (:'du3', :'dq14', true, now() - interval '10 minutes'), (:'du3', :'dq15', true, now() - interval '9 minutes'),
+ (:'du3', :'dq16', true, now() - interval '8 minutes');
+select pg_temp.dok('D1-7b', s #>> '{read,lecture_id}' = :'dl2' and (s #>> '{read,answered}')::int = 0
+  and (s #>> '{read,questions}')::int = 2 and (s #>> '{read,unanswered}')::int = 2 and (s #>> '{read,points}')::int = 1,
+  'after 5 answers since the read, the next read lecture: L2, read 2 study days ago')
+  from pg_temp.dstep(:'du3', :'dg') s;
+delete from public.study_reads where lecture_id = :'dl2' and user_id = :'du3';
+select pg_temp.dok('D1-7c', s -> 'read' = 'null'::jsonb, 'a read 4 days ago never shows')
+  from pg_temp.dstep(:'du3', :'dg') s;
+
+-- ── "היום": a course read across lectures ──
+insert into public.study_reads (lecture_id, user_id, read_at) values
+ (:'dl1', :'du6', pg_temp.dday(1)), (:'dl2', :'du6', now() - interval '2 hours'), (:'dl3', :'du6', now() - interval '1 hour'),
+ (:'dl6', :'du6', now() - interval '50 minutes'), (:'dl5', :'du6', now() - interval '40 minutes'), (:'dl7', :'du6', now() - interval '30 minutes'),
+ (:'dl8', :'du6', now() - interval '20 minutes');
+select pg_temp.dok('D1-8a', s -> 'mixed' = '{"course": "פרמקולוגיה", "lectures": 2, "questions": 8}'::jsonb,
+  'u6 read L1 and L2 (both with questions): the course, as the latest read lecture writes it without its spaces, 2 lectures, 8 questions in all its lectures (not L4''s, not the deleted L6''s); L3 without questions, L5 and L8 without a course (read later) and the second course''s only lecture do not count')
+  from pg_temp.dstep(:'du6', :'dg') s;
+update public.study_questions set retired_at = now() where lecture_id = :'dl2';
+select coalesce((pg_temp.dstep(:'du6', :'dg') -> 'mixed')::text, '"missing"') as d8_retired \gset
+update public.study_questions set retired_at = null where lecture_id = :'dl2';
+select pg_temp.dok('D1-8b', :'d8_retired' = 'null' and pg_temp.dstep(:'du3', :'dg') -> 'mixed' = 'null'::jsonb,
+  'with L2''s questions retired, one lecture is left: no mixed card; u3 (one lecture with questions read) has none');
+
+-- ── "היום": the exam ──
+select pg_temp.dok('D1-9a', pg_temp.dstep(:'du4', :'dg') -> 'exam' = 'null'::jsonb, 'no exam date: no exam card');
+update public.study_courses set exam_date = study_private.day_of(now()) + 10 where id = :'dc1';
+select pg_temp.dok('D1-9b', s -> 'exam' = jsonb_build_object('course_id', :'dc1'::uuid, 'course', 'פרמקולוגיה',
+    'exam_date', study_private.day_of(now()) + 10, 'days', 10, 'lectures', 3, 'with_questions', 2, 'without', 1,
+    'questions', 8, 'simulation', false, 'other', null),
+  'the exam in 10 days: 3 ready lectures (not L4, not the deleted L6), 2 with questions, 8 questions; a past exam without questions or a sheet is no simulation; the course in 5 days has no ready lecture: skipped')
+  from pg_temp.dstep(:'du4', :'dg') s;
+insert into public.study_questions (id, group_id, exam_id, exam_no, source, kind, question, options, created_by)
+select ('d1000000-0000-4000-8007-00000000000' || i)::uuid, :'dg', :'de1', i, 'exam', 'mcq', 'שאלה בדויה ממבחן ' || i || '?', '{א,ב,ג,ד}', :'du1'
+  from generate_series(1, 5) i;
+select coalesce((pg_temp.dstep(:'du4', :'dg') #>> '{exam,simulation}')::text, 'missing') as d9_sim5 \gset
+update public.study_questions set retired_at = now() where id = 'd1000000-0000-4000-8007-000000000005';
+select coalesce((pg_temp.dstep(:'du4', :'dg') #>> '{exam,simulation}')::text, 'missing') as d9_sim4 \gset
+update public.study_questions set retired_at = null where id = 'd1000000-0000-4000-8007-000000000005';
+update public.study_exams set deleted_at = now() where id = :'de1';
+select coalesce((pg_temp.dstep(:'du4', :'dg') #>> '{exam,simulation}')::text, 'missing') as d9_simdel \gset
+update public.study_exams set deleted_at = null where id = :'de1';
+select pg_temp.dok('D1-9c', :'d9_sim5' = 'true' and :'d9_sim4' = 'false' and :'d9_simdel' = 'false'
+  and pg_temp.dstep(:'du4', :'dg') #>> '{exam,simulation}' = 'true'
+  and (pg_temp.dstep(:'du4', :'dg') #>> '{exam,questions}')::int = 8,
+  'a simulation: a ready past exam of the course with 5 active questions (not 4, not deleted); its questions are not the lectures''');
+insert into public.study_group_plans (id, group_id, title, exam_date, lecture_ids, shared_from, leave_from, state, created_by) values
+ (:'dgp', :'dg', 'תוכנית בדויה', study_private.day_of(now()) + 10, array[:'dl5']::uuid[], study_private.day_of(now()),
+  study_private.day_of(now()) + 5, 'active', :'du4');
+select coalesce((pg_temp.dstep(:'du4', :'dg') #>> '{exam,course_id}')::text, 'missing') as d9_plan_other \gset
+update public.study_group_plans set lecture_ids = array[:'dl6']::uuid[] where id = :'dgp';
+select coalesce((pg_temp.dstep(:'du4', :'dg') #>> '{exam,course_id}')::text, 'missing') as d9_plan_deleted \gset
+update public.study_group_plans set lecture_ids = array[:'dl5', :'dl1']::uuid[] where id = :'dgp';
+select coalesce((pg_temp.dstep(:'du4', :'dg') -> 'exam')::text, '"missing"') as d9_plan \gset
+update public.study_group_plans set state = 'archived' where id = :'dgp';
+select pg_temp.dok('D1-9d', :'d9_plan_other' = :'dc1' and :'d9_plan_deleted' = :'dc1' and :'d9_plan' = 'null'
+  and pg_temp.dstep(:'du4', :'dg') #>> '{exam,course_id}' = :'dc1',
+  'an active group plan holding one of the course''s lectures hides the card (the plan''s lane shows it); one holding other lectures, or only a deleted one, does not; an archived one does not');
+update public.study_courses set exam_date = study_private.day_of(now()) where id = :'dc1';
+select coalesce((pg_temp.dstep(:'du4', :'dg') -> 'exam')::text, '"missing"') as d9_today \gset
+update public.study_courses set exam_date = study_private.day_of(now()) + 21 where id = :'dc1';
+select coalesce((pg_temp.dstep(:'du4', :'dg') #>> '{exam,days}')::text, 'missing') as d9_21 \gset
+update public.study_courses set exam_date = study_private.day_of(now()) + 22 where id = :'dc1';
+select coalesce((pg_temp.dstep(:'du4', :'dg') -> 'exam')::text, '"missing"') as d9_22 \gset
+update public.study_courses set exam_date = study_private.day_of(now()) - 1 where id = :'dc1';
+select coalesce((pg_temp.dstep(:'du4', :'dg') -> 'exam')::text, '"missing"') as d9_past \gset
+update public.study_courses set exam_date = study_private.day_of(now()) + 10 where id = :'dc1';
+select pg_temp.dok('D1-9e', :'d9_today' = 'null' and :'d9_21' = '21' and :'d9_22' = 'null' and :'d9_past' = 'null',
+  'the exam 1 to 21 study days away: not today, not in 22 days, not past');
+update public.study_courses set exam_date = study_private.day_of(now()) + 15 where id = :'dc2';
+select pg_temp.dok('D1-9f', s #>> '{exam,course_id}' = :'dc1' and s #> '{exam,other}' = jsonb_build_object('course_id', :'dc2'::uuid,
+    'course', 'מיקרוביולוגיה', 'exam_date', study_private.day_of(now()) + 15, 'days', 15),
+  'a second course in 15 days: the next exam, as other')
+  from pg_temp.dstep(:'du4', :'dg') s;
+update study_private.features set enabled = false where name = 'courses';
+select coalesce((pg_temp.dstep(:'du4', :'dg') -> 'exam')::text, '"missing"') as d9_off \gset
+update study_private.features set enabled = true where name = 'courses';
+update public.study_courses set deleted_at = now() where id = :'dc1';
+select coalesce((pg_temp.dstep(:'du4', :'dg') -> 'exam')::text, '"missing"') as d9_deleted \gset
+update public.study_courses set deleted_at = null where id = :'dc1';
+select pg_temp.dok('D1-9g', :'d9_off' = 'null'
+  and (:'d9_deleted')::jsonb ->> 'course_id' = :'dc2' and (:'d9_deleted')::jsonb -> 'other' = 'null'::jsonb
+  and (:'d9_deleted')::jsonb -> 'lectures' = '1'::jsonb,
+  'the switch courses off: no exam card; a deleted course is skipped (the second course comes first, with nothing after it)');
+
+-- ── The tips' facts ──
+insert into public.study_answers (user_id, question_id, correct, answered_at) values
+ (:'du7', :'dq11', true, pg_temp.dday(1)), (:'du7', :'dq12', true, pg_temp.dday(2)), (:'du7', :'dq13', true, pg_temp.dday(3)),
+ (:'du7', :'dq14', false, pg_temp.dday(3, 18)), (:'du7', :'dq21', true, pg_temp.dday(9));
+select pg_temp.dok('D1-10a', s #> '{tips,one_lecture}' = jsonb_build_object('lecture_id', :'dl1'::uuid, 'course', 'פרמקולוגיה')
+  and pg_temp.dstep(:'du7', :'dg', :'dl2') #> '{tips,one_lecture}' = s #> '{tips,one_lecture}',
+  'answers on 3 of the last 7 study days, all on L1 (an older one on L2 does not count): one_lecture, with or without a lecture')
+  from pg_temp.dstep(:'du7', :'dg') s;
+insert into public.study_answers (user_id, question_id, correct, answered_at) values (:'du7', :'dq21', true, pg_temp.dday(4));
+select coalesce((pg_temp.dstep(:'du7', :'dg') #> '{tips,one_lecture}')::text, '"missing"') as d10_two \gset
+delete from public.study_answers where user_id = :'du7' and question_id = :'dq21' and answered_at = pg_temp.dday(4);
+insert into public.study_answers (user_id, question_id, correct, answered_at) values
+ (:'du7', 'd1000000-0000-4000-8007-000000000001', true, pg_temp.dday(2));
+select coalesce((pg_temp.dstep(:'du7', :'dg') #> '{tips,one_lecture}')::text, '"missing"') as d10_exam \gset
+delete from public.study_answers where user_id = :'du7' and question_id = 'd1000000-0000-4000-8007-000000000001';
+delete from public.study_answers where user_id = :'du7' and question_id in (:'dq13', :'dq14');
+select coalesce((pg_temp.dstep(:'du7', :'dg') #> '{tips,one_lecture}')::text, '"missing"') as d10_days \gset
+delete from public.study_answers where user_id = :'du7';
+insert into public.study_answers (user_id, question_id, correct, answered_at) values
+ (:'du7', :'dq51', true, pg_temp.dday(1)), (:'du7', :'dq52', true, pg_temp.dday(2)), (:'du7', :'dq51', true, pg_temp.dday(6));
+select pg_temp.dok('D1-10b', :'d10_two' = 'null' and :'d10_exam' = 'null' and :'d10_days' = 'null'
+  and s #> '{tips,one_lecture}' = jsonb_build_object('lecture_id', :'dl5'::uuid, 'course', null),
+  'not one lecture: an answer on L2 in the 7 days, or on a past exam''s question; answers on 2 days only. A lecture without a course: its course is null')
+  from pg_temp.dstep(:'du7', :'dg') s;
+insert into public.study_reads (lecture_id, user_id, read_at) values
+ (:'dl1', :'du4', pg_temp.dday(1)), (:'dl2', :'du4', pg_temp.dday(13)), (:'dl3', :'du4', pg_temp.dday(15)),
+ (:'dl6', :'du4', pg_temp.dday(1)), (:'dl4', :'du4', pg_temp.dday(1));
+select coalesce((pg_temp.dstep(:'du4', :'dg') #>> '{tips,unpractised}')::text, 'missing') as d11_before \gset
+insert into public.study_answers (user_id, question_id, correct, answered_at) values
+ (:'du4', :'dq11', true, now()), (:'du4', :'dq12', true, now()), (:'du4', :'dq13', true, now()),
+ (:'du4', :'dq14', true, now()), (:'du4', :'dq15', true, now());
+select pg_temp.dok('D1-11', :'d11_before' = '2' and s #>> '{tips,unpractised}' = '1'
+  and pg_temp.dstep(:'du4', :'dg', :'dl3') #>> '{tips,unpractised}' = '1'
+  and pg_temp.dstep(:'du2', :'dg') #>> '{tips,unpractised}' = '0',
+  'reads in the last 14 days with fewer than 5 answers since: L1 and L2 (not a read 15 days ago, a deleted lecture or one not ready), then L2 alone once L1 has 5')
+  from pg_temp.dstep(:'du4', :'dg') s;
+
+-- ── A course's coverage ──
+select pg_temp.dok('D1-12a', c #>> '{course,id}' = :'dc1' and c #>> '{course,name}' = 'פרמקולוגיה'
+  and (c #>> '{course,exam_date}')::date = study_private.day_of(now()) + 10
+  and c -> 'lectures' = jsonb_build_array(
+        jsonb_build_object('id', :'dl1'::uuid, 'title', 'הרצאה בדויה 1', 'questions', 6, 'points', 3, 'chars', null, 'parts', null),
+        jsonb_build_object('id', :'dl2'::uuid, 'title', 'הרצאה בדויה 2', 'questions', 2, 'points', 1, 'chars', null, 'parts', null),
+        jsonb_build_object('id', :'dl3'::uuid, 'title', 'הרצאה בדויה 3', 'questions', 0, 'points', 0, 'chars', 2000, 'parts', 2)),
+  'the ready lectures in lecture order (no date last; not L4, not the deleted L6): questions and points; a lecture without points has the length and number of its ready parts')
+  from pg_temp.dcov(:'du1', :'dc1') c;
+update study_private.features set enabled = false where name = 'courses';
+select coalesce((pg_temp.dcov(:'du1', :'dc1') ->> 'error')::text, 'missing') as d12_off \gset
+update study_private.features set enabled = true where name = 'courses';
+select pg_temp.dok('D1-12b', pg_temp.dcov(:'du1', :'dc3') -> 'lectures' = '[]'::jsonb
+  and pg_temp.dcov(:'du1', :'dc2') #>> '{lectures,0,id}' = :'dl7' and :'d12_off' = 'off',
+  'a course without ready lectures: []; the second course: its one lecture; the switch courses off: off');
+
+-- ── Grants, the functions' settings, the registry ──
+select pg_temp.dok('D1-13a', not has_function_privilege('anon', 'public.study_my_practice_step(uuid, uuid)', 'execute')
+  and not has_function_privilege('anon', 'public.study_course_coverage(uuid)', 'execute')
+  and not has_function_privilege('public', 'public.study_my_practice_step(uuid, uuid)', 'execute')
+  and not has_function_privilege('public', 'public.study_course_coverage(uuid)', 'execute')
+  and has_function_privilege('authenticated', 'public.study_my_practice_step(uuid, uuid)', 'execute')
+  and has_function_privilege('authenticated', 'public.study_course_coverage(uuid)', 'execute')
+  and not exists (select 1 from unnest(array['study_private.coverage_percent(int, int)', 'study_private.pf_bank_n(uuid)',
+                                             'study_private.pf_unanswered_n(uuid, uuid)', 'study_private.pf_answered_since(uuid, uuid, timestamptz)']) f,
+                                unnest(array['anon', 'authenticated', 'public']) r
+                   where has_function_privilege(r, f, 'execute')),
+  'both functions to authenticated only (not anon, not public); the four helpers to no one');
+set role authenticated;
+select pg_temp.dok('D1-13b', (pg_temp.dstep(:'du1', :'dg', :'dl1') #>> '{lecture,questions}')::int = 6
+  and pg_temp.dcov(:'du1', :'dc1') #>> '{course,name}' = 'פרמקולוגיה',
+  'a member calls both as authenticated');
+reset role;
+set role anon;
+select pg_temp.dok('D1-13c', pg_temp.dstep(:'du1', :'dg') ->> 'error' like 'permission denied%'
+  and pg_temp.dcov(:'du1', :'dc1') ->> 'error' like 'permission denied%',
+  'anon cannot call them');
+reset role;
+select pg_temp.dok('D1-14', (select count(*) = 2 and bool_and(p.provolatile = 's' and p.prosecdef and 'search_path=public' = any (p.proconfig))
+                              from pg_proc p where p.oid in ('public.study_my_practice_step(uuid, uuid)'::regprocedure, 'public.study_course_coverage(uuid)'::regprocedure)),
+  'both are stable and security definer, with search_path public');
+select pg_temp.dok('D1-15', (public.study_schema() ->> 'D')::int = 1
+  and (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'public' and p.proname in ('study_my_practice_step', 'study_course_coverage')) = 2
+  and (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'study_private' and p.proname in ('coverage_percent', 'pf_bank_n', 'pf_unanswered_n', 'pf_answered_since')) = 4,
+  'the registry says D 1; one function of each name');
+
+-- ── The fixtures go ──
+reset role;
+set request.jwt.claim.sub = '';
+update study_private.features set enabled = :'d_qsets_was'::boolean where name = 'qsets';
+update study_private.features set enabled = :'d_courses_was'::boolean where name = 'courses';
+delete from public.study_groups where id in (:'dg', :'dgx');
+delete from auth.users where id in (:'du1', :'du2', :'du3', :'du4', :'du5', :'du6', :'du7');
+select pg_temp.dok('D-end', not exists (select 1 from public.study_lectures where group_id in (:'dg', :'dgx'))
+  and not exists (select 1 from public.study_courses where group_id in (:'dg', :'dgx'))
+  and not exists (select 1 from public.study_answers where user_id in (:'du1', :'du2', :'du3', :'du4', :'du5', :'du6', :'du7')),
+  'the fixtures are gone');
+-- ════ END SECTION D ════

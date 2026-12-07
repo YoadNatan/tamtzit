@@ -1,7 +1,7 @@
 import { getDeadline, waitUntil } from "@vercel/functions"; // 3.10.5, pinned
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { numberBlocks } from "../../shared/study/blocks.js";
-import { reserve } from "./budget.js";
+import { POLICY, reserve } from "./budget.js";
 import { type ClaimedPart, pieceEstimate, pointPieces, type PointsResult, readPoints } from "./points.js";
 import { anthropic, assertSchema, errorText, HttpError, json, type Lecture, serverClient, serverKey } from "./study.js";
 import { modelFor } from "./routes.js";
@@ -23,11 +23,15 @@ import { modelFor } from "./routes.js";
  *      (the switch `points_ahead` off, a part not written, a read with a live
  *      lease, nothing new): 200 {claimed:false}.
  *   2. The first call's reservation (kind "points", ref "ahead": the worker's
- *      rows name no member, so no member's share or daily limit counts it;
- *      the optional features' line, 80% of the cap, does). Refused: the claim
- *      is given back quietly (study_points_ahead_release) and the step
- *      answers 200 {claimed:false, skipped:<code>}; a member's "לקרוא את
- *      הנקודות" reads them later.
+ *      rows name no member, so no member's share or daily limit counts it).
+ *      Since decision 4 (Dec 2026) the read ahead is part of writing a
+ *      summary and goes on to the cap, like summaries: this call and each
+ *      part's call reserve with POLICY.points.aheadShare (1). A member's own
+ *      "לקרוא את הנקודות" keeps the optional features' line, 80% of the cap.
+ *      Refused (the cap, the switch): the claim is given back quietly
+ *      (study_points_ahead_release) and the step answers 200
+ *      {claimed:false, skipped:<code>}; a member's "לקרוא את הנקודות" reads
+ *      them later.
  *   3. readPoints (points.ts, as action "points"): part by part, six calls at
  *      once, each reserved before and settled after, each part saved as its
  *      call ends, in waitUntil, after the 202. A part that fails keeps its
@@ -102,9 +106,16 @@ export async function pointsAheadStep(lectureId: string, started: number): Promi
   let reserved: number;
   const model = await modelFor(sb, claim.group_id, "points");
   try {
-    reserved = await reserve(sb, { groupId: claim.group_id, lectureId, kind: "points", ref: AHEAD_REF, estimateUsd: pieceEstimate(pointPieces(parts)[0], model) });
+    reserved = await reserve(sb, {
+      groupId: claim.group_id,
+      lectureId,
+      kind: "points",
+      ref: AHEAD_REF,
+      estimateUsd: pieceEstimate(pointPieces(parts)[0], model),
+      share: POLICY.points.aheadShare,
+    });
   } catch (e) {
-    // The cap (402 reserve, budget), the switch of the kind (403 off), or the
+    // The cap (402 budget), the switch of the kind (403 off), or the
     // database: nothing was asked of the model, so nothing is shown as failed.
     await release(sb, key, lectureId, idx);
     const code = errorText(e);
@@ -119,7 +130,7 @@ export async function pointsAheadStep(lectureId: string, started: number): Promi
   const stopAt = Math.min(deadline - 25_000, started + TIME_LIMIT_MS);
   const client = anthropic();
   waitUntil(
-    readPoints({ client, sb, lecture, parts, old, stopAt, reserved, model, write: () => undefined }).then(
+    readPoints({ client, sb, lecture, parts, old, stopAt, reserved, model, share: POLICY.points.aheadShare, write: () => undefined }).then(
       (r: PointsResult) => console.info(`study points ahead ${lectureId}: ${r.parts}/${idx.length} parts, ${r.points} points, $${r.costUsd.toFixed(4)}`),
       (e) => console.error(`study points ahead ${lectureId}: ${errorText(e)}`),
     ),
