@@ -3,22 +3,8 @@ import { studyDay } from "../../../shared/study/day";
 import { cardsWord } from "../lib/clip";
 import { figureUrls, getLecture, getSections, listLectures, type Lecture, type LectureRow, type Section } from "../lib/api";
 import { deckName } from "../lib/anki";
-import {
-  DEFAULT_SETTINGS,
-  deleteCard,
-  hideCard,
-  listCardBatches,
-  listCards,
-  listGroupCardsLite,
-  loadCardSettings,
-  myStates,
-  resetLecture,
-  revertCardEdit,
-  watchCards,
-  type Card,
-  type CardBatch,
-  type CardEdit,
-} from "../lib/cards";
+import { DEFAULT_SETTINGS, loadCardSettings, watchCards, type Card, type CardBatch, type CardEdit } from "../lib/cards";
+import { deleteCard, hideCard, listCardBatches, listCards, listGroupCardsLite, myStates, resetLecture, revertCardEdit } from "../lib/cardsData";
 import {
   adoptParts,
   cardStillTrue,

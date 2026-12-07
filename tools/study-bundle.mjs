@@ -22,9 +22,11 @@
 // the 410 kB limit; practice first, PF: 300 B, slice 1 of
 // docs/study/practice-first.md, which has no slot module, so none of it may
 // be there) and only its slot module in the entry: every other
-// module of it must load lazily. Practice sets did not
-// move entry code to lazy chunks first (the design's WP1 "6 kB"): under the
-// 410 kB limit the wave fits without it (docs/study/sets.md has the numbers).
+// module of it must load lazily. WP1 (the design's "6 kB" of entry code
+// moved to lazy chunks) was done in slice 2 (docs/study/review.md): the
+// cards' data (lib/cardsData.ts) and the cards rows of the practice hub and
+// "שלי" (components/CardsHome.tsx) left the entry, 407,126 → 399,472 B with
+// every flag on, 7,654 B (docs/study/sets.md has the numbers).
 //
 //   npm run test:bundle
 //   node tools/study-bundle.mjs --flags off      the same with every flag off
@@ -75,7 +77,7 @@ const STYLE = { sets: "QS", similar: "O", practiceFirst: "PF" };
 const COMPONENT = {
   Q: ["PracticeHome", "LecturePractice", "PracticeSession", "PracticeQuestion", "PracticeCreate", "PracticeBank", "PracticeRound", "FlagSheet", "FixSheet", "Exams"],
   Z: ["QuizSetup", "Quiz", "QuizParts", "QuizBanner", "QuizQuestion"],
-  C: ["CardsToday", "LectureCards", "CardReview", "CardFace", "CardSheets", "CardBrowse", "DeckParts", "MyCardFace"],
+  C: ["CardsToday", "LectureCards", "CardReview", "CardFace", "CardSheets", "CardBrowse", "DeckParts", "MyCardFace", "CardsHome"],
   K: ["Together", "ParagraphSheet", "EditPanel", "MnemonicPanel", "AskView", "RecentEdits"],
   A: ["Account", "Progress", "Marathon", "DangerList", "Readiness", "Calibration", "EveScreen"],
   W: ["ShareSheet", "PrintDoc", "RecordingSheet"],
@@ -102,7 +104,7 @@ const LIB = {
   W: ["generate", "writing", "transcript", "transcribe", "transcribe.worker", "pdf-export"],
   Q: ["practice", "practice2", "practiceGenerate", "practiceSession", "questionText", "exams"],
   Z: ["quiz", "useQuiz", "useOpenQuiz"],
-  C: ["cards", "cardsGenerate", "cardsQueue", "cardsOutbox", "anki", "sqljs.d"],
+  C: ["cards", "cardsData", "cardsGenerate", "cardsQueue", "cardsOutbox", "anki", "sqljs.d"],
   K: ["collab", "correctionsStore"],
   A: ["account", "progress", "marathon", "useReadingTracker"],
   M: ["meeting"], N: ["anchor", "anchorTab"], V: ["var"], T: ["today"], U: ["pulse"], J: ["wall", "photo"], H: ["boss"], B: ["bank"], G: ["groupPlan"], E: ["extras"],

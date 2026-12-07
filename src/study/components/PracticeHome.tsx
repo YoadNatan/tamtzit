@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import { CardsHubCard } from "../features/cards";
+import { CardsHubCard } from "./CardsHome";
 import type { ScreenProps } from "../features/types";
 import { listLectures, type LectureRow } from "../lib/api";
 import { flags } from "../lib/flags";

@@ -1,5 +1,6 @@
 import type { Card, CardEdit, CardSettings, CardState, MyCardOrigin, OutboxReview, ReviewHome } from "./cards";
-import { chunks, client, fail, fromRow, pages, saveCardSettings } from "./cards";
+import { client, fail, saveCardSettings } from "./cards";
+import { chunks, fromRow, pages } from "./cardsData";
 
 /* ── Flashcards, C's end (§12.3.C): the client's data ──
  * Decision 8's deck part by part (study_my_deck, study_card_adopt and the

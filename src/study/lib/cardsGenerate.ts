@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { Section, StoredSlide } from "./api";
-import { listCardBatches, planCardRound, runCardBatch, type CardBatch, type CardLine } from "./cards";
+import type { CardBatch, CardLine } from "./cards";
+import { listCardBatches, planCardRound, runCardBatch } from "./cardsData";
 import { FATAL_CODES, startRound, type RoundResult } from "./rounds";
 
 /* ── Writing a lecture's deck (design-cards §4.4; spec §5.4) ──

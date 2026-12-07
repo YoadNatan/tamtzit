@@ -18,7 +18,7 @@ import { flags, ILS_PER_USD } from "../lib/flags";
 import { APP_PATH, meLinks } from "../lib/route";
 import { AccountCard, CodeSheet, openAccount, useCodesOn } from "../features/account";
 import { issuedMessage } from "../lib/personalCode";
-import { ReviewHomeSetting } from "../features/cards";
+import { ReviewHomeSetting } from "./CardsHome";
 import { GuideMeRows } from "../features/guide";
 import { InstallMeRow } from "../features/install";
 import { MyLaneRows } from "../features/plan";

@@ -1,20 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
 import { answer, DEFAULT_CONFIG, intervalLabel, NEW_CARD, preview, studyDay, type Rating } from "../../../shared/study/fsrs";
 import { getLecture, listLectures, type Lecture, type LectureRow } from "../lib/api";
-import {
-  DEFAULT_SETTINGS,
-  deleteCard,
-  hideCard,
-  listCardsByIds,
-  listGroupCardsLite,
-  loadCardSettings,
-  myCardDays,
-  myStatesAll,
-  toWire,
-  watchCards,
-  type Card,
-  type CardSettings,
-} from "../lib/cards";
+import { DEFAULT_SETTINGS, loadCardSettings, myCardDays, watchCards, type Card, type CardSettings } from "../lib/cards";
+import { deleteCard, hideCard, listCardsByIds, listGroupCardsLite, myStatesAll, toWire } from "../lib/cardsData";
 import {
   listMyCards,
   myAdoptions,

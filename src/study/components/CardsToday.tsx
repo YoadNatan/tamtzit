@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { studyDay } from "../../../shared/study/day";
 import { listLectures, type LectureRow } from "../lib/api";
-import { DEFAULT_SETTINGS, listGroupCardsLite, loadCardSettings, myCardDays, myStatesAll, watchCards, type CardLite, type CardSettings } from "../lib/cards";
+import { DEFAULT_SETTINGS, loadCardSettings, myCardDays, watchCards, type CardLite, type CardSettings } from "../lib/cards";
+import { listGroupCardsLite, myStatesAll } from "../lib/cardsData";
 import { listMyCards, myAdoptions, myCardState, type MyCard } from "../lib/cardsDeck";
 import { addExtraToday, extraToday, waitingReviews, withWaiting } from "../lib/cardsOutbox";
 import { buildQueue, deckCards, dueForToday, dueTomorrow, newLeftToday, partKey, waitingLearning, type QCard, type QState } from "../lib/cardsQueue";

@@ -1,8 +1,6 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { Loading, RouteLink } from "../components/Shell";
-import { listLectures, type LectureRow } from "../lib/api";
-import { DEFAULT_SETTINGS, loadCardSettings, myCardCounts, myCardDays, saveCardSettings, watchCards, type CardCounts, type CardSettings, type ReviewHome } from "../lib/cards";
-import { studyDay } from "../../../shared/study/day";
+import { DEFAULT_SETTINGS, myCardCounts, watchCards, type CardCounts } from "../lib/cards";
 import { flags } from "../lib/flags";
 import type { Ctx, ScreenProps } from "./types";
 import "../styles/cards.css";
@@ -10,13 +8,13 @@ import "../styles/cards.css";
 /* ── Package C's slot (spec §5.3; §12.2.3): flashcards ──
  * The screens load lazily (each in its own chunk; the Anki exporter and
  * sql.js only on "ייצוא"): the cards of the day (K1), a lecture's deck (K2)
- * and a review session (K4, K5). The library's chip and the practice hub's
- * card stay here, small. Hooks check their own flag. */
+ * and a review session (K4, K5). The library's chip stays here, small; the
+ * practice hub's card and the "שלי" setting are in components/CardsHome.tsx
+ * (lazy screens only render them, WP1). Hooks check their own flag. */
 
 const CardsToday = lazy(() => import("../components/CardsToday"));
 const LectureCards = lazy(() => import("../components/LectureCards"));
 const CardReview = lazy(() => import("../components/CardReview"));
-const AnkiExportSheet = lazy(() => import("../components/CardSheets").then((m) => ({ default: m.AnkiExportSheet })));
 
 export function CardsScreen({ route, ctx }: ScreenProps<"cards">) {
   return (
@@ -43,7 +41,7 @@ function hasWaiting(userId: string): boolean {
 
 /** The member's own counts per lecture, kept fresh: on mount (returning to
  *  the library), when the group's deck changes, and after unsent answers go. */
-function useMyCounts(ctx: Ctx): Record<string, CardCounts> | null {
+export function useMyCounts(ctx: Ctx): Record<string, CardCounts> | null {
   const [counts, setCounts] = useState<Record<string, CardCounts> | null>(null);
   useEffect(() => {
     if (!flags.cards) return;
@@ -95,109 +93,4 @@ export function useCardsChip(ctx: Ctx): (lectureId: string) => ReactNode {
       </RouteLink>
     );
   };
-}
-
-/** "כרטיסיות להיום" on the practice hub (Q's PracticeHome renders it):
- *  "34 לחזרה · 20 חדשות" and "לחזור עכשיו"; with review off, "ייצוא ל-Anki". */
-export function CardsHubCard({ ctx }: { ctx: Ctx }) {
-  const counts = useMyCounts(ctx);
-  const [newLeft, setNewLeft] = useState<number | null>(null);
-  const [lectures, setLectures] = useState<LectureRow[] | null>(null);
-  const [exporting, setExporting] = useState(false);
-  const [home, setHome] = useState<ReviewHome | null>(null);
-  useEffect(() => {
-    if (!flags.cards || !flags.cardsReview) return;
-    let alive = true;
-    Promise.all([loadCardSettings(), myCardDays(ctx.group.id, 1)])
-      .then(([s, days]) => {
-        const today = new Date(studyDay(Date.now()) * 86_400_000).toISOString().slice(0, 10);
-        const seen = days.filter((d) => String(d.day).slice(0, 10) === today).reduce((n, d) => n + Number(d.first_seen), 0);
-        if (alive) setNewLeft(Math.max(0, s.new_per_day - seen));
-        if (alive) setHome(s.home ?? null);
-      })
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, [ctx.group.id]);
-  if (!flags.cards || !counts) return null;
-  const all = Object.values(counts);
-  const total = all.reduce((n, c) => n + c.cards, 0);
-  if (!total) return null;
-  const due = all.reduce((n, c) => n + c.learning_due + c.review_due, 0);
-  const fresh = Math.min(all.reduce((n, c) => n + c.new_cards, 0), newLeft ?? 0);
-  const openExport = () => {
-    setExporting(true);
-    if (!lectures) void listLectures(ctx.group.id).then(setLectures).catch(() => setExporting(false));
-  };
-  return (
-    <section className="a-card cards-hub">
-      <h2 className="a-h2">כרטיסיות להיום</h2>
-      {flags.cardsReview && home !== "anki" ? (
-        <div className="a-row between">
-          <p>
-            {due} לחזרה · {fresh} חדשות
-          </p>
-          <RouteLink to={{ v: "cards", s: "today" }} go={ctx.go} className="a-btn primary">
-            להתחיל
-          </RouteLink>
-        </div>
-      ) : (
-        <div className="a-row">
-          <button className="a-btn" onClick={openExport}>
-            ייצוא ל-Anki
-          </button>
-        </div>
-      )}
-      {exporting && lectures ? (
-        <Suspense fallback={null}>
-          <AnkiExportSheet
-            groupId={ctx.group.id}
-            lectures={lectures}
-            counts={Object.fromEntries(all.map((c) => [c.lecture_id, c.cards]))}
-            say={ctx.say}
-            onClose={() => setExporting(false)}
-          />
-        </Suspense>
-      ) : null}
-    </section>
-  );
-}
-
-/** "חזרה על כרטיסים: באפליקציה · ב-Anki" under "שלי" → הגדרות (§12.3.C, C6),
- *  with in-app review on; else null. Her own settings row, on every device. */
-export function ReviewHomeSetting({ ctx }: { ctx: Ctx }) {
-  const [s, setS] = useState<CardSettings | null>(null);
-  useEffect(() => {
-    if (!flags.cards || !flags.cardsReview) return;
-    let alive = true;
-    loadCardSettings()
-      .then((x) => alive && setS(x))
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, []);
-  if (!flags.cards || !flags.cardsReview || !s) return null;
-  const choose = (home: ReviewHome) => {
-    const next = { ...s, home };
-    setS(next);
-    void saveCardSettings(next).catch(() => ctx.say("ההגדרה לא נשמרה. כדאי לבדוק את החיבור."));
-  };
-  return (
-    <div className="a-field review-home">
-      <span>חזרה על כרטיסיות</span>
-      <div className="a-seg" role="radiogroup" aria-label="חזרה על כרטיסיות">
-        <button type="button" className="a-btn small" role="radio" aria-checked={s.home === "app"} onClick={() => choose("app")}>
-          באפליקציה
-        </button>
-        <button type="button" className="a-btn small" role="radio" aria-checked={s.home === "anki"} onClick={() => choose("anki")}>
-          <span>
-            ב-<bdi dir="ltr">Anki</bdi>
-          </span>
-        </button>
-      </div>
-      <small>אם בוחרים ב-Anki, אין כרטיסיות לחזרה באפליקציה.</small>
-    </div>
-  );
 }

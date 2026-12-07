@@ -3,20 +3,8 @@ import { CLOZE, clozeFull, clozeQuestion } from "../../../shared/study/cloze";
 import { studyDay } from "../../../shared/study/day";
 import { cardsWord } from "../lib/clip";
 import { figureUrls, getLecture, groupSpent, health, type Lecture, type LectureRow, type Section } from "../lib/api";
-import {
-  addCard,
-  editCard,
-  listCardEdits,
-  listCards,
-  listCardsByIds,
-  revertCardEdit,
-  saveCardSettings,
-  type Card,
-  type CardEdit,
-  type CardSettings,
-  type NewCard,
-  type ReviewHome,
-} from "../lib/cards";
+import { saveCardSettings, type Card, type CardEdit, type CardSettings, type NewCard, type ReviewHome } from "../lib/cards";
+import { addCard, editCard, listCardEdits, listCards, listCardsByIds, revertCardEdit } from "../lib/cardsData";
 import {
   type MyCard,
 } from "../lib/cardsDeck";

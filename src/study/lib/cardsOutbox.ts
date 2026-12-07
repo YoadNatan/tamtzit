@@ -1,5 +1,6 @@
 import { answer, DEFAULT_CONFIG, NEW_CARD, type Rating } from "../../../shared/study/fsrs";
-import { myStates, sendReview, toWire, undoReview, type OutboxReview } from "./cards";
+import type { OutboxReview } from "./cards";
+import { myStates, sendReview, toWire, undoReview } from "./cardsData";
 import { myPrivateStates, sendMyReview, undoMyReview } from "./cardsDeck";
 import type { QState } from "./cardsQueue";
 
