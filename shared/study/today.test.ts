@@ -20,6 +20,10 @@ import {
   rowLabel,
   rowLines,
   rowOf,
+  REVIEW_SECONDS,
+  reviewAsk,
+  reviewLimit,
+  reviewSeconds,
   secondsOf,
   TRAP_CHIP,
   type KindFlag,
@@ -33,19 +37,21 @@ import {
 const all = () => true;
 const item = (kind: QueueItem["kind"], n: number, o: Partial<QueueItem> = {}): QueueItem => ({ key: `${kind}:${n}`, kind, seconds: 0, at: `2026-11-1${n % 10}T08:00:00Z`, ...o });
 
-test("the table: nine rows in the approved order, with their flags and estimates", () => {
+test("the table: its rows in the approved order, with their flags and estimates (slice 2's review row last, after the plan's)", () => {
   assert.deepEqual(
     ROWS.map((r) => `${r.kind}${r.step ?? ""}`),
-    ["update", "quiz1", "danger", "again", "unclear", "card", "quiz2", "loot", "practice", "lane"],
+    ["update", "quiz1", "danger", "again", "unclear", "card", "quiz2", "loot", "practice", "lane", "review"],
   );
   assert.deepEqual(
     ROWS.map((r) => r.flag),
-    ["var", "quiz", "progress", "mistakes", "meeting", "cardsReview", "quiz", "boss", "pulse", "groupPlan"],
+    ["var", "quiz", "progress", "mistakes", "meeting", "cardsReview", "quiz", "boss", "pulse", "groupPlan", "review"],
   );
   assert.deepEqual(
     ROWS.map((r) => r.seconds),
-    [30, 75, 75, 75, 90, 30, 75, 75, 180, 0],
+    [30, 75, 75, 75, 90, 30, 75, 75, 180, 0, 0],
   );
+  assert.deepEqual(ROWS[rowOf({ kind: "review" })], { kind: "review", flag: "review", seconds: 0, chip: "קראת אתמול", tone: "busy" });
+  assert.equal(rowOf({ kind: "review" }), rowOf({ kind: "lane" }) + 1, "right after lane (spec F5)");
   // Every flag a row names is a real flag of the build.
   const f = flagsFrom({});
   for (const r of ROWS) assert.ok(r.flag in f, r.flag);
@@ -165,6 +171,95 @@ test("the lines of התור שלי, in today.html s1's words", () => {
   assert.equal(rowLabel("unclear", 2), "2 פסקאות שסימנת ׳לא ברור׳");
   assert.equal(rowLabel("update", 3), "3 עדכונים בסיכום");
   assert.equal(rowLabel("again", 1), "טעות אחת בניסוח אחר");
+});
+
+/* Slice 2 (spec F5): review rows. Each item's `at` is its due day; `ref.cases`
+ * says which of its questions are cases, `ref.left` how many of a begun step
+ * are left. */
+const review = (n: number, due: string, o: { cases?: boolean[]; left?: number; title?: string; chip?: string } = {}): QueueItem =>
+  item("review", n, { at: due, example: o.title ?? `הרצאה ${n}`, chip: o.chip, ref: { cases: o.cases ?? Array(8).fill(false), left: o.left, lecture: `l${n}` } });
+
+test("review rows: 1 a day at 10 minutes, 2 at 20 or 45, the oldest due first; the rest roll over", () => {
+  const three = [review(1, "2026-12-06"), review(2, "2026-12-01"), review(3, "2026-12-04")];
+  const at = (m: number) => cutQueue(three, m, all);
+  assert.deepEqual(at(10).items.map((i) => i.key), ["review:2"], "10: the oldest due");
+  assert.equal(at(10).rest, 2, "the two others roll over");
+  assert.deepEqual(at(20).items.map((i) => i.key), ["review:2", "review:3"]);
+  assert.equal(at(20).rest, 1);
+  assert.deepEqual(at(45).items.map((i) => i.key), ["review:2", "review:3"]);
+  assert.equal(at(45).rest, 1);
+  assert.equal(reviewLimit(10), 1);
+  assert.equal(reviewLimit(20), 2);
+  assert.equal(reviewLimit(45), 2);
+});
+
+test("review rows are sized to the minutes: 4 questions at 10, 8 at 20 or 45, 75 s each, a case 120; a begun step only what is left", () => {
+  assert.equal(REVIEW_SECONDS, 75);
+  const one = (it: QueueItem, m: number) => cutQueue([it], m, all);
+  assert.equal(one(review(1, "2026-12-06"), 10).seconds, 4 * 75);
+  assert.equal(one(review(1, "2026-12-06"), 20).seconds, 8 * 75);
+  assert.equal(one(review(1, "2026-12-06"), 45).seconds, 8 * 75);
+  assert.equal(one(review(1, "2026-12-06", { cases: [true, false, false, false, false] }), 10).seconds, 120 + 3 * 75, "a case counts 120");
+  assert.equal(one(review(1, "2026-12-06", { left: 2 }), 20).seconds, 150, "2 left: 2 questions");
+  assert.equal(one(review(1, "2026-12-06", { cases: [false, false, false] }), 20).seconds, 3 * 75, "only the questions it has");
+  // The item keeps its own seconds (secondsOf), and the input is not changed.
+  const it = review(1, "2026-12-06");
+  assert.equal(secondsOf(one(it, 10).items[0]), 300);
+  assert.equal(it.seconds, 0);
+  // The ask: the minutes', or what is left of a begun step, never more than the minutes ask.
+  assert.equal(reviewAsk(10), 4);
+  assert.equal(reviewAsk(20), 8);
+  assert.equal(reviewAsk(45), 8);
+  assert.equal(reviewAsk(20, 2), 2);
+  assert.equal(reviewAsk(10, 6), 4, "6 left at 10 minutes: 4 now, the rest tomorrow");
+  assert.equal(reviewAsk(20, 6), 6);
+  assert.equal(reviewAsk(20, 0), 8, "nothing left is not a begun step");
+  assert.equal(reviewSeconds([true, true], 4), 240);
+  assert.equal(reviewSeconds(undefined, 4), 300, "no cases known: 75 each");
+});
+
+test("review rows never displace the other rows: last in the order, cut first when time runs out", () => {
+  const items = [review(1, "2026-12-01"), item("lane", 2, { seconds: 120, example: "שבוע 3" }), item("card", 3), item("practice", 4)];
+  assert.deepEqual(ordered(items, all).map((i) => i.key), ["card:3", "practice:4", "lane:2", "review:1"]);
+  const full = cutQueue(items, 20, all);
+  assert.deepEqual(full.items.map((i) => i.key), ["card:3", "practice:4", "lane:2", "review:1"]);
+  assert.equal(full.seconds, 30 + 180 + 120 + 600);
+  // 18 cards fill 9 of 10 minutes: the review (5 minutes) waits.
+  const cards = Array.from({ length: 18 }, (_, i) => item("card", 10 + i));
+  const tight = cutQueue([review(1, "2026-12-01"), ...cards], 10, all);
+  assert.equal(tight.items.length, 18);
+  assert.ok(tight.items.every((i) => i.kind === "card"));
+  assert.equal(tight.rest, 1);
+});
+
+test("review rows: flag off, none; the build's flag is review", () => {
+  const items = [review(1, "2026-12-01"), review(2, "2026-12-02"), item("card", 3)];
+  const got = cutQueue(items, 45, (f) => f !== "review");
+  assert.deepEqual(got.items.map((i) => i.key), ["card:3"]);
+  assert.equal(got.rest, 0, "a row whose flag is off is not rolled over either");
+  const on = flagsFrom({ VITE_STUDY_QUESTIONS: "1", VITE_STUDY_PRACTICE: "1", VITE_STUDY_TODAY: "1", VITE_STUDY_REVIEW: "1" });
+  assert.deepEqual(cutQueue(items, 45, (k) => Boolean(on[k])).items.map((i) => i.key), ["review:1", "review:2"]);
+  const off = flagsFrom({ VITE_STUDY_QUESTIONS: "1", VITE_STUDY_PRACTICE: "1", VITE_STUDY_TODAY: "1" });
+  assert.deepEqual(cutQueue(items, 45, (k) => Boolean(off[k])).items, []);
+});
+
+test("review rows in התור שלי: one line each, ״חזרה על ״{lecture}״״ with the item's own chip", () => {
+  const lines = rowLines([
+    item("lane", 1, { seconds: 120, example: "שבוע 3" }),
+    review(2, "2026-12-01", { title: "הרצאה א׳", chip: "קראת לפני 4 ימים" }),
+    review(3, "2026-12-03", { title: "הרצאה ב׳", chip: "קראת אתמול" }),
+  ]);
+  assert.deepEqual(
+    lines.map((l) => `${l.label} | ${l.chip} | ${l.tone} | ${l.n}`),
+    ["שבוע 3 | מהמסלול שלך | busy | 1", "חזרה על ״הרצאה א׳״ | קראת לפני 4 ימים | busy | 1", "חזרה על ״הרצאה ב׳״ | קראת אתמול | busy | 1"],
+  );
+  assert.ok(lines.every((l) => l.example === undefined), "a review's line is its label");
+  assert.deepEqual(lines[1].keys, ["review:2"]);
+  // Without a title or a chip of its own: the fallbacks.
+  const bare = rowLines([item("review", 9, { at: "2026-12-01" })]);
+  assert.equal(bare[0].label, "חזרה על הרצאה");
+  assert.equal(bare[0].chip, "קראת אתמול");
+  assert.equal(rowLabel("review", 1, { topic: "Antiparasitics" }), "חזרה על ״Antiparasitics״");
 });
 
 test("Today shows an open question once: not in \"בקבוצה\" when \"הקבוצה צריכה אותך\" has it (review UI-3)", () => {

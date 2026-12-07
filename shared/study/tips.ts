@@ -12,10 +12,13 @@
  * first time). The facts come from the screens (section D's
  * study_my_practice_step and the set's result); nothing here reads a
  * database, a clock or the device. `off` is for slice 2's switch under
- * ״אוטומציות״ ← ״טיפים לתרגול״; nothing sets it in slice 1. No React. */
+ * ״אוטומציות״ ← ״טיפים לתרגול״; nothing sets it in slice 1. Slice 2 adds a
+ * sixth place, the reader ("reader"): N2, under the title of a lecture read
+ * before today, in ״קריאה רגילה״, is only a link to ״חזרה מהזיכרון״ (its
+ * text is empty). No React. */
 
-export type TipId = "T1" | "T2" | "T3" | "T4" | "T5" | "T6" | "T7" | "N1";
-export type TipPlace = "make" | "setEnd" | "today" | "exam" | "after";
+export type TipId = "T1" | "T2" | "T3" | "T4" | "T5" | "T6" | "T7" | "N1" | "N2";
+export type TipPlace = "make" | "setEnd" | "today" | "exam" | "after" | "reader";
 
 /** What the screens know when they ask for a tip; each tip reads its own
  *  place's facts, and a place left out makes its tips (but T1) not eligible. */
@@ -34,6 +37,9 @@ export interface TipFacts {
   /** The card after reading: the lecture was read, and how many lectures
    *  read in the last 14 days are not practised yet (tips.unpractised). */
   after?: { read: boolean; unpractised: number };
+  /** The reader (slice 2): the member read the lecture before today, and
+   *  the reading mode of ״תצוגה״. */
+  reader?: { readBefore: boolean; mode: "normal" | "skim" | "recall" };
 }
 
 export interface Tip {
@@ -130,6 +136,15 @@ export const TIPS: Readonly<Record<TipId, Tip>> = Object.freeze({
     when: (f) => !!f.after?.read,
     text: () => "כדאי לתרגל עוד היום. לענות על שאלות עוזר לזכור יותר מלקרוא שוב.",
   },
+  N2: {
+    id: "N2",
+    kind: "nudge",
+    place: "reader",
+    max: 3,
+    when: (f) => !!f.reader?.readBefore && f.reader.mode === "normal",
+    text: () => "",
+    link: "לחזור על ההרצאה מהזיכרון ‹",
+  },
 });
 
 /** Which tip a place offers first, when more than one is eligible. */
@@ -139,6 +154,7 @@ export const ORDER: Readonly<Record<TipPlace, readonly TipId[]>> = Object.freeze
   today: ["T4"],
   exam: ["T5"],
   after: ["T6", "N1"],
+  reader: ["N2"],
 });
 
 /** The tip to show at `place` on study day `day` (shared/study/day.ts), or

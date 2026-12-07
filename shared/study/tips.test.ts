@@ -7,8 +7,10 @@ import { dismiss, EMPTY_TIPS, LOW_SCORE, markShown, ORDER, pickTip, type TipFact
  * nudges together, the limits of days, ״הבנתי״ for good, and each tip's
  * facts. Pure: no clock, no device. */
 
-const ALL: TipId[] = ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "N1"];
-const PLACES: TipPlace[] = ["make", "setEnd", "today", "exam", "after"];
+const ALL: TipId[] = ["T1", "T2", "T3", "T4", "T5", "T6", "T7", "N1", "N2"];
+const PLACES: TipPlace[] = ["make", "setEnd", "today", "exam", "after", "reader"];
+/** The tips with a sentence (N2, slice 2's, is only a link). */
+const SAID: TipId[] = ALL.filter((id) => id !== "N2");
 /** Facts under which every tip is eligible. */
 const EVERY: TipFacts = {
   make: { recentSets: 4, courseExam: true },
@@ -16,8 +18,11 @@ const EVERY: TipFacts = {
   today: { oneLecture: true },
   exam: { first: true },
   after: { read: true, unpractised: 3 },
+  reader: { readBefore: true, mode: "normal" },
 };
 const DAY = 20_400;
+/** Every place's facts but the reader's. */
+const EVERY_BUT_READER: TipFacts = { ...EVERY, reader: undefined };
 
 /** Shows whatever `place` offers on each of `days` days in a row from `from`, and returns the memory. */
 const showDays = (m: TipMemory, place: TipPlace, facts: TipFacts, days: number, from = DAY): { m: TipMemory; shown: (TipId | null)[] } => {
@@ -41,18 +46,20 @@ test("the words, exactly", () => {
     T6: "גם 5 שאלות מספיקות. העיקר לתרגל ביום הקריאה.",
     T7: "יש בקורס מבחן קודם. אפשר להדביק ממנו שאלה ב״דוגמה לסגנון״, והשאלות ייכתבו בסגנון שלו.",
     N1: "כדאי לתרגל עוד היום. לענות על שאלות עוזר לזכור יותר מלקרוא שוב.",
+    N2: "",
   });
   assert.equal(TIPS.T3.text({ make: { recentSets: 3, courseExam: false } }), "יש כבר 3 סטים על ההרצאה הזו. כדאי לתרגל הרצאה אחרת ולחזור לזו בעוד כמה ימים.");
   assert.equal(TIPS.T4.link, "לתרגל מכמה הרצאות ‹");
+  assert.equal(TIPS.N2.link, "לחזור על ההרצאה מהזיכרון ‹", "N2 is only its link (spec F6)");
   assert.deepEqual(
     ALL.filter((id) => TIPS[id].link !== undefined),
-    ["T4"],
-    "only T4 has a link",
+    ["T4", "N2"],
+    "only T4 and N2 have a link",
   );
 });
 
 test("the voice: no ״!״, no ASCII quotes, no emoji; gershayim around the names of screens; the link 1 to 3 words, an infinitive", () => {
-  const lines = ALL.flatMap((id) => [TIPS[id].text(EVERY), ...(TIPS[id].link ? [TIPS[id].link!] : [])]);
+  const lines = ALL.flatMap((id) => [...(id === "N2" ? [] : [TIPS[id].text(EVERY)]), ...(TIPS[id].link ? [TIPS[id].link!] : [])]);
   for (const s of lines) {
     assert.ok(!s.includes("!"), s);
     assert.ok(!/["'`]/.test(s), `no ASCII quote: ${s}`);
@@ -61,11 +68,13 @@ test("the voice: no ״!״, no ASCII quotes, no emoji; gershayim around the names
     // (״את״ is left out: it is also the object marker, as in ״לפזר את התרגול״.)
     assert.ok(!/(^|\s)(אתה|לחץ|לחצי|תבחר|תבחרי|מוכן|מוכנה)(\s|[.,]|$)/.test(s), `nothing gendered for the reader: ${s}`);
   }
-  for (const id of ALL) assert.ok(TIPS[id].text(EVERY).endsWith("."), `${id} is a sentence`);
+  for (const id of SAID) assert.ok(TIPS[id].text(EVERY).endsWith("."), `${id} is a sentence`);
   assert.ok(TIPS.T2.text(EVERY).includes("״הטעויות שלי״"));
   assert.ok(TIPS.T7.text(EVERY).includes("״דוגמה לסגנון״"));
   const words = TIPS.T4.link!.replace(" ‹", "").split(" ");
   assert.ok(words.length >= 1 && words.length <= 3 && words[0].startsWith("ל"), TIPS.T4.link);
+  // N2 is the line under the title, all of it a link (the spec's words): an infinitive too.
+  assert.ok(TIPS.N2.link!.startsWith("לחזור ") && TIPS.N2.link!.endsWith(" ‹"), TIPS.N2.link);
 });
 
 test("the table: each tip's id, kind, place and limit; ORDER holds every tip once, at its own place, T3 before T1 before T7 and T6 before N1", () => {
@@ -80,11 +89,12 @@ test("the table: each tip's id, kind, place and limit; ORDER holds every tip onc
       ["T6", "tip", "after", 2],
       ["T7", "tip", "make", 2],
       ["N1", "nudge", "after", 3],
+      ["N2", "nudge", "reader", 3],
     ],
   );
   assert.deepEqual(
     { ...ORDER },
-    { make: ["T3", "T1", "T7"], setEnd: ["T2"], today: ["T4"], exam: ["T5"], after: ["T6", "N1"] },
+    { make: ["T3", "T1", "T7"], setEnd: ["T2"], today: ["T4"], exam: ["T5"], after: ["T6", "N1"], reader: ["N2"] },
   );
   assert.deepEqual(PLACES.flatMap((p) => ORDER[p]).sort(), [...ALL].sort(), "every tip once");
   for (const p of PLACES) for (const id of ORDER[p]) assert.equal(TIPS[id].place, p, id);
@@ -202,4 +212,30 @@ test("off: no tip anywhere, whatever the memory", () => {
   const off = { ...EMPTY_TIPS, off: true };
   for (const p of PLACES) assert.equal(pickTip(p, EVERY, off, DAY), null, p);
   assert.equal(pickTip("after", EVERY, { ...markShown(EMPTY_TIPS, "T6", DAY), off: true }, DAY), null, "not even today's");
+});
+
+test("N2 (slice 2): at the reader, a lecture read before today in ״קריאה רגילה״; 3 days at most; ״הבנתי״ and the switch hide it", () => {
+  const at = (f: TipFacts, m: TipMemory = EMPTY_TIPS, day = DAY) => pickTip("reader", f, m, day);
+  const before = (mode: "normal" | "skim" | "recall"): TipFacts => ({ reader: { readBefore: true, mode } });
+  assert.equal(at(before("normal")), "N2");
+  assert.equal(at(before("skim")), null, "not in ״רק כותרות וטבלאות״");
+  assert.equal(at(before("recall")), null, "not in ״חזרה מהזיכרון״ itself");
+  assert.equal(at({ reader: { readBefore: false, mode: "normal" } }), null, "not on the first reading");
+  assert.equal(at({}), null);
+  assert.equal(at(EVERY_BUT_READER), null, "the reader reads only its own facts");
+  assert.deepEqual(showDays(EMPTY_TIPS, "reader", before("normal"), 5).shown, ["N2", "N2", "N2", null, null]);
+  assert.equal(at(before("normal"), dismiss(EMPTY_TIPS, "N2")), null, "״הבנתי״: for good");
+  assert.equal(at(before("normal"), { ...EMPTY_TIPS, off: true }), null, "the switch off");
+});
+
+test("N2 shares the one a day: a tip shown today elsewhere keeps it away, and once it showed, the other places wait", () => {
+  const read = { reader: { readBefore: true, mode: "normal" as const } };
+  const t4 = markShown(EMPTY_TIPS, "T4", DAY);
+  assert.equal(pickTip("reader", read, t4, DAY), null, "T4 showed today on ״היום״");
+  assert.equal(pickTip("reader", read, t4, DAY + 1), "N2", "the next day it may");
+  const n2 = markShown(EMPTY_TIPS, "N2", DAY);
+  assert.equal(pickTip("reader", read, n2, DAY), "N2", "again today, at the reader, not counted again");
+  assert.equal(markShown(n2, "N2", DAY).counts.N2, 1);
+  for (const p of PLACES.filter((x) => x !== "reader")) assert.equal(pickTip(p, EVERY, n2, DAY), null, `${p} waits for tomorrow`);
+  for (const p of PLACES.filter((x) => x !== "reader")) assert.notEqual(pickTip(p, EVERY, n2, DAY + 1), null, `${p} the next day`);
 });

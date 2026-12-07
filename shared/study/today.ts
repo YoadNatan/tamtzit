@@ -13,11 +13,13 @@
 import { NEEDS_ME } from "./meters.js";
 
 /** A row of the table. `again` is Q-2's: due mistakes in another wording
- *  ("הטעויות שלי", study_my_rewordings), beside the danger row. */
-export type Kind = "update" | "quiz" | "danger" | "again" | "unclear" | "card" | "loot" | "practice" | "lane";
+ *  ("הטעויות שלי", study_my_rewordings), beside the danger row. `review` is
+ *  slice 2's (docs/study/review.md): a lecture she read, back after 1, 3, 7,
+ *  14 and 30 days (study_my_review; shared/study/review.ts makes the items). */
+export type Kind = "update" | "quiz" | "danger" | "again" | "unclear" | "card" | "loot" | "practice" | "lane" | "review";
 
 /** The flag a kind waits for (shared/study/flags.ts's names). */
-export type KindFlag = "var" | "quiz" | "progress" | "mistakes" | "meeting" | "cardsReview" | "boss" | "pulse" | "groupPlan";
+export type KindFlag = "var" | "quiz" | "progress" | "mistakes" | "meeting" | "cardsReview" | "boss" | "pulse" | "groupPlan" | "review";
 
 export type QueueItem = {
   /** Unique in a day's queue ("card:<id>", "quiz:<question>"). */
@@ -37,6 +39,8 @@ export type QueueItem = {
   trap?: boolean;
   /** The danger row asked in another wording. */
   otherWording?: boolean;
+  /** The item's own chip (a review row's ״קראת לפני 3 ימים״). */
+  chip?: string;
   /** The source's own row, for the session (an update, a tap, a question id …). */
   ref?: Record<string, unknown>;
 };
@@ -53,10 +57,31 @@ export const ROWS: ReadonlyArray<{ kind: Kind; step?: 1 | 2; flag: KindFlag; sec
   { kind: "loot", flag: "boss", seconds: 75, chip: "מהאתגר", tone: "fun" },
   { kind: "practice", flag: "pulse", seconds: 180, chip: "קשה לך, לא לקבוצה", tone: "warn" },
   { kind: "lane", flag: "groupPlan", seconds: 0, chip: "מהמסלול שלך", tone: "busy" },
+  // After the plan's rows, a commitment to the group (spec F5); its seconds are its own.
+  { kind: "review", flag: "review", seconds: 0, chip: "קראת אתמול", tone: "busy" },
 ];
 
 /** A case question takes longer (the table's "75 s (case 120)"). */
 export const CASE_SECONDS = 120;
+
+/* ── Review rows (slice 2, spec F5) ──
+ * At most 1 a day at 10 minutes, 2 at 20 or 45, oldest due first (the rest
+ * roll over, and SQL merges a step overdue by more than its own gap); each
+ * asks 4 key questions at 10 minutes, 8 at 20 or 45, or only those left of
+ * a step already begun (never more than the minutes ask), 75 s each, a case
+ * 120. */
+export const REVIEW_SECONDS = 75;
+export const reviewLimit = (minutes: number): number => (minutes <= 10 ? 1 : 2);
+export function reviewAsk(minutes: number, left?: number): number {
+  const ask = minutes <= 10 ? 4 : 8;
+  return left === undefined || !(left >= 1) ? ask : Math.min(ask, Math.floor(left));
+}
+/** The seconds of the first `n` questions of a review (`cases[i]`: the i-th is a case). */
+export function reviewSeconds(cases: readonly boolean[] | undefined, n: number): number {
+  if (!Array.isArray(cases)) return Math.max(0, n) * REVIEW_SECONDS;
+  return cases.slice(0, Math.max(0, n)).reduce((s, c) => s + (c ? CASE_SECONDS : REVIEW_SECONDS), 0);
+}
+
 /** The trap card's chip (one chip: U's CardBadge words, review F-11). */
 export const TRAP_CHIP = "טעות נפוצה בקבוצה";
 
@@ -91,9 +116,23 @@ export function ordered(items: readonly QueueItem[], on: (flag: KindFlag) => boo
 }
 
 /** The day's cut (spec §12.4.T): priority order, greedy skip, at least one
- *  item. Items whose flag is off never appear. `rest` is what rolls over. */
+ *  item. Items whose flag is off never appear. `rest` is what rolls over.
+ *  Review rows: only reviewLimit(minutes) of them (the oldest due), each
+ *  sized to the questions the minutes ask (its `ref.cases` and `ref.left`). */
 export function cutQueue(items: readonly QueueItem[], minutes: number, on: (flag: KindFlag) => boolean): { items: QueueItem[]; seconds: number; rest: number } {
-  const all = ordered(items, on);
+  const all: QueueItem[] = [];
+  let reviews = 0;
+  let later = 0;
+  for (const i of ordered(items, on)) {
+    if (i.kind !== "review") all.push(i);
+    else if (reviews >= reviewLimit(minutes)) later += 1;
+    else {
+      reviews += 1;
+      const ref = i.ref ?? {};
+      const left = typeof ref.left === "number" ? ref.left : undefined;
+      all.push({ ...i, seconds: reviewSeconds(ref.cases as boolean[] | undefined, reviewAsk(minutes, left)) });
+    }
+  }
   const budget = Math.max(0, minutes) * 60;
   const out: QueueItem[] = [];
   let used = 0;
@@ -108,7 +147,7 @@ export function cutQueue(items: readonly QueueItem[], minutes: number, on: (flag
     out.push(all[0]);
     used = secondsOf(all[0]);
   }
-  return { items: out, seconds: used, rest: all.length - out.length };
+  return { items: out, seconds: used, rest: all.length - out.length + later };
 }
 
 /** "להתחיל · {n} דק׳": the cut's minutes, rounded up (at least 1). */
@@ -118,6 +157,9 @@ export const minutesOf = (seconds: number): number => Math.max(1, Math.ceil(seco
 export type RowLine = { kind: Kind; step?: 1 | 2; n: number; label: string; chip: string; tone: string; example?: string; slides?: number[]; keys: string[] };
 
 const count = (n: number, one: string, many: (n: number) => string) => (n === 1 ? one : many(n));
+
+/** Rows whose every item is a line of its own, labelled by its example. */
+const OWN_LINE: readonly Kind[] = ["practice", "lane", "review"];
 
 /** The row's title as today.html s1 words it. */
 export function rowLabel(kind: Kind, n: number, o: { otherWording?: boolean; topic?: string } = {}): string {
@@ -140,6 +182,8 @@ export function rowLabel(kind: Kind, n: number, o: { otherWording?: boolean; top
       return o.topic ? `תרגול קצר · ${o.topic}` : "תרגול קצר";
     case "lane":
       return o.topic || "מהמסלול שלך";
+    case "review":
+      return o.topic ? `חזרה על ״${o.topic}״` : "חזרה על הרצאה";
   }
 }
 
@@ -150,8 +194,8 @@ export function rowLines(items: readonly QueueItem[]): RowLine[] {
     const row = ROWS[rowOf(i)];
     if (!row) continue;
     const last = out[out.length - 1];
-    // A pulse topic or a lane row is a line of its own; the others gather.
-    if (last && last.kind === i.kind && last.step === row.step && i.kind !== "practice" && i.kind !== "lane") {
+    // A pulse topic, a lane row or a review is a line of its own; the others gather.
+    if (last && last.kind === i.kind && last.step === row.step && !OWN_LINE.includes(i.kind)) {
       last.n += 1;
       last.keys.push(i.key);
       continue;
@@ -160,12 +204,14 @@ export function rowLines(items: readonly QueueItem[]): RowLine[] {
   }
   for (const l of out) {
     const its = items.filter((i) => l.keys.includes(i.key));
-    l.label = rowLabel(l.kind, l.n, { otherWording: its.some((i) => i.otherWording), topic: l.kind === "practice" || l.kind === "lane" ? its[0]?.example : undefined });
+    const own = OWN_LINE.includes(l.kind);
+    l.label = rowLabel(l.kind, l.n, { otherWording: its.some((i) => i.otherWording), topic: own ? its[0]?.example : undefined });
     if (l.kind === "card" && its.length && its.every((i) => i.trap)) {
       l.chip = TRAP_CHIP;
       l.tone = "group";
     }
-    if (l.kind === "practice" || l.kind === "lane") l.example = undefined;
+    if (l.kind === "review") l.chip = its[0]?.chip ?? l.chip;
+    if (own) l.example = undefined;
   }
   return out;
 }
