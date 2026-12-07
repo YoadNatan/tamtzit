@@ -62,7 +62,7 @@ module.exports = {
     N.healthCalls += 1;
     if (!N.health) return undefined;
     res.writeHead(200, { "content-type": "application/json", "cache-control": "no-store" });
-    res.end(JSON.stringify({ ok: true, anthropicKey: true, supabase: true, worker: true, workerOk: true, budgetUsd: db.budgetUsd, schema: db.schema, schemaOk: true, features: {}, notifyOn: false, notifyStuck: false, ...N.health }));
+    res.end(JSON.stringify({ ok: true, anthropicKey: true, supabase: true, worker: true, workerOk: true, budgetUsd: db.budgetUsd, schema: db.schema, schemaOk: true, features: db.features ?? {}, notifyOn: false, notifyStuck: false, ...N.health }));
     return true;
   },
 

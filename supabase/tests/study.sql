@@ -4652,38 +4652,44 @@ grant execute on function mtest.m_is(text, text, text) to authenticated;
 \set l1 '3c100000-0000-4000-8000-000000000001'
 \set l2 '3c100000-0000-4000-8000-000000000002'
 
--- Yesterday: L2, part 0 read; Noa was there, Dana was not. Three days ago: L3.
+-- Yesterday: L2, part 0 read; Noa was there, Dana was not. Three days ago: L3. Each meeting starts at 18:00
+-- Israel time on its study day (over by now, whatever the hour) and what happened in it follows minutes later:
+-- fixed hours of study days, never "now minus a day", which put a meeting that started at 03:55 and Noa's tap
+-- ten minutes into it on two study days (M11 saw no tap "from yesterday" between 03:50 and 04:00).
+select (((study_private.day_of(now()) - 1)::timestamp + time '18:00') at time zone 'Asia/Jerusalem') as m_y,
+       (((study_private.day_of(now()) - 3)::timestamp + time '18:00') at time zone 'Asia/Jerusalem') as m_y3 \gset
+select set_config('t.m_y', :'m_y', false) is not null as s \gset
 insert into public.study_meetings (id, group_id, day, starts_at, lecture_id, part_from, part_to, started_at, read_part, reader_id, created_by)
-values ('3c6a0000-0000-4000-8000-000000000001', :'gid', study_private.day_of(now()) - 1, now() - interval '1 day',
-        :'l2', 0, 0, now() - interval '1 day', 0, :'u_shoham', :'u_shoham'),
-       ('3c6a0000-0000-4000-8000-000000000002', :'gid', study_private.day_of(now()) - 3, now() - interval '3 days',
-        '3c100000-0000-4000-8000-000000000003', 0, 0, now() - interval '3 days', 0, :'u_shoham', :'u_shoham');
+values ('3c6a0000-0000-4000-8000-000000000001', :'gid', study_private.day_of(now()) - 1, :'m_y'::timestamptz,
+        :'l2', 0, 0, :'m_y'::timestamptz, 0, :'u_shoham', :'u_shoham'),
+       ('3c6a0000-0000-4000-8000-000000000002', :'gid', study_private.day_of(now()) - 3, :'m_y3'::timestamptz,
+        '3c100000-0000-4000-8000-000000000003', 0, 0, :'m_y3'::timestamptz, 0, :'u_shoham', :'u_shoham');
 insert into public.study_meeting_presence (meeting_id, user_id, first_at, last_at)
-values ('3c6a0000-0000-4000-8000-000000000001', :'u_noa', now() - interval '1 day', now() - interval '23 hours');
+values ('3c6a0000-0000-4000-8000-000000000001', :'u_noa', :'m_y'::timestamptz, :'m_y'::timestamptz + interval '1 hour');
 insert into public.study_meeting_taps (meeting_id, user_id, lecture_id, part_idx, anchor, quote, created_at)
-values ('3c6a0000-0000-4000-8000-000000000001', :'u_noa', :'l2', 0, 1, '', now() - interval '1 day' + interval '10 minutes');
+values ('3c6a0000-0000-4000-8000-000000000001', :'u_noa', :'l2', 0, 1, '', :'m_y'::timestamptz + interval '10 minutes');
 insert into public.study_meeting_events (meeting_id, kind, part_idx, anchor, quote, created_by, created_at)
-values ('3c6a0000-0000-4000-8000-000000000001', 'explain', 0, 1, '', :'u_shoham', now() - interval '1 day' + interval '12 minutes');
+values ('3c6a0000-0000-4000-8000-000000000001', 'explain', 0, 1, '', :'u_shoham', :'m_y'::timestamptz + interval '12 minutes');
 -- Yesterday's threads: Itai's question on ¶1, answered by Daniel in the meeting; Maya's on ¶2, still
 -- open and sent "לשאלה פתוחה למחר".
 insert into public.study_comments (id, lecture_id, part_idx, anchor, quote, kind, body, resolved, author_id, created_at) values
  ('3c7a0000-0000-4000-8000-000000000001', :'l2', 0, 1, 'Miltefosine', 'question', 'עד מתי אמצעי מניעה?', true,
-  :'u_itai', now() - interval '1 day' + interval '5 minutes'),
+  :'u_itai', :'m_y'::timestamptz + interval '5 minutes'),
  ('3c7a0000-0000-4000-8000-000000000003', :'l2', 0, 2, 'Pentostam', 'question', 'למה ECG?', false,
-  :'u_maya', now() - interval '1 day' + interval '20 minutes');
+  :'u_maya', :'m_y'::timestamptz + interval '20 minutes');
 insert into public.study_comments (id, lecture_id, part_idx, anchor, kind, body, parent_id, author_id, created_at) values
  ('3c7a0000-0000-4000-8000-000000000002', :'l2', 0, 1, 'comment', 'בטיפול ועוד 5 חודשים.',
-  '3c7a0000-0000-4000-8000-000000000001', :'u_daniel', now() - interval '1 day' + interval '30 minutes');
+  '3c7a0000-0000-4000-8000-000000000001', :'u_daniel', :'m_y'::timestamptz + interval '30 minutes');
 insert into public.study_meeting_events (meeting_id, kind, part_idx, anchor, quote, comment_id, created_by, created_at)
 values ('3c6a0000-0000-4000-8000-000000000001', 'question', 0, 2, '', '3c7a0000-0000-4000-8000-000000000003',
-        :'u_shoham', now() - interval '1 day' + interval '21 minutes');
+        :'u_shoham', :'m_y'::timestamptz + interval '21 minutes');
 -- Daniel's association pinned in the meeting: the wall's moment (section J, review F-13), when J exists.
 do $$ begin
   if to_regclass('public.study_aids') is not null then
     execute $q$insert into public.study_aids (id, group_id, lecture_id, part_idx, anchor, quote, kind, body, fact, slides, named_by, created_at)
       values ('3c7b0000-0000-4000-8000-000000000001', $1, '3c100000-0000-4000-8000-000000000002', 0, 2, 'Pentostam', 'moment',
               'Pentostam: 5 כוכבים, עובדת ב-3', 'Pentostam: חמש-ערכי, ECG לפני [ש'' 3]', '{3}', '3c000000-0000-4000-8000-000000000003',
-              now() - interval '1 day' + interval '1 hour')$q$ using current_setting('t.gid')::uuid;
+              $2)$q$ using current_setting('t.gid')::uuid, current_setting('t.m_y')::timestamptz + interval '1 hour';
     perform set_config('t.m_j', 'yes', false);
   else
     perform set_config('t.m_j', 'no', false);
@@ -4955,9 +4961,13 @@ select mtest.m_is('SR4-2b. the meeting still reads lecture 1, parts 0-1, reading
        (lecture_id = '3c100000-0000-4000-8000-000000000001') || ' · ' || part_from || '-' || part_to || ' · ' || reading || ' · ' || (reader_id = :'u_shoham'),
        'true · 0-1 · true · true')
   from public.study_meetings where id = current_setting('t.m')::uuid;
--- The time and the title may still change once it started.
-select public.study_meeting_save(current_setting('t.m')::uuid, (select version from public.study_meetings where id = current_setting('t.m')::uuid), :'gid',
-       (select starts_at from public.study_meetings where id = current_setting('t.m')::uuid) + interval '5 minutes', :'l1', 0, 1, 'מלריה בקול', :'u_shoham') is not null as s \gset
+-- The time and the title may still change once it started: five minutes later, or five minutes earlier when later
+-- is the next study day (a meeting planned at 03:57 and moved to 04:02 changes its day, which a started one keeps).
+select public.study_meeting_save(current_setting('t.m')::uuid, m.version, :'gid',
+       m.starts_at + case when (((m.starts_at + interval '5 minutes') at time zone 'Asia/Jerusalem') - interval '4 hours')::date = m.day
+                          then interval '5 minutes' else interval '-5 minutes' end,
+       :'l1', 0, 1, 'מלריה בקול', :'u_shoham') is not null as s
+  from public.study_meetings m where m.id = current_setting('t.m')::uuid \gset
 select mtest.m_is('SR4-2c. a started meeting''s time and title change (same lecture, parts and day)',
        title || ' · ' || reading, 'מלריה בקול · true')
   from public.study_meetings where id = current_setting('t.m')::uuid;
@@ -7665,13 +7675,17 @@ insert into public.study_questions (id, group_id, lecture_id, source, part_idx, 
 insert into public.study_question_keys (question_id, answer, explanations, takeaway)
 select q, 1::smallint, array['הסבר הסוד א','הסבר הסוד ב','ג','ד'], 'הסוד לזכור' from unnest(array[:'tq1', :'tq2']::uuid[]) q
 union all select :'tq3'::uuid, 0::smallint, array['הסבר הסוד א','ב','ג','ד'], 'הסוד לזכור';
--- Noga's live quiz yesterday: a wrong first vote "על בטוח" on tq1, right on the second vote.
+-- Noga's live quiz yesterday: a wrong first vote "על בטוח" on tq1, right on the second vote. Yesterday is 18:00
+-- Israel time on the previous study day, and what followed is minutes later (never "now minus a day", which put
+-- her tap five minutes into a meeting that started at 03:57 on today's study day: T1c then counted two days and
+-- T5b saw no tap "from yesterday").
+select (((study_private.day_of(now()) - 1)::timestamp + time '18:00') at time zone 'Asia/Jerusalem') as t_y \gset
 insert into public.study_quizzes (id, group_id, mode, title, lecture_ids, n_wanted, seconds, state, idx, n_total, created_at, ended_at)
-values ('d5500000-0000-4000-8000-000000000001', :'tgid', 'coop', 'היום', array[:'tl']::uuid[], 1, 60, 'ended', 0, 1, now() - interval '1 day', now() - interval '1 day');
+values ('d5500000-0000-4000-8000-000000000001', :'tgid', 'coop', 'היום', array[:'tl']::uuid[], 1, 60, 'ended', 0, 1, :'t_y'::timestamptz, :'t_y'::timestamptz);
 insert into public.study_quiz_players (quiz_id, user_id) values ('d5500000-0000-4000-8000-000000000001', :'noga');
 insert into public.study_quiz_rounds (id, quiz_id, idx, question_id, seconds, revealed_at, answer)
-values ('d5510000-0000-4000-8000-000000000001', 'd5500000-0000-4000-8000-000000000001', 0, :'tq1', 60, now() - interval '1 day', 1);
-select set_config('t.t0', (now() - interval '1 day')::text, false) is not null as t \gset
+values ('d5510000-0000-4000-8000-000000000001', 'd5500000-0000-4000-8000-000000000001', 0, :'tq1', 60, :'t_y'::timestamptz, 1);
+select set_config('t.t0', :'t_y', false) is not null as t \gset
 insert into public.study_quiz_answers (round_id, user_id, choice, ms, answered_at, correct, vote, bet) values
  ('d5510000-0000-4000-8000-000000000001', :'noga', 0, 1000, current_setting('t.t0')::timestamptz, false, 1, 3),
  ('d5510000-0000-4000-8000-000000000001', :'noga', 1, 1000, current_setting('t.t0')::timestamptz + interval '20 seconds', true, 2, null);
@@ -7679,11 +7693,11 @@ insert into public.study_answers (user_id, question_id, choice, correct, mode, a
 values (:'noga', :'tq1', 0, false, 'quiz', current_setting('t.t0')::timestamptz, 3);
 -- Yesterday's meeting on the lecture: Noga was there and tapped "לא ברור" on ¶2.
 insert into public.study_meetings (id, group_id, day, starts_at, lecture_id, part_from, part_to, started_at, read_part, reader_id, created_by)
-values ('d5600000-0000-4000-8000-000000000001', :'tgid', study_private.day_of(now()) - 1, now() - interval '1 day', :'tl', 0, 0, now() - interval '1 day', 0, :'amit', :'amit');
+values ('d5600000-0000-4000-8000-000000000001', :'tgid', study_private.day_of(now()) - 1, :'t_y'::timestamptz, :'tl', 0, 0, :'t_y'::timestamptz, 0, :'amit', :'amit');
 insert into public.study_meeting_presence (meeting_id, user_id, first_at, last_at)
-values ('d5600000-0000-4000-8000-000000000001', :'noga', now() - interval '1 day', now() - interval '23 hours');
+values ('d5600000-0000-4000-8000-000000000001', :'noga', :'t_y'::timestamptz, :'t_y'::timestamptz + interval '1 hour');
 insert into public.study_meeting_taps (meeting_id, user_id, lecture_id, part_idx, anchor, quote, created_at)
-values ('d5600000-0000-4000-8000-000000000001', :'noga', :'tl', 0, 2, 'Pentostam דורשת', now() - interval '1 day' + interval '5 minutes');
+values ('d5600000-0000-4000-8000-000000000001', :'noga', :'tl', 0, 2, 'Pentostam דורשת', :'t_y'::timestamptz + interval '5 minutes');
 -- Amit's open question on ¶1, three hours ago.
 insert into public.study_comments (id, lecture_id, part_idx, anchor, quote, kind, body, author_id, created_at)
 values ('d5700000-0000-4000-8000-000000000001', :'tl', 0, 1, 'Miltefosine טרטוגנית', 'question', 'למה דווקא 5 חודשים?', :'amit', now() - interval '3 hours');

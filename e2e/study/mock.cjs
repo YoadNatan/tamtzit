@@ -37,7 +37,7 @@ const now = () => new Date().toISOString();
 const uuid = (n) => `${String(n).padStart(8, "0")}-0000-4000-8000-${String(n).padStart(12, "0")}`;
 /** A database with every section loaded, at the versions the approved features
  *  need (spec §2.11, §12.2.2): the SQL always runs before a release's flags. */
-const SCHEMA_ALL = { F: 1, A: 1, W: 2, Q: 3, Z: 3, C: 3, K: 2, P: 2, M: 3, N: 1, V: 1, U: 3, J: 1, H: 3, B: 1, G: 2, E: 1, T: 3, X: 1, S: 2, Y: 1, D: 1 };
+const SCHEMA_ALL = { F: 1, A: 1, W: 2, Q: 3, Z: 3, C: 3, K: 2, P: 2, M: 3, N: 1, V: 1, U: 3, J: 1, H: 3, B: 1, G: 2, E: 1, T: 3, X: 1, S: 2, Y: 1, D: 2 };
 /** The registry this branch's SQL writes (each section's last statement in
  *  supabase/study-schema.sql): what production's study_schema() answers once
  *  the release's SQL has run. Builds with every flag off and release 1's
@@ -56,7 +56,7 @@ const SCHEMA_SQL = sqlSchema();
  *  "j" (wave 4's J: the SQL's J 1), "m" (wave 4's M: the SQL's M 1) and "w4"
  *  (all of wave 4), every section for the sets that turn on what is not
  *  built yet. */
-const SQL_SETS = ["off", "rel1", "rel2", "k", "v", "j", "m", "w4", "a5", "u", "t", "w5", "h5", "g", "e5", "w5x", "guide", "guide1", "prod", "s1", "s2", "i", "notify", "pm", "ps", "o0", "o", "os", "y", "pf"];
+const SQL_SETS = ["off", "rel1", "rel2", "k", "v", "j", "m", "w4", "a5", "u", "t", "w5", "h5", "g", "e5", "w5x", "guide", "guide1", "prod", "s1", "s2", "i", "notify", "pm", "ps", "o0", "o", "os", "y", "pf", "rv", "rvr"];
 const schemaFor = (set) => ({ ...(SQL_SETS.includes(set) ? SCHEMA_SQL : SCHEMA_ALL) });
 /** The flag set a build was made with, as the e2e scripts name it: "off", "rel1"
  *  (release 1: VITE_STUDY_QUESTIONS, VITE_STUDY_PRACTICE and VITE_STUDY_CARDS;
@@ -133,14 +133,18 @@ const schemaFor = (set) => ({ ...(SQL_SETS.includes(set) ? SCHEMA_SQL : SCHEMA_A
  *  card after reading, ״היום״'s practice and exam cards, the course's
  *  coverage, the tips and the guide's step, section D 1;
  *  e2e/study/practice-first.cjs and mocks/practiceFirst.cjs);
+ *  "rv" ("pf" with VITE_STUDY_REVIEW: remember over time's slice 2, the review
+ *  rows on ״היום״, the review session, ״תצוגה״ and the reading modes,
+ *  ״אוטומציות״, section D 2; e2e/study/review.cjs and mocks/review.cjs);
+ *  "rvr" ("rv" with VITE_STUDY_RECORDINGS: ״תצוגה״'s ״הערות מההקלטה״);
  *  E2E_ANCHOR=1 says a release's build has
  *  VITE_STUDY_ANCHOR too (package N: a paragraph's comments show in its chip
  *  row, not the dot). `any`: a package's flag is on, so the "תרגול" tab shows
  *  (questions or cards); the others name the features the scripts look for. */
 function flagSetOf(name) {
   const set = name || process.env.E2E_FLAGS || "off";
-  if (!["off", "rel1", "rel2", "all", "notoday", "k", "v", "j", "m", "w4", "a5", "u", "t", "w5", "h5", "g", "e5", "w5x", "guide", "guide1", "prod", "s1", "s2", "i", "notify", "pm", "ps", "o0", "o", "os", "y", "pf"].includes(set))
-    throw new Error(`unknown flag set ${set}: off, rel1, rel2, all, notoday, k, v, j, m, w4, a5, u, t, w5, h5, g, e5, w5x, guide, guide1, prod, s1, s2, i, notify, pm, ps, o0, o, os, y or pf`);
+  if (!["off", "rel1", "rel2", "all", "notoday", "k", "v", "j", "m", "w4", "a5", "u", "t", "w5", "h5", "g", "e5", "w5x", "guide", "guide1", "prod", "s1", "s2", "i", "notify", "pm", "ps", "o0", "o", "os", "y", "pf", "rv", "rvr"].includes(set))
+    throw new Error(`unknown flag set ${set}: off, rel1, rel2, all, notoday, k, v, j, m, w4, a5, u, t, w5, h5, g, e5, w5x, guide, guide1, prod, s1, s2, i, notify, pm, ps, o0, o, os, y, pf, rv or rvr`);
   if (set === "guide1") return { ...flagSetOf("rel1"), set, guide: true };
   if (set === "s1") return { ...flagSetOf("prod"), set, courses: true };
   if (set === "s2") return { ...flagSetOf("s1"), set, exams: true };
@@ -160,6 +164,10 @@ function flagSetOf(name) {
   if (set === "y") return { ...flagSetOf("os"), set, models: true };
   // pf is practice first's slice 1 (docs/study/practice-first.md), y with VITE_STUDY_PRACTICE_FIRST (section D 1).
   if (set === "pf") return { ...flagSetOf("y"), set, practiceFirst: true };
+  // rv is slice 2, remember over time (docs/study/review.md): pf with VITE_STUDY_REVIEW (section D 2);
+  // rvr is rv with VITE_STUDY_RECORDINGS (״תצוגה״'s ״הערות מההקלטה״; e2e/study/review.cjs only).
+  if (set === "rv") return { ...flagSetOf("pf"), set, review: true };
+  if (set === "rvr") return { ...flagSetOf("rv"), set, recordings: true };
   const every = set === "all" || set === "notoday";
   const w5x = set === "w5x" || set === "guide" || set === "prod";
   const h5 = set === "h5" || w5x;
@@ -808,7 +816,7 @@ async function createMock(o) {
     const b = req.method === "POST" ? await readBody(req) : null;
     for (const plugin of plugins) if ((await plugin.apiGuard?.(req, res, db, b)) !== undefined) return;
     for (const plugin of plugins) if ((await plugin.api?.(req, res, db, b, { auth, users })) !== undefined) return;
-    if (p === "/api/study/health") return sendJson(res, { ok: true, anthropicKey: true, supabase: true, worker: false, workerOk: false, budgetUsd: db.budgetUsd, schema: db.schema, schemaOk: true, features: {}, providers: db.providers ?? { anthropic: true, openai: false, google: false, openrouter: false }, stalePrices: [] });
+    if (p === "/api/study/health") return sendJson(res, { ok: true, anthropicKey: true, supabase: true, worker: false, workerOk: false, budgetUsd: db.budgetUsd, schema: db.schema, schemaOk: true, features: db.features ?? {}, providers: db.providers ?? { anthropic: true, openai: false, google: false, openrouter: false }, stalePrices: [] });
     const me = users.get((req.headers.authorization || "").replace(/^Bearer /, ""));
     if (!me) return sendJson(res, { error: "not signed in" }, 401);
     // A deleted lecture is not found, as loadLecture answers (section F).
