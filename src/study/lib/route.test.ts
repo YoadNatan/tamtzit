@@ -857,6 +857,27 @@ test("VITE_STUDY_PRACTICE_FIRST: needs practice and make, then section D at 1, a
   assert.deepEqual(tabLinks(on), tabLinks(off), "no tab of its own");
 });
 
+test("VITE_STUDY_REVIEW (slice 2): needs practice and Today, then section D at 2, also with practice first; changes nothing else", () => {
+  const base = { VITE_STUDY_QUESTIONS: "1", VITE_STUDY_PRACTICE: "1", VITE_STUDY_TODAY: "1" };
+  assert.equal(flagsFrom({}).review, false, "unset");
+  assert.equal(flagsFrom({ VITE_STUDY_REVIEW: "1" }).review, false, "alone");
+  assert.equal(flagsFrom({ ...base, VITE_STUDY_PRACTICE: "", VITE_STUDY_REVIEW: "1" }).review, false, "without practice");
+  assert.equal(flagsFrom({ ...base, VITE_STUDY_QUESTIONS: "", VITE_STUDY_REVIEW: "1" }).review, false, "without questions (no practice)");
+  assert.equal(flagsFrom({ ...base, VITE_STUDY_TODAY: "", VITE_STUDY_REVIEW: "1" }).review, false, "without Today");
+  const off = flagsFrom(base);
+  const on = flagsFrom({ ...base, VITE_STUDY_REVIEW: "1" });
+  assert.equal(off.review, false);
+  assert.equal(on.review, true);
+  assert.deepEqual({ ...on, review: false }, off, "it changes nothing else");
+  assert.deepEqual(requiredSchema(on), { ...requiredSchema(off), D: 2 }, "section D 2");
+  assert.equal(requiredSchema(off).D, undefined);
+  assert.deepEqual(tabLinks(on), tabLinks(off), "no tab of its own");
+  // With practice first on too: D 2, which has D 1 in it.
+  const pf = { ...base, VITE_STUDY_MAKE: "1", VITE_STUDY_PRACTICE_FIRST: "1" };
+  assert.equal(requiredSchema(flagsFrom(pf)).D, 1);
+  assert.deepEqual(requiredSchema(flagsFrom({ ...pf, VITE_STUDY_REVIEW: "1" })), { ...requiredSchema(flagsFrom(pf)), D: 2 });
+});
+
 test("?v=models: the owner's tabs, a run and a kind with the flag; without it, the home, with no notice", () => {
   const on = flagsFrom({ VITE_STUDY_TODAY: "1", VITE_STUDY_MODELS: "1" });
   const offToday = flagsFrom({ VITE_STUDY_TODAY: "1" });

@@ -98,6 +98,10 @@ export function flagsFrom(e: Record<string, unknown>) {
     // after-reading card, "היום"'s practice and exam cards, course coverage,
     // tips and the guide's step. Needs `make`; section D at 1.
     practiceFirst: practice && on(e.VITE_STUDY_MAKE) && on(e.VITE_STUDY_PRACTICE_FIRST),
+    // Slice 2, remember over time (docs/study/review.md): review rows,
+    // ״תצוגה״, ״אוטומציות״. Needs practice (the review session) and Today
+    // (its rows); section D at 2.
+    review: practice && today && on(e.VITE_STUDY_REVIEW),
     // Uploaded sheets, release A0 (docs/study/sheets.md): "העלאת מבחן או דף
     // תרגילים", the course page by kind, the wide review, keying by hand,
     // printed order. A sheet is a past exam's row of kind 'sheet': section O 1.
@@ -213,7 +217,8 @@ export function requiredSchema(f: Flags, ends: Ends = ENDS): Record<string, numb
     // "השוואת מודלים": routes, providers and the comparison (section Y 1).
     ...(f.models ? { Y: 1 } : {}),
     // Practice first: the member's next practice step and a course's
-    // coverage (section D 1).
-    ...(f.practiceFirst ? { D: 1 } : {}),
+    // coverage (section D 1). Review over time: the review rows and the
+    // member's switch (D 2, which has D 1 in it).
+    ...(f.review ? { D: 2 } : f.practiceFirst ? { D: 1 } : {}),
   };
 }
