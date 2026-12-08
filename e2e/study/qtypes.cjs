@@ -130,7 +130,7 @@ const norm = (s) => String(s).replace(/[‎‏⁦-⁩]/g, "").replace(/\s+/g, " 
         // Written slowly, so the drafts are looked at before the set's author keeps them (ps).
         P.p2pace = 1500;
         const before = P.qrequests.length;
-        await page.locator(PRIMARY).click(); // "ליצור 10 שאלות · כ-$…"
+        await page.locator(PRIMARY).click(); // "ליצור 10 שאלות"
         await until(async () => P.qrequests.length > before, 15000, "the request");
         const rq = P.qrequests[P.qrequests.length - 1].id;
         await page.waitForURL(make && flagSetOf().sets ? /v=sets/ : /x=bank/, { timeout: 15000 });

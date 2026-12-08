@@ -158,9 +158,9 @@ const level = (l, parts) =>
       await shoham.getByRole("link", { name: "שאלות חדשות" }).click();
       await shoham.getByRole("heading", { name: "קודם קוראים את הנקודות שצריך לדעת" }).waitFor({ timeout: 10000 });
       check(
-        "2 מה ליצור: its URL; reading the points is the bottom bar's action, with its cost before anything is spent (no disabled המשך)",
+        "2 מה ליצור: its URL; reading the points is the bottom bar's action, no price (no disabled המשך)",
         search(shoham) === `?v=practice&l=${L}&x=new` &&
-          norm(await shoham.locator(PRIMARY).innerText()) === "לקרוא את הנקודות · כ-$0.14" &&
+          norm(await shoham.locator(PRIMARY).innerText()) === "לקרוא את הנקודות" &&
           !(await shoham.locator(PRIMARY).isDisabled()) &&
           (await shoham.locator(".ph-foot .a-btn").count()) === 1 &&
           (await shoham.locator(".ph-head .t").innerText()).startsWith("שאלות חדשות ·"),
@@ -288,11 +288,11 @@ const level = (l, parts) =>
       const n = level("full", seven);
       await shoham.locator(".pc-cost", { hasText: `${n} שאלות · כמו במבחן` }).waitFor({ timeout: 10000 });
       check(
-        "4 דוגמה ומיקוד: its URL, its back words, the count, the level and the cost (blind solver, the whole group, the month)",
+        "4 דוגמה ומיקוד: its URL, its back words, the count and the level, no price and no month's spend (blind solver, the whole group)",
         search(shoham) === `?v=practice&l=${L}&x=example` &&
           norm(await shoham.locator(".ph-head .back").innerText()) === "→ שאלות חדשות" &&
           norm(await shoham.locator(".pc-cost").innerText()) ===
-            `${n} שאלות · כמו במבחן כ-$${(n * 0.025).toFixed(2)} כל שאלה נפתרת שוב בלי המפתח לפני שהיא נכנסת לבנק. השאלות נשמרות לכל הקבוצה. נוצלו החודש $12.40 מתוך $33.` &&
+            `${n} שאלות · כמו במבחן כל שאלה נפתרת שוב בלי המפתח לפני שהיא נכנסת לבנק. השאלות נשמרות לכל הקבוצה.` &&
           norm(await shoham.locator(PRIMARY).innerText()) === `ליצור ${n} שאלות`,
         norm(await shoham.locator(".pc-cost").innerText()),
       );
@@ -771,7 +771,7 @@ const level = (l, parts) =>
           stoppedRows[2][0] === "failed" &&
           stoppedRows[2][1].includes("הקריאה של החלק לקחה יותר מדי זמן.") &&
           stoppedRows[5][0] === "stopped" &&
-          norm(await shoham.locator(PRIMARY).innerText()) === "לנסות שוב · כ-$0.14" &&
+          norm(await shoham.locator(PRIMARY).innerText()) === "לנסות שוב" &&
           !(await shoham.locator(PRIMARY).isDisabled()),
         JSON.stringify(stoppedRows),
       );
@@ -789,7 +789,7 @@ const level = (l, parts) =>
         P.pointReads.at(-1).parts.join() === "2,5" &&
           failedRows.length === 1 &&
           failedRows[0].includes("המודל סירב לקרוא את החלק הזה.") &&
-          norm(await shoham.locator(PRIMARY).innerText()) === "לנסות שוב · כ-$0.14" &&
+          norm(await shoham.locator(PRIMARY).innerText()) === "לנסות שוב" &&
           (await shoham.locator(".pc-levels").count()) === 1,
         JSON.stringify({ reads: P.pointReads.at(-1), failedRows }),
       );
@@ -874,7 +874,7 @@ const level = (l, parts) =>
       const offline = { error: norm(await shoham.locator(".a-error").innerText()), bar: norm(await shoham.locator(PRIMARY).innerText()), claims: P.pointReads.length - reads0, reading: await shoham.locator(".pc-reading").count() };
       check(
         "19 an ask that never reached the server: the no-connection line, nothing read, and the button to read again",
-        offline.error === "אין חיבור כרגע. כדאי לבדוק את החיבור ולנסות שוב." && offline.bar === "לקרוא שוב את הנקודות · כ-$0.14" && offline.claims === 0 && offline.reading === 0,
+        offline.error === "אין חיבור כרגע. כדאי לבדוק את החיבור ולנסות שוב." && offline.bar === "לקרוא שוב את הנקודות" && offline.claims === 0 && offline.reading === 0,
         JSON.stringify(offline),
       );
       await shot(shoham, "practice-25-points-offline", { primary: PRIMARY });
@@ -952,7 +952,7 @@ const level = (l, parts) =>
           hang.reading === 0 &&
           hang.failed.length === 1 &&
           hang.failed[0].includes("הקריאה של החלק לקחה יותר מדי זמן.") &&
-          hang.bar === "לנסות שוב · כ-$0.14" &&
+          hang.bar === "לנסות שוב" &&
           !hang.disabled &&
           hang.reads === 1,
         JSON.stringify(hang),

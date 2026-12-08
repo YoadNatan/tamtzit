@@ -186,8 +186,8 @@ const POINTS = [4, 4, 6, 6, 5, 4, 5, 4]; // mocks/practice.cjs's points per part
         off: await shoham.locator(PRIMARY).isDisabled(),
       };
       check(
-        "5 a part the read ahead failed: its reason, and the bar offers to read it again (with its cost)",
-        failed.items.length === 1 && failed.items[0].includes("הקריאה של החלק נקטעה באמצע.") && failed.bar === "לנסות שוב · כ-$0.14" && !failed.off,
+        "5 a part the read ahead failed: its reason, and the bar offers to read it again (no price)",
+        failed.items.length === 1 && failed.items[0].includes("הקריאה של החלק נקטעה באמצע.") && failed.bar === "לנסות שוב" && !failed.off,
         JSON.stringify(failed),
       );
       await shot(shoham, "ahead-04-failed", { primary: PRIMARY });
@@ -214,7 +214,7 @@ const POINTS = [4, 4, 6, 6, 5, 4, 5, 4]; // mocks/practice.cjs's points per part
       };
       check(
         "6 at the cap the read ahead skips quietly: no failure shown, and לקרוא את הנקודות stays a tap",
-        capped.skipped === "budget" && skip.bar === "לקרוא את הנקודות · כ-$0.14" && !skip.off && skip.failed === 0,
+        capped.skipped === "budget" && skip.bar === "לקרוא את הנקודות" && !skip.off && skip.failed === 0,
         JSON.stringify(skip),
       );
       await shot(shoham, "ahead-05-skipped", { primary: PRIMARY });

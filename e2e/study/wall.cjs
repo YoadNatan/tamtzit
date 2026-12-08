@@ -254,7 +254,7 @@ const boxIn = (loc) => loc.evaluate((el) => {
       a11y.push(...(await snap(noa, out, "j-5-pick")));
       await pick.getByRole("button", { name: /פרמקוקינטיקה/ }).first().click();
       await noa.waitForURL(/x=drafts/, { timeout: 15000 });
-      await noa.getByText("כ-$0.02 · נשמרות לכל הקבוצה · נשארו היום 5").waitFor({ timeout: 15000 });
+      await noa.getByText("נשמרות לכל הקבוצה · נשארו היום 5", { exact: true }).waitFor({ timeout: 15000 });
       a11y.push(...(await snap(noa, out, "j-6-drafts-ask")));
       await noa.locator(".wall-ask").getByRole("button", { name: "לבקש 3 מצחיקות" }).click();
       await noa.locator(".wall-draft").nth(2).waitFor({ timeout: 15000 });

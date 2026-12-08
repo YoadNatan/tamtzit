@@ -83,6 +83,13 @@ const MODEL_NAMES = /Claude|Opus|Sonnet|Haiku|Fable/;
   };
   const shot = async (name, o = {}) => a11y.push(...(await snap(page, out, name, o)));
   const ops = (action) => L.calls.filter((c) => c.fn === `op lab ${action}`);
+  // The new comparison is ready once its material is read and nothing blocks: its button, "להריץ", turns on.
+  const ready = async (ms = 10000) => {
+    await page.waitForFunction(() => {
+      const b = document.querySelector(".ph-foot .a-btn.primary");
+      return b && !b.disabled && b.textContent.trim() === "להריץ";
+    }, null, { timeout: ms });
+  };
   const blind = async (who) => {
     const t = await body();
     expect(!MODEL_NAMES.test(t), `${who}: no model's name before saving`);
@@ -128,14 +135,14 @@ const MODEL_NAMES = /Claude|Opus|Sonnet|Haiku|Fable/;
     await ai.waitFor({ timeout: 5000 });
     expect(!(await ai.isChecked()), "the AI score is under עוד אפשרויות, off by default (OD12)");
     const button = page.locator(".ph-foot .a-btn.primary");
-    await has("להריץ (עד $0.38)");
-    expect(true, "the button's worst case holds the answers and practice's paid checks (2 × $0.004)");
+    await ready();
+    expect(!/\$/.test(await body()), "the button says ״להריץ״, no worst case and no amount on the page");
     await shot("rate-new-practice", { primary: ".ph-foot .a-btn.primary" });
     await button.click();
     await page.waitForURL(/[?&]r=/, { timeout: 10000 });
     const run1 = new URL(page.url()).searchParams.get("r");
     expect(ops("run").at(-1)?.body.judge !== true, "run without the AI score");
-    await has("התשובות בלי שמות. השמות, הזמן והעלות יופיעו אחרי הדירוג.", 15000);
+    await has("התשובות בלי שמות. השמות והזמן יופיעו אחרי הדירוג.", 15000);
     await page.locator(".md-rate").waitFor({ timeout: 15000 });
     await blind("the owner");
     const sw = page.getByRole("group", { name: "התשובות" });
@@ -204,17 +211,17 @@ const MODEL_NAMES = /Claude|Opus|Sonnet|Haiku|Fable/;
     await has("Claude");
     await has("הדירוג שלי 4");
     await has(`הבחירה שלי: תשובה ${first}`);
-    expect(/שניות/.test(await body()) && (await body()).includes("$"), "after saving: the names, the time and the cost (C30)");
+    expect(/שניות/.test(await body()) && !/\$\d/.test(await body()), "after saving: the names and the time, never an amount (C30)");
     expect(L.seen.some((s) => s.run_id === run1 && s.user_id === OWNER && s.rated && s.best_label === first), "the reveal recorded the best pick");
     await shot("rate-owner-revealed");
     // The AI score asked for reaches the op.
     await open("שוהם", "/?v=models&x=new&k=points");
     await page.getByRole("checkbox", { name: /Claude Sonnet 5\.5/ }).waitFor({ timeout: 10000 });
-    await has("להריץ (עד $0.18)");
+    await ready();
     await page.getByText("עוד אפשרויות").click();
     await page.getByRole("checkbox", { name: /גם ציון של AI/ }).check();
-    await has("להריץ (עד $0.24)");
-    expect(true, "the AI score's worst case joins the button's");
+    await ready();
+    expect(!/\$/.test(await body()), "the AI score ticked: still ״להריץ״, no amount");
     await page.locator(".ph-foot .a-btn.primary").click();
     await page.waitForURL(/[?&]r=/, { timeout: 10000 });
     expect(ops("run").at(-1)?.body.judge === true, "the run asks the op for the AI score");

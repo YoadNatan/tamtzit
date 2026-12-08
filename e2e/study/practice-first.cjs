@@ -8,10 +8,10 @@
 //   1. the card after reading, free: ״לתרגל 8 שאלות · בחינם״, ״סט חדש ‹״,
 //      ״סטים על ההרצאה (2) ‹״, the coverage line; the why line (N1) once the
 //      lecture is marked read; the free round asks the unanswered only;
-//   2. make: the bank line, ״ליצור 5 שאלות · כ-$0.20״ (data-usd), the free
+//   2. make: the bank line, ״ליצור 5 שאלות״ (its price only in data-usd), the free
 //      link; one tap → one create of 5, the sticky size kept, ״סט בהכנה״,
 //      its start button → the set's session;
-//   3. prices: the card's price is the create screen's at 5 (sticky types,
+//   3. prices (data-usd, never shown): the card's is the create screen's at 5 (sticky types,
 //      a lecture whose points are still to be read adds their read); the
 //      one tap's create carries the sticky types;
 //   4. the guard: the price went up after the tap → no create, the screen at 5;
@@ -98,7 +98,7 @@ const W = {
   helpRow: "כמה שאלות ביום הקריאה עוזרות לזכור יותר מקריאה חוזרת. מספיקות 5 שאלות. כדאי לפתור אותן שוב למחרת. לפני המבחן, תרגול מכמה הרצאות עדיף על הרצאה אחת שוב ושוב. התקציב לשאלות מתחדש בכל חודש, והשאלות נשארות בבנק. מה שנוצר עכשיו מחכה לכל הקבוצה לפני המבחן, בחינם.",
   budget4: "סיכומים, וגם הנקודות שצריך לדעת שנקראות מהם, ממשיכים עד התקרה.",
   S11: "לתרגל אחרי הקריאה",
-  stopMake: "כאן נוצרות 5 שאלות חדשות, כ-$0.20 מהתקציב של הקבוצה, והן נשמרות לכולם.",
+  stopMake: "כאן נוצרות 5 שאלות חדשות מהתקציב של הקבוצה, והן נשמרות לכולם.",
   guidePaused: "יצירת שאלות מושהית עד סוף החודש. אפשר לתרגל שאלות שכבר יש, וגם זה משלים את הצעד.",
 };
 
@@ -252,12 +252,12 @@ const W = {
   };
   const card = ".pf-after";
   const waitCard = (page, state) => page.locator(state ? `${card}[data-state="${state}"]` : card).waitFor({ timeout: 15000 });
-  /** The create screen's size line at 5 with these sticky types: its price. */
+  /** The create screen's size line at 5 with these sticky types: its price, in data-usd (never shown). */
   const screenPrice = async (who, uid, lid, styles) => {
     const page = await open(who, `/?v=practice&l=${lid}&x=new`, { storage: { ...sticky(uid, { size: 5, styles }), ...tipsOff(uid) } });
     await page.locator(".mk-size-est").waitFor({ timeout: 15000 });
-    await until(async () => /^5 שאלות · כ-\$/.test(await text(page, ".mk-size-est")), 10000, "the size line at 5");
-    return { line: await text(page, ".mk-size-est"), usd: priceOf(await text(page, ".mk-size-est")) };
+    await until(async () => /^5 שאלות · כ-\d+ דק׳$/.test(await text(page, ".mk-size-est")), 10000, "the size line at 5");
+    return { line: await text(page, ".mk-size-est"), usd: Number(await page.locator(".mk-size-est").getAttribute("data-usd")) };
   };
 
   const scenarios = [];
@@ -328,8 +328,8 @@ const W = {
       neu: await text(page, `${card} .pf-links .pf-new`),
     };
     check(
-      "2 make: the why line, the bank line, ״ליצור 5 שאלות · כ-$0.20״ (data-usd 0.2), ״לתרגל 2 שאלות · בחינם״ and ״סט חדש ‹״ as links",
-      got.tip === `${W.N1} הבנתי` && got.bank === W.bank && got.one === "ליצור 5 שאלות · כ-$0.20" && got.usd === "0.2" && got.free === "לתרגל 2 שאלות · בחינם" && got.neu === W.newSet,
+      "2 make: the why line, the bank line, ״ליצור 5 שאלות״ (no price; data-usd 0.2), ״לתרגל 2 שאלות · בחינם״ and ״סט חדש ‹״ as links",
+      got.tip === `${W.N1} הבנתי` && got.bank === W.bank && got.one === "ליצור 5 שאלות" && got.usd === "0.2" && got.free === "לתרגל 2 שאלות · בחינם" && got.neu === W.newSet,
       JSON.stringify(got),
     );
     const cls = await page.locator(`${card} .pf-one`).getAttribute("class");
@@ -370,7 +370,7 @@ const W = {
     const cardUsd = Number(await page.locator(`${card} .pf-one`).getAttribute("data-usd"));
     const cardWords = await text(page, `${card} .pf-one`);
     const scr = await screenPrice("שוהם", SHOHAM, a, steps3);
-    check("3 prices: sticky steps → about $0.50 on the button, the create screen's price at 5", cardUsd === 0.5 && cardWords === "ליצור 5 שאלות · כ-$0.50" && scr.usd === 0.5, `${cardUsd} ${cardWords} | ${scr.line}`);
+    check("3 prices: sticky steps → $0.50 in the button's data-usd (never shown), the create screen's at 5", cardUsd === 0.5 && cardWords === "ליצור 5 שאלות" && scr.usd === 0.5, `${cardUsd} ${cardWords} | ${scr.line}`);
     await page.locator(`${card} .pf-one`).click();
     await until(async () => createsFor(a).length === 1, 20000, "the create");
     const c = createsFor(a)[0].body;
@@ -393,7 +393,7 @@ const W = {
     P.inputs = { perQuestionUsd: 0.05 };
     await page.locator(`${card} .pf-one`).click();
     await until(async () => search(page).get("x") === "new", 10000, "the create screen");
-    await until(async () => /^5 שאלות · כ-\$0\.25/.test(await text(page, ".mk-size-est")), 15000, "the fresh price at 5");
+    await until(async () => Math.abs(Number(await page.locator(".mk-size-est").getAttribute("data-usd")) - 0.25) < 1e-9, 15000, "the fresh price at 5 (data-usd)");
     await page.waitForTimeout(1500);
     const chosen = await page.locator('.mk-size [role="radio"][aria-checked="true"]').getAttribute("aria-label");
     check("4 guard: the price went up after the tap ($0.20 → $0.25): no create, the create screen at 5", tapped === "0.2" && createsFor(lid).length === 0 && chosen === "5 שאלות", `${tapped} ${createsFor(lid).length} ${chosen}`);
@@ -589,7 +589,7 @@ const W = {
     await page.locator('.pf-today[data-state="read"]').waitFor({ timeout: 15000 });
     await page.locator(".pf-today .pf-one").waitFor({ timeout: 8000 }).catch(() => undefined);
     const got2 = { line: await text(page, ".pf-today .pf-line"), one: (await count(page, ".pf-today .pf-one")) ? await text(page, ".pf-today .pf-one") : "", free: (await count(page, ".pf-today .pf-free")) ? await text(page, ".pf-today .pf-free") : "" };
-    check("13 read: with 3 answered ״…וענית רק על 3 שאלות ממנה.״, and the card's action (״ליצור 5 שאלות · כ-$0.20״, ״לתרגל 4 שאלות · בחינם״)", got2.line === "קראת את ״נוגדי קרישה: הפרין״, וענית רק על 3 שאלות ממנה." && got2.one === "ליצור 5 שאלות · כ-$0.20" && got2.free === "לתרגל 4 שאלות · בחינם", JSON.stringify(got2));
+    check("13 read: with 3 answered ״…וענית רק על 3 שאלות ממנה.״, and the card's action (״ליצור 5 שאלות״, no price; ״לתרגל 4 שאלות · בחינם״)", got2.line === "קראת את ״נוגדי קרישה: הפרין״, וענית רק על 3 שאלות ממנה." && got2.one === "ליצור 5 שאלות" && got2.free === "לתרגל 4 שאלות · בחינם", JSON.stringify(got2));
     // Mixed: two lectures of one course read 5 days ago.
     const uid3 = member("גל");
     const c1 = addLecture({ title: "נוגדי קרישה: וורפרין", course: "קורס מעורב" });
@@ -767,7 +767,7 @@ const W = {
     await page.locator(".pf-exam .pf-none").click();
     await page.locator(".pf-sheet .pf-row-go").waitFor({ timeout: 15000 });
     const got = { why: await text(page, ".pf-sheet-why"), rows: (await page.locator(".pf-sheet .pf-row-title").allInnerTexts()).map(norm), go: await text(page, ".pf-sheet .pf-row-go"), paused: await count(page, ".pf-sheet-paused") };
-    check("17 sheet: the budget's why, the lecture without questions, ״ליצור 5 שאלות · כ-$0.20״", got.why === W.why && got.rows.join("|") === "מבחן: הרצאה שלישית" && got.go === "ליצור 5 שאלות · כ-$0.20" && got.paused === 0, JSON.stringify(got));
+    check("17 sheet: the budget's why, the lecture without questions, ״ליצור 5 שאלות״ (no price)", got.why === W.why && got.rows.join("|") === "מבחן: הרצאה שלישית" && got.go === "ליצור 5 שאלות" && got.paused === 0, JSON.stringify(got));
     await shot(page, "sheet");
     await page.keyboard.press("Escape");
     await page.locator(".pf-sheet").waitFor({ state: "detached", timeout: 5000 });
@@ -807,8 +807,8 @@ const W = {
     const scr4 = await screenPrice("יעל", uid, exam.e4, mixed);
     const scr5 = await screenPrice("יעל", uid, exam.e5, mixed);
     check(
-      "17 sheet: each row's price is the create screen's for its lecture (staged cases; points never read: 5 × $0.04 + $0.14; a corrected part: its read added), on its button and in its data-usd",
-      rows.e4 === scr4.usd && rows.e5 === scr5.usd && rows.e4 === 0.34 && priceOf(words.e4) === rows.e4 && priceOf(words.e5) === rows.e5 && words.e5.startsWith("ליצור 5 שאלות · כ-$"),
+      "17 sheet: each row's price is the create screen's for its lecture (staged cases; points never read: 5 × $0.04 + $0.14; a corrected part: its read added), in its data-usd and never on its button",
+      rows.e4 === scr4.usd && rows.e5 === scr5.usd && rows.e4 === 0.34 && words.e4 === "ליצור 5 שאלות" && words.e5 === "ליצור 5 שאלות",
       `${JSON.stringify(rows)} ${JSON.stringify(words)} | ${scr4.line} | ${scr5.line}`,
     );
     // A plan slower than the sheet's 10 s: every row still has a way on, ״סט חדש ‹״ to its create screen.
@@ -880,15 +880,15 @@ const W = {
     const uid = member("ליה");
     let page = await open("ליה", `/?v=practice&l=${lid}&x=new`, { storage: { ...sticky(uid, { size: 5, styles: ["mechanism"] }) } });
     await page.locator(".mk-size-est").waitFor({ timeout: 15000 });
-    await until(async () => (await text(page, ".mk-size-est")) === "5 שאלות · כ-$0.20 · כ-6 דק׳", 10000, "the size line at 5").catch(() => undefined);
+    await until(async () => (await text(page, ".mk-size-est")) === "5 שאלות · כ-6 דק׳", 10000, "the size line at 5").catch(() => undefined);
     const five = await text(page, ".mk-size-est");
     await page.locator(".pf-tip").waitFor({ timeout: 8000 }).catch(() => undefined);
     const t1 = { id: (await count(page, ".pf-tip")) ? await page.locator(".pf-tip").getAttribute("data-tip") : null, text: (await count(page, ".pf-tip")) ? await text(page, ".pf-tip") : "" };
     await shot(page, "make-size-est", { at: ".mk-size-est" });
     await page.locator('.mk-size [role="radio"][aria-label="10 שאלות"]').click();
-    await until(async () => (await text(page, ".mk-size-est")) === "10 שאלות · כ-$0.40 · כ-13 דק׳", 10000, "the size line at 10").catch(() => undefined);
+    await until(async () => (await text(page, ".mk-size-est")) === "10 שאלות · כ-13 דק׳", 10000, "the size line at 10").catch(() => undefined);
     const ten = await text(page, ".mk-size-est");
-    check("19 create: ״5 שאלות · כ-$0.20 · כ-6 דק׳״ and ״10 שאלות · כ-$0.40 · כ-13 דק׳״", five === "5 שאלות · כ-$0.20 · כ-6 דק׳" && ten === "10 שאלות · כ-$0.40 · כ-13 דק׳", `${five} | ${ten}`);
+    check("19 create: ״5 שאלות · כ-6 דק׳״ and ״10 שאלות · כ-13 דק׳״, no price", five === "5 שאלות · כ-6 דק׳" && ten === "10 שאלות · כ-13 דק׳", `${five} | ${ten}`);
     check("19 create: T1 on the first open", t1.id === "T1" && t1.text === `${W.T1} הבנתי`, JSON.stringify(t1));
     await shot(page, "tip-T1", { at: ".pf-tip" });
     // T3: three sets on the lecture this week.
@@ -1093,7 +1093,7 @@ const W = {
       await btn(page, "הבא").click();
       await waitBubble(page, "2 מתוך 2");
       const k2 = { say: await say(page), on: await ringOn(page, `${card} .pf-one`), end: await btn(page, "סיום").count() };
-      check("22 guide: 2 of 2 ends on ״ליצור 5 שאלות״, with what it costs", k2.say === `אין עדיין מספיק שאלות על ההרצאה הזו. ${W.stopMake}` && k2.on && k2.end === 1, JSON.stringify(k2));
+      check("22 guide: 2 of 2 ends on ״ליצור 5 שאלות״, with whose budget it uses (no amount)", k2.say === `אין עדיין מספיק שאלות על ההרצאה הזו. ${W.stopMake}` && k2.on && k2.end === 1, JSON.stringify(k2));
       await shot(page, "guide-after-stop");
       await btn(page, "סיום").click();
       await page.waitForTimeout(500);
@@ -1159,7 +1159,7 @@ const W = {
     const mk = await mini(page);
     db.guideNoWrites = false;
     const MK = [
-      "כמה שאלות: מתחת לבחירה רואים בערך כמה זה עולה וכמה זמן לוקח לפתור.",
+      "כמה שאלות: מתחת לבחירה רואים בערך כמה זמן לוקח לפתור.",
       "כאן רואים אילו סוגי שאלות ייכתבו, וכמה מההרצאה יהיה מכוסה בבנק אחרי הסט.",
       "יצירת הסט נספרת בתקציב החודשי של הקבוצה, והשאלות נשמרות בבנק לכולם.",
     ];

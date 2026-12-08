@@ -561,15 +561,15 @@ const COVERS = (spec, n) =>
     await shoham.waitForURL((u) => u.search === "?v=me");
     check("help from שלי: → שלי, and no privacy row", fromMe === "→ שלי" && !meLinksText.includes("פרטיות"), JSON.stringify({ fromMe, meLinksText }));
 
-    // D2, D4: help, the spend footer; the rows show they open; no privacy row or note
+    // D2, D4: help without a spend footer (the group's use shows only in ״שלי״); the rows show they open; no privacy row or note
     await shoham.goto(`${mock.base}/?v=help`);
     await shoham.locator(".help summary").first().waitFor({ timeout: 10000 });
-    await shoham.getByText("השימוש של הקבוצה החודש: $12.40 מתוך $33").waitFor({ timeout: 10000 });
+    await shoham.waitForTimeout(800); // the footer's own read (the providers' line, with MODELS)
     const chevrons = await shoham.locator(".help summary").evaluateAll((els) => els.map((el) => getComputedStyle(el, "::after").borderBottomWidth));
     const helpText = await shoham.locator("main.help").evaluate((el) => el.textContent);
     check(
-      "D2 help without the privacy note, D4 spend line",
-      chevrons.length >= 8 && chevrons.every((w) => w === "2px") && !/פרטיות: מי רואה מה|לאן החומר הולך/.test(helpText) && (await shoham.locator(".privacy-note, #privacy").count()) === 0,
+      "D2 help without the privacy note, D4 no spend line and no amount (only ״שלי״ shows them)",
+      chevrons.length >= 8 && chevrons.every((w) => w === "2px") && !/פרטיות: מי רואה מה|לאן החומר הולך/.test(helpText) && (await shoham.locator(".privacy-note, #privacy").count()) === 0 && !/השימוש של הקבוצה|[$₪]\s?\d/.test(helpText),
       JSON.stringify(chevrons),
     );
     // The upload row's second sentence, which W's slot turns to the server's once W1 writes there.

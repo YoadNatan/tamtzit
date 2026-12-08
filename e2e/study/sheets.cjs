@@ -244,7 +244,7 @@ const DESK = { width: 1440, height: 900 };
       await page.getByRole("list", { name: "קובץ התשובות, לפי הסדר" }).waitFor({ timeout: 60000 });
       const btn = page.locator(".ph-foot .a-btn.primary");
       const label = norm(await btn.innerText());
-      expect(/^להעלות ולהעתיק · כ-\$\d+\.\d\d$/.test(label), `the price on the button before anything is sent: ${label}`);
+      expect(label === "להעלות ולהעתיק", `the button before anything is sent, no price: ${label}`);
       expect(norm(await page.locator(".x-cost-note").innerText()).startsWith("7 עמודים · לרוב"), "under it: the pages (5 and the answers file's 2) and the minutes");
       const upText = norm(await page.locator("main").innerText());
       for (const said of ["Claude", "OpenAI", "בינה המלאכותית"]) expect(!upText.includes(said), `with pages: nothing about where the pages go (${said})`);

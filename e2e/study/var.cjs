@@ -7,7 +7,7 @@
 //   3. מאיה, דניאל and רוני back a side: while backing is open every phone
 //      shows only "{n} גיבו · הגיבוי יוצג אחרי הבדיקה, מ-3", never bars, never
 //      a backer's name (review SEC-10).
-//   4. שוהם asks VAR (≈ $0.08 and the group's month); רוני asks at the same
+//   4. שוהם asks VAR (no price, no month's spend); רוני asks at the same
 //      moment and gets "נבדק עכשיו במכשיר אחר" with no second reservation
 //      (review SEC-15); the verdict reaches both phones live, the bars
 //      appear (three others backed), the card's backing is closed.
@@ -181,8 +181,8 @@ const boxIn = (loc) => loc.evaluate((el) => {
       /* ── 4. VAR: one at a time, the verdict live, the bars after it ── */
       const shoham = await open("שוהם", `/?v=dispute&d=${d1.id}`);
       await shoham.getByRole("button", { name: "לבדוק מול השקפים", exact: true }).waitFor({ timeout: 10000 });
-      steps.spendLine = (await shoham.locator(".v-var .a-muted").innerText()).trim();
-      expect(/\$0\.08 · השימוש של הקבוצה החודש: \$12\.40 מתוך \$33/.test(steps.spendLine), `the spend line: ${steps.spendLine}`);
+      steps.varText = (await shoham.locator(".v-var").innerText()).replace(/\s+/g, " ").trim();
+      expect(steps.varText.includes("הבדיקה משווה את שתי הטענות לשקפים") && !/\$|השימוש של הקבוצה/.test(steps.varText), `VAR: what it does, no price and no spend line: ${steps.varText}`);
       a11y.push(...(await snap(shoham, out, "v-4-var", { primary: ".ph-foot .a-btn.primary" })));
       db.varDelayMs = 2500;
       await roni.reload();
