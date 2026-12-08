@@ -5,7 +5,6 @@ import { armOneTap } from "../lib/make";
 import { courseCoverage, DAILY_SETS, onePlan, SHEET_PLAN_MS, sheetRow, sheetStop, type CoverageRow, type OnePlan } from "../lib/practiceFirst";
 import { dailyLine, PF } from "../lib/practiceFirstCopy";
 import { isolateLatin } from "../lib/rich";
-import { Price } from "./MakeParts";
 import { Loading, RouteLink, Sheet } from "./Shell";
 import "../styles/practiceFirst.css";
 
@@ -110,7 +109,7 @@ export default function NoQuestionsSheet({ ctx, courseId, onClose }: { ctx: Ctx;
                           })
                         }
                       >
-                        {PF.one} · <Price dollars={own.usd} />
+                        {PF.one}
                       </button>
                     ) : way === "link" ? (
                       <RouteLink to={{ v: "practice", l: r.id, x: "new" }} go={(to) => sheet.closeThen(() => ctx.go(to))} className="a-link pf-row-new">

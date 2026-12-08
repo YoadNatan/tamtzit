@@ -234,10 +234,11 @@ test("the sheet: the first row's plan says the stop once; each row has its own p
   assert.equal(P.sheetRow(plan(), plan({ usd: 0 })), "link", "no price: no one tap");
 });
 
-test("the sheet's row price is the card's: one plan per lecture, priced by onePreview (the create screen's)", () => {
+test("the sheet's row arms the card's price: one plan per lecture, priced by onePreview (the create screen's), never shown", () => {
   const src = readFileSync(join(process.cwd(), "src", "study", "components", "NoQuestionsSheet.tsx"), "utf8");
   assert.ok(src.includes("onePlan(ctx.group.id, r.id, ctx.userId, flags.qtypes, SHEET_PLAN_MS)"), "each row asks its own lecture's plan");
-  assert.ok(src.includes("armOneTap(r.id, own.usd)") && src.includes("data-usd={own.usd}") && src.includes("<Price dollars={own.usd} />"), "the row shows, arms and marks its own plan's price");
+  assert.ok(src.includes("armOneTap(r.id, own.usd)") && src.includes("data-usd={own.usd}"), "the row arms and marks its own plan's price");
+  assert.ok(!src.includes("<Price") && !src.includes("usd("), "and never shows it: the group's amounts show only in ״שלי״");
   assert.ok(!("sheetRowUsd" in P), "no estimate of its own");
 });
 

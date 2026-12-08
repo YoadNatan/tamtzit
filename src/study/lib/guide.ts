@@ -454,7 +454,7 @@ export type WalkStep = {
   select?: string;
   /** A control seen by the whole group, or one that spends the budget: rung,
    *  explained, and the walk ends there. "make": practice first's 5 new
-   *  questions, with their price (MAKE_STOP_LINE, from the button). */
+   *  questions (MAKE_STOP_LINE; never their price). */
   stop?: "group" | "cost" | "make";
   /** What the bubble says when the target is not there. */
   empty?: string;
@@ -468,19 +468,9 @@ export const STOP_LINE = {
 } as const;
 export const MISSING_LINE = "זה לא מופיע כרגע במסך. ננסה בפעם אחרת.";
 
-/** A price as the screens print it ("$0.20", "$1"; practice2.ts's usd, kept here so the guide loads none of the practice client). */
-const dollars = (d: number): string => {
-  const c = Math.round(d * 100);
-  return c % 100 === 0 ? `$${c / 100}` : `$${(c / 100).toFixed(2)}`;
-};
-
-/** Practice first (slice 1): what the button that creates 5 questions does,
- *  with its price as the button shows it (its data-usd), or without one. */
-export function MAKE_STOP_LINE(usd: number | null): string {
-  return usd !== null && usd > 0
-    ? `כאן נוצרות 5 שאלות חדשות, כ-${dollars(usd)} מהתקציב של הקבוצה, והן נשמרות לכולם.`
-    : "כאן נוצרות 5 שאלות חדשות מהתקציב של הקבוצה, והן נשמרות לכולם.";
-}
+/** Practice first (slice 1): what the button that creates 5 questions does
+ *  (no price: the group's amounts show only in ״שלי״). */
+export const MAKE_STOP_LINE = "כאן נוצרות 5 שאלות חדשות מהתקציב של הקבוצה, והן נשמרות לכולם.";
 
 /** The controls the guide never takes a member past: seen live by the whole
  *  group, or paid from the group's budget (docs/study/guide.md, "STOP"). */

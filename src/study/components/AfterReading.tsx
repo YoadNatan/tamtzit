@@ -7,7 +7,6 @@ import { cover, dailyLine, doneToday, free, PF } from "../lib/practiceFirstCopy"
 import { requestStart } from "../lib/practiceSession";
 import type { Making } from "../lib/sets";
 import { lectureSets, makeOpen, SETS } from "../lib/setsCopy";
-import { Price } from "./MakeParts";
 import { RouteLink } from "./Shell";
 import TipLine from "./TipLine";
 import "../styles/practiceFirst.css";
@@ -151,7 +150,7 @@ export default function AfterReading({
       // Without the one tap the free round (when there is one) is the action, and the bank's line goes with the tap.
       primary = one ? (
         <button type="button" className={`${lead} pf-one`} data-usd={plan.usd} onClick={oneTap}>
-          {PF.one} · <Price dollars={plan.usd} />
+          {PF.one}
         </button>
       ) : n > 0 ? (
         freeBtn(true)

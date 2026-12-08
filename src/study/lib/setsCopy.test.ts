@@ -25,7 +25,6 @@ const LINES = [
   C.previewFree(1),
   C.previewDaily(1),
   C.previewDaily(2),
-  C.makeBig("$1.10"),
   C.makeOpen("שוהם", 6, 10),
   C.makeRecent("אתמול", 10, "נועה"),
   C.genTitle("משתנים"),
@@ -83,8 +82,11 @@ const LINES = [
   C.statsNames(["נועה", "עומר"]),
   C.todayRow(2),
   C.lectureSets(3),
-  C.mistakesNew("$0.40"),
 ];
+
+test("no price in any of the sets' words: the group's amounts show only in ״שלי״", () => {
+  for (const line of LINES) assert.doesNotMatch(line, /[$₪]/, line);
+});
 
 test("no second person, no gendered verb, no model's name, never 'נקודות'", () => {
   assert.ok(LINES.length > 100);
@@ -118,7 +120,6 @@ test("the design's strings, pinned", () => {
   assert.equal(C.SETS.gen.resumeCost, "העלות נרשמת על מי שממשיכים");
   assert.equal(C.makeGo(10), "ליצור 10 שאלות");
   assert.equal(C.makeGo(1), "ליצור שאלה אחת");
-  assert.equal(C.about("$0.40"), "כ-$0.40");
   assert.equal(C.previewCover(89), "אחרי הסט: 89% מההרצאה מכוסה בבנק");
   assert.equal(C.previewDaily(1), "אפשר ליצור עוד סט אחד היום");
   assert.equal(C.previewDaily(2), "אפשר ליצור עוד 2 סטים היום");
@@ -149,7 +150,8 @@ test("the design's strings, pinned", () => {
   assert.equal(C.SETS.make.custom, "מספר אחר (עד 40)");
   assert.equal(C.setFail("set not found"), "הסט לא נמצא. אולי נמחק.");
   assert.equal(C.lectureSets(3), "סטים על ההרצאה (3)");
-  assert.equal(C.mistakesNew("$0.40"), "שאלות חדשות על הטעויות · כ-$0.40");
+  assert.equal(C.SETS.entryMistakesNew, "שאלות חדשות על הטעויות");
+  assert.equal(C.SETS.make.big, "זה סט גדול, והוא משתמש ביותר מהתקציב החודשי של הקבוצה.");
   assert.equal(C.SETS.me.names, C.SETS.stats.optin, "the same words in שלי as at the round's end");
 });
 

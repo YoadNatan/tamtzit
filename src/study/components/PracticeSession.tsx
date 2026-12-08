@@ -35,7 +35,7 @@ import { myDangerDue, myRewordings } from "../lib/progress";
 import { BACK_LABEL, type Route } from "../lib/route";
 import { examKindsOf, groupExams, keyOrigins, listExamQuestions, listQuestionsAll, mockGet, notCounted, type KeyOrigin } from "../lib/exams";
 import { PageCrop } from "./ExamParts";
-import { keepAll, usd } from "../lib/practice2";
+import { keepAll } from "../lib/practice2";
 import { answerValue, answerValueInSet } from "../lib/sheetForms";
 import {
   attemptFinish,
@@ -53,9 +53,7 @@ import {
   type Finish,
   type Stats,
 } from "../lib/sets";
-import { genAddReady, genAdded, mistakesNew, setFail, SETS } from "../lib/setsCopy";
-import { DEFAULT_SIZE } from "../lib/make";
-import { expectedQuestionUsd } from "../../../shared/study/practice2";
+import { genAddReady, genAdded, setFail, SETS } from "../lib/setsCopy";
 import SetStats from "./SetStats";
 import FlagSheet from "./FlagSheet";
 import PracticeQuestion from "./PracticeQuestion";
@@ -1132,11 +1130,10 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
       window.scrollTo({ top: 0 });
     };
     // The paid way on from the mistakes (design §5.1, §5.10; flags.sets): a new
-    // set on the lecture that holds most of them, its price in the label (a
-    // set of the default size at the planning rate). The free redo stays the
-    // primary. The set is an ordinary shared one: only the lecture's parts
-    // that hold the mistakes are prefilled (from=m), never the member's points.
-    const mistakesUsd = usd(DEFAULT_SIZE * expectedQuestionUsd());
+    // set on the lecture that holds most of them (no price on it: the group's
+    // amounts show only in ״שלי״). The free redo stays the primary. The set is
+    // an ordinary shared one: only the lecture's parts that hold the mistakes
+    // are prefilled (from=m), never the member's points.
     const mistakesLecture = !flags.sets
       ? null
       : setId
@@ -1243,7 +1240,7 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
               <p className="pq-set-links">
                 {wrong.length && mistakesLecture ? (
                   <button type="button" className="a-link pq-mistakes-new" onClick={() => ctx.go({ v: "practice", l: mistakesLecture, x: "new", from: "m" })}>
-                    {mistakesNew(mistakesUsd)} ‹
+                    {SETS.entryMistakesNew} ‹
                   </button>
                 ) : null}
                 <button
@@ -1264,7 +1261,7 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
             // The paid secondary right under the score (design §5.10), as at a set's end.
             <p className="pq-set-links">
               <button type="button" className="a-link pq-mistakes-new" onClick={() => ctx.go({ v: "practice", l: mistakesLecture, x: "new", from: "m" })}>
-                {mistakesNew(mistakesUsd)} ‹
+                {SETS.entryMistakesNew} ‹
               </button>
             </p>
           ) : null}

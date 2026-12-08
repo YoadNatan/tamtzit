@@ -177,9 +177,6 @@
 .mk-note p {
   margin: 0;
 }
-.mk-price bdi {
-  font-variant-numeric: tabular-nums;
-}
 /* The create button inside the preview: only where the bottom bar is gone (L). */
 .mk-go-in {
   display: none;

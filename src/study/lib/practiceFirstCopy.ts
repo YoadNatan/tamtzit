@@ -4,10 +4,9 @@ import { questionsWord } from "./setsCopy";
  * Every new string of the card after reading, ״היום״'s practice and exam
  * cards, the course's coverage line and the sheet ״הרצאות בלי שאלות״, in the
  * voice of docs/study/COPY.md: gender-neutral, buttons in the infinitive,
- * gershayim, no "!". A price is never written here: the screens put
- * MakeParts' <Price> (״כ-$0.20״, its own LTR run) after these words. Counts go
- * through questionsWord (״שאלה אחת״). The tips' own lines are in
- * shared/study/tips.ts. */
+ * gershayim, no "!". No price is written here or beside these words (the
+ * group's monthly use, in amounts, shows only in ״שלי״). Counts go through
+ * questionsWord (״שאלה אחת״). The tips' own lines are in shared/study/tips.ts. */
 
 /** The budget's why, said once for the sheet and for help's row ״למה ומתי ליצור סט?״ (lib/helpCopy.ts imports it). */
 export const BANK_WHY = "התקציב לשאלות מתחדש בכל חודש, והשאלות נשארות בבנק. מה שנוצר עכשיו מחכה לכל הקבוצה לפני המבחן, בחינם.";
@@ -19,7 +18,7 @@ export const PF = {
   off: "יצירת שאלות כבויה כרגע. אפשר לתרגל שאלות שכבר יש, בחינם.",
   making: "סט בהכנה ‹",
   newSet: "סט חדש ‹",
-  /** Before the price: ״ליצור 5 שאלות · כ-$0.20״. */
+  /** The one tap: ״ליצור 5 שאלות״. */
   one: "ליצור 5 שאלות",
   todayTitle: "תרגול",
   sheetTitle: "הרצאות בלי שאלות",
@@ -50,6 +49,5 @@ export const bankLine = (a: number, b: number): string =>
 export const noneGo = (k: number): string => `הרצאות בלי שאלות · ${k} ‹`;
 export const noneLink = "הרצאות בלי שאלות ‹";
 export const otherExam = (course: string, d: number): string => `וגם ״${course}״ ${inDays(d)} ‹`;
-/** ״סט חדש״'s line under the size: ״5 שאלות · כ-$0.20 · כ-6 דק׳״ (the price between the two). */
-export const sizeHead = (n: number): string => `${questionsWord(n)} · `;
-export const sizeTime = (minutes: number): string => ` · כ-${minutes} דק׳`;
+/** ״סט חדש״'s line under the size: ״5 שאלות · כ-6 דק׳״. */
+export const sizeLine = (n: number, minutes: number): string => `${questionsWord(n)} · כ-${minutes} דק׳`;

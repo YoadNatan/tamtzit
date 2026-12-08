@@ -8,9 +8,10 @@
  *
  * Imported only by the lazy screens (MakeScreen, MakeParts, MakeProgress,
  * and slice B's set screens), never by the slot module features/qsets.tsx:
- * the words stay out of the study entry chunk (design §10). Prices come in
- * as text ("$0.40", practice2.ts usd()) and the screens put them in an LTR
- * <bdi>. The notices' words are section R's (shared/study/notifyCopy.ts). */
+ * the words stay out of the study entry chunk (design §10). No price is
+ * written on these screens: the group's monthly use, in amounts, shows only
+ * in ״שלי״ (Me.tsx). The notices' words are section R's
+ * (shared/study/notifyCopy.ts). */
 
 import { failText } from "./failText";
 
@@ -30,9 +31,6 @@ export const setFail = (code: string): string => SET_FAIL[code] ?? failText(code
 
 /** "שאלה אחת", "10 שאלות". */
 export const questionsWord = (n: number): string => (n === 1 ? "שאלה אחת" : `${n} שאלות`);
-
-/** "כ-$0.40" (the price inside the screen's own LTR bdi). */
-export const about = (usd: string): string => `כ-${usd}`;
 
 export const SETS = {
   entry: "סט חדש",
@@ -73,6 +71,8 @@ export const SETS = {
     offline: "אין חיבור כרגע. המסך יתעדכן כשהחיבור יחזור.",
     loadFail: "המסך לא נטען. כדאי לבדוק את החיבור ולנסות שוב.",
     retry: "לנסות שוב",
+    /** A big set asks first (OD17): words only, never its price. */
+    big: "זה סט גדול, והוא משתמש ביותר מהתקציב החודשי של הקבוצה.",
     bigGo: "ליצור",
     bigNo: "ביטול",
     openGo: "לפתוח את הסט",
@@ -291,7 +291,7 @@ export const SETS = {
 
 /* ── Lines with numbers and names ── */
 
-/** "ליצור 10 שאלות" (the price follows in its own bdi: "· כ-$0.40"). */
+/** "ליצור 10 שאלות". */
 export const makeGo = (n: number): string => `ליצור ${questionsWord(n)}`;
 /** The preview's head: "10 שאלות · משתנים". */
 export const previewHead = (n: number, lecture: string): string => `${questionsWord(n)} · ${lecture}`;
@@ -301,8 +301,6 @@ export const previewCover = (percent: number): string => `אחרי הסט: ${per
 export const previewFree = (n: number): string => (n === 1 ? "בבנק יש שאלה אחת שעוד לא נענתה" : `בבנק יש ${n} שאלות שעוד לא נענו`);
 /** "אפשר ליצור עוד 2 סטים היום" (shown only when k ≤ 2). */
 export const previewDaily = (k: number): string => (k === 1 ? "אפשר ליצור עוד סט אחד היום" : `אפשר ליצור עוד ${k} סטים היום`);
-/** "סט גדול · כ-$1.10 מתקציב הקבוצה" (the price inside the screen's bdi). */
-export const makeBig = (usd: string): string => `סט גדול · כ-${usd} מתקציב הקבוצה`;
 /** The open set on the lecture (D6): "יש סט בהכנה על ההרצאה · מאת שוהם · 6/10". */
 export const makeOpen = (name: string, made: number, want: number): string => `יש סט בהכנה על ההרצאה · מאת ${name} · ${made}/${want}`;
 /** A recent set on the lecture (≤ 7 days): "יש סט מאתמול על ההרצאה · 10 שאלות · מאת נועה". */
@@ -374,8 +372,6 @@ export const shelfHidden = (n: number): string => `הוסתרו (${n})`;
 export const todayRow = (n: number): string => `סטים חדשים בקבוצה (${n})`;
 /** The lecture page's row: "סטים על ההרצאה (3)". */
 export const lectureSets = (n: number): string => `סטים על ההרצאה (${n})`;
-/** The mistakes' paid secondary, its price in the label: "שאלות חדשות על הטעויות · כ-$0.40". */
-export const mistakesNew = (usd: string): string => `${SETS.entryMistakesNew} · ${about(usd)}`;
 
 /* ── "מפת הסט" and the question's sheet ── */
 
