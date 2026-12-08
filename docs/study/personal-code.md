@@ -14,13 +14,13 @@ anonymous Supabase user.
 It amends decision 1 of 17 Nov 2026 ([`DECISIONS-2026-11-17.md`](DECISIONS-2026-11-17.md)).
 Owner steps: [`RELEASE-I1.md`](RELEASE-I1.md).
 
-**Since passkeys** ([`passkey.md`](passkey.md), section I 2, Dec 2026), a
-member signs in with Face ID, Touch ID or a fingerprint instead, and the
-code is the fallback: while health says `"passkeys": true`, its sheet after
-joining and its prompt on the home and the library do not show, and on a
-device that can use passkeys the join screen offers them instead. The code
-still works everywhere, stays on "שלי" and in the opener's list, and keeps
-its switch `codes`; passkeys sign in through its one-time values below.
+**Since names** ([`names.md`](names.md), section I 2, Dec 2026), a member
+signs in on a new device by picking their own name (with a 4-digit lock,
+where they set one). With health's `"names": true`, the join screen's code
+link, its home-screen callout and its "name taken" line give way to the
+names; the code still works (a pasted code or a `#k=` link), stays on "שלי"
+and in the opener's list, and keeps its switch `codes`, which production
+turns off. Names sign in through its one-time values below.
 
 ## What a member sees
 
