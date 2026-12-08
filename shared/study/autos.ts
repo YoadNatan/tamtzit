@@ -4,9 +4,10 @@
  * The screen under ״שלי״ lists, in three sections, everything the app does
  * by itself, with what it costs and its limit. Slice 2 fills ״אישי״: the
  * review switch (the member's own, section D 2), the practice tips (kept on
- * the device, tipsStore) and the key facts of each summary (the app's
- * setting, shown only). Later slices add rows here without moving any; the
- * screen renders whatever autoRows gives. Pure: no React, no database. */
+ * the device, tipsStore) and the key facts of each summary (a switch only
+ * the group's opener flips, in SQL; shown only). Later slices add rows here
+ * without moving any; the screen renders whatever autoRows gives. Pure: no
+ * React, no database. */
 
 import type { Flags } from "./flags.js";
 
@@ -73,7 +74,7 @@ export const AUTOS: readonly AutoRow[] = [
     what: "מסמנים את העובדות המרכזיות בכל סיכום חדש, פעם אחת לכל הקבוצה.",
     cost: "בערך רבע דולר להרצאה",
     cap: "ממשיכים עד התקרה החודשית, יחד עם הסיכום.",
-    note: "את זה מפעילים ומכבים בהגדרות של האפליקציה, לא כאן.",
+    note: "את זה מפעילים ומכבים רק מי שפתחו את הקבוצה.",
     control: "readonly",
   },
 ];

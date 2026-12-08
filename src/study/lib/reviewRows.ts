@@ -2,6 +2,7 @@ import { studyDay } from "../../../shared/study/day";
 import { reviewItems, reviewQuestions, reviewSoonLine, type ReviewRow } from "../../../shared/study/review";
 import { asMinutes, MINUTES_KEY, type Minutes, type QueueItem } from "../../../shared/study/today";
 import { sb } from "./api";
+import { loadHidden } from "./practiceSession";
 
 /* ── Review over time: the reads (slice 2, docs/study/review.md; package RV) ──
  *
@@ -44,25 +45,34 @@ function toRow(x: unknown): ReviewRow | null {
     question_ids: ids,
     cases: ids.map((_, i) => cases[i] === true),
     read_day: date(r.read_day),
+    sat_today: r.sat_today === true,
   };
 }
 
-/** The member's review rows in the group, oldest due first (study_my_review). */
-export async function myReview(groupId: string): Promise<ReviewRow[]> {
-  const { data, error } = await client().rpc("study_my_review", { p_group: groupId });
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The member's review rows in the group, oldest due first (study_my_review).
+ *  The questions she hid on this device (״להסתיר ממני״) go with the read, so
+ *  the database leaves them out of the key questions: never asked, and never
+ *  waited for (ids only: anything else would fail the read; none hidden, the
+ *  key is not sent). */
+export async function myReview(groupId: string, userId: string): Promise<ReviewRow[]> {
+  const hidden = [...loadHidden(userId)].filter((id) => UUID.test(id));
+  const { data, error } = await client().rpc("study_my_review", { p_group: groupId, ...(hidden.length ? { p_hidden: hidden } : {}) });
   if (error) fail(error);
   return (Array.isArray(data) ? data : []).map(toRow).filter((r): r is ReviewRow => r !== null);
 }
 
 /** The after-reading card's ״ענית היום…״ line's end: when this lecture comes back (reviewSoonLine), or null. */
-export async function reviewSoon(groupId: string, lectureId: string): Promise<string | null> {
-  const row = (await myReview(groupId)).find((r) => r.lecture_id === lectureId);
+export async function reviewSoon(groupId: string, userId: string, lectureId: string): Promise<string | null> {
+  const row = (await myReview(groupId, userId)).find((r) => r.lecture_id === lectureId);
   return reviewSoonLine(row, studyDay(Date.now()));
 }
 
-/** ״החזרה של היום״'s review rows (TODAY_SLOTS.review): the steps due by today's study day. */
-export async function reviewToday(groupId: string): Promise<QueueItem[]> {
-  return reviewItems(await myReview(groupId), studyDay(Date.now()));
+/** ״החזרה של היום״'s review rows (TODAY_SLOTS.review): the steps due by today's
+ *  study day, and those sat today (they count toward the day's rows). */
+export async function reviewToday(groupId: string, userId: string): Promise<QueueItem[]> {
+  return reviewItems(await myReview(groupId, userId), studyDay(Date.now()));
 }
 
 /** The minutes chosen on ״היום״ on this device (lib/today.ts's, read here
@@ -75,8 +85,8 @@ export function reviewMinutes(): Minutes {
   }
 }
 
-/** A review session's questions: the row's, as many as today's minutes ask. */
-export const reviewSessionIds = (row: ReviewRow): string[] => reviewQuestions(row, reviewMinutes());
+/** A review session's questions: the row's, as many as today's minutes ask, none hidden on this device. */
+export const reviewSessionIds = (row: ReviewRow, hidden?: ReadonlySet<string>): string[] => reviewQuestions(row, reviewMinutes(), hidden);
 
 export type ReviewPref = { review: boolean; skip: Array<{ id: string; title: string }> };
 

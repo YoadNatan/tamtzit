@@ -193,6 +193,28 @@ test("review rows: 1 a day at 10 minutes, 2 at 20 or 45, the oldest due first; t
   assert.equal(reviewLimit(45), 2);
 });
 
+test("review rows sat today count toward the day's limit, never shown and never rolled over", () => {
+  const sat = (n: number) => item("review", n, { at: "2026-12-08", sat: true });
+  const due = [review(1, "2026-12-06"), review(2, "2026-12-01"), review(3, "2026-12-04")];
+  const at = (xs: QueueItem[], m: number) => cutQueue(xs, m, all);
+  // Two sat at 20 minutes: the day's two are done, the three due wait for tomorrow.
+  assert.deepEqual(at([sat(7), sat(8), ...due], 20).items, []);
+  assert.equal(at([sat(7), sat(8), ...due], 20).rest, 3);
+  // One sat: one more, the oldest due.
+  assert.deepEqual(at([sat(7), ...due], 20).items.map((i) => i.key), ["review:2"]);
+  assert.equal(at([sat(7), ...due], 20).rest, 2);
+  assert.deepEqual(at([sat(7), ...due], 45).items.map((i) => i.key), ["review:2"]);
+  // At 10 minutes one sat is the day's one.
+  assert.deepEqual(at([sat(7), ...due], 10).items, []);
+  // The other rows are not touched; a sat marker is never an item, in the order or in the cut.
+  const mixed = [sat(7), sat(8), item("card", 3), ...due];
+  assert.deepEqual(at(mixed, 20).items.map((i) => i.key), ["card:3"]);
+  assert.deepEqual(ordered(mixed, all).map((i) => i.key), ["card:3", "review:2", "review:3", "review:1"]);
+  assert.deepEqual(at([sat(7)], 20), { items: [], seconds: 0, rest: 0 }, "only a sat row: nothing to do, nothing rolls over");
+  // With the flag off, review rows are not there at all.
+  assert.deepEqual(cutQueue([sat(7), ...due, item("card", 3)], 20, (f) => f !== "review").items.map((i) => i.key), ["card:3"]);
+});
+
 test("review rows are sized to the minutes: 4 questions at 10, 8 at 20 or 45, 75 s each, a case 120; a begun step only what is left", () => {
   assert.equal(REVIEW_SECONDS, 75);
   const one = (it: QueueItem, m: number) => cutQueue([it], m, all);

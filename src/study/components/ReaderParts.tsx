@@ -28,7 +28,11 @@ import "../styles/review.css";
  *    chunk of its own, so the reader never loads it.
  * The slot holds the mode as stored; choosing one here saves it on this
  * device (localStorage, behind try/catch: a refused write keeps the mode
- * until the reader closes) and, for ״חזרה מהזיכרון״, says the toast. */
+ * until the reader closes) and, for ״חזרה מהזיכרון״, says the toast.
+ * ״רק כותרות וטבלאות״ is the device's; ״חזרה מהזיכרון״ is kept with its
+ * lecture ("recall:<lecture>"), so a lecture not read yet never opens
+ * hidden: any other lecture reads normally, and a plain "recall" (kept
+ * before) is read as ״קריאה רגילה״. */
 
 const MODES: ReadonlyArray<{ m: ReadMode; label: string }> = [
   { m: "normal", label: "קריאה רגילה" },
@@ -40,12 +44,14 @@ export const RECALL_ON = "הפסקאות מוסתרות. מנסים להיזכר
 
 /** The mode as the reader shows it, and how a part chooses another. */
 function modeOf({ lx, mode: stored, setMode }: ReaderProps) {
-  const mode: ReadMode = stored === "skim" || stored === "recall" ? stored : "normal";
+  const recall = `recall:${lx.lecture.id}`;
+  const mode: ReadMode = stored === "skim" ? "skim" : stored === recall ? "recall" : "normal";
   const choose = (m: ReadMode) => {
     if (m === mode) return;
-    setMode(m);
+    const keep = m === "recall" ? recall : m;
+    setMode(keep);
     try {
-      localStorage.setItem(MODE_KEY, m);
+      localStorage.setItem(MODE_KEY, keep);
     } catch {
       /* this device only: the mode holds until the reader closes */
     }

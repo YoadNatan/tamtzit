@@ -105,8 +105,9 @@ export type LectureExt = {
   tool?: ReactNode;
   /** Under the title when `top` is empty (RV: the recall nudge); lazy too, as `tool`. */
   titleLine?: ReactNode;
-  /** The reading mode as RV stores it: "skim" (״רק כותרות וטבלאות״) and "recall"
-   *  (״חזרה מהזיכרון״) veil the parts; anything else reads normally. */
+  /** The reading mode as RV stores it: "skim" (״רק כותרות וטבלאות״) veils the parts of
+   *  every lecture, "recall:<lecture>" (״חזרה מהזיכרון״) those of that lecture only;
+   *  anything else reads normally. */
   veil?: string | null;
 };
 

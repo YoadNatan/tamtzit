@@ -538,7 +538,7 @@ The review rows' words live in `shared/study/review.ts` and `today.ts`,
 | The review's end, answers left | השאלות שנשארו יחזרו מחר ב״החזרה של היום״. |
 | The review's end, the fifth step done | סיימת את כל החזרות על ההרצאה. |
 | The review end's link that stops a lecture | לא לחזור על ההרצאה הזו |
-| The stop's toast | ההרצאה לא תחזור ב״החזרה של היום״. אפשר להחזיר אותה ב״אוטומציות״. (with ״ביטול״) |
+| The stop's toast | ההרצאה לא תחזור ב״החזרה של היום״. אפשר להחזיר אותה ב״שלי״ ← ״אוטומציות״. (with ״ביטול״; the same words stay as the end's line, in place of when it comes back) |
 | The review end's button | להמשיך (back to ״היום״, where the next row waits) |
 | After reading, when the lecture comes back | מחר ההרצאה תופיע שוב ב״החזרה של היום״. (or בעוד יומיים…, בעוד {d} ימים…) |
 | The lecture header's button and its sheet | תצוגה (it replaces ״א-״ ״א+״ in the header) |
@@ -549,15 +549,16 @@ The review rows' words live in `shared/study/review.ts` and `today.ts`,
 | Recall turned on, a toast | הפסקאות מוסתרות. מנסים להיזכר, ולוחצים כדי לפתוח. |
 | Recall, at the end of each part | לפתוח הכול |
 | A hidden block in recall | its first 3 words and ״…״ (a sign, not words) |
+| A hidden table in recall, for screen readers | טבלה מוסתרת: {its first header} (with no header: טבלה מוסתרת) |
 | The recall nudge under a read lecture's title (N2) | לחזור על ההרצאה מהזיכרון ‹ |
 | ״שלי״'s row, and the screen's heading | אוטומציות (the row's line: מה קורה בלי לחיצה, ומה כבוי) |
 | Back to ״אוטומציות״ | → לאוטומציות |
-| ״אוטומציות״'s intro | כאן כל מה שקורה בלי לחיצה. מה שעולה כסף כבוי עד שמפעילים אותו, ויש לו תקרה חודשית משלו. |
+| ״אוטומציות״'s intro | כאן כל מה שקורה בלי לחיצה: מה זה עושה, כמה זה עולה ומתי זה נעצר. |
 | ״אוטומציות״'s sections | אישי (slice 2b adds ״לכל הקבוצה״ and ״מה קרה לאחרונה״) |
 | The review row in ״אוטומציות״ | חזרה על הרצאות · הרצאות שקראת חוזרות ב״החזרה של היום״ אחרי יום, 3, 7, 14 ו-30 ימים. · בחינם · עד 2 ביום, 4 או 8 שאלות בכל פעם. |
-| The lectures a member stopped | הרצאות שלא חוזרים עליהן, each with ״להחזיר״ |
+| The lectures a member stopped | הרצאות שלא חוזרים עליהן, each with ״להחזיר״ (for screen readers: להחזיר את ״{lecture}״) |
 | The tips row | טיפים לתרגול · טיפ או תזכורת קצרה, כשזה מתאים. · בחינם · אחד ביום לכל היותר. · נשמר במכשיר הזה. |
-| The key facts row (the app's setting, no switch) | עובדות מרכזיות מכל סיכום · מסמנים את העובדות המרכזיות בכל סיכום חדש, פעם אחת לכל הקבוצה. · בערך רבע דולר להרצאה · ממשיכים עד התקרה החודשית, יחד עם הסיכום. · ״פועל״ or ״כבוי״ · את זה מפעילים ומכבים בהגדרות של האפליקציה, לא כאן. |
+| The key facts row (the group opener's switch, shown only) | עובדות מרכזיות מכל סיכום · מסמנים את העובדות המרכזיות בכל סיכום חדש, פעם אחת לכל הקבוצה. · בערך רבע דולר להרצאה · ממשיכים עד התקרה החודשית, יחד עם הסיכום. · ״פועל״ or ״כבוי״ · את זה מפעילים ומכבים רק מי שפתחו את הקבוצה. |
 | Help's row | חזרה על הרצאות (its text in `helpCopy.ts`) |
 | The lecture's mini-guide, with the flag | ב״תוכן״ עוברים לחלק אחר, וב״תצוגה״ משנים את גודל הטקסט ואת אופן הקריאה, רק אצלך. |
 | How-to ״להגדיל את הטקסט״, with the flag | בהרצאה ״תצוגה״ ← ״א+״, או ״שלי״ ← ״גודל הטקסט״. רק במכשיר הזה. |
@@ -565,6 +566,15 @@ The review rows' words live in `shared/study/review.ts` and `today.ts`,
 
 The key facts row's verbs are impersonal (״מסמנים״, ״ממשיכים״): ״מסמן״ and
 ״ממשיך״ with no subject made the app a masculine subject.
+
+Three of the spec's strings changed after the slice's review, each because
+the code made it untrue: the stop's toast names the path (״אוטומציות״ is a
+row in ״שלי״, and a path is written ״שלי״ ← ״…״); the intro said that what
+costs money is off until switched on, with a cap of its own, while the one
+paid row on the screen, the key facts, is on and shares the summaries' cap;
+and the key facts row's note sent members to app settings that do not exist
+(its switch is the owner's, `points_ahead`, so it names the owner as COPY
+does).
 
 ### New words: uploaded sheets (`sheets.md`, release A0)
 

@@ -522,10 +522,12 @@ function Reader({ route, ctx, lecture, sections, refresh, patchSection, together
   const ext = mergeExt([extW, extK, extA, extM, extN, extV, extJ, extRV]);
 
   /* ── the reading modes (slice 2: RV's ״תצוגה״ ← ״קריאה״ sets ext.veil) ──
-   * The blocks a press opened, by part (`${part}:${anchor}`; `${part}:*` is
-   * ״לפתוח הכול״). Another mode or another lecture starts them shut again. A
+   * Skim is the device's; recall is kept with its lecture ("recall:<id>"),
+   * so another lecture, one not read yet too, opens whole. The blocks a
+   * press opened, by part (`${part}:${anchor}`; `${part}:*` is ״לפתוח
+   * הכול״). Another mode or another lecture starts them shut again. A
    * paragraph a link or a slide marks opens too. */
-  const veil = ext.veil === "skim" || ext.veil === "recall" ? ext.veil : undefined;
+  const veil = ext.veil === "skim" ? "skim" : ext.veil === `recall:${lectureId}` ? "recall" : undefined;
   const veilKey = veil ? `${lectureId}:${veil}` : "";
   const [opened, setOpened] = useState<{ key: string; keys: ReadonlySet<string> }>({ key: "", keys: new Set() });
   const openKeys = opened.key === veilKey ? opened.keys : null;
@@ -536,6 +538,27 @@ function Reader({ route, ctx, lecture, sections, refresh, patchSection, together
   useEffect(() => {
     if (veilKey && deepMark) openBlocks([`${deepMark.part}:${deepMark.anchor}`]);
   }, [veilKey, deepMark, openBlocks]);
+  /** Where the focus goes back to for a moment after a press opened a block from the
+   *  keyboard, or ״לפתוח הכול״ went: every redraw draws the summary's blocks anew (a
+   *  focused one is replaced, and the focus falls to the page), so after each commit,
+   *  while nothing has the focus, the block takes it again; a focus elsewhere ends it. */
+  const keepFocus = useRef<{ sel: string; until: number } | null>(null);
+  useLayoutEffect(() => {
+    const k = keepFocus.current;
+    if (!k) return;
+    const at = document.activeElement;
+    const lost = !at || at === document.body;
+    if (Date.now() > k.until || (!lost && !at.closest(k.sel))) keepFocus.current = null;
+    else if (lost) document.querySelector<HTMLElement>(k.sel)?.focus({ preventScroll: true });
+  });
+  useEffect(() => {
+    const moved = (e: FocusEvent) => {
+      const k = keepFocus.current;
+      if (k && e.target instanceof Element && !e.target.closest(k.sel)) keepFocus.current = null;
+    };
+    document.addEventListener("focusin", moved);
+    return () => document.removeEventListener("focusin", moved);
+  }, []);
 
   // Following: move only when the reader's paragraph changes. A paragraph
   // taller than most of the screen is shown from its top, below the header.
@@ -985,18 +1008,23 @@ function Reader({ route, ctx, lecture, sections, refresh, patchSection, together
                         : undefined
                     }
                     onPress={(a) => {
-                      // A press by keyboard keeps its place: the block is drawn anew when it opens.
-                      const was = document.activeElement instanceof HTMLElement && document.activeElement.dataset.blk === String(a);
+                      // A press by keyboard keeps its place (a shut list item's button is inside the item).
+                      const sel = `[data-part="${s.idx}"] [data-blk="${a}"]`;
+                      if (document.activeElement?.closest(sel)) keepFocus.current = { sel, until: Date.now() + 1000 };
                       openBlocks([`${s.idx}:${a}`]);
-                      if (was)
-                        requestAnimationFrame(() =>
-                          document.querySelector<HTMLElement>(`[data-part="${s.idx}"] [data-blk="${a}"]`)?.focus({ preventScroll: true }),
-                        );
                     }}
                     quiet={veil === "recall"}
                   />
                   {veil === "recall" && !openKeys?.has(all) ? (
-                    <button type="button" className="a-btn ghost small veil-all" onClick={() => openBlocks([all])}>
+                    <button
+                      type="button"
+                      className="a-btn ghost small veil-all"
+                      onClick={() => {
+                        // The button goes with the veil: the focus moves to the part's first block, where reading starts.
+                        keepFocus.current = { sel: `[data-part="${s.idx}"] [data-blk][tabindex]`, until: Date.now() + 1000 };
+                        openBlocks([all]);
+                      }}
+                    >
                       לפתוח הכול
                     </button>
                   ) : null}

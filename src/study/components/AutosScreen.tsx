@@ -5,6 +5,7 @@ import { health } from "../lib/api";
 import { failText } from "../lib/failText";
 import { flags } from "../lib/flags";
 import { reviewPref, type ReviewPref } from "../lib/reviewRows";
+import { isolateLatin } from "../lib/rich";
 import { readTips, setTipsOff } from "../lib/tipsStore";
 import { BackLink, Head } from "./Shell";
 import "../styles/review.css";
@@ -18,12 +19,12 @@ import "../styles/review.css";
  *    once and rolled back with failText's line when the save fails; under it
  *    the lectures she stopped, each with ״להחזיר״.
  *  - ״טיפים לתרגול״: a switch kept on this device (tipsStore).
- *  - ״עובדות מרכזיות מכל סיכום״: the app's setting (health's points_ahead),
- *    its state shown, no switch.
+ *  - ״עובדות מרכזיות מכל סיכום״: a switch only the group's opener flips
+ *    (health's points_ahead), its state shown, no switch here.
  * The rows show at once; the review switch waits for its read, which goes
  * out with health's together. */
 
-const INTRO = "כאן כל מה שקורה בלי לחיצה. מה שעולה כסף כבוי עד שמפעילים אותו, ויש לו תקרה חודשית משלו.";
+const INTRO = "כאן כל מה שקורה בלי לחיצה: מה זה עושה, כמה זה עולה ומתי זה נעצר.";
 const STOPPED = "הרצאות שלא חוזרים עליהן";
 const SWITCH_ID = "rv-review-switch";
 const codeOf = (e: unknown) => (e instanceof Error ? e.message : String(e ?? ""));
@@ -139,9 +140,9 @@ export default function AutosScreen({ ctx }: ScreenProps<"autos">) {
               {pref.skip.map((l, i) => (
                 <li key={l.id}>
                   <span>
-                    <bdi>{l.title}</bdi>
+                    <bdi>{isolateLatin(l.title, `st${l.id}`)}</bdi>
                   </span>
-                  <button type="button" className="a-btn ghost small" onClick={() => bringBack(l.id, i)}>
+                  <button type="button" className="a-btn ghost small" aria-label={`להחזיר את ״${l.title}״`} onClick={() => bringBack(l.id, i)}>
                     להחזיר
                   </button>
                 </li>

@@ -43,6 +43,9 @@ export type QueueItem = {
   chip?: string;
   /** The source's own row, for the session (an update, a tap, a question id …). */
   ref?: Record<string, unknown>;
+  /** A review row she already sat today (study_my_review's sat_today): never
+   *  shown; it counts toward the day's reviewLimit. */
+  sat?: boolean;
 };
 
 /** The table (spec §12.4.T), in priority order. Seconds are the estimate. */
@@ -65,8 +68,9 @@ export const ROWS: ReadonlyArray<{ kind: Kind; step?: 1 | 2; flag: KindFlag; sec
 export const CASE_SECONDS = 120;
 
 /* ── Review rows (slice 2, spec F5) ──
- * At most 1 a day at 10 minutes, 2 at 20 or 45, oldest due first (the rest
- * roll over, and SQL merges a step overdue by more than its own gap); each
+ * At most 1 a day at 10 minutes, 2 at 20 or 45, the rows sat today among
+ * them, oldest due first (the rest roll over, and SQL merges a step overdue
+ * by more than its own gap); each
  * asks 4 key questions at 10 minutes, 8 at 20 or 45, or only those left of
  * a step already begun (never more than the minutes ask), 75 s each, a case
  * 120. */
@@ -108,20 +112,22 @@ export function secondsOf(item: Pick<QueueItem, "kind" | "step" | "seconds">): n
   return r ? r.seconds : 60;
 }
 
-/** The items in the table's order: by row, oldest first inside it, then by key. */
+/** The items in the table's order: by row, oldest first inside it, then by key (a review row sat today is not one). */
 export function ordered(items: readonly QueueItem[], on: (flag: KindFlag) => boolean): QueueItem[] {
   return items
-    .filter((i) => rowOf(i) >= 0 && on(ROWS[rowOf(i)].flag))
+    .filter((i) => !i.sat && rowOf(i) >= 0 && on(ROWS[rowOf(i)].flag))
     .sort((a, b) => rowOf(a) - rowOf(b) || (a.at < b.at ? -1 : a.at > b.at ? 1 : 0) || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
 }
 
 /** The day's cut (spec §12.4.T): priority order, greedy skip, at least one
  *  item. Items whose flag is off never appear. `rest` is what rolls over.
- *  Review rows: only reviewLimit(minutes) of them (the oldest due), each
- *  sized to the questions the minutes ask (its `ref.cases` and `ref.left`). */
+ *  Review rows: only reviewLimit(minutes) a day (the oldest due), less the
+ *  rows already sat today (`sat`: the home and the session cut again after
+ *  each row, and a row sat today is no longer due), each sized to the
+ *  questions the minutes ask (its `ref.cases` and `ref.left`). */
 export function cutQueue(items: readonly QueueItem[], minutes: number, on: (flag: KindFlag) => boolean): { items: QueueItem[]; seconds: number; rest: number } {
   const all: QueueItem[] = [];
-  let reviews = 0;
+  let reviews = on("review") ? items.filter((i) => i.kind === "review" && i.sat).length : 0;
   let later = 0;
   for (const i of ordered(items, on)) {
     if (i.kind !== "review") all.push(i);

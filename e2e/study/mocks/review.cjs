@@ -2,10 +2,12 @@
 // docs/study/review.md), in memory. The shared mock loads it for every
 // script (every plugin in e2e/study/mocks/ is), so a build with
 // VITE_STUDY_REVIEW finds section D 2's two functions in any flow:
-//   rpc/study_my_review   (p_group[, p_now]) the member's review rows, oldest due first:
-//                         only the rows a script seeded, so every other script on the
-//                         set "rv" sees none (slice 1's after-reading line, Today's
-//                         rows and the guide's walks stay as they are);
+//   rpc/study_my_review   (p_group[, p_now, p_hidden]) the member's review rows, oldest due
+//                         first: only the rows a script seeded, so every other script on
+//                         the set "rv" sees none (slice 1's after-reading line, Today's
+//                         rows and the guide's walks stay as they are); the questions in
+//                         p_hidden are not key questions (D2-16b: never asked, never
+//                         counted, and a row with fewer than 3 others has no review);
 //   rpc/study_review_pref (p_group[, p_on, p_lecture, p_skip]) {review, skip: [{id, title}]},
 //                         the stopped lectures newest first (newest last inside, 200 at most).
 // It plays the SQL's rules (supabase/study-schema.sql, D2-4 to D2-6) over the
@@ -17,17 +19,18 @@
 // ״done״ after the fifth); otherwise the step stays open, due tomorrow
 // (״later״), with key_left = the wrong ones and as many more as the step
 // still needs, asked = how many were answered, and question_ids wrong
-// first, then the unanswered, then the right ones. Days are study days
-// (04:00 Israel time; mocks/practiceFirst.cjs's helpers). None while the
-// switch is off; none for a stopped lecture, a deleted one or one not ready.
+// first, then the unanswered, then the right ones. A row moved so is sat
+// today (sat_today true, until nextDay). Days are study days (04:00 Israel
+// time; mocks/practiceFirst.cjs's helpers). None while the switch is off;
+// none for a stopped lecture, a deleted one or one not ready.
 // Errors with the SQL's texts: 'not signed in', 'group not found',
 // 'lecture not found'.
 // Levers, on db.reviewMock:
 //   seed(userId, rows)  the member's rows (partial: lecture_id and question_ids; the rest
 //                       defaults: step 1, due today, read the day before, key_total n,
-//                       key_left min(4, n), asked 0, no case); replaces her rows
+//                       key_left min(4, n), asked 0, no case, not sat today); replaces her rows
 //   nextDay()           every row due tomorrow is due today (its read day a day further
-//                       back): the scripts' "next day"
+//                       back), and none is sat today: the scripts' "next day"
 //   failNext            "study_my_review", "study_review_pref" or true: the next such call
 //                       fails with 'group not found' (one call only)
 //   calls               every call ({ fn, who, body })
@@ -65,10 +68,12 @@ function setup(db) {
             cases: r.cases ?? ids.map(() => false),
             read_day: dateOfDay(toDay(r.read_day ?? due - 1)),
             // The mock's own: the key questions in reading order, the latest answers since the
-            // step was due, and how many of db.practice.answers this row has seen.
+            // step was due, how many of db.practice.answers this row has seen, and the study
+            // day it was last sat (sat_today).
             keys: ids,
             window: new Map(),
             mark,
+            satDay: r.sat_today ? today : null,
           };
         }),
       );
@@ -77,6 +82,7 @@ function setup(db) {
       const today = studyDay(Date.now());
       for (const rows of R.rows.values())
         for (const r of rows) {
+          r.satDay = null;
           if (r.state !== "later" || dayOfDate(r.due_day) > today + 1) continue;
           r.state = "due";
           r.due_day = dateOfDay(today);
@@ -87,19 +93,22 @@ function setup(db) {
   return R;
 }
 
-/** The member's answers since each due row was last read move it (D2-4's rule, played). */
-function advance(db, me) {
+/** The member's answers since each due row was last read move it (D2-4's rule, played); the
+ *  hidden questions are not key questions (D2-16b). */
+function advance(db, me, hidden) {
   const R = db.reviewMock;
   const answers = db.practice?.answers ?? [];
   const today = studyDay(Date.now());
   for (const row of R.rows.get(me) ?? []) {
-    const since = answers.slice(row.mark).filter((a) => a.user_id === me && row.keys.includes(a.question_id));
+    const keys = row.keys.filter((id) => !hidden.has(id));
+    const since = answers.slice(row.mark).filter((a) => a.user_id === me && keys.includes(a.question_id));
     row.mark = answers.length;
     if (row.state !== "due" || !since.length) continue;
+    row.satDay = today;
     for (const a of since) row.window.set(a.question_id, a.correct === true);
-    const need = Math.min(4, row.key_total);
-    const right = [...row.window.values()].filter(Boolean).length;
-    const wrong = row.keys.filter((id) => row.window.get(id) === false);
+    const need = Math.min(4, row.key_total - (row.keys.length - keys.length));
+    const right = keys.filter((id) => row.window.get(id) === true).length;
+    const wrong = keys.filter((id) => row.window.get(id) === false);
     const caseOf = new Map(row.question_ids.map((id, i) => [id, row.cases[i] === true]));
     const order = (ids) => ({ question_ids: ids.slice(0, 8), cases: ids.slice(0, 8).map((id) => caseOf.get(id) === true) });
     if (right >= need && wrong.length === 0) {
@@ -114,7 +123,7 @@ function advance(db, me) {
       continue;
     }
     const ids = [...wrong, ...row.keys.filter((id) => !row.window.has(id)), ...row.keys.filter((id) => row.window.get(id) === true)];
-    Object.assign(row, { state: "later", due_day: dateOfDay(today + 1), key_left: wrong.length + Math.max(0, need - right - wrong.length), asked: row.window.size, ...order(ids) });
+    Object.assign(row, { state: "later", due_day: dateOfDay(today + 1), key_left: wrong.length + Math.max(0, need - right - wrong.length), asked: keys.filter((id) => row.window.has(id)).length, ...order(ids) });
   }
 }
 
@@ -130,13 +139,20 @@ function myReview(db, me, body) {
   if (!me) return { error: "not signed in" };
   if (!member(db, me, body.p_group)) return { error: "group not found" };
   const pref = prefOf(db, me);
-  advance(db, me);
+  const hidden = new Set(Array.isArray(body.p_hidden) ? body.p_hidden : []);
+  advance(db, me, hidden);
   if (!pref.review) return { ok: [] };
+  const today = studyDay(Date.now());
   const live = (id) => db.lectures.some((l) => l.id === id && l.group_id === db.group.id && !l.deleted_at && l.status === "ready");
   const rows = (db.reviewMock.rows.get(me) ?? [])
     .filter((r) => live(r.lecture_id) && !pref.skip.includes(r.lecture_id))
-    .sort((a, b) => (a.due_day !== b.due_day ? (a.due_day < b.due_day ? -1 : 1) : a.lecture_id < b.lecture_id ? -1 : 1))
-    .map(({ keys, window, mark, ...r }) => ({ ...r, question_ids: [...r.question_ids], cases: [...r.cases] }));
+    .map(({ keys, window, mark, satDay, ...r }) => {
+      const total = r.key_total - keys.filter((id) => hidden.has(id)).length;
+      const shown = r.question_ids.map((id, i) => [id, r.cases[i] === true]).filter(([id]) => !hidden.has(id));
+      return { ...r, key_total: total, key_left: Math.min(r.key_left, total), question_ids: shown.map(([id]) => id), cases: shown.map(([, c]) => c), sat_today: satDay === today };
+    })
+    .filter((r) => r.key_total >= 3)
+    .sort((a, b) => (a.due_day !== b.due_day ? (a.due_day < b.due_day ? -1 : 1) : a.lecture_id < b.lecture_id ? -1 : 1));
   return { ok: rows };
 }
 

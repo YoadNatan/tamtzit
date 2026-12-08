@@ -44,7 +44,7 @@ export const TODAY_SLOTS: { again: TodaySlot; pulse: TodaySlot; lane: TodaySlot;
   // G (decision 3: usable early): the private lane's due rounds and catch-ups, from the group's plan.
   lane: async (ctx) => (await import("../lib/laneMine")).laneItems(ctx.group.id, ctx.userId),
   // Slice 2 (docs/study/review.md): a lecture read, back after 1, 3, 7, 14 and 30 days.
-  review: async (ctx) => (await import("../lib/reviewRows")).reviewToday(ctx.group.id),
+  review: async (ctx) => (await import("../lib/reviewRows")).reviewToday(ctx.group.id, ctx.userId),
 };
 
 /** Today (?v=today, "/" with flags.today; run=1 the session). */

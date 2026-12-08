@@ -5,28 +5,36 @@
 // its own member, so none leans on another (7, 10 and 24 share one on purpose):
 //   1-2. ״החזרה של היום״ at 20 and 10 minutes: the review lines after every other row, ״חזרה על
 //        ״{lecture}״״ with ״קראת לפני 9 ימים״, then ״קראת לפני 4 ימים״, the third rolling over,
-//        the chip busy, no new card; at 10 minutes one line, the oldest due;
+//        the chip busy, no new card; at 10 minutes one line, the oldest due; the rows sat today
+//        count toward the day's two (one sat: one more; both: no third);
 //   3. the run: the review row with its label, chip and ״לתרגל״ opens ?v=practice&s=u.<lecture>;
 //      8 questions at 20 minutes and 4 at 10, in the row's order;
 //   4-6. the session's end: all right (the next review in 3 days, the stop link, the row leaves
 //      Today); two wrong (what was left comes back tomorrow, and the next day asks exactly those
 //      two, wrong first); the fifth step (every review done, no stop link);
-//   7. ״לא לחזור על ההרצאה הזו״: the toast with ״ביטול״, which brings it back; stopped again,
-//      Today has no row for it;
+//   7. ״לא לחזור על ההרצאה הזו״: the toast with ״ביטול״, and the end's line saying so, with the
+//      focus, after the toast too; ״ביטול״ brings the lecture, the line and the link back; stopped
+//      again, Today has no row for it;
 //   8-13. ״אוטומציות״: ״שלי״'s row right after the notifications row, the screen (heading, intro,
-//      one section ״אישי״, three rows with what, cost and cap), the stopped lecture and ״להחזיר״,
+//      one section ״אישי״, three rows with what, cost and cap), the stopped lecture (its English
+//      apart) and ״להחזיר״ (named with the lecture),
 //      the review switch (off: no review row on Today), the tips switch (off: no tip after
 //      reading), the facts row (״פועל״, ״כבוי״, no switch);
 //   14-19. the reader: the header ״תוכן״, ״תצוגה״, ״שיתוף״; the sheet (a dialog, focus inside,
 //      ״גודל הטקסט״ then ״קריאה״, ״א+״ as ״שלי״'s size, Escape gives focus back);
 //      ״חזרה מהזיכרון״ (the toast, the first 3 words, tables' header row and first column,
-//      headings, no chips), a press opens a block and a second its actions, ״לפתוח הכול״;
+//      headings, no chips; a shut list item keeps its role, its words a button; a shut table a
+//      button named by its header), a press opens a block and a second its actions, Enter on a
+//      list item's button opens it in place, ״לפתוח הכול״ (the focus to the part's first block);
 //      the mode after a reload and with a storage that throws; ״רק כותרות וטבלאות״;
 //   20. N2 under the title (and not on an unread lecture, a day another tip showed, after
-//      ״הבנתי״, or under the writing note); 21. the after-reading line after 10 answers;
+//      ״הבנתי״, or under the writing note); recall is the lecture's: another opens whole;
+//   21. the after-reading line after 10 answers;
 //   22. (rvr) ״להציג״ ← ״הערות מההקלטה״, the same setting as ״שלי״'s;
 //   23. 320 px: the header's three buttons fit, each a 44 px target; ״אוטומציות״ has no sideways scroll;
-//   24. errors: a failed switch rolls back with failText's line; a failed stop leaves the row.
+//   24. errors: a failed switch rolls back with failText's line; a failed stop leaves the row;
+//   26. a question hidden on this device: the read sends it, the session never asks it, and the
+//      step is done without it (4 key questions, one hidden: 3 right are enough).
 // Without VITE_STUDY_REVIEW (set pf): 25. the header keeps ״א-״ and ״א+״, ״שלי״ has no
 // ״אוטומציות״, ?v=autos lands on Today and s=u.<id> on the lecture's practice with no notice,
 // Today has no review row, the after-reading line is slice 1's, and section D 2 is never called.
@@ -68,9 +76,9 @@ const W = {
   left: "השאלות שנשארו יחזרו מחר ב״החזרה של היום״.",
   allDone: "סיימת את כל החזרות על ההרצאה.",
   stop: "לא לחזור על ההרצאה הזו",
-  stopped: "ההרצאה לא תחזור ב״החזרה של היום״. אפשר להחזיר אותה ב״אוטומציות״.",
+  stopped: "ההרצאה לא תחזור ב״החזרה של היום״. אפשר להחזיר אותה ב״שלי״ ← ״אוטומציות״.",
   undo: "ביטול",
-  intro: "כאן כל מה שקורה בלי לחיצה. מה שעולה כסף כבוי עד שמפעילים אותו, ויש לו תקרה חודשית משלו.",
+  intro: "כאן כל מה שקורה בלי לחיצה: מה זה עושה, כמה זה עולה ומתי זה נעצר.",
   stoppedH: "הרצאות שלא חוזרים עליהן",
   recallOn: "הפסקאות מוסתרות. מנסים להיזכר, ולוחצים כדי לפתוח.",
   nudge: "לחזור על ההרצאה מהזיכרון ‹",
@@ -84,7 +92,7 @@ const AUTOS = [
   { name: "טיפים לתרגול", about: "טיפ או תזכורת קצרה, כשזה מתאים. בחינם · אחד ביום לכל היותר. נשמר במכשיר הזה." },
   {
     name: "עובדות מרכזיות מכל סיכום",
-    about: "מסמנים את העובדות המרכזיות בכל סיכום חדש, פעם אחת לכל הקבוצה. בערך רבע דולר להרצאה · ממשיכים עד התקרה החודשית, יחד עם הסיכום. את זה מפעילים ומכבים בהגדרות של האפליקציה, לא כאן.",
+    about: "מסמנים את העובדות המרכזיות בכל סיכום חדש, פעם אחת לכל הקבוצה. בערך רבע דולר להרצאה · ממשיכים עד התקרה החודשית, יחד עם הסיכום. את זה מפעילים ומכבים רק מי שפתחו את הקבוצה.",
   },
 ];
 /** src/study/lib/veil.ts's firstWords (k = 3): what a shut block shows before its "…". */
@@ -303,6 +311,22 @@ const firstWords = (t) => {
     const rev10 = ten.filter((l) => l.kind === "review");
     check("2 today 10: one review line, the oldest due (A)", rev10.length === 1 && rev10[0].label === label(A.title) && rev10[0].chip === "קראת לפני 9 ימים", JSON.stringify(ten));
     await shot(page, "today-10", { top: true });
+    // The rows sat today count toward the day's two: A sat (its step done), one more at 20 minutes, B;
+    // B sat too, no third (C stays for tomorrow), at 45 minutes neither. (Not its quiz question, qs[0].)
+    for (const q of A.qs.slice(1, 5)) answer(uid, q, Date.now() - 60_000);
+    page = await open("רון", "/?v=today", { storage: { ...minutes(20), ...tipsOff(uid) } });
+    const one = await reviewLabels(page);
+    check("1 today 20: A sat today, one more: B (C rolls over)", JSON.stringify(one) === JSON.stringify([label(B.title)]), JSON.stringify(one));
+    for (const q of B.qs.slice(0, 4)) answer(uid, q, Date.now() - 60_000);
+    page = await open("רון", "/?v=today", { storage: { ...minutes(20), ...tipsOff(uid) } });
+    const two = await reviewLabels(page);
+    const p45 = await open("רון", "/?v=today", { storage: { ...minutes(45), ...tipsOff(uid) } });
+    const two45 = await reviewLabels(p45);
+    check(
+      "1 today 20 and 45: A and B sat today, no third review (C, due today, waits)",
+      two.length === 0 && two45.length === 0 && rowsOf(uid).filter((r) => r.satDay === today()).length === 2,
+      JSON.stringify({ two, two45 }),
+    );
   });
 
   /* ── 3-4. The run, 8 questions in the row's order, all right ── */
@@ -401,25 +425,45 @@ const firstWords = (t) => {
     R.seed(uid, [{ lecture_id: lid, step: 1, due_day: today(), read_day: today() - 1, question_ids: qs }]);
     const page = await open("יעל", `/?v=practice&s=u.${lid}`, { storage: { ...minutes(10), ...tipsOff(uid) } });
     await solve(page);
-    await endLine(page);
+    const line0 = await endLine(page);
     await page.locator(".rv-stop").click();
     await page.locator(".a-toast").waitFor({ timeout: 10000 });
     const toast = { text: await text(page, ".a-toast span"), act: await text(page, ".a-toast .toast-act") };
     const call = lastPref();
     check(
-      "7 stop: the toast ״ההרצאה לא תחזור ב״החזרה של היום״. אפשר להחזיר אותה ב״אוטומציות״.״ with ״ביטול״; study_review_pref stopped it",
+      "7 stop: the toast ״ההרצאה לא תחזור ב״החזרה של היום״. אפשר להחזיר אותה ב״שלי״ ← ״אוטומציות״.״ with ״ביטול״; study_review_pref stopped it",
       toast.text === W.stopped && toast.act === W.undo && call?.body?.p_lecture === lid && call?.body?.p_skip === true && R.prefs.get(uid)?.skip.includes(lid),
       JSON.stringify({ toast, call: call?.body }),
     );
     check("7 stop: the link goes once stopped", (await count(page, ".rv-stop")) === 0, "");
+    const endNow = () =>
+      page.evaluate(() => ({
+        stopped: document.querySelector(".rv-end-stopped")?.textContent ?? null,
+        line: document.querySelector(".rv-end-line")?.textContent ?? null,
+        focus: document.activeElement?.className ?? "",
+      }));
+    await until(async () => (await endNow()).stopped !== null, 5000, "the stopped line").catch(() => undefined);
+    const e1 = await endNow();
+    check("7 stop: the end's line says so in place of when it comes back, and takes the focus", norm(e1.stopped) === W.stopped && e1.line === null && /\brv-end-stopped\b/.test(e1.focus) && line0 === W.next3, JSON.stringify({ line0, e1 }));
     await shot(page, "stop-toast", { at: ".rv-end" });
     await page.locator(".a-toast .toast-act").click();
     await until(async () => (await count(page, ".rv-stop")) === 1, 10000, "the link back");
-    check("7 stop: ״ביטול״ brings it back (p_skip false, the link again)", lastPref()?.body?.p_skip === false && !R.prefs.get(uid).skip.includes(lid), JSON.stringify(lastPref()?.body));
+    await page.waitForTimeout(150);
+    const e2 = await endNow();
+    check(
+      "7 stop: ״ביטול״ brings it back (p_skip false; the line about coming back, the link, the focus on it)",
+      lastPref()?.body?.p_skip === false && !R.prefs.get(uid).skip.includes(lid) && e2.stopped === null && norm(e2.line) === line0 && /\brv-stop\b/.test(e2.focus),
+      JSON.stringify({ pref: lastPref()?.body, e2 }),
+    );
     await page.locator(".rv-stop").click();
     await until(async () => R.prefs.get(uid)?.skip.includes(lid), 10000, "stopped again");
-    // Days later its step would be due: Today has no row for it.
-    Object.assign(rowsOf(uid)[0], { state: "due", due_day: pfMock.dateOfDay(today()) });
+    // The line lasts: the toast comes and goes, the line stays (until the screen does).
+    await page.locator(".a-toast").waitFor({ timeout: 10000 });
+    await page.locator(".a-toast").waitFor({ state: "detached", timeout: 10000 });
+    const e3 = await endNow();
+    check("7 stop: once the toast is gone the line stays", norm(e3.stopped) === W.stopped && (await count(page, ".rv-stop")) === 0, JSON.stringify(e3));
+    // Days later its step would be due (and not sat that day): Today has no row for it.
+    Object.assign(rowsOf(uid)[0], { state: "due", due_day: pfMock.dateOfDay(today()), satDay: null });
     const t = await open("יעל", "/?v=today", { storage: { ...minutes(20), ...tipsOff(uid) } });
     const labels = await reviewLabels(t);
     check("7 stop: stopped again, Today has no row for it (its step due)", !labels.includes(label(title)), JSON.stringify(labels));
@@ -466,6 +510,11 @@ const firstWords = (t) => {
     // 10. The stopped lecture, under ״הרצאות שלא חוזרים עליהן״.
     const listed = (await count(page, ".rv-stopped")) ? { h: await text(page, ".rv-stopped h3"), items: (await page.locator(".rv-stopped li").allInnerTexts()).map(norm) } : null;
     check("10 autos: the stopped lecture under ״הרצאות שלא חוזרים עליהן״, with ״להחזיר״", listed && listed.h === W.stoppedH && listed.items.length === 1 && listed.items[0] === `${stopper.title} להחזיר`, JSON.stringify(listed));
+    const named = await page.evaluate(() => {
+      const li = document.querySelector(".rv-stopped li");
+      return { label: li?.querySelector("button")?.getAttribute("aria-label") ?? "", ltr: [...(li?.querySelectorAll('bdi bdi[dir="ltr"]') ?? [])].map((b) => b.textContent) };
+    });
+    check("10 autos: ״להחזיר״ is named with its lecture, and the title's English sits apart (left to right)", named.label === `להחזיר את ״${stopper.title}״` && named.ltr.length === 1 && named.ltr[0].includes("Statins"), JSON.stringify(named));
     await shot(page, "autos-stopped", { top: true });
     await page.locator(".rv-stopped button", { hasText: "להחזיר" }).click();
     await until(async () => (await count(page, ".rv-stopped")) === 0, 10000, "the list empty");
@@ -715,6 +764,26 @@ const firstWords = (t) => {
     check("16 recall: tables keep their header row and first column, the rest hidden", tables.length >= 3 && tables.every((t) => t.head && t.first && t.rest && t.n > 0), JSON.stringify(tables));
     const c = await counts(page);
     check("16 recall: no chips or notes under the paragraphs (one showed in ״קריאה רגילה״)", chips0 > 0 && c.chips === 0, JSON.stringify({ chips0, c }));
+    // A shut list item stays a list item (no role or tab stop of its own): its words are the button.
+    // A shut table is a button named by its first header.
+    const roles = await page.evaluate(() => {
+      const lis = [...document.querySelectorAll(".summary li.veiled")];
+      return {
+        lis: lis.length,
+        bad: lis
+          .filter((li) => {
+            const b = li.querySelector(":scope > [role=button]");
+            return li.hasAttribute("role") || li.hasAttribute("tabindex") || !b || b.getAttribute("aria-expanded") !== "false" || b.tabIndex !== 0;
+          })
+          .map((li) => li.outerHTML.slice(0, 120)),
+        tables: [...document.querySelectorAll(".summary .veiled-table")].map((t) => `${t.getAttribute("role")}|${t.getAttribute("aria-expanded")}|${t.getAttribute("aria-label")}|${t.tabIndex}`),
+      };
+    });
+    check(
+      "16 recall: a shut list item keeps its role, its words a button (aria-expanded false, a tab stop); a shut table is a button named ״טבלה מוסתרת: {its first header}״",
+      roles.lis > 3 && roles.bad.length === 0 && roles.tables.length >= 3 && roles.tables.every((t) => /^button\|false\|טבלה מוסתרת: \S.*\|0$/.test(t)),
+      JSON.stringify(roles).slice(0, 600),
+    );
     await shot(page, "recall", { top: true });
     // 17. A press opens one block in full; a second press opens its actions.
     const first = page.locator('section.part[data-part="1"] p.veiled').first();
@@ -729,22 +798,51 @@ const firstWords = (t) => {
     await until(async () => (await el.getAttribute("class")).includes("blk-selected"), 5000, "the actions");
     check("17 press: a second press opens its actions (today's press)", (await page.locator(`section.part[data-part="1"] .blk-actions`).count()) === 1, "");
     await shot(page, "recall-open", { at: `section.part[data-part="1"] [data-blk="${blk}"]` });
-    // ״לפתוח הכול״ after part 2 opens all of that part, and only it.
+    // From the keyboard: Enter on a shut list item's button, or on a shut paragraph, opens it, and the focus stays on it
+    // (each redraw draws the blocks anew: the focus must come back after every one). Escape lets the selected block
+    // go first, and each target is scrolled to before it takes the focus: a selected block scrolled away lets go,
+    // which redraws the summary (as it always has), and a block focused just before such a redraw loses the focus.
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300);
+    const byKeyboard = async (target) => {
+      const at = await target.evaluate((b) => ({ part: b.closest("[data-part]").dataset.part, blk: b.closest("[data-blk]").getAttribute("data-blk") }));
+      await target.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(400);
+      await target.focus();
+      await page.keyboard.press("Enter");
+      const el = page.locator(`section.part[data-part="${at.part}"] [data-blk="${at.blk}"]`).first();
+      await until(async () => !(await el.getAttribute("class")).includes("veiled"), 5000, "the block open");
+      await page.waitForTimeout(600);
+      return page.evaluate((x) => {
+        const a = document.activeElement;
+        return { tag: a?.tagName ?? "", ok: a?.getAttribute("data-blk") === x.blk && a?.closest("[data-part]")?.dataset.part === x.part, x };
+      }, at);
+    };
+    const kLi = await byKeyboard(page.locator(".summary li.veiled > .veil-press").first());
+    const kP = await byKeyboard(page.locator('section.part[data-part="3"] p.veiled').first());
+    check("17 keyboard: Enter on a shut list item's button, or on a shut paragraph, opens it in full, the focus on the block", kLi.tag === "LI" && kLi.ok && kP.tag === "P" && kP.ok, JSON.stringify({ kLi, kP }));
+    // ״לפתוח הכול״ after part 2 opens all of that part, and only it; the focus goes to its first block.
     const in3 = await page.locator('section.part[data-part="3"] .veiled').count();
     await page.locator('section.part[data-part="2"] .veil-all').click();
     await page.waitForTimeout(300);
     const left2 = await page.locator('section.part[data-part="2"] .veiled, section.part[data-part="2"] .veiled-table').count();
     check("17 ״לפתוח הכול״: part 2 opens whole, part 3 stays veiled", left2 === 0 && (await page.locator('section.part[data-part="2"] .veil-all').count()) === 0 && (await page.locator('section.part[data-part="3"] .veiled').count()) === in3 && in3 > 0, JSON.stringify({ left2, in3 }));
+    const allFocus = await page.evaluate(() => {
+      const a = document.activeElement;
+      const first = document.querySelector('[data-part="2"] [data-blk][tabindex]');
+      return { part: a?.closest("[data-part]")?.dataset.part ?? null, blk: a?.getAttribute("data-blk") ?? null, first: a === first };
+    });
+    check("17 ״לפתוח הכול״: the button goes, and the focus moves to the part's first block", allFocus.part === "2" && allFocus.blk !== null && allFocus.first, JSON.stringify(allFocus));
     // 18. After a reload the mode is still ״חזרה מהזיכרון״, veiled from the first paint.
     await page.reload();
     await page.locator(".lecture-body [data-blk]").first().waitFor({ timeout: 15000 });
     const first2 = await counts(page);
-    check("18 reload: still ״חזרה מהזיכרון״ (veiled from the first paint)", first2.veiled > 20 && (await page.evaluate(() => localStorage.getItem("study-read-mode"))) === "recall", JSON.stringify(first2));
+    check("18 reload: still ״חזרה מהזיכרון״ (veiled from the first paint), kept with the lecture", first2.veiled > 20 && (await page.evaluate(() => localStorage.getItem("study-read-mode"))) === `recall:${L}`, JSON.stringify(first2));
     await chooseMode(page, "קריאה רגילה");
     check("18 back to ״קריאה רגילה״: nothing veiled", (await counts(page)).veiled === 0, "");
     // With a storage that throws (on the mode's key): the reader opens in ״קריאה רגילה״, and the sheet still switches.
     const throwing = await reader("שחר", {
-      storage: { ...tipsOff(uid), "study-read-mode": "recall" },
+      storage: { ...tipsOff(uid), "study-read-mode": `recall:${L}` },
       init: () => {
         const get = Storage.prototype.getItem;
         const set = Storage.prototype.setItem;
@@ -822,6 +920,22 @@ const firstWords = (t) => {
     const toast = await text(page, ".a-toast span");
     await page.waitForTimeout(300);
     check("20 nudge: pressing it turns recall on with its toast, and the line goes", toast === W.recallOn && (await counts(page)).veiled > 20 && (await count(page, '.pf-tip[data-tip="N2"]')) === 0, JSON.stringify({ toast }));
+    // Recall is kept with its lecture: another one, not read yet, opens whole; back here, still veiled.
+    const other = addLecture("נוגדי היסטמין (Antihistamines)");
+    const drawn = async (lid) => {
+      await page.goto(`${mock.base}/?v=lecture&l=${lid}`);
+      await page.locator(".lecture-body [data-blk]").first().waitFor({ timeout: 15000 });
+      await page.waitForTimeout(500);
+      return counts(page);
+    };
+    const elsewhere = await drawn(other);
+    const backHere = await drawn(L);
+    const keptAs = await page.evaluate(() => localStorage.getItem("study-read-mode"));
+    check(
+      "20 nudge: recall is this lecture's: another lecture opens whole, and this one is still veiled",
+      elsewhere.veiled === 0 && elsewhere.tables === 0 && elsewhere.all === 0 && backHere.veiled > 20 && keptAs === `recall:${L}`,
+      JSON.stringify({ elsewhere, backHere, keptAs }),
+    );
     // Not on an unread lecture.
     const uid2 = member("עדי");
     page = await reader("עדי", { storage: {} });
@@ -926,6 +1040,28 @@ const firstWords = (t) => {
     );
   });
 
+  /* ── 26. A question hidden on this device ── */
+  scenario(26, "hidden question", async () => {
+    const uid = member("שגיא");
+    const lid = addLecture("נוגדי פטריות (Antifungals)");
+    // Four key questions, the first hidden (״להסתיר ממני״ on this device): three are the step.
+    const qs = addQuestions(lid, 4);
+    read(uid, lid, daysAgo(1));
+    R.seed(uid, [{ lecture_id: lid, step: 1, due_day: today(), read_day: today() - 1, question_ids: qs }]);
+    const page = await open("שגיא", `/?v=practice&s=u.${lid}`, { storage: { ...minutes(10), ...tipsOff(uid), [`study-question-hidden:${uid}`]: JSON.stringify([qs[0], "x-not-an-id"]) } });
+    const r = await solve(page);
+    const line = await endLine(page);
+    const mine = R.calls.filter((c) => c.fn === "study_my_review" && c.who === uid);
+    const others = R.calls.filter((c) => c.fn === "study_my_review" && c.who !== uid && c.body && "p_hidden" in c.body);
+    check(
+      "26 hidden: every read sends the device's hidden question (ids only); no other member's read sends any",
+      mine.length >= 2 && mine.every((c) => JSON.stringify(c.body.p_hidden) === JSON.stringify([qs[0]])) && others.length === 0,
+      JSON.stringify({ mine: mine.map((c) => c.body), others: others.length }),
+    );
+    check("26 hidden: the session asks the other three, never the hidden one", r.stems.length === 3 && r.positions[0] === "שאלה 1 מתוך 3" && r.stems.every((x, i) => x === stemOf(qs[i + 1])), JSON.stringify(r));
+    check("26 hidden: three right without it are the step (the next review in 3 days)", line === W.next3 && rowsOf(uid)[0].step === 2, JSON.stringify({ line, step: rowsOf(uid)[0].step }));
+  });
+
   /* ── 25. Without the flag ── */
   const flagOff = async () => {
     const uid = member("פלג");
@@ -935,7 +1071,7 @@ const firstWords = (t) => {
     read(uid, lid, Date.now() - 20 * 60_000);
     qs.slice(0, 10).forEach((q, i) => answer(uid, q, Math.max(dayStart(today()) + 1000 * i, Date.now() - 10 * 60_000 + 1000 * i)));
     R.seed(uid, [{ lecture_id: lid, step: 1, due_day: today(), read_day: today() - 1, question_ids: qs.slice(0, 8) }]);
-    let page = await reader("פלג", { storage: { ...tipsOff(uid), "study-read-mode": "recall" } });
+    let page = await reader("פלג", { storage: { ...tipsOff(uid), "study-read-mode": `recall:${L}` } });
     const btns = await headButtons(page);
     check("25 off: the header has ״א-״ and ״א+״ and no ״תצוגה״; nothing veiled with a stored mode", JSON.stringify(btns) === JSON.stringify(["תוכן", "א-", "א+", "שיתוף"]) && (await counts(page)).veiled === 0, JSON.stringify(btns));
     await shot(page, "header-off", { top: true });

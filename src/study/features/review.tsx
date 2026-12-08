@@ -13,17 +13,19 @@ import type { LectureCtx, LectureExt, ScreenProps } from "./types";
  * lazy chunk, which also saves a chosen mode and says the toast; the reader
  * gives them a Suspense boundary (LectureView, F). The mode is read here,
  * once, as stored, so a stored one veils the parts from the first frame:
- * the reader veils them by `ext.veil` (F's), reading any value but "skim"
- * and "recall" as ״קריאה רגילה״. It is this device's (localStorage, read
- * behind try/catch). Without the flag: nothing, and the reader keeps ״א-״
- * and ״א+״. ?v=autos (״אוטומציות״, F7) is AutosRoute, a part too, whose
+ * the reader veils them by `ext.veil` (F's): "skim" every lecture,
+ * "recall:<lecture>" that lecture only (recall kept for the device hid
+ * every lecture opened after it, unread ones too), anything else ״קריאה
+ * רגילה״. It is this device's (localStorage, read behind try/catch).
+ * Without the flag: nothing, and the reader keeps ״א-״ and ״א+״.
+ * ?v=autos (״אוטומציות״, F7) is AutosRoute, a part too, whose
  * screen is a lazy chunk of its own (allowed() sends the route home without
  * the flag). */
 
 export type ReadMode = "normal" | "skim" | "recall";
 export const MODE_KEY = "study-read-mode";
-/** What the reader's parts get: the lecture, and the mode as stored. */
-export type ReaderProps = { lx: LectureCtx; mode: string | null; setMode: (m: ReadMode) => void };
+/** What the reader's parts get: the lecture, and the mode as stored ("skim", "recall:<lecture>"…). */
+export type ReaderProps = { lx: LectureCtx; mode: string | null; setMode: (m: string) => void };
 
 type Parts = typeof import("../components/ReaderParts");
 /** One of RV's parts, loaded lazily from components/ReaderParts.tsx (tried once more on a dropped connection). */

@@ -39,7 +39,7 @@ test("slice 2's rows: ״אישי״ has review, tips and the summary's key facts,
   );
   assert.deepEqual(
     [by.points.name, by.points.cost, by.points.note],
-    ["עובדות מרכזיות מכל סיכום", "בערך רבע דולר להרצאה", "את זה מפעילים ומכבים בהגדרות של האפליקציה, לא כאן."],
+    ["עובדות מרכזיות מכל סיכום", "בערך רבע דולר להרצאה", "את זה מפעילים ומכבים רק מי שפתחו את הקבוצה."],
   );
   assert.deepEqual({ ...AUTO_STATE }, { on: "פועל", off: "כבוי" });
 });

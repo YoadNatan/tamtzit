@@ -35,6 +35,9 @@ export type ReviewRow = {
   cases: boolean[];
   /** The study day she read the lecture. */
   read_day: string;
+  /** She worked on the lecture's review today (a step done today, or the open
+   *  one answered today): ״החזרה של היום״ counts it toward the day's rows. */
+  sat_today: boolean;
 };
 
 /** "מחר", "בעוד יומיים", "בעוד {d} ימים" (practiceFirstCopy's rule; shared cannot import src). */
@@ -47,26 +50,34 @@ export function reviewChip(days: number): string {
 }
 
 /** ״החזרה של היום״'s review items: the rows due by `today` (a study day), each
- *  a session on its lecture (scope u.<lecture>). today.ts's cutQueue keeps
- *  the oldest due of them and sizes each to the minutes. */
+ *  a session on its lecture (scope u.<lecture>), and the rows sat today, as
+ *  items marked `sat` that are never shown. today.ts's cutQueue keeps the
+ *  oldest due of them, as many as the day has left, and sizes each to the
+ *  minutes. */
 export function reviewItems(rows: readonly ReviewRow[], today: number): QueueItem[] {
   return rows
-    .filter((r) => r.state === "due")
-    .map((r) => ({
-      key: `review:${r.lecture_id}`,
-      kind: "review" as const,
-      seconds: 0,
-      at: r.due_day,
-      example: r.title,
-      chip: reviewChip(today - dayOfDate(r.read_day)),
-      ref: { route: { v: "practice", s: `u.${r.lecture_id}` }, cases: r.cases, left: r.asked > 0 ? r.key_left : undefined, lecture: r.lecture_id },
-    }));
+    .filter((r) => r.state === "due" || r.sat_today)
+    .map((r) =>
+      r.sat_today
+        ? { key: `review:${r.lecture_id}`, kind: "review" as const, seconds: 0, at: r.due_day, sat: true }
+        : {
+            key: `review:${r.lecture_id}`,
+            kind: "review" as const,
+            seconds: 0,
+            at: r.due_day,
+            example: r.title,
+            chip: reviewChip(today - dayOfDate(r.read_day)),
+            ref: { route: { v: "practice", s: `u.${r.lecture_id}` }, cases: r.cases, left: r.asked > 0 ? r.key_left : undefined, lecture: r.lecture_id },
+          },
+    );
 }
 
 /** The questions a review session asks at these minutes: 4 at 10, 8 at 20 or
- *  45, or only those left of a step already begun. */
-export function reviewQuestions(row: Pick<ReviewRow, "question_ids" | "asked" | "key_left">, minutes: number): string[] {
-  return row.question_ids.slice(0, reviewAsk(minutes, row.asked > 0 ? row.key_left : undefined));
+ *  45, or only those left of a step already begun; those hidden on this
+ *  device (״להסתיר ממני״) left out before the cut. */
+export function reviewQuestions(row: Pick<ReviewRow, "question_ids" | "asked" | "key_left">, minutes: number, hidden?: ReadonlySet<string>): string[] {
+  const ids = hidden ? row.question_ids.filter((id) => !hidden.has(id)) : row.question_ids;
+  return ids.slice(0, reviewAsk(minutes, row.asked > 0 ? row.key_left : undefined));
 }
 
 /** The session's end line, from the lecture's row before and after it (null

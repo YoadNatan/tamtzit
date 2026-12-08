@@ -72,13 +72,13 @@ export default function AfterReading({
     if (!answeredEnough) return;
     let alive = true;
     import("../lib/reviewRows")
-      .then((m) => m.reviewSoon(groupId, lectureId))
+      .then((m) => m.reviewSoon(groupId, ctx.userId, lectureId))
       .then((line) => alive && setSoon(line))
       .catch(() => undefined);
     return () => {
       alive = false;
     };
-  }, [groupId, lectureId, answeredEnough]);
+  }, [groupId, lectureId, ctx.userId, answeredEnough]);
 
   const lecture = step?.lecture ?? null;
   if (failed || (step && !lecture)) return <>{fallback}</>;

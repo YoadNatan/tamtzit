@@ -1041,6 +1041,20 @@ html:has(.a-sheet) .lecture-body {
   margin-inline-start: 0.2em;
   color: var(--muted);
 }
+/* A shut list item's words are its button, as wide as the item and 44 px
+   tall (the item keeps the list's role). */
+.summary .veil-press {
+  display: block;
+  min-height: var(--hit);
+}
+.summary .veil-press:focus {
+  outline: none;
+}
+.summary .veil-press:focus-visible {
+  border-radius: var(--r-sm);
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
 .summary .clamp-line {
   display: -webkit-box;
   -webkit-box-orient: vertical;

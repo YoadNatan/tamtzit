@@ -97,6 +97,17 @@ function hastText(node: HastNode | undefined): string {
   return (node.children ?? []).map(hastText).join("");
 }
 
+/** A table's first header cell, as its name while ״חזרה מהזיכרון״ shuts it. */
+function firstHeader(node: HastNode | undefined): string {
+  if (!node) return "";
+  if (node.tagName === "th") return hastText(node).replace(/\s+/g, " ").trim();
+  for (const c of node.children ?? []) {
+    const t = firstHeader(c);
+    if (t) return t;
+  }
+  return "";
+}
+
 function anchorOf(node: unknown): number | undefined {
   const v = (node as HastNode | undefined)?.properties?.dataBlk;
   return typeof v === "number" ? v : undefined;
@@ -376,10 +387,29 @@ export default function SummaryView({
       // ״רק כותרות וטבלאות״: an item of a shut list shows one line (its list shows only the first).
       const line = mode === "skim" && shut(node);
       const more = line ? null : after(node);
+      if (words !== null) {
+        // A shut item stays a list item (the whole item is the tap's 44 px); its words are the
+        // button, which the keyboard reaches and a screen reader names (its click reaches the item).
+        const { tabIndex, onKeyDown, ...item } = blockProps(node, undefined, "veiled") as ReturnType<typeof blockProps> & {
+          tabIndex?: number;
+          onKeyDown?: (e: KeyboardEvent<HTMLElement>) => void;
+        };
+        return (
+          <>
+            <li dir="rtl" {...item}>
+              <span className="veil-press" role="button" aria-expanded={false} tabIndex={tabIndex} onKeyDown={onKeyDown}>
+                {veiledText(words, node)}
+              </span>
+              {extras(node)}
+            </li>
+            {more ? <li className="blk-extras">{more}</li> : null}
+          </>
+        );
+      }
       return (
         <>
-          <li dir="rtl" {...blockProps(node, undefined, words !== null ? "veiled" : undefined)}>
-            {words !== null ? veiledText(words, node) : line ? <div className="clamp-line">{inline(children)}</div> : inline(children)}
+          <li dir="rtl" {...blockProps(node)}>
+            {line ? <div className="clamp-line">{inline(children)}</div> : inline(children)}
             {line ? null : extras(node)}
           </li>
           {more ? <li className="blk-extras">{more}</li> : null}
@@ -400,16 +430,23 @@ export default function SummaryView({
     em: ({ children }) => <em>{inline(children)}</em>,
     td: ({ children }) => <td dir="rtl">{inline(children)}</td>,
     th: ({ children }) => <th dir="rtl">{inline(children)}</th>,
-    table: ({ children, node }) => (
-      <>
-        {/* ״חזרה מהזיכרון״: the header row and the first column until a press. */}
-        <div {...blockProps(node, "table-wrap", mode === "recall" && shut(node) ? "veiled-table" : undefined)}>
-          <table dir="rtl">{children}</table>
-          {extras(node)}
-        </div>
-        {after(node)}
-      </>
-    ),
+    table: ({ children, node }) => {
+      // ״חזרה מהזיכרון״: the header row and the first column until a press; a button named by its first header.
+      const veiled = mode === "recall" && shut(node);
+      const head = veiled ? firstHeader(node as HastNode) : "";
+      return (
+        <>
+          <div
+            {...(veiled ? { role: "button", "aria-expanded": false, "aria-label": head ? `טבלה מוסתרת: ${head}` : "טבלה מוסתרת" } : {})}
+            {...blockProps(node, "table-wrap", veiled ? "veiled-table" : undefined)}
+          >
+            <table dir="rtl">{children}</table>
+            {extras(node)}
+          </div>
+          {after(node)}
+        </>
+      );
+    },
     blockquote: ({ children, node }) => {
       const first = textOf(children).trim();
       const cls = CALLOUTS.find(([re]) => re.test(first))?.[1] ?? "a-callout quiet";

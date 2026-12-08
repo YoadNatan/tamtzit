@@ -143,8 +143,9 @@ const firstWords = (text: string, n = 8) => {
 const codeOf = (e: unknown) => (e instanceof Error ? e.message : String(e ?? ""));
 
 /** The scope's questions: every one, active or not (pickQueue takes the active ones).
- *  A review step's come from its row (study_my_review), read by the screen first. */
-async function scopeQuestions(scope: S.Scope, groupId: string, review?: ReviewRow | null): Promise<PublicQuestion[]> {
+ *  A review step's come from its row (study_my_review), read by the screen first,
+ *  without those hidden on this device. */
+async function scopeQuestions(scope: S.Scope, groupId: string, review?: ReviewRow | null, hidden?: ReadonlySet<string>): Promise<PublicQuestion[]> {
   switch (scope.kind) {
     case "lecture":
       return listLectureQuestions(scope.lecture);
@@ -190,9 +191,10 @@ async function scopeQuestions(scope: S.Scope, groupId: string, review?: ReviewRo
     }
     case "review": {
       // A lecture's review step (slice 2): its key questions in the row's order, as many as today's
-      // minutes ask. Without a row (a saved session resuming) none: the saved ids are loaded by id.
+      // minutes ask, the hidden left out before the cut (pickQueue would drop them after it, leaving
+      // the step short). Without a row (a saved session resuming) none: the saved ids are loaded by id.
       if (!review || review.state !== "due") return [];
-      const ids = (await import("../lib/reviewRows")).reviewSessionIds(review);
+      const ids = (await import("../lib/reviewRows")).reviewSessionIds(review, hidden);
       const at = new Map(ids.map((x, i) => [x, i]));
       const qs = ids.length ? sheetSafe(await listQuestionsByIds(ids)) : [];
       return qs.sort((a, b) => (at.get(a.id) ?? 0) - (at.get(b.id) ?? 0));
@@ -335,15 +337,15 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
   const newRound = useCallback(
     async (timed: boolean, pick?: S.SessionPick): Promise<{ data: Data; state: S.SessionState | null }> => {
       if (!scope) return { data: { byId: {}, candidates: [], latest: new Map(), mistakes: [], hidden: new Set(), ...NO_AGAIN }, state: null };
+      const hidden = S.loadHidden(ctx.userId);
       const [candidates, latest, mistakes, more, signals] = await Promise.all([
-        scopeQuestions(scope, groupId, reviewBefore.current),
+        scopeQuestions(scope, groupId, reviewBefore.current, hidden),
         myLatest(groupId),
         myMistakes(groupId),
         againOf(scope, groupId),
         // The group's signal (section U, Q10), for a member the night counted; none without the pulse.
         flags.pulse ? pulseReady(groupId).then((cut) => (cut ? getSignals(groupId) : undefined)).catch(() => undefined) : Promise.resolve(undefined),
       ]);
-      const hidden = S.loadHidden(ctx.userId);
       const byId = Object.fromEntries(candidates.map((q) => [q.id, q]));
       const ids = S.pickQueue({
         key,
@@ -393,7 +395,7 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
       }
       if (scope.kind === "review") {
         // The lecture's row now: nothing due (an old link, a step already sat today) opens its practice (D-12).
-        const row = (await (await import("../lib/reviewRows")).myReview(groupId)).find((x) => x.lecture_id === scope.lecture) ?? null;
+        const row = (await (await import("../lib/reviewRows")).myReview(groupId, ctx.userId)).find((x) => x.lecture_id === scope.lecture) ?? null;
         if (!alive) return;
         if (!row || row.state !== "due") return ctx.go({ v: "practice", l: scope.lecture }, { replace: true });
         reviewBefore.current = row;

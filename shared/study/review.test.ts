@@ -24,6 +24,7 @@ const row = (o: Partial<ReviewRow> = {}): ReviewRow => ({
   question_ids: ids(8),
   cases: Array(8).fill(false),
   read_day: date(TODAY - 1),
+  sat_today: false,
   ...o,
 });
 
@@ -67,6 +68,27 @@ test("reviewItems: only the rows due, oldest due first by `at`, each a session o
   assert.deepEqual(reviewItems([], TODAY), []);
 });
 
+test("reviewItems: a row sat today comes as a `sat` marker, never shown, whatever its state", () => {
+  const rows = [
+    row({ lecture_id: "a" }),
+    // The open step answered today: due tomorrow.
+    row({ lecture_id: "b", state: "later", due_day: date(TODAY + 1), asked: 2, sat_today: true }),
+    // A step done today: the next one later.
+    row({ lecture_id: "c", state: "later", step: 3, due_day: date(TODAY + 7), sat_today: true }),
+    // The fifth done today.
+    row({ lecture_id: "d", state: "done", step: 5, sat_today: true }),
+    row({ lecture_id: "e", state: "later", due_day: date(TODAY + 1) }),
+  ];
+  const items = reviewItems(rows, TODAY);
+  assert.deepEqual(items.map((i) => [i.key, i.sat === true]), [
+    ["review:a", false],
+    ["review:b", true],
+    ["review:c", true],
+    ["review:d", true],
+  ]);
+  assert.deepEqual(items[1], { key: "review:b", kind: "review", seconds: 0, at: date(TODAY + 1), sat: true }, "no title, chip or route: nothing to show");
+});
+
 test("reviewQuestions: 4 at 10 minutes, 8 at 20 or 45; a begun step only what is left, never more than the minutes ask", () => {
   assert.deepEqual(reviewQuestions(row(), 10), ids(4));
   assert.deepEqual(reviewQuestions(row(), 20), ids(8));
@@ -75,6 +97,15 @@ test("reviewQuestions: 4 at 10 minutes, 8 at 20 or 45; a begun step only what is
   assert.deepEqual(reviewQuestions(row({ asked: 5, key_left: 6 }), 10), ids(4));
   assert.deepEqual(reviewQuestions(row({ asked: 0, key_left: 2 }), 10), ids(4), "nothing asked yet: the minutes'");
   assert.deepEqual(reviewQuestions(row({ question_ids: ids(3), cases: [false, false, false] }), 20), ids(3), "only the ones it has");
+});
+
+test("reviewQuestions: the questions hidden on this device are left out before the cut", () => {
+  const hidden = new Set(["q1", "q3"]);
+  assert.deepEqual(reviewQuestions(row(), 10, hidden), ["q2", "q4", "q5", "q6"]);
+  assert.deepEqual(reviewQuestions(row(), 20, hidden), ["q2", "q4", "q5", "q6", "q7", "q8"]);
+  assert.deepEqual(reviewQuestions(row({ asked: 2, key_left: 2 }), 20, hidden), ["q2", "q4"]);
+  assert.deepEqual(reviewQuestions(row(), 10, new Set()), ids(4));
+  assert.deepEqual(reviewQuestions(row(), 10, new Set(ids(8))), [], "all hidden: nothing to ask");
 });
 
 test("the session's end: the next review in {gap} days, all done, or the rest tomorrow", () => {
