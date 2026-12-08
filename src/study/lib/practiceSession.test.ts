@@ -480,9 +480,6 @@ test("generation (practiceGenerate.ts): the parts a phone writes, the latest rou
 
   // study_question_round's target: one per 2.5 slides, 6 to 25 (the antiparasitics deck's 38 slides: 15).
   assert.deepEqual([5, 20, 38, 100].map(G.roundSize), [6, 8, 15, 25]);
-  // P3's estimate: $0.019 a question, up to the next $0.05 (15 questions: $0.30).
-  assert.deepEqual([0, 6, 8, 15, 25].map(G.estimateCents), [0, 15, 20, 30, 50]);
-  assert.deepEqual([12.4, 33, 0.2, 0.3, 1.25].map(G.usd), ["$12.40", "$33", "$0.20", "$0.30", "$1.25"]);
   assert.equal(G.roundKey(L1), `questions:${L1}`);
 });
 
@@ -602,7 +599,6 @@ test("practice 2.0 on the phone (practice2.ts): the options a request sends, the
   assert.equal(P2.writable(b({ status: "ready" }), t), false);
   assert.equal(P2.writingSomewhere([b({ status: "writing", updated_at: ago(2) })], t), true);
   assert.equal(P2.writingSomewhere([b({ status: "writing", updated_at: ago(7) }), b({})], t), false);
-  assert.deepEqual([0.6, 0.45, 1, 12.4].map(P2.usd), ["$0.60", "$0.45", "$1", "$12.40"]);
   assert.equal(P2.requestKey("r1"), "request:r1");
 });
 

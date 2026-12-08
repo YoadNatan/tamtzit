@@ -68,17 +68,6 @@ export function roundSize(slides: number): number {
   return Math.min(25, Math.max(6, Math.round(slides / 2.5)));
 }
 
-/** P3's estimate: $0.019 a question, rounded up to the next $0.05, in cents. */
-export function estimateCents(count: number): number {
-  return Math.ceil((19 * Math.max(0, count)) / 50) * 5;
-}
-
-/** "$0.30", "$12.40", "$33". */
-export function usd(dollars: number): string {
-  const cents = Math.round(dollars * 100);
-  return cents % 100 === 0 ? `$${cents / 100}` : `$${(cents / 100).toFixed(2)}`;
-}
-
 /* ── this phone's part of its rounds (per lecture), for P2 ── */
 
 export type LocalRound = {

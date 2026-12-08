@@ -501,8 +501,3 @@ export function takeMade(requestId: string): boolean {
   }
 }
 
-/** "$0.60", "$1", "$12.40". */
-export function usd(dollars: number): string {
-  const cents = Math.round(dollars * 100);
-  return cents % 100 === 0 ? `$${cents / 100}` : `$${(cents / 100).toFixed(2)}`;
-}
