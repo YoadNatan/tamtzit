@@ -40,16 +40,15 @@ recommended option of the spec's §9, and 1(b) for slice 2b (the header of
 3. **Decision 4 takes effect when the code deploys**: the points read ahead
    (part of writing a summary) go on to the cap, like the summaries. Nothing
    to set.
-4. **Preview, Yoad's choice.** Preview shares the production database, and
-   [`RELEASE-L1.md`](RELEASE-L1.md) keeps `VITE_STUDY_MAKE` and
-   `VITE_STUDY_SETS` off Preview. Either:
-   - set `VITE_STUDY_PRACTICE_FIRST=1` (with `VITE_STUDY_MAKE` and
-     `VITE_STUDY_SETS`) on Preview **scoped to the `dev` branch only**, with
-     Yoad alone trying it and using only the free paths (any set made there
-     spends the real budget); or
-   - skip Preview and go to step 5.
-5. **Production: set `VITE_STUDY_PRACTICE_FIRST=1` and redeploy.** Never
-   before part 13: the health check then reports D 1 missing. It shows only
+4. **Vercel: the variable goes to Production only.** Vercel → `tamtzit-app`
+   → Settings → Environment Variables → Add: `VITE_STUDY_PRACTICE_FIRST` =
+   `1`, with only **Production** ticked, never Preview (Preview shares the
+   production database, and [`RELEASE-L1.md`](RELEASE-L1.md) keeps
+   `VITE_STUDY_MAKE` and `VITE_STUDY_SETS` off it). Only in the project
+   `tamtzit-app`. After step 2 only: from here on, any deploy of `main`
+   turns the flag on.
+5. **Production: redeploy `main`** (the variable from step 4). Never before
+   part 13: the health check then reports D 1 missing. It shows only
    where practice and `VITE_STUDY_MAKE` are on; the member's own set in the
    making and ״לפתור שוב״ need `VITE_STUDY_SETS`, the exam card
    `VITE_STUDY_COURSES`, its ״סימולציה״ `VITE_STUDY_EXAMS`, the guide's step

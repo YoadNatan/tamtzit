@@ -36,12 +36,13 @@ before the flag.
    section D needs L 1, O 1 first (run parts 1 to 12, then part 13)
    ```
 2. **Supabase → SQL Editor: run `supabase/parts/13.sql`** (section D at 2;
-   safe to run again, also with members' rows), to the end. Then check, read
-   only:
+   safe to run again, also with members' rows, and over an earlier D 2), to
+   the end. Then check, read only:
    ```sql
    select public.study_schema() ->> 'D' as d;                                                                            -- 2
    select has_function_privilege('anon', 'public.study_my_review(uuid, timestamptz, uuid[])', 'execute') as anon;        -- false
    select has_function_privilege('authenticated', 'public.study_my_review(uuid, timestamptz, uuid[])', 'execute') as auth; -- true
+   select pg_get_function_result('public.study_my_review(uuid, timestamptz, uuid[])'::regprocedure) like '%gone boolean)' as gone; -- true
    select has_function_privilege('anon', 'public.study_review_pref(uuid, boolean, uuid, boolean)', 'execute') as anon;   -- false
    select has_function_privilege('authenticated', 'public.study_review_pref(uuid, boolean, uuid, boolean)', 'execute') as auth; -- true
    select column_name, data_type, column_default, is_nullable
@@ -51,17 +52,13 @@ before the flag.
    -- review      | boolean | true         | NO
    -- review_skip | ARRAY   | '{}'::uuid[] | NO
    ```
-3. **Preview, Yoad's choice.** Preview shares the production database:
-   whatever Yoad answers there, and the review switch and stopped lectures
-   there, are Yoad's real ones (all free). Either:
-   - set `VITE_STUDY_REVIEW=1` on Preview **scoped to the `dev` branch
-     only** and redeploy `dev`; `/api/study/health` on the preview says
-     `"schemaOk": true`; then, on a phone: ״היום״'s review rows (from the
-     lectures Yoad marked read in the last month), a lecture's ״תצוגה״, and
-     ״שלי״ ← ״אוטומציות״; or
-   - skip Preview and go to step 4.
-4. **Production: set `VITE_STUDY_REVIEW=1` and redeploy `main`.** Never
-   before part 13. It shows only where practice (`VITE_STUDY_PRACTICE`) and
+3. **Vercel: the variable goes to Production only.** Vercel → `tamtzit-app`
+   → Settings → Environment Variables → Add: `VITE_STUDY_REVIEW` = `1`, with
+   only **Production** ticked, never Preview (Preview shares the production
+   database). Only in the project `tamtzit-app`. After step 2 only: from
+   here on, any deploy of `main` turns the flag on.
+4. **Production: redeploy `main`** (the variable from step 3). Never before
+   part 13. It shows only where practice (`VITE_STUDY_PRACTICE`) and
    ״היום״ (`VITE_STUDY_TODAY`) are on; ״הערות מההקלטה״ in ״תצוגה״ needs
    `VITE_STUDY_RECORDINGS`. Then:
    - `/api/study/health`: `"schema"` has `"D": 2` and `"schemaOk": true`;
