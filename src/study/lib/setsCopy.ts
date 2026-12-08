@@ -112,7 +112,6 @@ export const SETS = {
     styleRead: "קוראים את הדוגמה…",
     styleFail: "הדוגמה לא נקראה, אז השאלות נכתבות בסגנון הרגיל.",
     starting: "מכינים את הסט…",
-    details: "פרטים",
     /** A place on the set's map, in a word or two (slotsOf's states). */
     tile: {
       ready: "נבדקה ✓",
@@ -125,7 +124,6 @@ export const SETS = {
       notwritten: "לא נכתבה",
       removed: "הוסרה",
     },
-    readyList: "השאלות המוכנות",
     readyNone: "השאלות יופיעו כאן כשהן מוכנות",
     keepOpen: "הסט נכתב כל עוד האפליקציה פתוחה במכשיר הזה. אם סוגרים אותה, הכתיבה נעצרת, ואפשר להמשיך כשחוזרים.",
     startNote: "השאלות שנבדקו נכנסות לבנק של הקבוצה",
@@ -330,8 +328,6 @@ export const genFailed = (n: number): string => (n === 1 ? "שאלה אחת לא
 /** A 402 in the middle: "הסט נעצר כי התקציב נגמר · 4 שאלות מוכנות". */
 export const genBudgetStop = (k: number): string =>
   k < 1 ? "הסט נעצר כי התקציב נגמר" : `הסט נעצר כי התקציב נגמר · ${k === 1 ? "שאלה אחת מוכנה" : `${k} שאלות מוכנות`}`;
-/** A tile's name for screen readers: "שאלה 4: בתור". */
-export const genTileLabel = (n: number, state: keyof typeof SETS.gen.tile): string => `שאלה ${n}: ${SETS.gen.tile[state]}`;
 /** The hero's second line: "מתוך 14 שאלות בסט · 3 לא נכתבו". */
 export const genOfTotal = (total: number, notWritten: number): string =>
   `מתוך ${questionsWord(total)} בסט${notWritten > 0 ? ` · ${notWritten === 1 ? "אחת לא נכתבה" : `${notWritten} לא נכתבו`}` : ""}`;

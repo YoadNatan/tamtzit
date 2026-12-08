@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from "react";
-import { isSetForm } from "../../../shared/study/forms";
+import { isSetForm, type Layout } from "../../../shared/study/forms";
 import { checkLines, type CheckDetail } from "../lib/checkDetail";
 import { flags } from "../lib/flags";
 import { checkDetail, rewordDraft, type DraftRow } from "../lib/practice2";
@@ -19,7 +19,15 @@ const codeOf = (e: unknown) => (e instanceof Error ? e.message : String(e ?? "")
 
 /** A draft's answer part as the bank shows it before anyone keeps it (never
  *  its key). `open`: the options listed, not folded (the set's sheet). */
-export function DraftBody({ d, groupId, open = false }: { d: Pick<DraftRow, "id" | "options" | "form" | "layout" | "lecture_id" | "figure">; groupId: string; open?: boolean }) {
+export function DraftBody({
+  d,
+  groupId,
+  open = false,
+}: {
+  d: { id: string; options: readonly string[]; form?: string | null; layout?: Layout | null; lecture_id: string | null; figure?: string | null };
+  groupId: string;
+  open?: boolean;
+}) {
   const form = flags.qtypes ? (d.form ?? "one") : "one";
   const lay = flags.qtypes ? d.layout : null;
   if (isSetForm(form)) {
@@ -76,7 +84,7 @@ export function DraftBody({ d, groupId, open = false }: { d: Pick<DraftRow, "id"
     <>
       {lay && (lay.kind === "label" || lay.kind === "image") ? (
         <Suspense fallback={null}>
-          <QuestionFigure groupId={groupId} lectureId={d.lecture_id} figure={d.figure} layout={lay} />
+          <QuestionFigure groupId={groupId} lectureId={d.lecture_id} figure={d.figure ?? ""} layout={lay} />
         </Suspense>
       ) : null}
       {open ? (

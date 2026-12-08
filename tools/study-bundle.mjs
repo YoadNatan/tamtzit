@@ -78,7 +78,7 @@ const SLOT = {
 /** A style sheet named otherwise than its package's slot. */
 const STYLE = { sets: "QS", similar: "O", practiceFirst: "PF", review: "RV" };
 const COMPONENT = {
-  Q: ["PracticeHome", "LecturePractice", "PracticeSession", "PracticeQuestion", "PracticeCreate", "PracticeBank", "PracticeRound", "FlagSheet", "FixSheet", "Exams"],
+  Q: ["PracticeHome", "LecturePractice", "PracticeSession", "PracticeQuestion", "PracticeCreate", "PracticeBank", "DraftParts", "PracticeRound", "FlagSheet", "FixSheet", "Exams"],
   Z: ["QuizSetup", "Quiz", "QuizParts", "QuizBanner", "QuizQuestion"],
   C: ["CardsToday", "LectureCards", "CardReview", "CardFace", "CardSheets", "CardBrowse", "DeckParts", "MyCardFace", "CardsHome"],
   K: ["Together", "ParagraphSheet", "EditPanel", "MnemonicPanel", "AskView", "RecentEdits"],
@@ -97,7 +97,7 @@ const COMPONENT = {
   S: ["CourseScreen", "UploadMany", "CourseAsk"],
   L: ["InstallScreen", "InstallParts"],
   R: ["NotifyScreen", "InboxScreen", "NotifyParts"],
-  QS: ["MakeScreen", "MakeParts", "MakeProgress", "MakeEntry", "SetPage", "SetsShelf", "SetsScreen", "SetStats", "SetCard", "SetJoinNote", "SetsEntries"],
+  QS: ["MakeScreen", "MakeParts", "MakeProgress", "MakeEntry", "SetPage", "SetParts", "SetSheet", "SetsShelf", "SetsScreen", "SetStats", "SetCard", "SetJoinNote", "SetsEntries"],
   O: ["SheetUpload", "PageView", "DeepLinkCard", "SheetText", "SheetAnswer", "SheetEdit", "SheetSolution", "SheetsLecture", "SimilarSheet"],
   Y: ["ModelsScreen", "ModelsNewScreen", "ModelsRunScreen", "ModelsParts", "ModelsRows"],
   // Practice first (slice 1, docs/study/practice-first.md): every part lazy, mounted by QS, T, S, Q and D.

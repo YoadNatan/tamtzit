@@ -45,7 +45,6 @@ const LINES = [
   C.makeRecent("12.11", 1, ""),
   C.setFail("set not reading"),
   C.setFail("attempt finished"),
-  C.genTileLabel(4, "queued"),
   C.genOfTotal(14, 3),
   C.genOfTotal(1, 0),
   C.mapOf(4, 14),
@@ -132,8 +131,6 @@ test("the design's strings, pinned", () => {
   assert.equal(C.genStart(6), "להתחיל לפתור (6)");
   assert.equal(C.genFailed(3), "3 שאלות לא יצאו");
   assert.equal(C.genBudgetStop(4), "הסט נעצר כי התקציב נגמר · 4 שאלות מוכנות");
-  assert.equal(C.genTileLabel(4, "queued"), "שאלה 4: בתור");
-  assert.equal(C.genTileLabel(2, "failed"), "שאלה 2: הבדיקה ענתה אחרת");
   assert.equal(C.slideWord(12), "שקף 12");
   assert.equal(C.setLinkText(10, "U"), "סט תרגול בתמצית · 10 שאלות U", "no title, no lecture");
   assert.equal(C.statsSolvers(1), "פותרים: 1");
