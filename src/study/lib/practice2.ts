@@ -19,6 +19,7 @@ import {
 } from "../../../shared/study/practice2";
 import type { FlagReason } from "../../../shared/study/aspects";
 import { postStudy, readLines, sb } from "./api";
+import { parseCheckDetail, type CheckDetail } from "./checkDetail";
 import { hasText } from "./failText";
 import { flags } from "./flags";
 import type { PointPartRow } from "./pointsRead";
@@ -262,6 +263,18 @@ export async function keepAll(requestId: string): Promise<number> {
 export async function removeDraft(draftId: string): Promise<void> {
   const { error } = await client().rpc("study_draft_remove", { p_draft: draftId });
   if (error) fail(error);
+}
+
+/** What the check answered on a failed draft (section D 3); null when
+ *  there is nothing to show (the draft did not fail, or the database has
+ *  no D 3 yet: its owner SQL not run). */
+export async function checkDetail(draftId: string): Promise<CheckDetail | null> {
+  const { data, error } = await client().rpc("study_draft_check_detail", { p_draft: draftId });
+  if (error) {
+    if (/study_draft_check_detail|PGRST202|schema cache/.test(`${error.message ?? ""} ${(error as { code?: string }).code ?? ""}`)) return null;
+    fail(error);
+  }
+  return parseCheckDetail(data);
 }
 
 /** סבב חדש: the caller's own counts per lecture, part, style and state. */

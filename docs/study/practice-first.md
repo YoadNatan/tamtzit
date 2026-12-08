@@ -315,9 +315,10 @@ is none. The sheet prices each row with its lecture's own plan, so no price
 input comes from here. Errors: `not signed in`, `course not found` (also deleted, or
 another group's), `off` (the switch `courses`).
 
-Section D's later versions come one slice at a time, each a new run of part
-13: D 2 slice 2, D 3 slice 2b, D 4 associations, D 5 related lectures, D 6
-improve a summary, D 7 topics (the header of [`spec-d.md`](spec-d.md)).
+Section D's later versions come one at a time, each a new run of part 13:
+D 2 slice 2, D 3 what the bank's check answered ([`practice.md`](practice.md)),
+D 4 slice 2b, D 5 associations, D 6 related lectures, D 7 improve a summary,
+D 8 topics (the header of [`spec-d.md`](spec-d.md)).
 
 ## The code
 

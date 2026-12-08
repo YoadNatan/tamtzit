@@ -774,6 +774,25 @@
     "required": 3
    }
   ],
+  "study_draft_check_detail": [
+   {
+    "args": [
+     "p_draft"
+    ],
+    "required": 1
+   }
+  ],
+  "study_draft_check_note": [
+   {
+    "args": [
+     "p_draft",
+     "p_why",
+     "p_unseen",
+     "p_key"
+    ],
+    "required": 3
+   }
+  ],
   "study_draft_check_set": [
    {
     "args": [
@@ -4796,7 +4815,9 @@
    "solver_choice",
    "solver_ambiguous",
    "seq",
-   "solver_seq"
+   "solver_seq",
+   "solver_why",
+   "solver_unseen"
   ],
   "study_question_drafts": [
    "id",

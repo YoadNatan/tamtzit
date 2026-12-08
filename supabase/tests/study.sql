@@ -1910,6 +1910,23 @@ exception when others then raise notice 'P2-3k. %: only the server stores the ve
 select 'P2-3l. the solver chose the key: ' || case when public.study_draft_check(current_setting('t.d1')::uuid, 0, false, :'key') = 'ok' then 'ok' else 'FAIL' end
        || '; it chose another option: ' || case when public.study_draft_check(current_setting('t.d2')::uuid, 3, false, :'key') = 'failed' then 'ok' else 'FAIL' end;
 select 'P2-3m. the key, but another option defensible, fails too: ' || case when public.study_draft_check(current_setting('t.d2')::uuid, 0, true, :'key') = 'failed' then 'ok' else 'FAIL' end;
+-- D 3: the check's note on a failed draft, and what a member reads of it.
+do $$ begin perform public.study_draft_check_note(current_setting('t.d2')::uuid, '  גם Mockaquine נכונה לפי [ש'' 21].  ', true, current_setting('t.key'));
+  raise notice 'P2-3m2. ok: the server notes why the check failed the draft';
+exception when others then raise notice 'P2-3m2. FAIL: the note (%)', sqlerrm; end $$;
+do $$ begin perform public.study_draft_check_note(current_setting('t.d2')::uuid, 'x', false); raise notice 'P2-3m3. FAIL: a note without the key';
+exception when others then raise notice 'P2-3m3. %: only the server writes the note (%)', case when sqlerrm = 'forbidden' then 'ok' else 'FAIL' end, sqlerrm; end $$;
+set request.jwt.claim.sub = 'bbbbbbbb-0000-4000-8000-000000000002';
+select 'P2-3m4. a member reads what the check answered on the failed draft, the key and why: ' ||
+       case when d ->> 'choice' = '0' and d ->> 'answer' = '0'
+                 and d ->> 'ambiguous' = 'true' and d ->> 'unseen' = 'true' and d ->> 'why' = 'גם Mockaquine נכונה לפי [ש'' 21].'
+                 and jsonb_typeof(d -> 'seq') = 'null' then 'ok' else 'FAIL' end
+  from (select public.study_draft_check_detail(current_setting('t.d2')::uuid) d) x;
+select 'P2-3m5. nothing of a draft that passed (its key stays hidden): ' ||
+       case when public.study_draft_check_detail(current_setting('t.d1')::uuid) is null then 'ok' else 'FAIL' end;
+set request.jwt.claim.sub = 'dddddddd-0000-4000-8000-000000000004';
+do $$ begin perform public.study_draft_check_detail(current_setting('t.d2')::uuid); raise notice 'P2-3m6. FAIL: a stranger read what the check answered';
+exception when others then raise notice 'P2-3m6. %: only the group (%)', case when sqlerrm = 'draft not found' then 'ok' else 'FAIL' end, sqlerrm; end $$;
 set request.jwt.claim.sub = 'bbbbbbbb-0000-4000-8000-000000000002';
 do $$ begin perform public.study_draft_keep(current_setting('t.d2')::uuid); raise notice 'P2-3n. FAIL: a draft the solver got wrong was kept';
 exception when others then raise notice 'P2-3n. %: one the solver got wrong is reworded or removed (%)', case when sqlerrm = 'not checked' then 'ok' else 'FAIL' end, sqlerrm; end $$;
@@ -13907,12 +13924,16 @@ select pg_temp.dok('D2-27', (select count(*) = 2 and bool_and(p.prosecdef and 's
                                     and bool_and(p.provolatile = case when p.proname = 'study_my_review' then 's' else 'v' end)
                                from pg_proc p where p.oid in ('public.study_my_review(uuid, timestamptz, uuid[])'::regprocedure,
                                                               'public.study_review_pref(uuid, boolean, uuid, boolean)'::regprocedure))
-  and (public.study_schema() ->> 'D')::int = 2
+  and (public.study_schema() ->> 'D')::int = 3
   and (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
         where n.nspname = 'public' and p.proname in ('study_my_review', 'study_review_pref')) = 2
   and (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+        where n.nspname = 'public' and p.proname in ('study_draft_check_note', 'study_draft_check_detail')) = 2
+  and (select bool_and(p.prosecdef) from pg_proc p where p.oid in ('public.study_draft_check_note(uuid, text, boolean, text)'::regprocedure,
+                                                                   'public.study_draft_check_detail(uuid)'::regprocedure))
+  and (select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
         where n.nspname = 'study_private' and p.proname in ('review_gap', 'review_window', 'review_steps')) = 3,
-  'study_my_review stable, study_review_pref volatile, both security definer with search_path public; the registry says D 2; one function of each name');
+  'study_my_review stable, study_review_pref volatile, both security definer with search_path public; the registry says D 3 (the check''s note and detail, security definer); one function of each name');
 
 -- ── D 2's fixtures go ──
 delete from public.study_group_plans where id = :'rgp';

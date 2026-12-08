@@ -209,6 +209,11 @@
   margin: 0;
   padding: 0;
 }
+.pb-check-lines {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 .pb-actions .a-btn:not(.icon) {
   flex: 1;
 }

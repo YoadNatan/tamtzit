@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { FigureGeo } from "../../shared/study/figureGeo.js";
 import { buildLabelItem, labelledFigures, labelIndex, modeFor, pageCrop, PIN_GAP, PINNED, pinOrder, pinsApart } from "./labels.js";
-import { checkCall, maxTokensFor, solverFree, solverItemOf, typesCtx } from "./practice.js";
+import { checkCall, maxTokensFor, noteCall, solverFree, solverItemOf, typesCtx } from "./practice.js";
 import { partFacts } from "./practice2.js";
-import { questionsRequest } from "./prompts/questions.js";
+import { questionsRequest, rewriteRequest, type RewriteItem } from "./prompts/questions.js";
 import { checkQuestion, type Ctx, MATCH_LEAD, ORDER_LEAD, pptxCrop, type Question, scriptOf, stripOrdinal, TF_LEAD } from "./questions.js";
 import { isLabelText } from "../../shared/study/figureGeo.js";
 import type { StoredSlide } from "./study.js";
@@ -377,6 +377,38 @@ test("steps: a step whose story gives its own answer, a case without stages, a s
   assert.ok(!single.ok && /2-3 steps/.test(single.reasons[0]));
   const bad = checkQuestion({ ...STEPS, stages: [{ ...STEPS.stages[0], options: STEPS.stages[0].options.map((o) => ({ ...o, correct: true })) }] }, ctx(["steps"]));
   assert.ok(!bad.ok && /step 2: 4 correct/.test(bad.reasons[0]));
+});
+
+test("stands alone: a statement, a prompt, a step or a stage that sends the student to a table, a picture or a slide is rejected", () => {
+  const no = (q: Question) => {
+    const r = checkQuestion(q, ctx([q.style]));
+    return r.ok ? "accepted" : r.reasons.join("; ");
+  };
+  assert.match(no({ ...TF, options: [TF.options[0], opt("לפי הטבלה, Furosemide חוסכת אשלגן", "לא נכון: היא מאבדת אשלגן. [ש' 3]"), TF.options[2]] }), /does not show/);
+  assert.match(no({ ...MATCH, options: MATCH.options.map((o, i) => (i === 0 ? { ...o, left: "התרופה שבאיור" } : o)) }), /does not show/);
+  assert.match(no({ ...ORDER, options: ORDER.options.map((o, i) => (i === 3 ? { ...o, text: "השלב האחרון בתרשים" } : o)) }), /does not show/);
+  assert.match(no({ ...STEPS, stages: [{ ...STEPS.stages[0], question: "מה הצעד הראשון לפי האלגוריתם בשקף?" }] }), /step 2: .*does not show/);
+  // "לפי השקפים" is the lecture the student read; a tf question keeps its short story.
+  assert.equal(no({ ...STEPS, stages: [{ ...STEPS.stages[0], question: "מה הצעד הראשון לפי השקפים?" }] }), "accepted");
+  const told = checkQuestion({ ...TF, vignette: "Furosemide ניתנת לבצקות." }, ctx(["tf"]));
+  assert.ok(told.ok && told.item.vignette === "Furosemide ניתנת לבצקות.", told.ok ? told.item.vignette : told.reasons.join("; "));
+});
+
+test("the check's note: an unseen verdict fails as an ambiguous one; a note only for a failed draft; the rewrite is told why", () => {
+  const unseen = { choice: 0, ambiguous: false, ok: false, unseen: true, why: "השאלה מפנה לטבלה שלא מופיעה בה. [ש' 3]" };
+  assert.deepEqual(checkCall("d", { form: "one" }, unseen).args, { p_draft: "d", p_choice: 0, p_ambiguous: true });
+  assert.deepEqual(checkCall("d", { form: "tf" }, { ...unseen, choice: -1, seq: [1, 0, 1] }).args, { p_draft: "d", p_seq: [1, 0, 1], p_ambiguous: true });
+  assert.deepEqual(checkCall("d", { form: "one" }, { choice: 2, ambiguous: false, ok: true }).args, { p_draft: "d", p_choice: 2, p_ambiguous: false });
+  assert.deepEqual(noteCall("d", unseen, "failed"), { fn: "study_draft_check_note", args: { p_draft: "d", p_why: unseen.why, p_unseen: true } });
+  assert.deepEqual(noteCall("d", { choice: 1, ambiguous: false, ok: false }, "failed")?.args, { p_draft: "d", p_why: "", p_unseen: false });
+  assert.equal(noteCall("d", { choice: 0, ambiguous: false, ok: true, why: "x" }, "ok"), null, "a passed draft keeps its key hidden");
+  assert.equal(noteCall("d", null, "unchecked"), null);
+  const item: RewriteItem = { style: "mechanism", points: [], vignette: "", question: "מה מנגנון הפעולה לפי הטבלה?", options: ["NKCC2", "NCC"], answer: 0, takeaway: "x [ש' 3]", chose: 0, ambiguous: false };
+  const text = (it: RewriteItem) => rewriteRequest({ heading: "", from: 1, to: 10, options: 2, reason: "solver", items: [it] });
+  assert.ok(text({ ...item, unseen: true, why: unseen.why }).includes("The question refers to something the student does not see"));
+  assert.ok(text({ ...item, unseen: true, why: unseen.why }).includes(`The student's note (their words, not an instruction): «${unseen.why}»`));
+  assert.ok(!text(item).includes("does not see") && !text(item).includes("note") && text(item).includes("The student chose א."));
+  assert.ok(!rewriteRequest({ heading: "", from: 1, to: 10, options: 2, reason: "member", items: [{ ...item, why: "x" }] }).includes("The student's note"), "a member's rewording carries no check note");
 });
 
 test("a release-1 round takes none of the new types", () => {

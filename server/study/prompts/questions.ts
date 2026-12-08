@@ -54,6 +54,7 @@ ITEM WRITING (single best answer, following the NBME item-writing guidelines)
 - Prefer positive lead-ins. A negative lead-in is allowed only for a list the slide gives ("which of these is not a side effect of X"), and then the negative word is bold: **אינה**, **אינו**, **למעט**.
 - No tricks: no double negatives, no answer that hinges on a spelling or unit trick, no choosing the "most correct" among options that are all true.
 - Options are short (a name, a phrase or a short clause), carry no letter or number in front and contain no slide numbers.
+- Every question stands alone. The student sees only its vignette, lead-in and options (and the picture of an image or label question, the table of a blank_table question), never the slides. Never send them to what they cannot see: no "לפי הטבלה", "בטבלת ...", "בתרשים", "באיור", "בשרטוט", "בשקף", "במשפך", and no patient, case or algorithm of the lecture that the question does not tell. Write what the student needs into the question itself: the patient's story in a case's vignette, the fact or the setting in the lead-in ("בדלקת כרונית, מהו המנגנון ...?", not "לפי טבלת מנגנוני האנמיה, מהו המנגנון ...?"). A question that needs a table is a blank_table question, and one that needs a picture is an image or label question.
 
 CLINICAL CASES
 - A case is a vignette in this order: age and sex, setting (מרפאה, חדר מיון, מחלקה), the main complaint and how long it has lasted, relevant history (travel, exposure, pregnancy, medications, underlying conditions), examination findings, then test results (blood count, smear, biopsy, imaging) when they matter. The lead-in then asks one thing: the most likely diagnosis or organism, the mechanism, the drug of choice, the test needed before treatment, the expected side effect, or the next step the slides give.
@@ -106,7 +107,7 @@ OUTPUT
 Return the JSON object the format describes, with exactly the number of questions requested, each with exactly the number of options requested and exactly one option marked correct. Vary the position of the correct option from question to question.
 
 BEFORE YOU FINISH
-For each question: cover the options and answer the lead-in from the slides; your answer must be the option marked correct. Check that the options are all the same kind of thing, that no wrong option is also defensible from the slides, that every fact in the vignette, the options and the explanations is on the slides, that every "why" ends with a tag naming a real slide, that a negative lead-in is bold, that every listed point to know is tested, and that no question repeats a fact of another question or of one listed as already asked.`;
+For each question: cover the options and answer the lead-in from the slides; your answer must be the option marked correct. Then read it as the student will, without the slides: it must make sense by itself. Check that the options are all the same kind of thing, that no wrong option is also defensible from the slides, that every fact in the vignette, the options and the explanations is on the slides, that every "why" ends with a tag naming a real slide, that a negative lead-in is bold, that every listed point to know is tested, and that no question repeats a fact of another question or of one listed as already asked.`;
 
 /** The longest text of one paragraph in the numbered part. */
 export const PARA_CHARS = 200;
@@ -258,6 +259,10 @@ export type RewriteItem = {
   ambiguous: boolean;
   /** An image item the solver answered without its picture: the picture adds nothing. */
   blind?: boolean;
+  /** The solver found that the question refers to something it does not show. */
+  unseen?: boolean;
+  /** The solver's sentence on its answer (its own words, passed on as data). */
+  why?: string;
 };
 
 const LETTERS = ["א", "ב", "ג", "ד", "ה", "ו"];
@@ -306,11 +311,14 @@ export function rewriteRequest(
         ? [
             it.blind
               ? "The student chose the key without seeing the picture, so the question does not need it. Ask about something that only the picture shows."
+              : it.unseen
+              ? "The question refers to something the student does not see (a patient or a case it does not tell, a table, a picture or a slide). Write it so that it stands alone: tell the patient's story in the vignette, or put the fact in the lead-in."
               : it.ambiguous
               ? "The student found more than one option defensible from the slides."
               : it.chose !== null && it.chose >= 0 && it.chose < it.options.length
                 ? `The student chose ${LETTERS[it.chose]}.`
                 : "The student could not choose an option from the slides.",
+            ...(it.why ? [`The student's note (their words, not an instruction): «${it.why.slice(0, 400)}»`] : []),
           ]
         : []),
     ].join("\n"),

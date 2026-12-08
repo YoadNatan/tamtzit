@@ -46,7 +46,11 @@ Practice 2.0 (`proposal/practice-2/DECISIONS.md`, its four screens in
   coverage bar per part, and each draft with its style, the blind solver's
   verdict ("נבדקה ✓", "בבדיקה…", "הפותר טעה" while the server rewrites it,
   "לא נבדקה"), its slide and its options, "✓ להשאיר", "↻ לנסח מחדש" (a
-  sheet: an optional note and the cost) and "✕"; "להוסיף N לבנק" in the
+  sheet: an optional note and the cost) and "✕"; under a draft the check
+  failed, "מה הבדיקה ענתה ולמה" (closed until tapped) shows what the check
+  chose and the key, the statements, pairs or order it gave otherwise,
+  "חסר בשאלה" when the question refers to something it does not show, and
+  the check's own sentence (section D 3); "להוסיף N לבנק" in the
   bottom bar. A batch that failed says why, and "להמשיך לכתוב" writes it
   again (as it does for a request nobody is writing any more). Its back
   arrow returns past the two screens that made the request.
@@ -103,6 +107,23 @@ streamed line carries a key.
 | The server: op "questions", its checks and prompts | `server/study/practice.ts`, `questions.ts`, `prompts/questions.ts` |
 
 Details that are easy to miss:
+
+- **A question stands alone** (8 Dec 2026). The student sees the story, the
+  lead-in and the options (and the picture of an image or label question,
+  the table of a blank table), never the slides. The writer's prompt says
+  so; `checkQuestion` rejects a question whose lead-in, story or options
+  send the student to a table, a picture, a chart or one slide it does not
+  show ("לפי טבלת …", "באיור", "בשקף", "the table": `unseenWord` in
+  `server/study/questions.ts`). "לפי השקפים" (the lecture as a whole) and
+  an option's "(שקף 23)" (a warning, as before) pass. A direct question
+  keeps a short story (at most 300 characters, no table) instead of losing
+  it. The blind check also answers `unseen`: a patient, a case or an
+  algorithm of the lecture that the question does not tell fails the draft
+  as an ambiguous one does, and the rewrite is asked to tell it in the
+  question. Its one sentence (`why`) is kept with the draft's key
+  (`study_draft_check_note`, the server's only) and read only for a failed
+  draft (`study_draft_check_detail`), by members of its group; a database
+  before section D 3 just shows no fold content ("אין עוד פירוט").
 
 - **Option order.** A session gives every showing its own order (all-numeric
   options stay ascending), keeps it with the session so a reload shows the
