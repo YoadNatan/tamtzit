@@ -2412,6 +2412,91 @@
     "required": 2
    }
   ],
+  "study_passkey_register_options": [
+   {
+    "args": [
+     "p_challenge",
+     "p_rp_id",
+     "p_ip",
+     "p_key"
+    ],
+    "required": 4
+   }
+  ],
+  "study_passkey_register_save": [
+   {
+    "args": [
+     "p_try",
+     "p_id",
+     "p_public_key",
+     "p_counter",
+     "p_transports",
+     "p_rp_id",
+     "p_key"
+    ],
+    "required": 7
+   }
+  ],
+  "study_passkey_register_take": [
+   {
+    "args": [
+     "p_challenge",
+     "p_id",
+     "p_rp_id",
+     "p_ip",
+     "p_key"
+    ],
+    "required": 5
+   }
+  ],
+  "study_passkey_remove": [
+   {
+    "args": [],
+    "required": 0
+   }
+  ],
+  "study_passkey_signin": [
+   {
+    "args": [
+     "p_try",
+     "p_id",
+     "p_counter",
+     "p_key"
+    ],
+    "required": 4
+   }
+  ],
+  "study_passkey_signin_options": [
+   {
+    "args": [
+     "p_challenge",
+     "p_rp_id",
+     "p_ip",
+     "p_key"
+    ],
+    "required": 4
+   }
+  ],
+  "study_passkey_signin_take": [
+   {
+    "args": [
+     "p_challenge",
+     "p_id",
+     "p_rp_id",
+     "p_ip",
+     "p_key"
+    ],
+    "required": 5
+   }
+  ],
+  "study_passkey_status": [
+   {
+    "args": [
+     "p_rp_id"
+    ],
+    "required": 1
+   }
+  ],
   "study_pipe_cells": [
    {
     "args": [
