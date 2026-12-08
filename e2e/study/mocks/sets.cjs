@@ -116,12 +116,13 @@ module.exports = {
       send("study_qsets", "INSERT", s);
       return s;
     };
-    /** L's trigger: a kept question of a set's request joins it at the next place. */
-    Q.kept = (q) => {
+    /** L's trigger: a kept question of a set's request joins it at the next place;
+     *  `auto`: study_qset_autokeep kept it (auto_kept_at). */
+    Q.kept = (q, { auto = false } = {}) => {
       const link = Q.links.find((x) => x.request_id === q.request_id);
       if (!link) return;
       const pos = Q.items.filter((i) => i.set_id === link.set_id).length + 1;
-      const item = { set_id: link.set_id, question_id: q.id, pos, added_at: iso(), auto_kept_at: null };
+      const item = { set_id: link.set_id, question_id: q.id, pos, added_at: iso(), auto_kept_at: auto ? iso() : null };
       Q.items.push(item);
       const s = Q.sets.find((x) => x.id === link.set_id);
       if (s) s.updated_at = iso();

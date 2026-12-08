@@ -11005,6 +11005,44 @@ select pg_temp.rok('LS12c', pg_temp.las(:'la', format('select count(*)::text fro
   'at 150 active questions auto-keep skips');
 reset role;
 delete from public.study_questions where lecture_id = :'ll1' and question like 'שאלה ממלאת %';
+
+-- ── Auto-keep as the op calls it (WP16): right after each draft's check stores "ok" ──
+\set ss3 '1b300000-0000-4000-8000-000000000003'
+\set rqp '1b300000-0000-4000-8000-0000000000c1'
+insert into public.study_question_requests (id, group_id, lecture_id, round, level, count, parts, styles, difficulty, created_by)
+values (:'rqp', :'lg', :'ll1', 40, 'custom', 3, '{0}', '{case}', 'exam', :'la');
+select pg_temp.ldraft(:'rq1', 'checking', 18) as h1, pg_temp.ldraft(:'rq1', 'ok', 19, :'ss3', 1) as g1,
+       pg_temp.ldraft(:'rq1', 'checking', 20, :'ss3', 2) as g2, pg_temp.ldraft(:'rqp', 'ok', 21) as p1,
+       pg_temp.ldraft(:'rq1', 'ok', 22) as h2 \gset
+update public.study_question_drafts set lease_until = now() + interval '5 minutes' where id = :'h2';
+set role authenticated;
+select pg_temp.rok('LS12d', pg_temp.las(:'la', format('select public.study_draft_check(%L, 0, false, %L)', :'h1', current_setting('l.key'))) = 'ok'
+  and pg_temp.las(:'la', format('select string_agg(draft_id::text, '','') from public.study_qset_autokeep(array[%L]::uuid[], %L)', :'h1', current_setting('l.key'))) = :'h1',
+  'the op''s order: the check stores ok, then auto-keep keeps that one draft');
+select pg_temp.rok('LS12e', pg_temp.las(:'la', format('select count(*)::text from public.study_qset_autokeep(array[%L]::uuid[], %L)', :'g1', current_setting('l.key'))) = '0'
+  and pg_temp.las(:'la', format('select public.study_draft_check(%L, 0, false, %L)', :'g2', current_setting('l.key'))) = 'ok'
+  and pg_temp.las(:'la', format('select string_agg(x.draft_id::text, '','' order by x.n) from public.study_qset_autokeep(array[%L]::uuid[], %L) with ordinality x(draft_id, question_id, n)',
+                                :'g2', current_setting('l.key'))) = :'g1' || ',' || :'g2',
+  'a staged case: step 1''s ok alone keeps nothing; its last step''s ok keeps every step, in order, from that step''s id');
+select pg_temp.rok('LS12f', pg_temp.las(:'la', format('select count(*)::text from public.study_qset_autokeep(array[%L, %L]::uuid[], %L)', :'p1', :'h2', current_setting('l.key'))) = '0',
+  'a draft of a request with no set, and one being reworded (its lease), are never kept');
+reset role;
+update public.study_question_drafts set lease_until = now() - interval '1 second' where id = :'h2';
+set role authenticated;
+select pg_temp.las(:'la', format('select string_agg(draft_id::text, '','') from public.study_qset_autokeep(array[%L, %L]::uuid[], %L)', :'h2', :'h1', current_setting('l.key'))) as h2kept \gset
+select pg_temp.las(:'la', format('select coalesce(string_agg(draft_id::text, '',''), '''') from public.study_draft_keep_all(%L)', :'rq1')) as leftkept \gset
+select pg_temp.las(:'la', format('select public.study_draft_keep(%L)::text', :'h1')) as keepagain \gset
+reset role;
+select pg_temp.rok('LS12g', :'h2kept' = :'h2'
+  and (select status from public.study_question_drafts where id = :'p1') = 'pending'
+  and :'leftkept' <> '' and not (string_to_array(:'leftkept', ',')::uuid[] && array[:'d7', :'f1', :'f2', :'h1', :'g1', :'g2', :'h2']::uuid[])
+  and (select count(*) = count(distinct question_id) from public.study_qset_items where set_id = :'s1')
+  and (select count(*) from public.study_qset_items i join public.study_question_drafts d on d.question_id = i.question_id
+        where i.set_id = :'s1' and d.id = any (array[:'h1', :'g1', :'g2', :'h2']::uuid[]) and i.auto_kept_at is not null) = 4
+  and (select count(*) from public.study_qset_items i join public.study_question_drafts d on d.question_id = i.question_id
+        where i.set_id = :'s1' and d.id = any (string_to_array(:'leftkept', ',')::uuid[]) and i.auto_kept_at is null) = cardinality(string_to_array(:'leftkept', ','))
+  and :'keepagain' = 'error: not pending',
+  'once its lease passes the draft is kept (one already kept is skipped); the author''s keep-all afterwards keeps only what was left, never an auto-kept draft again, each question once in the set and unmarked; a keep of an auto-kept draft is not pending');
 update study_private.features set enabled = false where name = 'qsets_auto_keep';
 
 -- ── D6 on the lecture page; the example's signature; the hooks for sheet sets ──

@@ -217,6 +217,8 @@ const studyDay = (iso) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jer
  *   solverFails(d, k)     the solver gets draft k of a batch wrong (rewritten once)
  *   solverStillFails(d)   the rewrite is wrong too: the draft is rejected
  *   unchecked(d, k)       the solver could not run on it
+ *   autoKeep              section L's switch qsets_auto_keep is on: a set's draft is kept
+ *                         once its check is "ok" (study_qset_autokeep), with a "kept" line
  *   p2pace                ms between draft lines
  *   pointsDelay(l, i)     ms until part i's points call ends (default p2pace × 1-3, staggered)
  *   pointsFail(l, i)      part i's call fails with this reason
@@ -637,25 +639,7 @@ module.exports = {
     const lectureOf = (id) => db.lectures.find((l) => l.id === id);
     const qOf = (id) => P.questions.find((q) => q.id === id);
     /** "✓ להשאיר": the draft enters the bank with its key (study_private.draft_to_bank). */
-    const keepToBank = (d, who) => {
-      const lecture = lectureOf(d.lecture_id);
-      const n = ++P.seq.question;
-      const q = {
-        id: hex("9a000000", n), group_id: lecture.group_id, lecture_id: lecture.id, batch_id: d.batch_id, exam_id: null, exam_no: null, ref_lecture: null, source: "ai",
-        part_idx: d.part_idx, kind: d.kind, difficulty: d.difficulty, vignette: d.vignette, question: d.question, options: d.options, slides: d.slides,
-        topic: d.topic, aspect: d.aspect, has_key: true, model: "mock", created_by: d.created_by, created_at: now(), retired_at: null, retired_by: null, retire_note: "",
-        anchor: d.anchor, quote: d.quote ?? "", part_gen: d.part_gen ?? 0, teaser: "", figure: d.figure ?? "", option_tags: [], hidden_at: null, stale_at: null, fixed_at: null,
-        style: d.style, points: d.points, request_id: d.request_id, form: d.form ?? "one", layout: d.layout ?? null, series: d.series ?? null, step: d.step ?? null,
-      };
-      P.questions.push(q);
-      P.keys.set(q.id, P.draftKeys.get(d.id));
-      Object.assign(d, { status: "kept", question_id: q.id, decided_by: who, decided_at: now(), lease_until: null, updated_at: now() });
-      notify("study_questions", "INSERT", q);
-      // Section L's trigger: a question kept from a set's request joins the set (mocks/sets.cjs).
-      db.qsetsMock?.kept(q);
-      notify("study_question_drafts", "UPDATE", d);
-      return q.id;
-    };
+    const keepToBank = (d, who) => draftToBank(db, P, d, who, notify);
 
     if (path === "/rest/v1/study_answers" || path === "/rest/v1/study_question_keys") return undefined; // the base mock refuses and records it
 
@@ -1155,6 +1139,43 @@ module.exports = {
   },
 };
 
+/** A draft enters the bank with its key (study_private.draft_to_bank), by `who`;
+ *  `auto`: section L's auto-keep kept it (study_qset_items.auto_kept_at). */
+function draftToBank(db, P, d, who, notify, auto = false) {
+  const lecture = db.lectures.find((l) => l.id === d.lecture_id);
+  const n = ++P.seq.question;
+  const q = {
+    id: hex("9a000000", n), group_id: lecture.group_id, lecture_id: lecture.id, batch_id: d.batch_id, exam_id: null, exam_no: null, ref_lecture: null, source: "ai",
+    part_idx: d.part_idx, kind: d.kind, difficulty: d.difficulty, vignette: d.vignette, question: d.question, options: d.options, slides: d.slides,
+    topic: d.topic, aspect: d.aspect, has_key: true, model: "mock", created_by: d.created_by, created_at: now(), retired_at: null, retired_by: null, retire_note: "",
+    anchor: d.anchor, quote: d.quote ?? "", part_gen: d.part_gen ?? 0, teaser: "", figure: d.figure ?? "", option_tags: [], hidden_at: null, stale_at: null, fixed_at: null,
+    style: d.style, points: d.points, request_id: d.request_id, form: d.form ?? "one", layout: d.layout ?? null, series: d.series ?? null, step: d.step ?? null,
+  };
+  P.questions.push(q);
+  P.keys.set(q.id, P.draftKeys.get(d.id));
+  Object.assign(d, { status: "kept", question_id: q.id, decided_by: who, decided_at: now(), lease_until: null, updated_at: now() });
+  notify("study_questions", "INSERT", q);
+  // Section L's trigger: a question kept from a set's request joins the set (mocks/sets.cjs).
+  db.qsetsMock?.kept(q, { auto });
+  notify("study_question_drafts", "UPDATE", d);
+  return q.id;
+}
+
+/** Section L's auto-keep (WP16), with P.autoKeep playing the switch
+ *  qsets_auto_keep on: the server calls study_qset_autokeep once a draft's
+ *  check is stored "ok", and it keeps a set's draft that is pending, "ok" and
+ *  not leased (a staged case whole, once every step is "ok"), never past the
+ *  lecture's 150 live questions, each kept one said with a "kept" line. */
+function autoKeep(db, P, d, who, notify, line) {
+  if (!P.autoKeep || !db.qsetsMock?.links.some((l) => l.request_id === d.request_id)) return;
+  const leased = (x) => x.lease_until && Date.parse(x.lease_until) > Date.now();
+  if (d.status !== "pending" || d.check_state !== "ok" || leased(d)) return;
+  const whole = d.series ? P.drafts.filter((x) => x.series === d.series && x.status === "pending").sort((a, b) => a.step - b.step) : [d];
+  if (whole.some((x) => x.check_state !== "ok" || leased(x))) return;
+  if (P.questions.filter((q) => q.lecture_id === d.lecture_id && !q.retired_at).length + whole.length > 150) return;
+  for (const x of whole) line({ t: "kept", id: x.id, question_id: draftToBank(db, P, x, who, notify, true) });
+}
+
 /* ── practice 2.0's op actions ── */
 const STYLE_SIG = "a".repeat(64);
 
@@ -1217,6 +1238,8 @@ async function p2Write({ res, db, P, b, me, log, touch, notify }) {
       line({ t: "draft", d: draftLine(m) });
       d.more = [...(d.more ?? []), m];
     }
+    // A label draft is saved "ok" (no solver): a set's is auto-kept at once.
+    if (d.check_state === "ok") autoKeep(db, P, d, me, notify, line);
     return d;
   };
   for (let k = 0; k < b.wanted; k++) {
@@ -1237,6 +1260,7 @@ async function p2Write({ res, db, P, b, me, log, touch, notify }) {
       notify("study_question_drafts", "UPDATE", x);
       line({ t: "check", id: x.id, state });
     }
+    if (state === "ok") autoKeep(db, P, d, me, notify, line);
     if (state === "failed") failed.push({ k, d });
   }
   db.calls.push(`ledger study_settle kind=solver ref=${b.id} p_key=1`);
@@ -1256,6 +1280,7 @@ async function p2Write({ res, db, P, b, me, log, touch, notify }) {
     Object.assign(again, { check_state: "ok" });
     notify("study_question_drafts", "UPDATE", again);
     line({ t: "check", id: again.id, state: "ok" });
+    autoKeep(db, P, again, me, notify, line);
   }
   db.calls.push(`ledger study_settle kind=practice ref=${b.id} p_key=1`);
   touch({ status: "ready" });
@@ -1462,6 +1487,7 @@ async function p2Action({ res, db, P, body, me, lectureId, send, notify }) {
       Object.assign(nd, { check_state: "ok", updated_at: now() });
       notify("study_question_drafts", "UPDATE", nd);
       out({ t: "check", id: nd.id, state: "ok" });
+      autoKeep(db, P, nd, me, notify, out);
       db.calls.push(`ledger study_settle kind=reword ref=${d.id} p_key=1`);
       out({ t: "done", made: 1, rejected: 0, solverRejected: 0, costUsd: 0.03, unsettled: 0 });
       res.end();

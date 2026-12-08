@@ -740,6 +740,11 @@ export type WriteLine =
   | { t: "q"; q: { id: string; part_idx: number; kind: "mcq" | "case"; difficulty: number; vignette: string; question: string; options: string[]; slides: number[]; topic: string; aspect: string; anchor: number | null; teaser: string; figure: string; option_tags: string[]; style: Style | null; form?: Form; layout?: Layout | null; series?: string | null; step?: number | null } }
   | { t: "draft"; d: DraftOnLine; replaces?: string }
   | { t: "check"; id: string; state: "ok" | "failed" | "unchecked" }
+  /** Section L's auto-keep (switch qsets_auto_keep, off until Yoad turns it
+   *  on): a set's draft the check passed is in the bank, and in the set, as
+   *  `question_id`. A staged case has a line for each step once its last
+   *  step passed. Never sent for a draft of no set. */
+  | { t: "kept"; id: string; question_id: string }
   | { t: "drop"; id: string }
   | { t: "skip"; why: string }
   | { t: "done"; made: number; rejected: number; solverRejected: number; costUsd: number; unsettled: number };

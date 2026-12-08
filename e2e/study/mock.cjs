@@ -876,14 +876,15 @@ async function createMock(o) {
    *  opt.hasTouch and opt.permissions (e.g. clipboard-read/-write) as
    *  newContext takes them; opt.standalone: the page runs as the home-screen
    *  app (display-mode: standalone and iOS's navigator.standalone, by an init
-   *  script: Chromium's emulated media has no display-mode). */
+   *  script: Chromium's emulated media has no display-mode). Screenshots are
+   *  at scale 1, or E2E_SCALE (e.g. 2 for review pictures). */
   const open = async (browser, who, opt = {}) => {
     const m = who ? people[who] : null;
     const device = opt.device ?? {};
     const ctx = await browser.newContext({
       ...device,
       viewport: opt.viewport ?? device.viewport ?? { width: 390, height: 844 },
-      deviceScaleFactor: 1,
+      deviceScaleFactor: Number(process.env.E2E_SCALE) || 1,
       colorScheme: opt.colorScheme ?? "light",
       ...(opt.userAgent ? { userAgent: opt.userAgent } : {}),
       ...(opt.isMobile !== undefined ? { isMobile: opt.isMobile } : {}),

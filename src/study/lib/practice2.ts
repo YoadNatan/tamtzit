@@ -252,11 +252,13 @@ export async function keepDraft(draftId: string): Promise<string> {
   return String(data ?? "");
 }
 
-/** "להוסיף הכול": every draft the solver passed (or could not check). */
-export async function keepAll(requestId: string): Promise<number> {
+/** "להוסיף הכול": every draft the solver passed (or could not check); the
+ *  ids of the drafts this call kept (a staged case's every step), never
+ *  those kept before it, by a member or by the server's auto-keep. */
+export async function keepAll(requestId: string): Promise<string[]> {
   const { data, error } = await client().rpc("study_draft_keep_all", { p_request: requestId });
   if (error) fail(error);
-  return Array.isArray(data) ? data.length : 0;
+  return Array.isArray(data) ? (data as Array<{ draft_id?: unknown }>).map((r) => r?.draft_id).filter((id): id is string => typeof id === "string") : [];
 }
 
 /** "✕": the draft never enters the bank. */
@@ -337,10 +339,14 @@ export type LocalRequest = {
   writing: string[];
   /** Batches another phone turned out to hold (409 busy). */
   elsewhere: string[];
+  /** Drafts the server kept while this phone wrote them (section L's
+   *  auto-keep, a "kept" line), as their questions' ids: shown as kept
+   *  before the database's own row arrives (make.ts's withKept). */
+  kept: Readonly<Record<string, string>>;
   /** The code that ended this phone's writing early (a fatal one), if any. */
   error?: string;
 };
-const EMPTY: LocalRequest = { writing: [], elsewhere: [] };
+const EMPTY: LocalRequest = { writing: [], elsewhere: [], kept: {} };
 const local = new Map<string, LocalRequest>();
 const listeners = new Set<() => void>();
 const setLocal = (id: string, f: (r: LocalRequest) => LocalRequest) => {
@@ -370,6 +376,7 @@ export function writeRequest(lectureId: string, requestId: string, batchIds: str
     try {
       await writeBatch(lectureId, id, (line) => {
         if (line.t === "start") onStart();
+        if (line.t === "kept") setLocal(requestId, (r) => ({ ...r, kept: { ...r.kept, [line.id]: line.question_id } }));
         onLine?.(line);
       });
     } catch (e) {

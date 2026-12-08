@@ -19,7 +19,14 @@
 //  - D6/OD20: נועה's "ליצור" while שוהם's set is open answers with the open
 //    set, "לפתוח את הסט" opens it with "מאת שוהם", "ליצור סט נוסף בכל זאת"
 //    makes a second one;
-//  - the author's menu: rename and delete (the set leaves the shelf).
+//  - the author's menu: rename and delete (the set leaves the shelf);
+//  - WP16, the switch qsets_auto_keep on (P.autoKeep): the server keeps a
+//    set's checked questions while the set is still being written ("kept"
+//    lines, auto_kept_at; a rewrite too, never a draft the solver could not
+//    run on); נועה's shelf offers "לפתור" on the set still "בהכנה";
+//    "להתחיל לפתור (k)" keeps only what is left and the set has k
+//    questions; when writing ends the author's phone has nothing to keep,
+//    with no error and every question once.
 // Synthetic Hebrew content only; screenshots stay out of the repo.
 //
 //   <every s2 flag> VITE_STUDY_INSTALL=1 VITE_STUDY_NOTIFY=1 VITE_STUDY_MAKE=1 VITE_STUDY_SETS=1 \
@@ -73,6 +80,8 @@ const START = ".ph-foot .mk-start-btn";
   const shot = async (page, name, o = {}) => a11y.push(...(await snap(page, out, name, o)));
   const text = async (page, sel) => norm(await page.locator(sel).first().innerText({ timeout: 15000 }));
   const calls = (fn) => Q.calls.filter((c) => c.fn === fn);
+  // WP16's counts, printed with the steps.
+  const wp16 = {};
 
   try {
     const { page: shoham } = await mock.open(browser, "שוהם", { path: `/?v=practice&l=${L}&x=new` });
@@ -257,9 +266,133 @@ const START = ".ph-foot .mk-start-btn";
     check("the author renames and deletes; the set leaves the shelf, its questions stay in the bank", /השאלות נשארות בבנק של הקבוצה/.test(confirm) && gone === 0 && Q.sets.find((s) => s.id === setId).deleted_at && P.questions.filter((q) => q.request_id).length >= total, JSON.stringify({ confirm, gone }));
     await shot(shoham, "setsb-07-shelf-after");
 
+    /* ── WP16, the switch qsets_auto_keep on: the server keeps a set's checked questions while it is still being written ── */
+    // The first two batches the author's phone writes run; the rest wait (P.hold) until נועה has started solving.
+    // The solver cannot run on the first draft it meets in the second batch (never auto-kept: נועה's
+    // "להתחיל לפתור" keeps it), and gets one plain draft of a later batch wrong once (its rewrite is auto-kept).
+    // A draft the solver could not run on that is left when writing ends is not played here: the author's phone
+    // keeps it, or the set page takes over first and offers it for review ("שאלה אחת לא נבדקה"), whichever is first.
+    P.autoKeep = true;
+    const oldRequests = new Set(P.qrequests.map((r) => r.id));
+    const fresh = (x) => Boolean(x.request_id) && !oldRequests.has(x.request_id);
+    const early = [];
+    let released = false;
+    let leftId = null;
+    let failId = null;
+    P.hold = (b) => {
+      if (released || !fresh(b)) return false;
+      if (!early.includes(b.id) && early.length < 2) early.push(b.id);
+      return !early.includes(b.id);
+    };
+    P.unchecked = (d) => fresh(d) && d.batch_id === early[1] && (leftId ??= d.id) === d.id;
+    P.solverFails = (d) => fresh(d) && !d.series && !early.includes(d.batch_id) && (failId ??= d.id) === d.id;
+    P.p2pace = 400;
+    const linesFrom = P.lines.length;
+    const keptLines = () => P.lines.slice(linesFrom).filter((l) => l.startsWith('{"t":"kept"')).map((l) => JSON.parse(l));
+    const keepAllBy = (name) => mock.calls.filter((c) => c.startsWith(`${name} POST /rest/v1/rpc/study_draft_keep_all`)).length;
+    const keepAll0 = { shoham: keepAllBy("שוהם"), noa: keepAllBy("נועה") };
+    const readyDrafts = (b) => P.drafts.filter((d) => d.batch_id === b.id && ["pending", "kept"].includes(d.status) && ["ok", "unchecked"].includes(d.check_state) && !(d.series && d.step > 1)).length;
+    const units = (qids) => new Set(qids.map((id) => P.questions.find((q) => q.id === id)?.series ?? id)).size;
+
+    await shoham.goto(`${mock.base}/?v=practice&l=${L}&x=new`);
+    await until(async () => /ליצור \d+ שאלות · כ-\$/.test(norm(await shoham.locator(FOOT_GO).innerText())), 15000, "the create screen again");
+    await shoham.locator(FOOT_GO).click();
+    await until(async () => {
+      const k = new URL(shoham.url()).searchParams.get("k");
+      return Boolean(k) && k !== setId && k !== open.id;
+    }, 30000, "the new set's page");
+    const set2 = new URL(shoham.url()).searchParams.get("k");
+    const rq2 = Q.links.find((l) => l.set_id === set2)?.request_id;
+    const batches2 = P.batches.filter((b) => b.request_id === rq2);
+    let during = null;
+    await until(async () => {
+      if (early.length < 2 || !early.every((id) => P.batches.find((b) => b.id === id)?.status === "ready")) return false;
+      const s2 = Q.sets.find((s) => s.id === set2);
+      const items = Q.items.filter((i) => i.set_id === set2);
+      during = {
+        batches: batches2.map((b) => b.wanted), items: items.length, auto: items.filter((i) => i.auto_kept_at).length, lines: keptLines().length,
+        state: s2.state, busy: Q.facts(s2).busy, leftover: Boolean(leftId),
+      };
+      return true;
+    }, 60000, "the first two batches written and checked");
+    check(
+      "WP16: with the switch on, the server keeps a set's checked questions while it is still being written (a 'kept' line each, auto_kept_at; the set still 'making')",
+      batches2.length >= 4 && during.auto >= 1 && during.auto === during.items && during.lines === during.auto && during.state === "making" && during.busy > 0 && during.leftover,
+      JSON.stringify(during),
+    );
+    wp16.during = during;
+
+    // נועה: the set still being made is on her shelf with "לפתור", and "להתחיל לפתור (k)" on its page.
+    const noaId = db.members.find((m) => m.name === "נועה").user_id;
+    await noa.goto(`${mock.base}/?v=sets`);
+    const card2 = noa.locator(".qs-card", { has: noa.locator(`.qs-card-link[href*="${set2}"]`) });
+    await card2.waitFor({ timeout: 15000 });
+    await until(async () => (await card2.locator(".qs-solve").count()) > 0, 15000, "'לפתור' on the set being made");
+    const shelf2 = { nums: norm(await card2.locator(".qs-card-nums").innerText()), solve: norm(await card2.locator(".qs-solve").innerText()) };
+    check("WP16: on another member's shelf the set still 'בהכנה k/n' can be solved already ('לפתור')", /^בהכנה \d+\/\d+$/.test(shelf2.nums) && shelf2.solve === "לפתור", JSON.stringify(shelf2));
+    await shot(noa, "setsb-08-made-and-solvable");
+    await card2.locator(".qs-card-link").click();
+    await until(async () => search(noa).includes(`k=${set2}`), 10000, "the set's page");
+    await noa.locator(START).waitFor({ timeout: 15000 });
+    const readyNow = batches2.reduce((n, b) => n + Math.min(b.wanted, readyDrafts(b)), 0);
+    await until(async () => norm(await noa.locator(START).innerText()) === `להתחיל לפתור (${readyNow})`, 15000, `'להתחיל לפתור (${readyNow})'`);
+    await noa.locator(START).click();
+    await until(async () => search(noa).includes(`s=k.${set2}`), 15000, "נועה's session of the set");
+    await noa.locator(".pq-lead").first().waitFor({ timeout: 15000 });
+    const leftA = P.drafts.find((d) => d.id === leftId);
+    const items2 = Q.items.filter((i) => i.set_id === set2);
+    const startNoa = {
+      ready: readyNow, units: units(items2.map((i) => i.question_id)), keepAll: keepAllBy("נועה") - keepAll0.noa,
+      left: { status: leftA?.status, byNoa: leftA?.decided_by === noaId, auto: items2.find((i) => i.question_id === leftA?.question_id)?.auto_kept_at ?? null },
+      errors: await noa.locator(".a-error").count(),
+    };
+    check(
+      "'להתחיל לפתור (k)' after the server kept some: the member's keep takes only what is left (the draft the solver could not run on, auto_kept_at null), the set then has k questions, no error",
+      startNoa.units === startNoa.ready && startNoa.keepAll === 1 && startNoa.left.status === "kept" && startNoa.left.byNoa && startNoa.left.auto === null && startNoa.errors === 0,
+      JSON.stringify(startNoa),
+    );
+    wp16.start = startNoa;
+    await until(async () => (await noa.locator(".pq-dont-know").count()) > 0, 15000, "a question to answer");
+    await noa.locator(".pq-dont-know").first().click();
+    await noa.locator(".pq-next").waitFor({ timeout: 15000 });
+    const noaAnswers = P.answers.filter((a) => a.user_id === noaId && a.set_attempt && Q.attempts.some((x) => x.id === a.set_attempt && x.set_id === set2)).length;
+    check("WP16: נועה solves the set while it is still being made (her answer with the set's attempt)", noaAnswers === 1 && Q.sets.find((s) => s.id === set2).state === "making", String(noaAnswers));
+
+    // The rest is written: the server keeps all of it (the rewrite too), so the author's phone has nothing to keep at the end.
+    released = true;
+    await until(async () => (await shoham.locator(".qs-page .qs-go").count()) > 0, 90000, "the author's set page once the rest was written");
+    await until(async () => P.drafts.every((d) => d.request_id !== rq2 || d.status !== "pending" || !["ok", "unchecked"].includes(d.check_state)), 15000, "nothing left to keep");
+    const ds2 = P.drafts.filter((d) => d.request_id === rq2);
+    const final = Q.items.filter((i) => i.set_id === set2);
+    const lines2 = keptLines();
+    const manual = final.filter((i) => !i.auto_kept_at).map((i) => i.question_id).sort();
+    const unchecked2 = ds2.filter((d) => d.check_state === "unchecked").map((d) => d.question_id).sort();
+    const again = ds2.find((d) => failId && d.replaces === failId);
+    const endState = {
+      drafts: ds2.length, kept: ds2.filter((d) => d.status === "kept").length, items: final.length, unique: new Set(final.map((i) => i.question_id)).size,
+      auto: final.filter((i) => i.auto_kept_at).length, lines: lines2.length,
+      linesOk: lines2.every((x) => {
+        const d = ds2.find((y) => y.id === x.id);
+        return d?.status === "kept" && d.question_id === x.question_id && final.some((i) => i.question_id === x.question_id && i.auto_kept_at);
+      }),
+      manualIsUnchecked: manual.length > 0 && JSON.stringify(manual) === JSON.stringify(unchecked2),
+      rewrite: { old: ds2.find((d) => d.id === failId)?.status ?? null, again: again?.status ?? null, line: lines2.some((x) => x.id === again?.id) },
+      keepAll: { shoham: keepAllBy("שוהם") - keepAll0.shoham, noa: keepAllBy("נועה") - keepAll0.noa },
+      errors: (await shoham.locator(".a-error").count()) + (await noa.locator(".a-error").count()),
+    };
+    check(
+      "WP16 end: every checked question in the set once; those the server kept carry auto_kept_at and a 'kept' line (a rewrite too); only the one the solver could not run on was a member's keep (נועה's start); the author's phone had nothing to keep; no error",
+      endState.items === endState.kept && endState.unique === endState.items && endState.auto === endState.lines && endState.linesOk && endState.manualIsUnchecked &&
+        endState.rewrite.old === "replaced" && endState.rewrite.again === "kept" && endState.rewrite.line && endState.keepAll.shoham === 0 && endState.keepAll.noa === 1 && endState.errors === 0,
+      JSON.stringify(endState),
+    );
+    wp16.end = endState;
+    await shot(shoham, "setsb-09-auto-kept-ready", { primary: ".qs-go" });
+    Object.assign(P, { autoKeep: false, hold: () => false, unchecked: () => false, solverFails: () => false });
+
     const problems = mock.problems;
     const failed = Object.entries(steps).filter(([, v]) => typeof v === "string" && v.startsWith("FAIL"));
-    console.log(JSON.stringify({ flags: flagSet, errors: problems, steps, a11y }, null, 1));
+    console.log(JSON.stringify({ flags: flagSet, errors: problems, steps, a11y, wp16 }, null, 1));
     if (problems.length || a11y.length || failed.length) process.exitCode = 1;
   } catch (e) {
     console.error("FAILED:", e.message);
