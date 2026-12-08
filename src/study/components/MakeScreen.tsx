@@ -533,8 +533,10 @@ export default function MakeScreen({ route, ctx }: ScreenProps<"practice">) {
               {SETS.make.keys}
             </p>
             {flags.practiceFirst && preview ? (
-              // Practice first (slice 1): the size and its time to solve.
-              <p className="a-small a-muted mk-size-est">{sizeLine(preview.total, previewMinutes(preview))}</p>
+              // Practice first (slice 1): the size and its time to solve; the price only in data-usd, never shown (as on the card after reading).
+              <p className="a-small a-muted mk-size-est" data-usd={preview.usd.total}>
+                {sizeLine(preview.total, previewMinutes(preview))}
+              </p>
             ) : null}
           </div>
 
