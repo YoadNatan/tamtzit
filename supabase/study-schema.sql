@@ -25662,13 +25662,19 @@ revoke all on function study_private.review_window(uuid, uuid[], int, int, times
 -- hid from their own practice on the device asking ("להסתיר ממני", kept on
 -- that device only); they are never asked. The others are the visible ones,
 -- n of them. Fewer than 3 visible: no review. A step needs min(4, n) right.
--- Hiding works forward: a right answer given before the question was
--- hidden still counts, so hiding questions whose answers were right, with
--- at least 4 still visible, changes no step (a finished lecture stays
--- finished). A hidden question's wrong answer no longer blocks (the
+-- Hiding works forward for what was right: a right answer given before the
+-- question was hidden still counts, so hiding questions whose answers were
+-- right, with at least 4 still visible, changes no step (a finished lecture
+-- stays finished). A hidden question's wrong answer no longer blocks (the
 -- database cannot tell when it was hidden), and with fewer than 4 visible a
--- step needs fewer right: a past step may then count as done sooner, and
--- the steps after it come due sooner with it.
+-- step needs fewer right. So hiding a question whose wrong answer once held
+-- a step (or leaving fewer than 4 visible) can move a past step's done day
+-- earlier, and the steps after it come due sooner with it (a 'later' row
+-- can be due, even overdue). A later step's days then start sooner and can
+-- take in a wrong answer to a visible question given before its old due
+-- day, so a step done can be open again: a finished lecture due again or,
+-- overdue by more than 30 days, ended (D2-16f). Showing a hidden question
+-- again can do the reverse.
 -- The rule:
 --   step 1 is due the day after the reading; each next step is due its gap
 --   after the day the one before it was done.
@@ -25692,14 +25698,17 @@ revoke all on function study_private.review_window(uuid, uuid[], int, int, times
 --   wrong; key_left = how many answers would finish it, wrong + max(0,
 --   min(4, n) - right - wrong); asked = how many visible ones were answered.
 --   question_ids: the visible ones (at most 8, cases beside them) in the
---   order to ask them, in four tiers, each in reading order: 1. latest
---   answer since the last review (the day the step before was done, the
---   reading for step 1) wrong; 2. not answered since then; 3. answered since
---   then, not since the due day; 4. latest answer since the due day right
---   (asking it again can never finish the step). Tier 2 before 3 moves a
---   10-minute day's 4 questions on through the lecture from step to step;
---   tier 4 last makes a step begun and left ask, the next day, only
---   questions that count: key_left never reaches into tier 4.
+--   order to ask them, in five tiers, each in reading order: 0. latest
+--   answer since the due day wrong (what holds the step); 1. latest answer
+--   since the last review (the day the step before was done, the reading
+--   for step 1) wrong, not answered since the due day; 2. not answered since
+--   the last review; 3. answered since then, not since the due day; 4.
+--   latest answer since the due day right (asking it again can never finish
+--   the step). A step begun and left asks, the next day, only its first
+--   key_left: what holds it, then questions that can still count (key_left
+--   never reaches into tier 4), so answering them right finishes it. Tier 2
+--   before 3 moves a 10-minute day's 4 questions on through the lecture
+--   from step to step.
 --   sat_today: the member worked on the lecture's review today: a step done
 --   today, or the open step, due by today, with an answer today to a key
 --   question (any: work done today counts if it was hidden since).
@@ -25787,11 +25796,11 @@ begin
                           where a.user_id = p_user and a.question_id = any (v_all) and a.answered_at <= p_now
                             and public.study_day(a.answered_at) = v_today));
     v_due := case when v_d <= v_today and v_sat then v_today + 1 else v_d end;
-    -- The four tiers: p, the latest answer since the last review; w, since the due day.
+    -- The five tiers: p, the latest answer since the last review; w, since the due day.
     select coalesce(array_agg(z.id order by z.b, z.o), '{}'), coalesce(array_agg(z.kind = 'case' order by z.b, z.o), '{}')
       into v_ids, v_cases
       from (select k.id, k.o, q.kind,
-                   case when p.ok is null then 2 when not p.ok then 1 when w.ok is null then 3 else 4 end as b
+                   case when not w.ok then 0 when p.ok is null then 2 when not p.ok then 1 when w.ok is null then 3 else 4 end as b
               from unnest(v_keys) with ordinality k(id, o)
               join public.study_questions q on q.id = k.id
               left join study_private.review_window(p_user, v_keys, v_prev, v_today, p_now) p on p.question_id = k.id
