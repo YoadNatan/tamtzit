@@ -121,6 +121,13 @@ export function flagsFrom(e: Record<string, unknown>) {
     // row of comparisons to rate. Section Y at 1; what may run is decided on
     // the server (the switches `lab` and `routes`, the owner's gate).
     models: on(e.VITE_STUDY_MODELS),
+    // A lecture's title and its Hebrew line (docs/study/titles.md): the upload
+    // fills in the file's name cleaned and says whether it was typed, the
+    // library, the course page and the lecture show the line under the title
+    // and the file's name in the lecture's details, and "לשנות שם" for the
+    // uploader and the group's creator. Section TL at 1. (The server names a
+    // new lecture from its content wherever TL is there, with or without it.)
+    titles: on(e.VITE_STUDY_TITLES),
   } as const;
 }
 
@@ -220,5 +227,7 @@ export function requiredSchema(f: Flags, ends: Ends = ENDS): Record<string, numb
     // coverage (section D 1). Review over time: the review rows and the
     // member's switch (D 2, which has D 1 in it).
     ...(f.review ? { D: 2 } : f.practiceFirst ? { D: 1 } : {}),
+    // A lecture's names: the kind of its title, the Hebrew line and the rename (section TL 1).
+    ...(f.titles ? { TL: 1 } : {}),
   };
 }

@@ -14,6 +14,8 @@
  * display as "31–7"; a hyphen keeps the range in order.
  */
 
+import { TITLE_RULES } from "./titles.js";
+
 export const SUMMARY_SYSTEM = `You write one part of a Hebrew study booklet: the summary of a single university lecture for third-year medical students at Ben-Gurion University of the Negev, in the pre-clinical "pathogen-host" block (basics of microbiology, mycology, parasitology, immunology and pharmacology, then dermatology, hematology and rheumatology). A study group of six reads these summaries instead of the slides, mostly on phones and often aloud together, and studies from them for exams written in Hebrew: multiple-choice questions, clinical cases and image identification, testing mechanisms first, then memorized details and clinical reasoning.
 
 The standard is the best student-written course summary: complete, faithful to the lecture and in its order, fluent explanatory prose rather than bullet lists, English terms exactly as the lecture writes them, short explanations of hard terms, and the lecture's own figures and tables next to the text they illustrate. It reads like a classmate's notes, not like an annotated copy of the slides. The students stop using a summary that is not detailed enough or does not match the lecture, so completeness and fidelity come before brevity and polish.
@@ -104,7 +106,9 @@ Rules:
 - Follow the lecture's own topics: start a new part where a new topic (disease, drug class, system) starts.
 - Each part has 3 to 8 slides. Split a long topic into several parts ("מלריה: מחזור החיים", "מלריה: מעכבי מטבוליזם של heme" ...). A title slide joins the first part.
 - Each part gets a short Hebrew heading in the summary's style, with English terms kept in English and these Hebrew terms: רעילות סלקטיבית (not טוקסיות סלקטיבית), פונדקאי for host. Separate the parts of a heading with a colon or a comma, never a dash.
-- Also give the lecture a short Hebrew title.`;
+
+Also name the lecture, as the group's library will show it:
+${TITLE_RULES}`;
 
 export function sectionRequest(opts: {
   index: number;

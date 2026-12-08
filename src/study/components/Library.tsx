@@ -129,12 +129,12 @@ export default function Library({ ctx }: { ctx: Ctx }) {
     return [...map.entries()];
   }, [lectures]);
 
-  // Local search: titles and part headings (nothing is sent anywhere).
+  // Local search: titles, their Hebrew lines and part headings (nothing is sent anywhere).
   const hits = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return [];
     const out: Array<{ key: string; lecture: LectureRow; part?: { idx: number; title: string } }> = [];
-    for (const l of lectures ?? []) if (l.title.toLowerCase().includes(q)) out.push({ key: l.id, lecture: l });
+    for (const l of lectures ?? []) if (`${l.title}\n${l.subtitle ?? ""}`.toLowerCase().includes(q)) out.push({ key: l.id, lecture: l });
     for (const p of parts) {
       const l = (lectures ?? []).find((x) => x.id === p.lecture_id);
       if (l && p.title.toLowerCase().includes(q)) out.push({ key: `${p.lecture_id}.${p.idx}`, lecture: l, part: p });
@@ -292,6 +292,12 @@ export default function Library({ ctx }: { ctx: Ctx }) {
                       <span className="lc-title" dir="rtl">
                         <bdi>{softBreaks(l.title, `lt${l.id}`)}</bdi>
                       </span>
+                      {/* The Hebrew line under the title (section TL, VITE_STUDY_TITLES). */}
+                      {flags.titles && l.subtitle ? (
+                        <span className="lc-sub" dir="rtl">
+                          {l.subtitle}
+                        </span>
+                      ) : null}
                       <span className="lc-meta a-small a-muted">
                         {[l.lecturer, formatDate(l.lecture_date), nameOf(l.created_by) && `הועלתה ע״י ${nameOf(l.created_by)}`].filter(Boolean).join(" · ")}
                       </span>

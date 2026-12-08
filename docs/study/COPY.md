@@ -308,7 +308,7 @@ these and no other.
 | The exam's length | 100 שאלות · 3 שעות |
 | Practising a course's questions | לתרגל מה שכבר יש · 184 שאלות · בחינם (one: שאלה אחת); none yet: עוד אין שאלות בהרצאות של הקורס. בתרגול של כל הרצאה אפשר ליצור שאלות לכל הקבוצה, מהתקציב החודשי. |
 | No ready past exam yet, under the course's actions | ״סימולציה״ ו״לתרגל מבחן קודם״ נפתחים אחרי שמבחן קודם מועתק. מעלים אותו בלשונית המבחנים למטה. |
-| What each file of a batch becomes (above the files) | כל קובץ נהיה הרצאה בקורס, בשם של הקובץ ובלי מרצה ותאריך, לפי סדר השמות. את השם אי אפשר לשנות אחר כך, אז כדאי לתת לקבצים שמות ברורים לפני שבוחרים. כל הקבוצה רואה אותן בספרייה. |
+| What each file of a batch becomes (above the files) | כל קובץ נהיה הרצאה בקורס, בשם של הקובץ ובלי מרצה ותאריך, לפי סדר השמות. את השם אי אפשר לשנות אחר כך, אז כדאי לתת לקבצים שמות ברורים לפני שבוחרים. כל הקבוצה רואה אותן בספרייה. (with `VITE_STUDY_TITLES`: "New words: a lecture's names") |
 | Summaries that wait for next month (the price card) | 12 סיכומים יחכו לחודש הבא. ההרצאות עצמן עולות עכשיו, והסיכומים יתחילו מה-1 בחודש, כשפותחים את הספרייה בטלפון הזה. (one: סיכום אחד יחכה…, והסיכום יתחיל…; the list of waiting summaries is kept on the phone that uploaded, and the library or the course page hands them over; the done card: הכתיבה תתחיל מה-1 בחודש, כשפותחים את הספרייה בטלפון הזה.) |
 | The batch's done card, when the phone writes the summaries | כל הרצאה מסוכמת בפעם הראשונה שמישהו מהקבוצה פותח אותה. עד אז כתוב לידה ״ממתינה לכתיבה״. |
 | A lecture's status chip, waiting | ממתינה לכתיבה; queued for the server: ממתינה בתור (not ממתינה לשרת); then בתכנון · בכתיבה · מוכנה · נתקעה (a lecture: feminine) |
@@ -575,6 +575,29 @@ paid row on the screen, the key facts, is on and shares the summaries' cap;
 and the key facts row's note sent members to app settings that do not exist
 (its switch is the owner's, `points_ahead`, so it names the owner as COPY
 does).
+
+### New words: a lecture's names (`titles.md`, section TL)
+
+With `VITE_STUDY_TITLES`. The words live in `Upload.tsx`, `UploadMany.tsx`
+and `LectureNames.tsx`; the Hebrew line under a title is the server's (the
+outline's call, checked by `shared/study/titles.ts`), so the rule for it is
+in the prompt (`server/study/prompts/titles.ts`).
+
+| Concept | Now |
+|---|---|
+| The Hebrew line under a lecture's title (the library, the course page, the lecture's header) | the server's: one line of nouns, up to 90 characters, no full stop, English terms in English, never addressed to the reader (״שלבים, סיבות וטיפול״) |
+| The file a lecture came from, at the reader's end | קובץ: {the file's name} |
+| Renaming a lecture: the button and its sheet's title | לשנות שם (as a course's ״לשנות שם״) |
+| The sheet's field and the line under it | שם ההרצאה · השם משתנה לכל הקבוצה. |
+| The sheet's button, and the toast | לשמור · השם נשמר. |
+| Someone who neither uploaded it nor opened the group | רק מי שהעלו את ההרצאה או מי שפתחו את הקבוצה יכולים לשנות לה את השם. (they see no button, so these words come only when the server refuses all the same) |
+| A name over 200 characters | השם ארוך מדי (עד 200 תווים). |
+| The upload, under the name as it was filled in | כשהסיכום יהיה מוכן, השם יתעדכן לפי התוכן של ההרצאה. |
+| The upload, under a name typed over it | השם שכתבת יישאר כמו שהוא. |
+| What each file of a batch becomes (above the files) | כל קובץ נהיה הרצאה בקורס, בשם של הקובץ ובלי מרצה ותאריך, לפי סדר השמות. כשהסיכום מוכן, השם מתעדכן לפי התוכן, ואפשר לשנות אותו גם אחר כך. כל הקבוצה רואה אותן בספרייה. (it said the name cannot be changed later) |
+
+"מי שהעלו" and "מי שפתחו" are the plural that reads the same to everyone,
+as the personal code's ״מי שפתחו את הקבוצה״.
 
 ### New words: uploaded sheets (`sheets.md`, release A0)
 

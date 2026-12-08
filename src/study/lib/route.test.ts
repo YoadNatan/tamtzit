@@ -659,11 +659,12 @@ test("the schema a build needs follows its flags (§2.11, §12.2.2): F and W alw
 
 /** The registry the SQL of this branch writes (every section's
  *  "insert into study_private.schema_sections … values ('Q', 1)"): what
- *  production's study_schema() answers once the release's SQL has run. */
+ *  production's study_schema() answers once the release's SQL has run. A
+ *  section's name is a letter, or more since TL (every letter is taken). */
 function sqlRegistry(): Record<string, number> {
   const sql = readFileSync(join(process.cwd(), "supabase", "study-schema.sql"), "utf8");
   const out: Record<string, number> = {};
-  for (const m of sql.matchAll(/insert into study_private\.schema_sections \(section, version\) values \('([A-Z])', (\d+)\)/g)) out[m[1]] = Math.max(out[m[1]] ?? 0, Number(m[2]));
+  for (const m of sql.matchAll(/insert into study_private\.schema_sections \(section, version\) values \('([A-Z][A-Z0-9]*)', (\d+)\)/g)) out[m[1]] = Math.max(out[m[1]] ?? 0, Number(m[2]));
   return out;
 }
 
@@ -681,8 +682,8 @@ test("releases 1 and 2 on this branch: with Q's and C's ends questions and pract
   const have = sqlRegistry();
   assert.deepEqual(
     have,
-    { F: 1, W: 2, Q: 3, Z: 4, C: 3, K: 2, P: 2, M: 3, N: 1, B: 1, V: 1, J: 1, U: 5, H: 4, G: 2, E: 1, T: 3, X: 2, S: 2, I: 1, R: 2, L: 1, O: 3, Y: 1, D: 3 },
-    "section F at version 1, W at 2 (W1 with W2's hardening), Q at 3 (Q's end, practice 2.0 and the question types' columns), Z at 4 (section Z with its end, one-answer questions only, the opening called שאלות פתיחה), C at 3 (C's end, the question types' cards), K at 2 (K's end), P at 2 (A2: P's end), M at 3 (the day's meeting, no reader planned ahead, text-only guesses), N at 1 (the paragraph anchor), B at 1 (the points read ahead), V at 1 (disputes and VAR), J at 1 (the association wall), U at 5 (the anonymous counts, the pulse, and U-3's traps and museum, of text questions, a common mistake's card in plain words, old cards too), H at 4 (the boss battle, its heads and rounds unreadable from the table, one-answer questions, named אתגר קבוצתי), G at 2 (the group's marathon plan, its meter counting to the study day's start), E at 1 (a member's own trap, the blank table's tables), T at 3 (Today with T-2's end, one question shown once), X at 2 (the question types, the geometry's numbers checked), S at 2 (courses and past exams, sources.md) I at 1 (the personal code, which no flag asks for: the app shows it only when health says codes), R at 2 (notifications and the inbox, with R 2's hooks; the app asks for R 1), L at 1 (practice sets, part 10) O at 3 (uploaded sheets, releases A0 and A1 in part 11, and B's similar questions in part 12) and Y at 1 (models: routes and the comparison, after O 3 in part 12, which no flag asks for yet), and D at 3 (practice first, slice 1, the review rows, slice 2, and what the bank's check answered: part 13)",
+    { F: 1, W: 2, Q: 3, Z: 4, C: 3, K: 2, P: 2, M: 3, N: 1, B: 1, V: 1, J: 1, U: 5, H: 4, G: 2, E: 1, T: 3, X: 2, S: 2, I: 1, R: 2, L: 1, O: 3, Y: 1, D: 3, TL: 1 },
+    "section F at version 1, W at 2 (W1 with W2's hardening), Q at 3 (Q's end, practice 2.0 and the question types' columns), Z at 4 (section Z with its end, one-answer questions only, the opening called שאלות פתיחה), C at 3 (C's end, the question types' cards), K at 2 (K's end), P at 2 (A2: P's end), M at 3 (the day's meeting, no reader planned ahead, text-only guesses), N at 1 (the paragraph anchor), B at 1 (the points read ahead), V at 1 (disputes and VAR), J at 1 (the association wall), U at 5 (the anonymous counts, the pulse, and U-3's traps and museum, of text questions, a common mistake's card in plain words, old cards too), H at 4 (the boss battle, its heads and rounds unreadable from the table, one-answer questions, named אתגר קבוצתי), G at 2 (the group's marathon plan, its meter counting to the study day's start), E at 1 (a member's own trap, the blank table's tables), T at 3 (Today with T-2's end, one question shown once), X at 2 (the question types, the geometry's numbers checked), S at 2 (courses and past exams, sources.md) I at 1 (the personal code, which no flag asks for: the app shows it only when health says codes), R at 2 (notifications and the inbox, with R 2's hooks; the app asks for R 1), L at 1 (practice sets, part 10) O at 3 (uploaded sheets, releases A0 and A1 in part 11, and B's similar questions in part 12) and Y at 1 (models: routes and the comparison, after O 3 in part 12, which no flag asks for yet), and D at 3 (practice first, slice 1, the review rows, slice 2, and what the bank's check answered: part 13), and TL at 1 (a lecture's title and its Hebrew line: part 14)",
   );
   // Package U: the pulse needs section U at 1, which this SQL registers. Its flag
   // depends on PROGRESS (flags.ts: the pulse's "אצלך" sits with progress), whose
@@ -859,6 +860,21 @@ test("VITE_STUDY_PRACTICE_FIRST: needs practice and make, then section D at 1, a
   assert.deepEqual(requiredSchema(on), { ...requiredSchema(off), D: 1 }, "section D 1");
   assert.equal(requiredSchema(off).D, undefined);
   assert.deepEqual(tabLinks(on), tabLinks(off), "no tab of its own");
+});
+
+test("VITE_STUDY_TITLES: a lecture's names (docs/study/titles.md) need section TL at 1, which this branch's SQL registers, and change nothing else", () => {
+  assert.equal(flagsFrom({}).titles, false, "unset");
+  const off = flagsFrom({});
+  const on = flagsFrom({ VITE_STUDY_TITLES: "1" });
+  assert.equal(on.titles, true, "alone: no other flag is needed");
+  assert.deepEqual({ ...on, titles: false }, off, "it changes nothing else");
+  assert.deepEqual(requiredSchema(on), { ...requiredSchema(off), TL: 1 }, "section TL 1");
+  assert.equal(requiredSchema(off).TL, undefined);
+  assert.deepEqual(tabLinks(on), tabLinks(off), "no tab of its own");
+  // With review's flags (the release before it, e2e set rv): TL 1 added to theirs.
+  const rv = { VITE_STUDY_QUESTIONS: "1", VITE_STUDY_PRACTICE: "1", VITE_STUDY_TODAY: "1", VITE_STUDY_REVIEW: "1" };
+  assert.deepEqual(requiredSchema(flagsFrom({ ...rv, VITE_STUDY_TITLES: "1" })), { ...requiredSchema(flagsFrom(rv)), TL: 1 });
+  assert.ok((sqlRegistry().TL ?? 0) >= 1, "the SQL has TL 1 (part 14)");
 });
 
 test("VITE_STUDY_REVIEW (slice 2): needs practice and Today, then section D at 2, also with practice first; changes nothing else", () => {

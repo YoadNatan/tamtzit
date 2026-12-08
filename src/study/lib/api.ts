@@ -8,7 +8,7 @@ import {
   type Session,
   type SupabaseClient,
 } from "@supabase/supabase-js";
-import { REQUIRED_SCHEMA } from "./flags";
+import { flags, REQUIRED_SCHEMA } from "./flags";
 import type { Slide } from "./pptx";
 
 /* ── Talking to Supabase and to /api/study ──
@@ -76,6 +76,11 @@ export type LectureRow = {
   /** A deleted lecture is hidden for 30 days (study_delete_lecture). */
   deleted_at?: string | null;
   deleted_by?: string | null;
+  /** With VITE_STUDY_TITLES (section TL): whose the title is ("file": the
+   *  upload's, from the file; "content": the server's, from the content;
+   *  "member": typed, or saved with "לשנות שם") and the Hebrew line under it. */
+  title_source?: "file" | "content" | "member";
+  subtitle?: string | null;
 };
 export type Lecture = LectureRow & { slides: StoredSlide[] };
 export type SectionStatus = "pending" | "writing" | "ready" | "failed";
@@ -125,6 +130,11 @@ const COMMENT_COLUMNS = "id, lecture_id, part_idx, anchor, quote, kind, body, pa
 const BASE_LECTURE_COLUMNS =
   "id, group_id, course, title, lecturer, lecture_date, source_name, source_kind, status, error, created_by, created_at, updated_at";
 const LECTURE_COLUMNS = `${BASE_LECTURE_COLUMNS}, queued_at, deleted_at, deleted_by`;
+/** Section TL's two: the title's kind and the Hebrew line under it. */
+const TITLED_LECTURE_COLUMNS = `${LECTURE_COLUMNS}, title_source, subtitle`;
+/** What the library and the reader read: section TL's two too with VITE_STUDY_TITLES
+ *  (its schema gate asks for TL 1, so they are there). */
+const shownColumns = flags.titles ? TITLED_LECTURE_COLUMNS : LECTURE_COLUMNS;
 
 /* ─────────────────────────── session ─────────────────────────── */
 
@@ -413,15 +423,15 @@ export async function memberSaved(groupId: string): Promise<Record<string, boole
 /** The group's lectures, newest first. A deleted lecture is hidden for 30 days
  *  (study_delete_lecture) and left out here. */
 export async function listLectures(groupId: string): Promise<LectureRow[]> {
-  const list = (sectionF: boolean) => {
-    const q = client().from("study_lectures").select(sectionF ? LECTURE_COLUMNS : BASE_LECTURE_COLUMNS).eq("group_id", groupId);
-    return (sectionF ? q.is("deleted_at", null) : q).order("created_at", { ascending: false });
+  const list = (columns: string) => {
+    const q = client().from("study_lectures").select(columns).eq("group_id", groupId);
+    return (columns === BASE_LECTURE_COLUMNS ? q : q.is("deleted_at", null)).order("created_at", { ascending: false });
   };
-  let { data, error } = await list(true);
+  let { data, error } = await list(shownColumns);
   // A database from before section F has no deleted_at column (42703) and
   // nothing hidden: if this code was deployed before its SQL ran, the library
   // still lists every lecture, while writing answers "schema" (spec §2.11).
-  if (error?.code === "42703") ({ data, error } = await list(false));
+  if (error?.code === "42703") ({ data, error } = await list(BASE_LECTURE_COLUMNS));
   if (error) fail(error);
   return (data ?? []) as unknown as LectureRow[];
 }
@@ -493,10 +503,20 @@ export async function lectureTitles(ids: string[]): Promise<Record<string, strin
 
 export async function getLecture(id: string): Promise<Lecture | null> {
   const read = (columns: string) => client().from("study_lectures").select(`${columns}, slides`).eq("id", id).maybeSingle();
-  let { data, error } = await read(LECTURE_COLUMNS);
+  let { data, error } = await read(shownColumns);
   if (error?.code === "42703") ({ data, error } = await read(BASE_LECTURE_COLUMNS)); // before section F
   if (error) fail(error);
   return (data as unknown as Lecture | null) ?? null;
+}
+
+/** "לשנות שם" (section TL): the lecture's uploader or the group's creator
+ *  names it for the whole group, and the name stays a member's (the server
+ *  never replaces it). Returns the name as saved. Errors: "forbidden",
+ *  "lecture not found", "bad title" (empty, or over 200 characters). */
+export async function renameLecture(id: string, title: string): Promise<string> {
+  const { data, error } = await client().rpc("study_lecture_rename", { p_lecture: id, p_title: title });
+  if (error) fail(error);
+  return typeof data === "string" ? data : title;
 }
 
 export async function getSections(lectureId: string): Promise<Section[]> {
@@ -882,6 +902,10 @@ export type NewLecture = {
   /** The new lecture's id, when the caller made it first (the batch upload
    *  writes it in its resume list before the insert); else a new one. */
   id?: string;
+  /** With VITE_STUDY_TITLES: "file" when the title is the one the upload
+   *  filled in (the server may then name the lecture from its content),
+   *  "member" when it was typed. */
+  titleSource?: "file" | "member";
 };
 
 /** Saves a new lecture's pictures and slides. Returns the lecture as saved and
@@ -925,6 +949,7 @@ export async function createLecture(
     source_name: input.sourceName,
     source_kind: input.kind,
     slides: stored,
+    title_source: flags.titles ? input.titleSource : undefined, // left out of the JSON when undefined
   };
   const { error } = await c.from("study_lectures").insert(row);
   if (error) fail(error);

@@ -315,6 +315,12 @@ export default function CourseScreen({ route, ctx }: ScreenProps<"course">) {
                     <RouteLink to={{ v: "lecture", l: l.id }} go={ctx.go} className="a-li c-row">
                       <div>
                         <b dir="auto">{l.title}</b>
+                        {/* The Hebrew line under the title (section TL, VITE_STUDY_TITLES). */}
+                        {flags.titles && l.subtitle ? (
+                          <span className="c-sub" dir="rtl">
+                            {l.subtitle}
+                          </span>
+                        ) : null}
                         {/* Its place in the course; left out when the title has its own number ("הרצאה 3 - משתנים" is not "הרצאה 2"). */}
                         <span className="m">{[!OWN_NUMBER.test(l.title) && `הרצאה ${i + 1}`, formatDate(l.lecture_date), l.lecturer].filter(Boolean).join(" · ")}</span>
                       </div>

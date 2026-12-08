@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { batchCost, cardUsd, type DeckSize } from "../../../shared/study/batch";
+import { batchTitles } from "../../../shared/study/titles";
 import { createLecture, getLecture, groupSpent, health, listLectures } from "../lib/api";
 import {
   BATCH_MAX,
@@ -260,6 +261,11 @@ export default function UploadMany({ ctx, courses, courseId }: { ctx: Ctx; cours
     writeBatch(groupId, batch);
     setResume(null);
     for (const r of list) patch(r.key, { state: "waiting", later: r.later });
+    // With VITE_STUDY_TITLES, each file's name cleaned of its leftovers, over the whole batch
+    // (a resumed one too), so that files with different names keep different titles; the server
+    // may then name a lecture from its content.
+    const nameOf = (file: { name: string }) => baseName(file.name).trim() || file.name;
+    const titles = flags.titles ? batchTitles(batch.files.map(nameOf)) : null;
     let n = 0;
     for (const r of list) {
       setCurrent(++n);
@@ -269,8 +275,10 @@ export default function UploadMany({ ctx, courses, courseId }: { ctx: Ctx; cours
         batch = markFile(batch, r.file, r.later ? { id, later: true } : { id });
         writeBatch(groupId, batch);
         const parsed = await readDeck(r.file);
+        const named = nameOf(r.file);
+        const title = titles?.get(named) ?? named;
         const { lecture, figurePaths } = await createLecture(
-          { groupId, title: baseName(r.file.name).trim() || r.file.name, lecturer: "", course: name, date: "", sourceName: r.file.name, kind: parsed.kind, slides: parsed.slides, figures: figuresOf(parsed), id },
+          { groupId, title, titleSource: "file", lecturer: "", course: name, date: "", sourceName: r.file.name, kind: parsed.kind, slides: parsed.slides, figures: figuresOf(parsed), id },
           (done, total) => patch(r.key, { saved: { done, total } }),
         );
         // A summary past this month's money waits: the lecture is up, its writing starts from the 1st.
@@ -395,7 +403,9 @@ export default function UploadMany({ ctx, courses, courseId }: { ctx: Ctx; cours
           ) : null}
           {/* What each file becomes, before the files are picked and above them after. */}
           <p className="a-small a-muted u-what">
-            כל קובץ נהיה הרצאה בקורס, בשם של הקובץ ובלי מרצה ותאריך, לפי סדר השמות. את השם אי אפשר לשנות אחר כך, אז כדאי לתת לקבצים שמות ברורים לפני שבוחרים. כל הקבוצה רואה אותן בספרייה.
+            {flags.titles
+              ? "כל קובץ נהיה הרצאה בקורס, בשם של הקובץ ובלי מרצה ותאריך, לפי סדר השמות. כשהסיכום מוכן, השם מתעדכן לפי התוכן, ואפשר לשנות אותו גם אחר כך. כל הקבוצה רואה אותן בספרייה."
+              : "כל קובץ נהיה הרצאה בקורס, בשם של הקובץ ובלי מרצה ותאריך, לפי סדר השמות. את השם אי אפשר לשנות אחר כך, אז כדאי לתת לקבצים שמות ברורים לפני שבוחרים. כל הקבוצה רואה אותן בספרייה."}
           </p>
         </>
       ) : null}

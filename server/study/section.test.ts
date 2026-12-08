@@ -7,6 +7,7 @@ import outline from "../../api/study/outline.js";
 import section from "../../api/study/section.js";
 import { costUsd } from "./budget.js";
 import { correctionsForRewrite } from "./prompts/summary.js";
+import { TITLE_RULES } from "./prompts/titles.js";
 import { MODEL, REQUIRED_SCHEMA, type Lecture } from "./study.js";
 import { writerTiming } from "./writer.js";
 
@@ -124,6 +125,10 @@ const rest = createServer(async (req, res) => {
   if (p === "/rest/v1/rpc/study_part_corrections") return send(res, 200, partCorrections);
   if (p === "/rest/v1/rpc/study_reserve") return send(res, reserveAnswer.status, reserveAnswer.body);
   if (p === "/rest/v1/rpc/study_progress" || p === "/rest/v1/rpc/study_finish" || p === "/rest/v1/rpc/study_outline_done") return send(res, 200, true);
+  if (p === "/rest/v1/rpc/study_lecture_auto_title") {
+    const a = JSON.parse(body) as { p_title: string | null; p_source: string; p_subtitle: string | null };
+    return send(res, 200, { title: a.p_title, title_source: a.p_source, subtitle: a.p_subtitle });
+  }
   if (p === "/rest/v1/study_lectures" && req.method === "GET") return send(res, 200, hidden && url.searchParams.get("deleted_at") === "is.null" ? [] : [lecture]);
   if (p === "/rest/v1/study_sections" && req.method === "GET") return send(res, 200, sections.map(({ idx, title, slide_from, slide_to }) => ({ idx, title, slide_from, slide_to })));
   if (p === "/storage/v1/object/sign/study") {
@@ -179,7 +184,7 @@ const anthropic = createServer(async (req, res) => {
     model: MODEL,
     stop_reason: "end_turn",
     stop_sequence: null,
-    content: [{ type: "text", text: JSON.stringify({ title: "הרצאה", parts: outlineParts }) }],
+    content: [{ type: "text", text: JSON.stringify({ title: "Examplomycin", subtitle: "מנגנון הפעולה, תופעות הלוואי והעמידות", parts: outlineParts }) }],
     usage: { input_tokens: 2500, output_tokens: 300, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 },
   });
 });
@@ -247,7 +252,10 @@ const claimOutline = () => (claimRows = [{ kind: "outline", idx: null, lease: LE
  * that commit's code. F's mock signed pictures with "?token=t-<length of the
  * path>"; this mock signs with real-shaped tokens (W checks every link's
  * expiry), so the sent body is compared with each picture's token written
- * back as F's mock wrote it: everything else must be the same bytes. */
+ * back as F's mock wrote it: everything else must be the same bytes.
+ * Section TL changed the outline's request on purpose (the lecture's names,
+ * docs/study/titles.md): withoutNames() takes those changes out again, and
+ * the rest must still be bc01207's bytes. */
 const BEFORE_F0 = {
   part1: "54ec57e60e981d2602823f448d8aaef192be86fdd72c019ea3320a7188c05eca",
   part2: "7cdd5ef4767b8a7a74af985efb8991c76e50ac7f1ee6aff3fe272953c476a2b1",
@@ -255,6 +263,26 @@ const BEFORE_F0 = {
   deck: "279e901defa4fb73c3299588902fdcd6685ca28a38e112839b2f852d65d15427",
 };
 const sha256 = (s: string) => createHash("sha256").update(s, "utf8").digest("hex");
+/** The outline's request without section TL's changes: the schema's
+ *  "subtitle", the names' rules in place of bc01207's last rule ("Also give
+ *  the lecture a short Hebrew title."), and the title it was uploaded with,
+ *  before the deck. Each must be there to be taken out. */
+function withoutNames(body: string, uploadedAs: string): string {
+  const sent = JSON.parse(body);
+  assert.equal(JSON.stringify(sent), body, "the SDK's body is plain JSON.stringify");
+  const schema = sent.output_config.format.schema;
+  assert.deepEqual(schema.required, ["title", "subtitle", "parts"]);
+  assert.deepEqual(schema.properties.subtitle, { type: "string" });
+  delete schema.properties.subtitle;
+  schema.required = ["title", "parts"];
+  const names = `\n\nAlso name the lecture, as the group's library will show it:\n${TITLE_RULES}`;
+  const hint = `The lecture was uploaded as "${uploadedAs}" (often its file's name).\n\n`;
+  const content = sent.messages[0].content as string;
+  assert.ok(content.includes(names), "the names' rules");
+  assert.ok(content.includes(hint), "the uploaded title");
+  sent.messages[0].content = content.replace(names, "\n- Also give the lecture a short Hebrew title.").replace(hint, "");
+  return JSON.stringify(sent);
+}
 const asF0Mock = (body: string) => body.replace(/(\/storage\/v1\/object\/sign\/study\/([^"?]+))\?token=[A-Za-z0-9._-]+/g, (_m, head: string, path: string) => `${head}?token=t-${path.length}`);
 
 // ── The cases ──
@@ -421,7 +449,25 @@ test("the outline: claimed, reserved before messages.parse, saved through study_
     { heading: "המשך: השוואה", from: 5, to: 8 },
   ]);
   assert.ok(Math.abs(d.p_cost - (2500 * 4 + 300 * 20) / 1e6) < 1e-12);
-  assert.equal(sha256(call.body), BEFORE_F0.outline, `the outline's request differs from bc01207's (its sha256 is now ${sha256(call.body)})`);
+  const before = withoutNames(call.body, lecture.title);
+  assert.equal(sha256(before), BEFORE_F0.outline, `without section TL's names, the outline's request differs from bc01207's (its sha256 is now ${sha256(before)})`);
+});
+
+test("the outline on the phone names the lecture too (section TL): after its parts, with the member's token and the key", async () => {
+  claimOutline();
+  await (await post(outline, "outline", { lectureId: LECTURE })).text();
+  assert.equal(rpcs("study_lecture_auto_title").length, 0, "a database without section TL: no names");
+  log = [];
+  schemaAnswer = { status: 200, body: { ...REQUIRED_SCHEMA, TL: 1 } };
+  claimOutline();
+  const res = await post(outline, "outline", { lectureId: LECTURE });
+  assert.equal(res.status, 200);
+  await res.text();
+  const [done] = rpcs("study_outline_done");
+  const [named] = rpcs("study_lecture_auto_title");
+  assert.ok(named && named.seq > done.seq, "after the parts, and before the phone hears of them");
+  assert.equal(named.auth, `Bearer ${TOKEN}`, "the member's token: the database checks she belongs to the group");
+  assert.deepEqual(args(named), { p_lecture: LECTURE, p_title: "Examplomycin", p_source: "content", p_subtitle: "מנגנון הפעולה, תופעות הלוואי והעמידות", p_key: KEY });
 });
 
 test("a thrown parse leaves the outline's reservation unsettled (p_charge null), and fixed chunks still come back", async () => {

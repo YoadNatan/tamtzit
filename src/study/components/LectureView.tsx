@@ -54,6 +54,8 @@ import { QuestionsSheet, RoomBar, type FollowState } from "./Together";
 
 /** Question types: an older lecture's picture labels, from its own file (loads only when opened). */
 const GeoBackfill = lazy(() => import("./GeoBackfill"));
+/** A lecture's names (VITE_STUDY_TITLES, section TL): its file and "לשנות שם", under the reader. */
+const LectureNames = lazy(() => import("./LectureNames"));
 /** Its pictures have no label geometry yet (GeoBackfill's needsGeo, without loading it). */
 const needsGeo = (l: Pick<Lecture, "slides">) => {
   const figures = l.slides.flatMap((s) => s.figures ?? []);
@@ -916,6 +918,12 @@ function Reader({ route, ctx, lecture, sections, refresh, patchSection, together
           <h1 className="a-h1" dir="auto">
             {lecture.title}
           </h1>
+          {/* The Hebrew line under the title (section TL, VITE_STUDY_TITLES). */}
+          {flags.titles && lecture.subtitle ? (
+            <p className="lecture-sub" dir="rtl">
+              {lecture.subtitle}
+            </p>
+          ) : null}
           {meta ? (
             <p className="a-small a-muted" dir="auto">
               {meta}
@@ -1078,6 +1086,11 @@ function Reader({ route, ctx, lecture, sections, refresh, patchSection, together
       ) : null}
 
       <footer className="lecture-foot">
+        {flags.titles ? (
+          <Suspense fallback={null}>
+            <LectureNames lecture={lecture} userId={userId} say={say} refresh={refresh} />
+          </Suspense>
+        ) : null}
         {writing.needsWork ? (
           <button className="a-btn primary wide" onClick={writing.continueWriting}>
             <Icon name="pen" size={16} />

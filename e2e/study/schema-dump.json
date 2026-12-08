@@ -1477,6 +1477,18 @@
     "required": 1
    }
   ],
+  "study_lecture_auto_title": [
+   {
+    "args": [
+     "p_lecture",
+     "p_title",
+     "p_source",
+     "p_subtitle",
+     "p_key"
+    ],
+    "required": 4
+   }
+  ],
   "study_lecture_group": [
    {
     "args": [
@@ -1508,6 +1520,15 @@
      "p_lecture"
     ],
     "required": 1
+   }
+  ],
+  "study_lecture_rename": [
+   {
+    "args": [
+     "p_lecture",
+     "p_title"
+    ],
+    "required": 2
    }
   ],
   "study_lecture_set_geo": [
@@ -3743,6 +3764,32 @@
     "required": 1
    }
   ],
+  "study_titles_claim": [
+   {
+    "args": [
+     "p_limit",
+     "p_key"
+    ],
+    "required": 0
+   }
+  ],
+  "study_titles_next": [
+   {
+    "args": [
+     "p_key"
+    ],
+    "required": 0
+   }
+  ],
+  "study_titles_release": [
+   {
+    "args": [
+     "p_ids",
+     "p_key"
+    ],
+    "required": 1
+   }
+  ],
   "study_today": [
    {
     "args": [
@@ -4367,7 +4414,9 @@
    "deleted_at",
    "deleted_by",
    "retry_day",
-   "retries"
+   "retries",
+   "title_source",
+   "subtitle"
   ],
   "study_loot": [
    "user_id",
@@ -5431,7 +5480,8 @@
     "lecture_date",
     "source_name",
     "source_kind",
-    "slides"
+    "slides",
+    "title_source"
    ],
    "update": [
     "course",

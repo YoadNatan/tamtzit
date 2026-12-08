@@ -404,7 +404,10 @@ select 'F27. ' || coalesce('FAIL: anon may also call ' || string_agg(p.proname, 
                          'study_lab_claim', 'study_lab_claim_slots', 'study_lab_status', 'study_lab_output_save', 'study_lab_check_save', 'study_lab_judged',
                          'study_model_at', 'study_models', 'study_lecture_made', 'study_model_routed',
                          -- and the op lab's skip of a slot it could not start (the key inside)
-                         'study_lab_skip');
+                         'study_lab_skip',
+                         -- section TL: the server's names for a lecture, and the backfill's claim, release and next kick,
+                         -- each refusing without the key
+                         'study_lecture_auto_title', 'study_titles_claim', 'study_titles_release', 'study_titles_next');
 
 -- F28 (review of F0, SEC-1): the slide pictures stay with their lecture. The
 -- app of before F0 deletes a lecture's files first and then its row, which
@@ -844,8 +847,14 @@ do $$ begin delete from public.study_sections where lecture_id = 'eeeeeeee-0000-
 exception when insufficient_privilege then raise notice 'H1c. ok: no member deletes a part (a correction''s history stays)'; end $$;
 do $$ begin update public.study_lectures set status = 'ready', outline = '[]'; raise notice 'H1d. FAIL: a member changed the writing state';
 exception when insufficient_privilege then raise notice 'H1d. ok: a lecture''s writing state changes only through the RPCs'; end $$;
+-- Section TL: a member renames only a lecture she uploaded, or any in a group she opened.
+do $$ begin update public.study_lectures set title = 'Anti parasite (Noa)' where id = 'eeeeeeee-0000-4000-8000-000000000005'; raise notice 'H1e. FAIL: a member renamed a lecture she did not upload, in a group she did not open';
+exception when others then if sqlerrm = 'forbidden' then raise notice 'H1e. ok: only the uploader or the group''s creator renames a lecture (section TL)'; else raise notice 'H1e. FAIL: refused for another reason: %', sqlerrm; end if; end $$;
+set request.jwt.claim.sub = 'bbbbbbbb-0000-4000-8000-000000000002';
+update public.study_lectures set title = 'Anti-parasite drugs' where id = 'eeeeeeee-0000-4000-8000-000000000005';
+select 'H1e. the uploader still renames her lecture: ' || title || ', ' || title_source || ' (expect Anti-parasite drugs, member)' from public.study_lectures where id = 'eeeeeeee-0000-4000-8000-000000000005';
 update public.study_lectures set title = 'Anti parasite' where id = 'eeeeeeee-0000-4000-8000-000000000005';
-select 'H1e. a member still renames a lecture: ' || title from public.study_lectures where id = 'eeeeeeee-0000-4000-8000-000000000005';
+set request.jwt.claim.sub = 'cccccccc-0000-4000-8000-000000000003';
 do $$ begin
   insert into public.study_lectures (id, group_id, title, source_kind, slides, retries, retry_day, status)
   select 'eeeeeeee-0000-4000-8000-0000000000f1', m.group_id, 'forged', 'pptx', '[]'::jsonb, -1000000,
@@ -13956,3 +13965,331 @@ select pg_temp.dok('D-end', not exists (select 1 from public.study_lectures wher
   and not exists (select 1 from public.study_answers where user_id in (:'du1', :'du2', :'du3', :'du4', :'du5', :'du6', :'du7')),
   'the fixtures are gone');
 -- ════ END SECTION D ════
+
+-- ════ BEGIN SECTION TL ════ (checks for supabase/tests/study.sql)
+-- A lecture's title and its Hebrew line (TL 1, docs/study/titles.md): the
+-- kind an insert gets (the upload's, or told from the lecture's own data),
+-- "לשנות שם" and a member's own update (the uploader and the group's
+-- creator only, a member's from then on), the server's names (the title
+-- only while it is the file's, the line once), the backfill's claim behind
+-- its switch (each lecture once, the switch off when none is left), the
+-- grants and the registry. tu1 opened the group, tu2 uploads, tu3 is a
+-- member, tu4 is another group's. On fixtures of their own, removed at the
+-- end; every title is a topic's name or invented.
+\set ON_ERROR_STOP 1
+reset role;
+set request.jwt.claim.sub = '';
+\set tu1 'e1000000-0000-4000-8000-000000000001'
+\set tu2 'e1000000-0000-4000-8000-000000000002'
+\set tu3 'e1000000-0000-4000-8000-000000000003'
+\set tu4 'e1000000-0000-4000-8000-000000000004'
+\set tg 'e1000000-0000-4000-8001-000000000001'
+\set tgx 'e1000000-0000-4000-8001-000000000002'
+\set ta 'e1000000-0000-4000-8002-000000000001'
+\set tb 'e1000000-0000-4000-8002-000000000002'
+\set tc 'e1000000-0000-4000-8002-000000000003'
+\set td 'e1000000-0000-4000-8002-000000000004'
+\set te 'e1000000-0000-4000-8002-000000000005'
+\set tf 'e1000000-0000-4000-8002-000000000006'
+\set tx 'e1000000-0000-4000-8002-000000000009'
+\set tkey 'k-0123456789abcdef0123456789abcdef'
+select coalesce((select enabled from study_private.features where name = 'titles_backfill'), true) as t_backfill_was \gset
+insert into vault.decrypted_secrets (name, decrypted_secret) values
+  ('study_worker_key', :'tkey'), ('study_site_url', 'https://tamtzit.vercel.app')
+on conflict (name) do update set decrypted_secret = excluded.decrypted_secret;
+insert into auth.users (id, raw_user_meta_data) values
+ (:'tu1', '{"app":"study","full_name":"אורי"}'), (:'tu2', '{"app":"study","full_name":"בר"}'),
+ (:'tu3', '{"app":"study","full_name":"גל"}'), (:'tu4', '{"app":"study","full_name":"דן"}');
+insert into public.study_groups (id, name, join_code, created_by) values
+ (:'tg', 'קבוצת השמות', 'TTL001', :'tu1'), (:'tgx', 'קבוצה זרה', 'TTL002', :'tu4');
+insert into public.study_members (group_id, user_id, name) values
+ (:'tg', :'tu1', 'אורי'), (:'tg', :'tu2', 'בר'), (:'tg', :'tu3', 'גל'), (:'tgx', :'tu4', 'דן');
+create or replace function pg_temp.tok(p_label text, p_ok boolean, p_what text) returns text language sql as $$
+  select p_label || case when coalesce(p_ok, false) then '. ok: ' else '. FAIL: ' end || p_what $$;
+-- "לשנות שם" as a member ('' for no one): the name saved, or {"error": …}.
+create or replace function pg_temp.trename(p_user text, p_lecture uuid, p_title text) returns jsonb language plpgsql as $$
+begin
+  perform set_config('request.jwt.claim.sub', p_user, true);
+  return jsonb_build_object('title', public.study_lecture_rename(p_lecture, p_title));
+exception when others then
+  return jsonb_build_object('error', sqlerrm);
+end $$;
+-- A member's own update of the title: 'ok', or the error.
+create or replace function pg_temp.tset(p_user text, p_lecture uuid, p_title text) returns text language plpgsql as $$
+begin
+  perform set_config('request.jwt.claim.sub', p_user, true);
+  update public.study_lectures set title = p_title, updated_at = now() where id = p_lecture;
+  return 'ok';
+exception when others then
+  return sqlerrm;
+end $$;
+-- The server's names: with the key (and a member's token for the device path).
+create or replace function pg_temp.tauto(p_user text, p_lecture uuid, p_title text, p_source text, p_subtitle text, p_key text) returns jsonb language plpgsql as $$
+begin
+  perform set_config('request.jwt.claim.sub', p_user, true);
+  return coalesce(public.study_lecture_auto_title(p_lecture, p_title, p_source, p_subtitle, p_key), 'null'::jsonb);
+exception when others then
+  return jsonb_build_object('error', sqlerrm);
+end $$;
+create or replace function pg_temp.tclaim(p_limit int, p_key text) returns jsonb language plpgsql as $$
+begin
+  perform set_config('request.jwt.claim.sub', '', true);
+  return coalesce(public.study_titles_claim(p_limit, p_key), 'null'::jsonb);
+exception when others then
+  return jsonb_build_object('error', sqlerrm);
+end $$;
+create or replace function pg_temp.trow(p_lecture uuid) returns jsonb language sql as $$
+  select jsonb_build_object('title', title, 'source', title_source, 'subtitle', subtitle, 'updated_at', updated_at)
+    from public.study_lectures where id = p_lecture $$;
+\pset tuples_only on
+
+-- ── An insert's kind ──
+select pg_temp.tok('TL-0', study_private.title_guess('DVT 26', 'DVT 26.pptx', '[]') = 'file'
+  and study_private.title_guess('DVT 26.pptx', 'DVT 26.pptx', '[]') = 'file'
+  and study_private.title_guess(' Pancreatitis ', 'deck.PDF', '[{"n":1,"title":"Pancreatitis"}]') = 'file'
+  and study_private.title_guess('deck', 'deck.PDF', '[]') = 'file'
+  and study_private.title_guess('Deep Vein Thrombosis', 'dvt_final.pptx', '[{"n":1,"title":"DVT"}]') = 'member'
+  and study_private.title_guess('x', '', '{}') = 'member'
+  and study_private.title_guess(' ', '', '[]') = 'member',
+  'the file''s name (with or without .pptx or .pdf) or the first slide''s title is the file''s; anything else a member''s');
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'tu2', false) is not null as x \gset
+-- An app from before TL sends no kind; this one sends 'file' or 'member'.
+insert into public.study_lectures (id, group_id, title, source_name, source_kind, slides) values
+ (:'ta', :'tg', 'DVT 26', 'DVT 26.pptx', 'pptx', '[{"n":1,"title":"Deep vein thrombosis","lines":[],"tables":[],"notes":"","figures":[]}]'),
+ (:'tb', :'tg', 'Deep Vein Thrombosis', 'dvt_final.pptx', 'pptx', '[]'),
+ (:'te', :'tg', 'IRON DEFICIENCY ANEMIA', 'ida.pptx', 'pptx', '[{"n":1,"title":"IRON DEFICIENCY ANEMIA","lines":["Dr X"],"tables":[],"notes":"","figures":[]}]');
+insert into public.study_lectures (id, group_id, title, source_name, source_kind, slides, title_source) values
+ (:'tc', :'tg', 'Pancreatitis', 'PANCREATITIS שנה ג.pptx', 'pptx', '[]', 'file'),
+ (:'td', :'tg', 'Gout', 'gout.pptx', 'pptx', '[]', 'content'),
+ (:'tf', :'tg', 'Pneumothorax', 'Pneumothorax 1-סטודנטים.pdf', 'pdf', '[]', 'member');
+select set_config('request.jwt.claim.sub', :'tu4', false) is not null as x \gset
+insert into public.study_lectures (id, group_id, title, source_name, source_kind, slides) values
+ (:'tx', :'tgx', 'PE', 'PE.pptx', 'pptx', '[]');
+reset role;
+select pg_temp.tok('TL-1', (select string_agg(title_source, ',' order by id) from public.study_lectures where id in (:'ta', :'tb', :'tc', :'td', :'te', :'tf', :'tx'))
+    = 'file,member,file,member,file,member,file'
+  and (select bool_and(subtitle is null) from public.study_lectures where id in (:'ta', :'tb', :'tc', :'td', :'te', :'tf', :'tx')),
+  'no kind sent: the file''s name or the first slide is ''file'', a typed title ''member''; sent: kept, but ''content'' is the server''s alone (told instead); no line yet');
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'tu2', false) is not null as x \gset
+do $$ begin insert into public.study_lectures (group_id, title, source_kind, slides, subtitle) values ('e1000000-0000-4000-8001-000000000001', 'x', 'pptx', '[]', 'שורה'); raise notice 'TL-2. FAIL: a member wrote a Hebrew line';
+exception when insufficient_privilege then raise notice 'TL-2. ok: the Hebrew line is the server''s (no member inserts it)'; end $$;
+do $$ begin update public.study_lectures set title_source = 'content' where id = 'e1000000-0000-4000-8002-000000000002'; raise notice 'TL-2b. FAIL: a member changed a title''s kind';
+exception when insufficient_privilege then raise notice 'TL-2b. ok: no member changes a title''s kind directly'; end $$;
+do $$ begin update public.study_lectures set subtitle = 'שורה' where id = 'e1000000-0000-4000-8002-000000000002'; raise notice 'TL-2c. FAIL: a member wrote a Hebrew line';
+exception when insufficient_privilege then raise notice 'TL-2c. ok: no member updates the Hebrew line'; end $$;
+
+-- ── "לשנות שם" ──
+select pg_temp.tok('TL-3', pg_temp.trename('', :'ta', 'x') ->> 'error' = 'not signed in'
+  and pg_temp.trename(:'tu3', :'ta', 'x') ->> 'error' = 'forbidden'
+  and pg_temp.trename(:'tu4', :'ta', 'x') ->> 'error' = 'lecture not found'
+  and pg_temp.trename(:'tu1', :'tx', 'x') ->> 'error' = 'lecture not found'
+  and pg_temp.trename(:'tu2', null, 'x') ->> 'error' = 'lecture not found'
+  and pg_temp.trename(:'tu2', :'ta', '   ') ->> 'error' = 'bad title'
+  and pg_temp.trename(:'tu2', :'ta', repeat('א', 201)) ->> 'error' = 'bad title'
+  and (pg_temp.trow(:'ta') ->> 'title') = 'DVT 26' and (pg_temp.trow(:'ta') ->> 'source') = 'file',
+  'no one signed in, a member who neither uploaded it nor opened the group, another group''s member or lecture, no lecture, an empty or too long name: refused, nothing changed');
+select pg_temp.trow(:'tb') ->> 'updated_at' as tb_before \gset
+select pg_temp.tok('TL-4', pg_temp.trename(:'tu2', :'tb', '  Deep   Vein Thrombosis (DVT) ') ->> 'title' = 'Deep Vein Thrombosis (DVT)'
+  and pg_temp.trow(:'tb') ->> 'title' = 'Deep Vein Thrombosis (DVT)' and pg_temp.trow(:'tb') ->> 'source' = 'member'
+  and (pg_temp.trow(:'tb') ->> 'updated_at')::timestamptz >= (:'tb_before')::timestamptz,
+  'the uploader renames her lecture: its spaces tidied, a member''s name from now on');
+select pg_temp.tok('TL-5', pg_temp.trename(:'tu1', :'tc', 'Pancreatitis (שנה ג)') ->> 'title' = 'Pancreatitis (שנה ג)'
+  and pg_temp.trow(:'tc') ->> 'source' = 'member'
+  and pg_temp.trename(:'tu1', :'tc', 'Pancreatitis') ->> 'title' = 'Pancreatitis',
+  'the group''s creator renames a lecture someone else uploaded');
+select pg_temp.tset(:'tu3', :'te', 'IDA') as tl6a \gset
+select pg_temp.tset(:'tu3', :'te', 'IRON DEFICIENCY ANEMIA') as tl6b \gset
+select pg_temp.tset(:'tu4', :'te', 'IDA') as tl6c \gset
+reset role;
+select pg_temp.tok('TL-6', :'tl6a' = 'forbidden' and :'tl6b' = 'ok' and :'tl6c' = 'ok'
+  and pg_temp.trow(:'te') ->> 'title' = 'IRON DEFICIENCY ANEMIA' and pg_temp.trow(:'te') ->> 'source' = 'file',
+  'a member''s own update of a title she may not rename: refused (the same title is no change); another group''s member finds no row to change');
+update public.study_lectures set deleted_at = now() where id = :'td';
+set role authenticated;
+select pg_temp.trename(:'tu2', :'td', 'Gout') ->> 'error' as tl7 \gset
+reset role;
+update public.study_lectures set deleted_at = null where id = :'td';
+select pg_temp.tok('TL-7', :'tl7' = 'lecture not found' and pg_temp.trow(:'td') ->> 'source' = 'member',
+  'a deleted lecture is not renamed');
+
+-- ── The server's names ──
+select pg_temp.trow(:'ta') ->> 'updated_at' as ta_before \gset
+set role anon;
+select pg_temp.tauto('', :'ta', 'Deep Vein Thrombosis (DVT)', 'content', 'קרישים, אבחנה וטיפול', 'wrong') ->> 'error' as tl8a \gset
+select pg_temp.tauto('', :'ta', 'Deep Vein Thrombosis (DVT)', 'content', 'קרישים, אבחנה וטיפול', null) ->> 'error' as tl8b \gset
+select pg_temp.tauto('', :'ta', 'x', 'member', null, :'tkey') ->> 'error' as tl8c \gset
+select pg_temp.tauto('', :'ta', repeat('x', 201), 'content', null, :'tkey') ->> 'error' as tl8d \gset
+select pg_temp.tauto('', :'ta', null, 'content', repeat('א', 121), :'tkey') ->> 'error' as tl8e \gset
+reset role;
+select pg_temp.tok('TL-8', :'tl8a' = 'forbidden' and :'tl8b' = 'forbidden' and :'tl8c' = 'bad title' and :'tl8d' = 'bad title' and :'tl8e' = 'bad title'
+  and pg_temp.trow(:'ta') ->> 'title' = 'DVT 26' and pg_temp.trow(:'ta') ->> 'subtitle' is null,
+  'without the key, with another kind, a title over 200 or a line over 120 characters: refused, nothing saved');
+set role anon;
+select pg_temp.tauto('', :'ta', ' Deep  Vein Thrombosis (DVT) ', 'content', ' קרישים, אבחנה וטיפול ', :'tkey') as tl9 \gset
+select pg_temp.tauto('', :'ta', 'DVT', 'content', 'שורה אחרת לגמרי', :'tkey') as tl10 \gset
+select pg_temp.tauto('', :'tb', 'Deep Vein Thrombosis', 'content', 'האבחנה והטיפול', :'tkey') as tl11 \gset
+select pg_temp.tauto('', :'te', 'Iron Deficiency Anemia', 'file', null, :'tkey') as tl12a \gset
+select pg_temp.tauto('', :'te', 'Iron Deficiency Anemia (IDA)', 'content', null, :'tkey') as tl12b \gset
+reset role;
+select pg_temp.tok('TL-9', (:'tl9')::jsonb = '{"title": "Deep Vein Thrombosis (DVT)", "title_source": "content", "subtitle": "קרישים, אבחנה וטיפול"}'::jsonb
+  and pg_temp.trow(:'ta') ->> 'updated_at' = :'ta_before',
+  'the worker''s names for a file''s title: the content''s title and its line saved (spaces tidied), updated_at kept');
+select pg_temp.tok('TL-10', (:'tl10')::jsonb = (:'tl9')::jsonb,
+  'a second call changes nothing: a content title stays, the line is saved once');
+select pg_temp.tok('TL-11', (:'tl11')::jsonb = '{"title": "Deep Vein Thrombosis (DVT)", "title_source": "member", "subtitle": "האבחנה והטיפול"}'::jsonb,
+  'a member''s name is never replaced; its lecture still gets the line');
+select pg_temp.tok('TL-12', (:'tl12a')::jsonb = '{"title": "Iron Deficiency Anemia", "title_source": "file", "subtitle": null}'::jsonb
+  and (:'tl12b')::jsonb ->> 'title' = 'Iron Deficiency Anemia (IDA)' and (:'tl12b')::jsonb ->> 'title_source' = 'content',
+  'the file''s own title, cleaned, stays the file''s (a content title may still come)');
+set role authenticated;
+select pg_temp.tauto(:'tu3', :'td', 'Gout', 'content', 'התקפים, גבישים וטיפול', :'tkey') as tl13a \gset
+select pg_temp.tauto(:'tu4', :'td', 'Gout', 'content', null, :'tkey') ->> 'error' as tl13b \gset
+select pg_temp.tauto(:'tu3', :'td', 'Gout', 'content', null, null) ->> 'error' as tl13c \gset
+reset role;
+set request.jwt.claim.sub = '';
+select pg_temp.tok('TL-13', (:'tl13a')::jsonb = '{"title": "Gout", "title_source": "member", "subtitle": "התקפים, גבישים וטיפול"}'::jsonb
+  and :'tl13b' = 'forbidden' and :'tl13c' = 'forbidden',
+  'the device path: a member of the group with the key (another group''s member, or no key: refused)');
+update public.study_lectures set deleted_at = now() where id = :'tf';
+set role anon;
+select pg_temp.tauto('', :'tf', 'Spontaneous Pneumothorax', 'content', 'אוויר, ריאה וניקוז', :'tkey') as tl14a \gset
+select pg_temp.tauto('', 'e1000000-0000-4000-8002-0000000000ff', 'x', 'content', null, :'tkey') as tl14b \gset
+reset role;
+update public.study_lectures set deleted_at = null where id = :'tf';
+select pg_temp.tok('TL-14', (:'tl14a')::jsonb = 'null'::jsonb and (:'tl14b')::jsonb = 'null'::jsonb
+  and pg_temp.trow(:'tf') ->> 'title' = 'Pneumothorax' and pg_temp.trow(:'tf') ->> 'subtitle' is null,
+  'a deleted lecture, or none: null, nothing saved');
+update public.study_lectures set title = 'Iron Deficiency Anemia' where id = :'te';
+select pg_temp.tok('TL-15', pg_temp.trow(:'te') ->> 'source' = 'member',
+  'the owner''s change in the SQL editor is a member''s name too');
+
+-- ── The backfill ──
+-- Everyone else's lectures are set aside for these checks (put back at the end).
+insert into study_private.title_tries (lecture_id, claimed_at)
+select l.id, '2000-01-01' from public.study_lectures l where l.group_id not in (:'tg', :'tgx')
+on conflict do nothing;
+-- ta back to its file's name, without a line; tc and tf the file's.
+select set_config('study.title_auto', 'on', false) is not null as x \gset
+update public.study_lectures set title = 'DVT 26', title_source = 'file', subtitle = null where id = :'ta';
+select set_config('study.title_auto', '', false) is not null as x \gset
+update public.study_lectures set title_source = 'file' where id in (:'tc', :'tf');
+insert into public.study_sections (lecture_id, idx, title, slide_from, slide_to) values
+ (:'tc', 0, 'מהלך המחלה', 1, 4), (:'tc', 1, '', 5, 6), (:'tc', 2, 'טיפול', 7, 9);
+update public.study_lectures set outline = '[{"heading":"אבחנה והדמיה","from":1,"to":3},{"heading":"ניקוז החזה","from":4,"to":6}]' where id = :'tf';
+delete from net.calls;
+update study_private.features set enabled = false where name = 'titles_backfill';
+set role anon;
+select pg_temp.tclaim(8, :'tkey') as tl16a \gset
+select pg_temp.tclaim(8, 'wrong') ->> 'error' as tl16b \gset
+reset role;
+select study_private.titles_kick() as tl16c \gset
+select pg_temp.tok('TL-16', (:'tl16a')::jsonb = 'null'::jsonb and :'tl16b' = 'forbidden' and not :'tl16c'::boolean
+  and not exists (select 1 from net.calls)
+  and not exists (select 1 from study_private.title_tries t join public.study_lectures l on l.id = t.lecture_id where l.group_id in (:'tg', :'tgx')),
+  'the switch is off: no claim, and the owner''s kick sends nothing; a wrong key is refused');
+update study_private.features set enabled = true where name = 'titles_backfill';
+select study_private.titles_kick() as tl17 \gset
+select pg_temp.tok('TL-17', :'tl17'::boolean
+  and (select count(*) = 1 and bool_and(url = 'https://tamtzit.vercel.app/api/study/work' and body = '{"titles": true}'::jsonb
+                                   and headers ->> 'Authorization' = 'Bearer ' || :'tkey') from net.calls),
+  'the switch on: the owner''s kick posts {titles: true} to the worker with the key');
+set role anon;
+select pg_temp.tclaim(2, :'tkey') as tl18 \gset
+reset role;
+select pg_temp.tok('TL-18', (:'tl18')::jsonb ->> 'group_id' = :'tg'
+  and (:'tl18')::jsonb -> 'more' = 'true'::jsonb
+  and (select array_agg(e ->> 'id' order by o) from jsonb_array_elements((:'tl18')::jsonb -> 'lectures') with ordinality x(e, o)) = array[:'ta', :'te']
+  and (:'tl18')::jsonb #>> '{lectures,0,title}' = 'DVT 26'
+  and (:'tl18')::jsonb #>> '{lectures,0,title_source}' = 'file'
+  and (:'tl18')::jsonb #>> '{lectures,0,source_name}' = 'DVT 26.pptx'
+  and (:'tl18')::jsonb #>> '{lectures,0,slides,0,title}' = 'Deep vein thrombosis'
+  and (:'tl18')::jsonb #> '{lectures,0,headings}' = '[]'::jsonb
+  and (:'tl18')::jsonb #>> '{lectures,1,title_source}' = 'member'
+  and (select count(*) from study_private.title_tries where lecture_id in (:'ta', :'te')) = 2,
+  'a claim: the oldest group''s lectures still the file''s or without a line, oldest first, at most the limit, with what is stored of them; more are left');
+set role anon;
+select pg_temp.tclaim(12, :'tkey') as tl19 \gset
+select pg_temp.tclaim(12, :'tkey') as tl20 \gset
+reset role;
+select pg_temp.tok('TL-19', (select array_agg(e ->> 'id' order by o) from jsonb_array_elements((:'tl19')::jsonb -> 'lectures') with ordinality x(e, o))
+      = array[:'tc', :'tf']
+  and (:'tl19')::jsonb -> 'more' = 'true'::jsonb
+  and (:'tl19')::jsonb #> '{lectures,0,headings}' = '["מהלך המחלה", "טיפול"]'::jsonb
+  and (:'tl19')::jsonb #> '{lectures,1,headings}' = '["אבחנה והדמיה", "ניקוז החזה"]'::jsonb,
+  'the next claim: never a lecture claimed before (td and tb have their names and lines); the parts'' headings, else the outline''s');
+select pg_temp.tok('TL-20', (:'tl20')::jsonb ->> 'group_id' = :'tgx'
+  and (:'tl20')::jsonb -> 'more' = 'false'::jsonb
+  and (:'tl20')::jsonb #>> '{lectures,0,id}' = :'tx'
+  and jsonb_array_length((:'tl20')::jsonb -> 'lectures') = 1,
+  'then the other group''s, in a claim of its own; nothing more is left');
+set role anon;
+select public.study_titles_release(array[:'tx']::uuid[], :'tkey') as tl21a \gset
+select pg_temp.tclaim(12, :'tkey') as tl21b \gset
+select public.study_titles_next(:'tkey') as tl22a \gset
+select pg_temp.tclaim(12, :'tkey') as tl22b \gset
+reset role;
+select pg_temp.tok('TL-21', :'tl21a'::int = 1 and (:'tl21b')::jsonb #>> '{lectures,0,id}' = :'tx',
+  'a batch the budget refused goes back and is claimed again');
+select pg_temp.tok('TL-22', :'tl22a'::boolean and (:'tl22b')::jsonb = 'null'::jsonb,
+  'the worker''s next kick, then none left: the claim answers null');
+select study_private.titles_kick() as tl23 \gset
+select pg_temp.tok('TL-23', (select not enabled from study_private.features where name = 'titles_backfill')
+  and not :'tl23'::boolean and (select count(*) from net.calls) = 2,
+  'and the switch turned itself off: no more kicks (two were sent: the owner''s, then the worker''s next)');
+set role anon;
+do $$ begin perform public.study_titles_next('wrong'); raise notice 'TL-23b. FAIL: a kick without the key';
+exception when others then if sqlerrm = 'forbidden' then raise notice 'TL-23b. ok: the next kick needs the key'; else raise notice 'TL-23b. FAIL: %', sqlerrm; end if; end $$;
+reset role;
+set role authenticated;
+set request.jwt.claim.sub = 'e1000000-0000-4000-8000-000000000001';
+do $$ begin perform public.study_titles_claim(8, 'k-0123456789abcdef0123456789abcdef'); raise notice 'TL-24. FAIL: a member claimed the backfill';
+exception when others then raise notice 'TL-24. ok: a member''s token cannot claim, even with the key (%)', sqlerrm; end $$;
+reset role;
+set request.jwt.claim.sub = '';
+
+-- ── Grants and the registry ──
+select pg_temp.tok('TL-25', has_function_privilege('authenticated', 'public.study_lecture_rename(uuid, text)', 'execute')
+  and not has_function_privilege('anon', 'public.study_lecture_rename(uuid, text)', 'execute')
+  and not has_function_privilege('public', 'public.study_lecture_rename(uuid, text)', 'execute')
+  and has_function_privilege('anon', 'public.study_lecture_auto_title(uuid, text, text, text, text)', 'execute')
+  and has_function_privilege('authenticated', 'public.study_lecture_auto_title(uuid, text, text, text, text)', 'execute')
+  and not has_function_privilege('public', 'public.study_lecture_auto_title(uuid, text, text, text, text)', 'execute')
+  and not exists (select 1 from unnest(array['public.study_titles_claim(int, text)', 'public.study_titles_release(uuid[], text)', 'public.study_titles_next(text)']) f
+                   where not has_function_privilege('anon', f, 'execute')
+                      or has_function_privilege('authenticated', f, 'execute') or has_function_privilege('public', f, 'execute'))
+  and not exists (select 1 from unnest(array['study_private.title_guess(text, text, jsonb)', 'study_private.may_rename(uuid, uuid)',
+                                             'study_private.lecture_title()', 'study_private.titles_due(uuid)', 'study_private.titles_kick()']) f,
+                                unnest(array['anon', 'authenticated', 'public']) r
+                   where has_function_privilege(r, f, 'execute'))
+  and not has_table_privilege('authenticated', 'study_private.title_tries', 'select')
+  and not has_table_privilege('anon', 'study_private.title_tries', 'select')
+  and has_column_privilege('authenticated', 'public.study_lectures', 'title_source', 'insert')
+  and not has_column_privilege('authenticated', 'public.study_lectures', 'title_source', 'update')
+  and not has_column_privilege('authenticated', 'public.study_lectures', 'subtitle', 'insert')
+  and not has_column_privilege('authenticated', 'public.study_lectures', 'subtitle', 'update')
+  and has_column_privilege('authenticated', 'public.study_lectures', 'subtitle', 'select')
+  and has_column_privilege('authenticated', 'public.study_lectures', 'title_source', 'select'),
+  'rename to members, the server''s functions to the server''s roles, the helpers to no one; a member reads both columns and inserts the kind, nothing else of TL');
+select pg_temp.tok('TL-26', (public.study_schema() ->> 'TL')::int = 1
+  and (select attnotnull from pg_attribute where attrelid = 'public.study_lectures'::regclass and attname = 'title_source')
+  and (select count(*) from pg_trigger where tgrelid = 'public.study_lectures'::regclass and tgname = 'study_lecture_title') = 1
+  and (select bool_and(p.prosecdef and 'search_path=public' = any (p.proconfig))
+         from pg_proc p where p.oid in ('public.study_lecture_rename(uuid, text)'::regprocedure, 'public.study_lecture_auto_title(uuid, text, text, text, text)'::regprocedure,
+                                        'public.study_titles_claim(int, text)'::regprocedure, 'public.study_titles_release(uuid[], text)'::regprocedure,
+                                        'public.study_titles_next(text)'::regprocedure)),
+  'the registry says TL 1; the kind is never null; one trigger; the functions security definer with search_path public');
+
+-- ── The fixtures go ──
+reset role;
+set request.jwt.claim.sub = '';
+update study_private.features set enabled = :'t_backfill_was'::boolean where name = 'titles_backfill';
+delete from study_private.title_tries where claimed_at = '2000-01-01';
+delete from net.calls;
+delete from public.study_groups where id in (:'tg', :'tgx');
+delete from auth.users where id in (:'tu1', :'tu2', :'tu3', :'tu4');
+select pg_temp.tok('TL-end', not exists (select 1 from public.study_lectures where group_id in (:'tg', :'tgx'))
+  and not exists (select 1 from study_private.title_tries where claimed_at = '2000-01-01'),
+  'the fixtures are gone');
+-- ════ END SECTION TL ════

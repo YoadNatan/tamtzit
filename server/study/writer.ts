@@ -3,13 +3,14 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod/v4";
 import { numberBlocks } from "../../shared/study/blocks.js";
+import { namesFrom } from "../../shared/study/titles.js";
 import { costUsd, estimateUsd, imageTokens, reserve, settle, type UsageLike } from "./budget.js";
 import { claudeFields, cleanSchema, run, type FallbackReserve, type RunOpts, type Spend } from "./claude.js";
 import { modelFor } from "./routes.js";
 import { checkNotes, Notes, parseNotes, type RecNoteItem } from "./notes.js";
 import { RECORDING_SYSTEM, recordingRequest } from "./prompts/recording.js";
 import { correctionsForRewrite, OUTLINE_INSTRUCTIONS, sectionRequest, SUMMARY_SYSTEM, targetWords } from "./prompts/summary.js";
-import { anthropic, deckText, errorText, HttpError, lectureBlock, MODEL, slideText, tidyMarkdown, type Lecture, type StoredSlide } from "./study.js";
+import { anthropic, deckText, errorText, HttpError, lectureBlock, MODEL, schemaHas, slideText, tidyMarkdown, VARIANT_SCHEMA, type Lecture, type StoredSlide } from "./study.js";
 
 /* ── The writer both paths share (spec §2.3, §4.3.2) ──
  *
@@ -87,6 +88,12 @@ export type OutlineArgs = {
   cost: number;
   charge: number | null;
 };
+/** The server's names for a lecture (section TL): the title of `source`
+ *  ("content": from the content; "file": the file's own, cleaned; null: no
+ *  change) and the Hebrew line. The database keeps a title only while the
+ *  lecture's title is still the file's, and a line only while it has none. */
+export type AutoTitleArgs = { lectureId: string; title: string | null; source: "content" | "file"; subtitle: string | null };
+export type AutoTitled = { title: string; title_source: "file" | "content" | "member"; subtitle: string | null };
 export type Store = {
   /** The client the RPCs and the reservations go through: anon for the
    *  worker, the member's own for the device path (a ledger row then names
@@ -98,6 +105,8 @@ export type Store = {
   progress(lectureId: string, idx: number, lease: string, markdown: string): Promise<boolean>;
   finish(f: FinishArgs): Promise<boolean>;
   outlineDone(o: OutlineArgs): Promise<boolean>;
+  /** study_lecture_auto_title: the names as they are now; null for a lecture that is gone. */
+  autoTitle(a: AutoTitleArgs): Promise<AutoTitled | null>;
 };
 
 /** The writing RPCs, each with the server key (review B1): the worker's
@@ -165,6 +174,17 @@ export function rpcStore(sb: SupabaseClient, key: string): Store {
       if (error) fail(error);
       return data === true;
     },
+    async autoTitle(a) {
+      const { data, error } = await sb.rpc("study_lecture_auto_title", {
+        p_lecture: a.lectureId,
+        p_title: a.title,
+        p_source: a.source,
+        p_subtitle: a.subtitle,
+        p_key: key,
+      });
+      if (error) fail(error);
+      return (data ?? null) as AutoTitled | null;
+    },
   };
 }
 
@@ -189,9 +209,12 @@ const MAX_PART = 10;
 /** A picture's link must still be good this long after the call starts. */
 const FIGURE_MARGIN_MS = 10 * 60_000;
 
-/* ── The outline's schema and fixed chunks (moved from outline.ts, unchanged) ── */
+/* ── The outline's schema and fixed chunks (moved from outline.ts) ──
+ * With the parts, the call names the lecture (section TL, prompts/titles.ts):
+ * the topic's title in the slides' language and a Hebrew line under it. */
 const Outline = z.object({
   title: z.string(),
+  subtitle: z.string(),
   parts: z.array(z.object({ heading: z.string(), from: z.number().int(), to: z.number().int() })),
 });
 
@@ -375,7 +398,9 @@ async function prepareOutline(store: Store, lectureId: string, unit: Unit, input
   const lecture = input.lecture;
   if (!lecture.slides?.length) return endEarly(store, lectureId, unit, "no slides", new HttpError(400, "no slides"));
   if (lecture.slides.length > MAX_SLIDES) return endEarly(store, lectureId, unit, "too many slides", new HttpError(413, "too many slides"));
-  const prompt = `${OUTLINE_INSTRUCTIONS}\n\n${deckText(lecture)}`;
+  // The title it was uploaded with often names the topic ("CKD 26"): a hint for the lecture's names.
+  const uploaded = lecture.title?.trim() ? `The lecture was uploaded as "${lecture.title.trim().slice(0, 200)}" (often its file's name).\n\n` : "";
+  const prompt = `${OUTLINE_INSTRUCTIONS}\n\n${uploaded}${deckText(lecture)}`;
   const format = zodOutputFormat(Outline);
   // The outline key takes Claude models only and stays outside run() (D5): only its model is routed.
   const model = await modelFor(store.sb, lecture.group_id, "outline", { lectureId });
@@ -385,6 +410,7 @@ async function prepareOutline(store: Store, lectureId: string, unit: Unit, input
   return {
     run: async () => {
       let raw: Part[] | undefined;
+      let names: { title?: unknown; subtitle?: unknown } | null = null;
       let spent: { model: string; usage: UsageLike; cost: number } | null = null;
       try {
         const res = await anthropic().messages.parse(
@@ -397,7 +423,10 @@ async function prepareOutline(store: Store, lectureId: string, unit: Unit, input
           { signal: AbortSignal.timeout(Math.max(5_000, opts.stopAt - Date.now())) },
         );
         spent = { model: res.model, usage: res.usage as UsageLike, cost: costUsd(res.usage as UsageLike, res.model) };
-        if (res.stop_reason !== "refusal" && res.parsed_output) raw = res.parsed_output.parts;
+        if (res.stop_reason !== "refusal" && res.parsed_output) {
+          raw = res.parsed_output.parts;
+          names = { title: res.parsed_output.title, subtitle: res.parsed_output.subtitle };
+        }
       } catch {
         // A failed split is not fatal: fixed chunks of six slides still work.
         // The reservation is not settled and keeps its estimate.
@@ -414,6 +443,7 @@ async function prepareOutline(store: Store, lectureId: string, unit: Unit, input
           cost: spent?.cost ?? 0,
           charge: spent ? r.id : null,
         });
+        if (ok) await saveNames(store, lectureId, unit, lecture.title, names);
         return ok ? { status: "ready", error: null, parts } : { status: "failed", error: "lease_lost" };
       } catch (e) {
         log(lectureId, unit, "left to its lease", e);
@@ -421,6 +451,21 @@ async function prepareOutline(store: Store, lectureId: string, unit: Unit, input
       }
     },
   };
+}
+
+/** The lecture's names from the outline's call (section TL), once its parts
+ *  are saved: the content's title while the title is still the file's (else
+ *  the file's own, cleaned, when the call gave none it could use) and the
+ *  Hebrew line. Only on a database with section TL; never fails the outline. */
+async function saveNames(store: Store, lectureId: string, unit: Unit, current: string, raw: { title?: unknown; subtitle?: unknown } | null): Promise<void> {
+  try {
+    if (!(await schemaHas(store.sb, VARIANT_SCHEMA.titles))) return;
+    const n = namesFrom(raw, current ?? "");
+    if (!n.title && !n.subtitle) return;
+    await store.autoTitle({ lectureId, title: n.title, source: n.source, subtitle: n.subtitle });
+  } catch (e) {
+    log(lectureId, unit, "names not saved", e);
+  }
 }
 
 /** A part's corrections in the form correctionsForRewrite takes; anything else is dropped. */
