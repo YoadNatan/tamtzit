@@ -351,6 +351,12 @@ NODE_PATH=$(npm root -g) E2E_FLAGS=pf node e2e/study/practice-first.cjs <dist> <
 NODE_PATH=$(npm root -g) E2E_FLAGS=y node e2e/study/practice-first.cjs <dist of y> <out dir>
 ```
 
+`E2E_AT=<instant>` runs it at another hour, as `plan.cjs` does: Node under
+libfaketime at that instant and every page's clock installed at Node's (the
+script's header has the command). Its reads and answers "earlier today"
+stay in that study day, in order (`earlierToday`), so the early morning
+(04:00 to 07:00) is like any other hour.
+
 Scenarios 1 to 23 (the card's states, the one tap and its guard, prices,
 paused, off, the day's sets, a plan slower than 3 s, section D failing, the
 tips' memory, ״היום״'s states and its one primary, the exam card, the sheet,

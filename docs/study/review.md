@@ -735,9 +735,14 @@ every e2e script, one at a time) ends green.
     saved ahead (the same kind of gap, narrower: it needs a member to choose
     a price, and the days saved after it have it); and two slips in a row
     with no visit between them can lose blocks, by the lane's own design.
-  - Seen in the fix stage's run and left: `practice-first.cjs` 2 and 11 on
-    `rv` fail between 04:00 and 05:00 Israel time. They mark the lecture
-    read an hour before the visit, which is then the study day before, so
-    the reader's nudge (N2, a lecture read before today) takes the day's one
-    tip and the card's why line (N1) does not show. The app is right; the
-    scripts' "an hour ago" is the cause.
+  - `practice-first.cjs` 2 and 11 failed on `rv` between 04:00 and 05:00
+    Israel time (seen in the fix stage's run). They marked the lecture read
+    an hour before the visit, which was then the study day before, so the
+    reader's nudge (N2, a lecture read before today) took the day's one tip
+    and the card's why line (N1) did not show. The app is right; the
+    script's "an hour ago" was the cause. Its reads and answers "earlier
+    today" now stay in that study day, in order (`earlierToday`: until
+    07:00 the time since 04:00 stands in for the last 3 hours), every
+    assertion unchanged, and `E2E_AT` runs the script at another hour as
+    it runs `plan.cjs`. The run has a row at 04:30
+    (`rv-e2e-practice-first-0430`).

@@ -44,6 +44,12 @@
 //   NODE_PATH=$(npm root -g) E2E_FLAGS=pf node e2e/study/practice-first.cjs <dist> <out dir>
 //   NODE_PATH=$(npm root -g) E2E_FLAGS=y node e2e/study/practice-first.cjs <dist of y> <out dir>
 // PF_ONLY=1,2,16 runs only those scenarios (the flag-on ones).
+// E2E_AT=<instant> runs it at another hour, as plan.cjs does: Node under faketime at that instant (libfaketime,
+// FAKETIME="@…"), and every page's clock starts at Node's now (context.clock.install), so the app, the mock and the
+// script agree. Its reads and answers "earlier today" stay in today's study day, in order, at any hour (earlierToday).
+// At 04:30 Israel time:
+//   LD_PRELOAD=/usr/lib/x86_64-linux-gnu/faketime/libfaketime.so.1 FAKETIME="@2026-12-09 02:30:00" \
+//   FAKETIME_DONT_FAKE_MONOTONIC=1 TZ=UTC E2E_AT=2026-12-09T02:30:00Z NODE_PATH=$(npm root -g) E2E_FLAGS=rv node e2e/study/practice-first.cjs <dist> <out dir>
 const fs = require("fs");
 const path = require("path");
 const { chromium } = require("playwright");
@@ -59,6 +65,11 @@ if (!dist || !out) {
 fs.mkdirSync(out, { recursive: true });
 const flags = flagSetOf();
 const ONLY = process.env.PF_ONLY ? new Set(process.env.PF_ONLY.split(",").map((x) => Number(x.trim()))) : null;
+const AT = process.env.E2E_AT ? Date.parse(process.env.E2E_AT) : null;
+if (AT !== null && !(Math.abs(Date.now() - AT) < 10 * 60_000)) {
+  console.error(`E2E_AT=${process.env.E2E_AT}, but Node's clock says ${new Date().toISOString()}: run Node under faketime at that instant`);
+  process.exit(2);
+}
 const norm = (s) => String(s ?? "").replace(/[‎‏⁦-⁩]/g, "").replace(/\s+/g, " ").trim();
 const PHONE = { width: 390, height: 844 };
 const HOUR = 3_600_000;
@@ -100,8 +111,9 @@ const W = {
   P.notify = mock.notify;
   Q.notify = mock.notify;
   P.p2pace = 120;
-  const browser = await chromium.launch();
-  const steps = { flags: flags.set };
+  // Under faketime only Node's clock moves: Chromium starts without it (the page's clock is installed instead).
+  const browser = await chromium.launch(AT === null ? {} : { env: Object.fromEntries(Object.entries(process.env).filter(([k]) => k !== "LD_PRELOAD" && !k.startsWith("FAKETIME"))) });
+  const steps = { flags: flags.set, ...(AT === null ? {} : { at: new Date().toISOString(), israel: new Date().toLocaleString("en-GB", { timeZone: "Asia/Jerusalem" }) }) };
   const a11y = [];
   const shots = [];
   let failures = 0;
@@ -121,6 +133,7 @@ const W = {
   const open = async (who, p, o = {}) => {
     const { page, ctx } = await mock.open(browser, who, { viewport: o.viewport ?? PHONE, storage: o.storage ?? {}, colorScheme: o.scheme ?? "light" });
     contexts.push(ctx);
+    if (AT !== null) await ctx.clock.install({ time: Date.now() });
     if (p) await page.goto(mock.base + p);
     await page.locator("main").first().waitFor({ timeout: 15000 });
     return page;
@@ -161,6 +174,11 @@ const W = {
   const today = () => studyDay(Date.now());
   /** Noon (16:00 at the latest) of the study day `d` days back, so never across 04:00. */
   const daysAgo = (d) => (d === 0 ? Math.max(dayStart(today()), Date.now() - 60_000) : d === 1 ? Math.min(dayStart(today()) - 60_000, Date.now() - 18 * HOUR - 60_000) : dayStart(today() - d) + 12 * HOUR);
+  /** `ms` ago (3 hours at most), kept in today's study day (it starts at 04:00) and in order: until 07:00 the time since
+   *  04:00 stands in for the last 3 hours, so a lecture read "an hour ago" was read today, and before an answer "10 minutes
+   *  ago". Before 05:00 an hour ago is the day before, and a lecture read the day before is read before today (with review
+   *  on, N2 at the reader takes the day's tip). From 07:00 it is just `ms` ago. */
+  const earlierToday = (ms) => Math.max(Date.now() - ms, dayStart(today()) + (Date.now() - dayStart(today())) * (1 - ms / (3 * HOUR)));
   let lseq = 100;
   let qseq = 0;
   let pseq = 0;
@@ -297,7 +315,7 @@ const W = {
     const uid = member("אלה");
     answer(uid, qs[0], daysAgo(1));
     answer(uid, qs[1], daysAgo(1));
-    read(uid, lid, Date.now() - HOUR);
+    read(uid, lid, earlierToday(HOUR));
     const stick = { size: 10, styles: ["mechanism"] };
     const page = await open("אלה", `/?l=${lid}`, { storage: { ...sticky(uid, stick) } });
     await waitCard(page, "make");
@@ -452,7 +470,7 @@ const W = {
     check("9 plan timeout: the free ways render, no one tap", (await count(page, `${card} .pf-one`)) === 0 && (await text(page, `${card} .pf-free`)) === "לתרגל 3 שאלות · בחינם" && (await count(page, `${card} .pf-new`)) === 1);
     // Read an hour ago: the card's action is the page's primary; without the one tap it is the free round, and no bank line.
     const uid = member("ענבר");
-    read(uid, lid, Date.now() - HOUR);
+    read(uid, lid, earlierToday(HOUR));
     const page2 = await open("ענבר", `/?l=${lid}`, { storage: { ...sticky(uid), ...tipsOff(uid) } });
     await waitCard(page2, "make");
     const got = {
@@ -486,7 +504,7 @@ const W = {
     const lid = addLecture({ title: "משתנים: שאלות חזרה" });
     addQuestions(lid, 8);
     const uid = member("רוני");
-    read(uid, lid, Date.now() - HOUR);
+    read(uid, lid, earlierToday(HOUR));
     const d = today();
     const tipAt = async (page) => ((await count(page, `${card} .pf-tip`)) ? page.locator(`${card} .pf-tip`).getAttribute("data-tip") : null);
     let page = await open("רוני", `/?l=${lid}`, { storage: { ...sticky(uid), ...tips(uid, { day: d - 1, today: "N1", counts: { N1: 2 } }) } });
@@ -509,7 +527,7 @@ const W = {
     // Two lectures read and not practised: T6 before N1.
     const other = addLecture({ title: "משתנים: קריאה נוספת" });
     addQuestions(other, 5);
-    read(uid, other, Date.now() - 2 * HOUR);
+    read(uid, other, earlierToday(2 * HOUR));
     page = await open("רוני", `/?l=${lid}`, { storage: { ...sticky(uid) } });
     await waitCard(page, "free");
     await page.locator(`${card} .pf-tip`).waitFor({ timeout: 6000 });
@@ -560,13 +578,13 @@ const W = {
     const uid = member("טל");
     const lid = addLecture({ title: "נוגדי קרישה: הפרין", course: "קורס קריאה" });
     const qs = addQuestions(lid, 7);
-    read(uid, lid, Date.now() - HOUR);
+    read(uid, lid, earlierToday(HOUR));
     let page = await open("טל", "/", { storage: { ...sticky(uid), ...tipsOff(uid) } });
     await page.locator('.pf-today[data-state="read"]').waitFor({ timeout: 15000 });
     const got = { line: await text(page, ".pf-today .pf-line"), go: await text(page, ".pf-today .pf-actions .pf-free"), neu: await count(page, ".pf-today .pf-new") };
     check("13 read: ״קראת את ״…״, ועוד לא ענית על שאלות ממנה.״ with ״לתרגל 7 שאלות · בחינם״ and ״סט חדש ‹״", got.line === "קראת את ״נוגדי קרישה: הפרין״, ועוד לא ענית על שאלות ממנה." && got.go === "לתרגל 7 שאלות · בחינם" && got.neu === 1, JSON.stringify(got));
     await shot(page, "today-read", { at: ".pf-today" });
-    for (const q of qs.slice(0, 3)) answer(uid, q, Date.now() - 10 * 60_000);
+    for (const q of qs.slice(0, 3)) answer(uid, q, earlierToday(10 * 60_000));
     page = await open("טל", "/", { storage: { ...sticky(uid), ...tipsOff(uid) } });
     await page.locator('.pf-today[data-state="read"]').waitFor({ timeout: 15000 });
     await page.locator(".pf-today .pf-one").waitFor({ timeout: 8000 }).catch(() => undefined);
@@ -605,7 +623,7 @@ const W = {
     const uid = member("שחר");
     const lid = addLecture({ title: "נוגדי דלקת: NSAIDs", course: "קורס ראשי" });
     const qs = addQuestions(lid, 6);
-    read(uid, lid, Date.now() - HOUR);
+    read(uid, lid, earlierToday(HOUR));
     let page = await open("שחר", "/", { storage: tipsOff(uid) });
     await page.locator('.pf-today[data-state="read"]').waitFor({ timeout: 15000 });
     await page.waitForTimeout(600);
@@ -627,7 +645,7 @@ const W = {
     // A lecture read with nothing unanswered while making is paused: the card has no button, so the bar's free way keeps the primary.
     const uid2 = member("תמר");
     const lid2 = addLecture({ title: "נוגדי דלקת: קורטיקוסטרואידים", course: "קורס ראשי 2" });
-    read(uid2, lid2, Date.now() - HOUR);
+    read(uid2, lid2, earlierToday(HOUR));
     db.spent = 27;
     page = await open("תמר", "/", { storage: tipsOff(uid2) });
     await page.locator('.pf-today[data-state="read"] .pf-note').waitFor({ timeout: 15000 });
