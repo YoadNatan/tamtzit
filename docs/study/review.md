@@ -776,10 +776,12 @@ After fix round 1's review (fix round 2, on `dev`):
     answer a question hidden here, and one such answer would make a past
     wrong answer hold again, so steps done on this device could vanish on
     the next read (the round's probe: one right answer on a second device,
-    nearly a month after the hide, turned three steps done on this device
-    into late days). The edge needs practice outside the review, left wrong,
-    just before a step's old due day, then a hide; in the round's natural
-    flows hiding moved a done day by a day and opened nothing.
+    nearly a month after the hide, took away the three steps done on this
+    device since: the old wrong answer held the step again until that
+    answer, and the days between made it late). The edge needs practice
+    outside the review, left wrong, just before a step's old due day, then a
+    hide; in the round's natural flows hiding moved a done day by a day and
+    opened nothing.
 39. What holds a step comes first (brk-sql-1): its wrong answers since the
     due day, then those wrong only since the last review. A step begun and
     left asks, the next day, only as many questions as are left; with the
