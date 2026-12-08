@@ -8,6 +8,7 @@ import { after, before, beforeEach, test } from "node:test";
 import work from "../../api/study/work.js";
 import { costUsd } from "./budget.js";
 import { POINTS_SYSTEM } from "./prompts/points.js";
+import { TITLE_RULES, TITLES_SYSTEM } from "./prompts/titles.js";
 import { MODEL, REQUIRED_SCHEMA, type Lecture } from "./study.js";
 import { figureOk, writerTiming } from "./writer.js";
 
@@ -80,6 +81,10 @@ let finishStatus = 200;
 let inputStatus = 200;
 /** Section R's claim (notifications): what study_notify_claim answers, in turn. */
 let notifyClaims: unknown[] = [];
+/** Section TL: what study_titles_claim answers (the backfill's batch), in turn. */
+let titlesClaims: unknown[] = [];
+/** Section TL: study_lecture_auto_title's status (200: it answers the names it was given). */
+let autoTitleStatus = 200;
 
 const readAll = (req: IncomingMessage) =>
   new Promise<string>((ok) => {
@@ -117,6 +122,19 @@ const rest = createServer(async (req, res) => {
     case "/rest/v1/rpc/study_finish":
     case "/rest/v1/rpc/study_outline_done":
       return finishStatus === 200 ? send(res, 200, true) : send(res, finishStatus, { code: "XX000", message: "boom" });
+    case "/rest/v1/rpc/study_settle":
+      return send(res, 200, true);
+    case "/rest/v1/rpc/study_lecture_auto_title": {
+      if (autoTitleStatus !== 200) return send(res, autoTitleStatus, { code: "XX000", message: "boom" });
+      const b = JSON.parse(raw) as { p_title: string | null; p_source: string; p_subtitle: string | null };
+      return send(res, 200, { title: b.p_title ?? "?", title_source: b.p_title ? b.p_source : "file", subtitle: b.p_subtitle });
+    }
+    case "/rest/v1/rpc/study_titles_claim":
+      return send(res, 200, titlesClaims.shift() ?? null);
+    case "/rest/v1/rpc/study_titles_release":
+      return send(res, 200, (JSON.parse(raw) as { p_ids: string[] }).p_ids.length);
+    case "/rest/v1/rpc/study_titles_next":
+      return send(res, 200, true);
   }
   send(res, 404, { message: `unmocked ${req.method} ${path}` });
 });
@@ -153,6 +171,10 @@ const OUTLINE_PARTS = [
   { heading: "תופעות – לוואי", from: 4, to: 6 },
   { heading: "סיכום", from: 7, to: 8 },
 ];
+/** The outline's names (section TL) as the model gives them. */
+let outlineNames: { title: string; subtitle: string } = { title: "Examplomycin: Mechanism and Toxicity", subtitle: "מנגנון הפעולה, תופעות לוואי והשוואה בין התרופות." };
+/** The backfill's answer (section TL): a JSON document, or an HTTP error status. */
+let titlesReply: { status: number; doc?: unknown } = { status: 200, doc: { lectures: [] } };
 const pause = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 /** "slow": about 1.5 s of text in small pieces, so saves of the text so far happen while it streams. */
 const SLOW_REPEAT = 12;
@@ -160,6 +182,19 @@ const anthropic = createServer(async (req, res) => {
   const raw = await readAll(req);
   const body = JSON.parse(raw) as { stream?: boolean };
   log.push({ seq: ++seq, who: "anthropic", path: req.url ?? "", body, raw, at: Date.now() });
+  if (!body.stream && (body as { system?: unknown }).system === TITLES_SYSTEM) {
+    if (titlesReply.status !== 200) return send(res, titlesReply.status, { type: "error", error: { type: "api_error", message: "boom" } });
+    return send(res, 200, {
+      id: "msg_3",
+      type: "message",
+      role: "assistant",
+      model: MODEL,
+      stop_reason: "end_turn",
+      stop_sequence: null,
+      content: [{ type: "text", text: JSON.stringify(titlesReply.doc) }],
+      usage: { input_tokens: 3000, output_tokens: 400, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 },
+    });
+  }
   if (!body.stream) {
     return send(res, 200, {
       id: "msg_2",
@@ -168,7 +203,7 @@ const anthropic = createServer(async (req, res) => {
       model: MODEL,
       stop_reason: "end_turn",
       stop_sequence: null,
-      content: [{ type: "text", text: JSON.stringify({ title: "הרצאה", parts: OUTLINE_PARTS }) }],
+      content: [{ type: "text", text: JSON.stringify({ ...outlineNames, parts: OUTLINE_PARTS }) }],
       usage: { input_tokens: 2500, output_tokens: 300, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 },
     });
   }
@@ -243,6 +278,10 @@ beforeEach(() => {
   inputStatus = 200;
   mode = "part";
   writerTiming.progressMs = 15_000;
+  titlesClaims = [];
+  autoTitleStatus = 200;
+  outlineNames = { title: "Examplomycin: Mechanism and Toxicity", subtitle: "מנגנון הפעולה, תופעות לוואי והשוואה בין התרופות." };
+  titlesReply = { status: 200, doc: { lectures: [] } };
 });
 
 const kick = (lectureId: unknown = LECTURE, auth = `Bearer ${KEY}`) =>
@@ -405,6 +444,194 @@ test("4. the outline: one messages.parse call at effort low, then study_outline_
   assert.equal(done.body.p_lease, LEASE);
   assert.ok(Math.abs(done.body.p_cost - (2500 * 4 + 300 * 20) / 1e6) < 1e-12);
   assert.equal(done.body.p_key, KEY);
+  assert.equal(rpcs("study_lecture_auto_title").length, 0, "a database without section TL: no names saved, the outline as before");
+});
+
+test("4b. the outline names the lecture (section TL): the content's title and the Hebrew line in the same call, saved after the parts", async () => {
+  schemaBody = { ...REQUIRED_SCHEMA, TL: 1 };
+  input.lecture.title = "EXAMPLOMYCIN 26_final";
+  claimRows = [{ kind: "outline", idx: null, lease: LEASE, effort: "low" }];
+  assert.equal((await kick()).status, 202);
+  await settle();
+  const [call] = modelCalls();
+  const prompt = call.body.messages[0].content as string;
+  assert.ok(prompt.includes(TITLE_RULES), "the title's rules");
+  assert.ok(prompt.includes('The lecture was uploaded as "EXAMPLOMYCIN 26_final"'), "the uploaded title as a hint");
+  assert.deepEqual(call.body.output_config.format.schema.required, ["title", "subtitle", "parts"]);
+  const [done] = rpcs("study_outline_done");
+  const [named] = rpcs("study_lecture_auto_title");
+  assert.ok(named && named.seq > done.seq, "after the parts are saved");
+  assert.deepEqual(named.body, {
+    p_lecture: LECTURE,
+    p_title: "Examplomycin: Mechanism and Toxicity",
+    p_source: "content",
+    p_subtitle: "מנגנון הפעולה, תופעות לוואי והשוואה בין התרופות",
+    p_key: KEY,
+  });
+});
+
+test("4c. the outline's names that cannot be used: the file's own title, cleaned, and no line; a failed save leaves the outline ready", async () => {
+  schemaBody = { ...REQUIRED_SCHEMA, TL: 1 };
+  input.lecture.title = "EXAMPLOMYCIN 26_final";
+  outlineNames = { title: "Lecture", subtitle: "x" };
+  claimRows = [{ kind: "outline", idx: null, lease: LEASE, effort: "low" }];
+  await kick();
+  await settle();
+  assert.deepEqual(rpcs("study_lecture_auto_title")[0].body, { p_lecture: LECTURE, p_title: "Examplomycin", p_source: "file", p_subtitle: null, p_key: KEY });
+  // A title the cleaner leaves as it is, and no usable line: nothing to save.
+  log = [];
+  input.lecture.title = "Examplomycin";
+  await kick();
+  await settle();
+  assert.equal(rpcs("study_outline_done").length, 1);
+  assert.equal(rpcs("study_lecture_auto_title").length, 0, "nothing to change: no call");
+  // The names' RPC fails (a lost connection): the outline was saved first, and nothing throws.
+  log = [];
+  outlineNames = { title: "Examplomycin (EXM)", subtitle: "מנגנון הפעולה ותופעות הלוואי" };
+  autoTitleStatus = 500;
+  const errors: string[] = [];
+  const keep = console.error;
+  console.error = (...a: unknown[]) => void errors.push(a.map(String).join(" "));
+  try {
+    await kick();
+    await settle();
+  } finally {
+    console.error = keep;
+  }
+  assert.equal(rpcs("study_outline_done").length, 1);
+  assert.equal(rpcs("study_lecture_auto_title")[0].body.p_title, "Examplomycin (EXM)");
+  assert.ok(errors.some((e) => e.includes("names not saved")), errors.join(" | "));
+});
+
+/* ── The backfill of names (section TL, docs/study/titles.md): {titles: true} ── */
+const TL_LECTURES = [
+  {
+    id: "a1000000-0000-4000-8000-000000000001",
+    title: "DVT 26",
+    title_source: "file",
+    source_name: "DVT 26.pptx",
+    course: "רפואה פנימית",
+    headings: ["קרישים ואבחנה", "הריון וטיפול"],
+    slides: [{ n: 1, title: "Deep vein thrombosis", lines: ["Deep vein thrombosis", "Dr X"], tables: [["a", "b"]], notes: "הערות ארוכות", figures: [] }],
+  },
+  { id: "a1000000-0000-4000-8000-000000000002", title: "PANCREATITIS שנה ג", title_source: "file", source_name: "PANCREATITIS שנה ג.pptx", course: "רפואה פנימית", headings: [], slides: [] },
+  { id: "a1000000-0000-4000-8000-000000000003", title: "תרופות נגד טפילים", title_source: "member", source_name: "Anti parasite.pptx", course: "", headings: [], slides: [] },
+];
+const tlClaim = (more: boolean) => ({ group_id: GROUP, more, lectures: TL_LECTURES });
+const kickTitles = (body: unknown = { titles: true }, auth = `Bearer ${KEY}`) =>
+  work.fetch(new Request("http://localhost/api/study/work", { method: "POST", headers: { authorization: auth, "content-type": "application/json" }, body: JSON.stringify(body) }));
+
+test("titles: 401 without the key, 400 for anything but true, 503 without section TL, 200 when none is due; no model call", async () => {
+  assert.equal((await kickTitles({ titles: true }, "Bearer nope")).status, 401);
+  for (const bad of [false, 1, "yes", null]) {
+    const res = await kickTitles({ titles: bad });
+    assert.equal(res.status, 400, String(bad));
+    assert.deepEqual(await res.json(), { error: "titles" });
+  }
+  const old = await kickTitles();
+  assert.equal(old.status, 503);
+  assert.deepEqual(await old.json(), { error: "schema" });
+  assert.equal(rpcs("study_titles_claim").length, 0, "an older database: nothing claimed");
+  schemaBody = { ...REQUIRED_SCHEMA, TL: 1 };
+  const none = await kickTitles();
+  assert.equal(none.status, 200);
+  assert.deepEqual(await none.json(), { claimed: false });
+  assert.deepEqual(rpcs("study_titles_claim")[0].body, { p_limit: 8, p_key: KEY });
+  assert.equal(modelCalls().length, 0);
+  assert.equal(rpcs("study_reserve").length, 0);
+});
+
+test("titles: a batch is reserved as kind titles, named in one call from what is stored (never the file), settled, saved lecture by lecture, then the next kick", async () => {
+  schemaBody = { ...REQUIRED_SCHEMA, TL: 1 };
+  titlesClaims = [tlClaim(true)];
+  titlesReply = {
+    status: 200,
+    doc: {
+      lectures: [
+        { n: 1, title: "Deep Vein Thrombosis (DVT)", subtitle: "קרישים, אבחנה וטיפול" },
+        { n: 2, title: "PANCREATITIS", subtitle: "x" },
+        { n: 3, title: "Antiparasitic Drugs", subtitle: "תרופות נגד מלריה, לישמניה ותולעים" },
+      ],
+    },
+  };
+  const res = await kickTitles();
+  assert.equal(res.status, 202);
+  assert.deepEqual(await res.json(), { claimed: true, lectures: 3 });
+  await settle();
+  const [r] = rpcs("study_reserve");
+  assert.deepEqual(
+    [r.body.p_group, r.body.p_lecture, r.body.p_kind, r.body.p_ref, r.body.p_share, r.body.p_member_share, r.body.p_daily, r.body.p_key],
+    [GROUP, null, "titles", "backfill", 0.8, null, null, KEY],
+    "the group's budget, up to its 80% line, in nobody's share",
+  );
+  const calls = modelCalls();
+  assert.equal(calls.length, 1, "one call for the batch");
+  const [call] = calls;
+  assert.ok(r.seq < call.seq, "reserved before the call");
+  assert.equal(call.body.system, TITLES_SYSTEM);
+  assert.equal(call.body.stream, undefined, "messages.parse");
+  assert.equal(call.body.output_config.effort, "low");
+  assert.equal(call.body.output_config.format.type, "json_schema");
+  const content = call.body.messages[0].content as string;
+  assert.ok(
+    content.startsWith('## Lecture 1\nUploaded as: "DVT 26"\nFile: "DVT 26.pptx"\nCourse: "רפואה פנימית"\nParts: קרישים ואבחנה · הריון וטיפול\nFirst slides:\n[1] Deep vein thrombosis\nDr X\n\n## Lecture 2\n'),
+    content,
+  );
+  assert.ok(!content.includes("הערות ארוכות") && !content.includes("| a |"), "the slides' titles and lines only");
+  assert.ok(content.endsWith('## Lecture 3\nUploaded as: "תרופות נגד טפילים"\nFile: "Anti parasite.pptx"'), content);
+  const [st] = rpcs("study_settle");
+  assert.equal(st.body.p_id, 41);
+  assert.ok(Math.abs(st.body.p_cost - costUsd({ input_tokens: 3000, output_tokens: 400 }, MODEL)) < 1e-12);
+  const saved = rpcs("study_lecture_auto_title");
+  assert.deepEqual(
+    saved.map((l) => l.body),
+    [
+      { p_lecture: TL_LECTURES[0].id, p_title: "Deep Vein Thrombosis (DVT)", p_source: "content", p_subtitle: "קרישים, אבחנה וטיפול", p_key: KEY },
+      // A title in capitals is cleaned; a line that says nothing is dropped.
+      { p_lecture: TL_LECTURES[1].id, p_title: "Pancreatitis", p_source: "content", p_subtitle: null, p_key: KEY },
+      // A member's title: the database keeps it and saves the line only.
+      { p_lecture: TL_LECTURES[2].id, p_title: "Antiparasitic Drugs", p_source: "content", p_subtitle: "תרופות נגד מלריה, לישמניה ותולעים", p_key: KEY },
+    ],
+  );
+  const [next] = rpcs("study_titles_next");
+  assert.ok(next && next.seq > saved[2].seq, "more are left: the next batch is kicked once these are saved");
+  assert.deepEqual(next.body, { p_key: KEY });
+  for (const c of log.filter((l) => l.who === "rest" && l.path !== "/rest/v1/rpc/study_schema")) assert.equal(c.body?.p_key, KEY, c.path);
+  assert.ok(!call.raw.includes(KEY), "the key stays out of the model call");
+});
+
+test("titles: the budget refuses: the batch goes back unnamed, no model call, 200 skipped, and nothing kicks again", async () => {
+  schemaBody = { ...REQUIRED_SCHEMA, TL: 1 };
+  titlesClaims = [tlClaim(true)];
+  reserveAnswer = pgError("reserve");
+  const res = await kickTitles();
+  assert.equal(res.status, 200);
+  assert.deepEqual(await res.json(), { claimed: false, skipped: "reserve" });
+  await settle();
+  assert.equal(modelCalls().length, 0);
+  assert.deepEqual(rpcs("study_titles_release")[0].body, { p_ids: TL_LECTURES.map((l) => l.id), p_key: KEY });
+  assert.equal(rpcs("study_lecture_auto_title").length, 0);
+  assert.equal(rpcs("study_titles_next").length, 0);
+});
+
+test("titles: the call fails: the file's own titles, cleaned, without a line; the reservation keeps its estimate; the last batch kicks nothing", async () => {
+  schemaBody = { ...REQUIRED_SCHEMA, TL: 1 };
+  titlesClaims = [tlClaim(false)];
+  titlesReply = { status: 400 };
+  const res = await kickTitles();
+  assert.equal(res.status, 202);
+  await settle();
+  assert.equal(modelCalls().length, 1, "a 400 is not tried again");
+  assert.equal(rpcs("study_settle").length, 0, "nothing settled: the estimate stays in the ledger");
+  assert.deepEqual(
+    rpcs("study_lecture_auto_title").map((l) => [l.body.p_lecture, l.body.p_title, l.body.p_source, l.body.p_subtitle]),
+    [
+      [TL_LECTURES[0].id, "DVT", "file", null],
+      [TL_LECTURES[1].id, "Pancreatitis", "file", null],
+    ],
+    "a title the cleaner leaves as it is (the third) is not sent",
+  );
+  assert.equal(rpcs("study_titles_next").length, 0);
 });
 
 test("5. a part: cached system and deck, the fallback beta, effort high, progress while it grows, finish ready with its cost and charge", async () => {
@@ -726,7 +953,8 @@ test("the local loop: kicks replayed from net.calls into work.ts write a three-p
     const load = await psql(files.join("\n"));
     assert.equal(load.code, 0, load.err.split("\n").filter((l) => l.includes("ERROR")).join("\n"));
     // The group, a member and an eight-slide lecture with no pictures (the mock's
-    // outline splits it in three); the two Vault secrets.
+    // outline splits it in three), named after its file as the upload names it;
+    // the two Vault secrets.
     const L = "f9000000-0000-4000-8000-000000000009";
     const slides = Array.from({ length: 8 }, (_, i) => ({ n: i + 1, title: `שקף ${i + 1}`, lines: [`שקף ${i + 1}`, `Examplomycin ${i + 1}`], tables: [], notes: "", figures: [] }));
     const setup = await psql(`
@@ -734,7 +962,7 @@ test("the local loop: kicks replayed from net.calls into work.ts write a three-p
       set role authenticated;
       set request.jwt.claim.sub = 'bbbbbbbb-0000-4000-8000-000000000002';
       select id from public.study_create_group('קבוצה', 'שוהם') \\gset
-      insert into public.study_lectures (id, group_id, title, source_kind, slides) values ('${L}', :'id', 'לולאה', 'pptx', ${lit(slides)});
+      insert into public.study_lectures (id, group_id, title, source_name, source_kind, slides) values ('${L}', :'id', 'EXAMPLOMYCIN 26_final', 'EXAMPLOMYCIN 26_final.pptx', 'pptx', ${lit(slides)});
       reset role;
       insert into vault.decrypted_secrets (name, decrypted_secret) values ('study_worker_key', '${KEY}'), ('study_site_url', 'https://study.example');
       set role authenticated;
@@ -773,13 +1001,15 @@ test("the local loop: kicks replayed from net.calls into work.ts write a three-p
         'usage', (select json_agg(json_build_object('kind', kind, 'ref', ref, 'settled', settled_at is not null, 'cost', cost_usd) order by id) from public.study_usage where lecture_id = '${L}'),
         'points', (select json_agg(json_build_object('idx', pp.part_idx, 'status', pp.status, 'current', pp.src_md5 = md5(s.markdown), 'ahead', pp.ahead_at is not null) order by pp.part_idx)
                      from public.study_point_parts pp join public.study_sections s on s.lecture_id = pp.lecture_id and s.idx = pp.part_idx where pp.lecture_id = '${L}'),
-        'job', exists (select 1 from study_private.jobs where lecture_id = '${L}'));`);
+        'job', exists (select 1 from study_private.jobs where lecture_id = '${L}'),
+        'names', (select json_build_object('title', title, 'source', title_source, 'subtitle', subtitle) from public.study_lectures where id = '${L}'));`);
     const s = JSON.parse(state.out.trim()) as {
       lecture: string;
       parts: Array<{ idx: number; status: string; attempts: number; lease: string | null; text: string }>;
       usage: Array<{ kind: string; ref: string | null; settled: boolean; cost: number }>;
       points: Array<{ idx: number; status: string; current: boolean; ahead: boolean }> | null;
       job: boolean;
+      names: { title: string; source: string; subtitle: string | null };
     };
     assert.equal(s.lecture, "ready", `kicks ${JSON.stringify(kicks)}; rpc calls ${calls.join(" ")}; errors ${errors.join(" | ")}`);
     assert.deepEqual(
@@ -810,6 +1040,9 @@ test("the local loop: kicks replayed from net.calls into work.ts write a three-p
       "one reservation per unit, each settled by its finish; then the read ahead's, each settled",
     );
     assert.equal(s.job, false, "the lecture left the queue");
+    // Section TL: the file's name was the title, so the outline's call named it from its content.
+    assert.deepEqual(s.names, { title: "Examplomycin: Mechanism and Toxicity", source: "content", subtitle: "מנגנון הפעולה, תופעות לוואי והשוואה בין התרופות" });
+    assert.ok(calls.includes("study_lecture_auto_title"));
     assert.deepEqual(
       s.points,
       [0, 1, 2].map((idx) => ({ idx, status: "ready", current: true, ahead: true })),

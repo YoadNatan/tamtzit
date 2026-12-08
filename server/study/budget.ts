@@ -159,6 +159,11 @@ export const POLICY: Record<string, Policy> = {
   // cap ($1.50) are section Y's. No daily count of its own: study_lab_plan
   // allows 3 runs a day.
   lab: { share: 0.8, memberShare: null, daily: null },
+  // A lecture's names (section TL, docs/study/titles.md): the backfill's one
+  // call per batch of a group's lectures, from what is stored of them (the
+  // worker's, no member); it stops at the 80% line. A new lecture's names come
+  // in the outline's own call (kind outline).
+  titles: { share: 0.8, memberShare: null, daily: null },
 };
 
 /** STUDY_MONTHLY_USD: the group's monthly cap in USD; 33 when it is not set

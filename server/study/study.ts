@@ -225,6 +225,11 @@ export const VARIANT_SCHEMA: Readonly<Record<string, Readonly<Record<string, num
   // "השוואת מודלים" (section Y, design-models D22): op "lab" (not one of
   // §12.2.2's, so here) needs Y 1; every other op works without Y.
   lab: { Y: 1 },
+  // A lecture's title and its Hebrew line (section TL, docs/study/titles.md):
+  // work.ts's {titles} branch (the backfill) claims and saves through TL 1;
+  // the outline saves its names only where TL is there (schemaHas), so a
+  // database without it writes as before.
+  titles: { TL: 1 },
 };
 
 /** What a call of `op` (or of a variant, VARIANT_SCHEMA) needs of the

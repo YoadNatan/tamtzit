@@ -5,6 +5,7 @@ import { claimExam, runExamUnit, UNIT_STOP_MS, type ExamClaim } from "../../serv
 import { notifyStep } from "../../server/study/notify.js";
 import { claimSimilar, runSimilar, type SimilarClaim } from "../../server/study/similarGen.js";
 import { assertSchema, errorText, HttpError, json, serverClient, workerKey } from "../../server/study/study.js";
+import { titlesStep } from "../../server/study/titlesBackfill.js";
 import { rpcStore, writeUnit, type Unit } from "../../server/study/writer.js";
 
 /* GET  /api/study/work → { worker, secondsLeft }
@@ -27,6 +28,12 @@ import { rpcStore, writeUnit, type Unit } from "../../server/study/writer.js";
  *                                      are due (notifications, section R;
  *                                      server/study/notify.ts), kicked by
  *                                      study_private.notify_dispatch
+ * POST /api/study/work  { titles:true } the same key: name one batch of the
+ *                                      lectures already there (the backfill
+ *                                      of section TL, behind the switch
+ *                                      titles_backfill;
+ *                                      server/study/titlesBackfill.ts),
+ *                                      kicked by study_private.titles_kick
  *
  * The server writer (spec §2.3, §4.3.3). Only pg_net calls it: study_queue
  * kicks it when a lecture is saved or "המשך כתיבה" is tapped, study_finish
@@ -54,6 +61,10 @@ import { rpcStore, writeUnit, type Unit } from "../../server/study/writer.js";
  * {claimed:false} (none due, or reason "vapid": the keys are missing or
  * not a pair, and nothing is claimed), 202 {claimed:true, n} (they go out
  * in waitUntil), 400 {error:"notify"}, 503 schema (no section R) or 500.
+ * The backfill of names ({titles:true}) answers 200 {claimed:false} (none
+ * left, or the switch is off; with skipped: the budget refused, and the
+ * batch went back), 202 {claimed:true, lectures} (named in waitUntil),
+ * 400 {error:"titles"}, 503 schema (no section TL) or 500.
  *
  * The unit stops 25 s before the invocation's deadline (getDeadline(), which
  * includes waitUntil) and never after 270 s, so it is saved in time. A
@@ -90,13 +101,15 @@ async function handler(req: Request): Promise<Response> {
   let exam: unknown;
   let notify: unknown;
   let similar: unknown;
+  let titles: unknown;
   try {
-    const body = (await req.json()) as { lectureId?: unknown; points?: unknown; exam?: unknown; notify?: unknown; similar?: unknown };
+    const body = (await req.json()) as { lectureId?: unknown; points?: unknown; exam?: unknown; notify?: unknown; similar?: unknown; titles?: unknown };
     lectureId = body.lectureId ?? "";
     points = body.points;
     exam = body.exam;
     notify = body.notify;
     similar = body.similar;
+    titles = body.titles;
   } catch {
     /* below */
   }
@@ -104,6 +117,10 @@ async function handler(req: Request): Promise<Response> {
     if (notify !== true) return json(400, { error: "notify" });
     // pg_net posts to study_site_url, so this is the site's own address: the pushes' links open it.
     return notifyStep(new URL(req.url).origin);
+  }
+  if (titles !== undefined) {
+    if (titles !== true) return json(400, { error: "titles" });
+    return titlesStep(Date.now());
   }
   if (similar !== undefined) {
     if (typeof similar !== "string" || !UUID.test(similar)) return json(400, { error: "similar" });

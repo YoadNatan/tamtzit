@@ -292,8 +292,9 @@ export function fallbackReserve(
  *  makes no model call of its own (transcribe, pdf) or is a 501 stub
  *  (plaque, whoami), and for a comparison's rows (kind lab: the run's own
  *  key is study_lab_runs.route). The bank's write batch (kind bank) is
- *  practice's writing; a past exam's read and key units share the ref
- *  "unit", counted as exam_read; a sheet's units carry their key as ref. */
+ *  practice's writing, and the backfill of lectures' names (kind titles) the
+ *  outline's; a past exam's read and key units share the ref "unit", counted
+ *  as exam_read; a sheet's units carry their key as ref. */
 export function routeKeyFor(kind: string, ref?: string | null): RouteKey | null {
   switch (kind) {
     case "outline":
@@ -316,6 +317,8 @@ export function routeKeyFor(kind: string, ref?: string | null): RouteKey | null 
       return ref === "route" ? "ask_route" : "ask";
     case "bank":
       return "practice";
+    case "titles": // the backfill of a lecture's names (section TL): the outline's model, which names a new lecture
+      return "outline";
     case "exam":
       if (ref === "sheet_read" || ref === "sheet_key" || ref === "sheet_solve") return ref;
       if (ref === "key") return "exam_key";
