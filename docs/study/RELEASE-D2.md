@@ -40,8 +40,8 @@ before the flag.
    only:
    ```sql
    select public.study_schema() ->> 'D' as d;                                                                            -- 2
-   select has_function_privilege('anon', 'public.study_my_review(uuid, timestamptz)', 'execute') as anon;                -- false
-   select has_function_privilege('authenticated', 'public.study_my_review(uuid, timestamptz)', 'execute') as auth;       -- true
+   select has_function_privilege('anon', 'public.study_my_review(uuid, timestamptz, uuid[])', 'execute') as anon;        -- false
+   select has_function_privilege('authenticated', 'public.study_my_review(uuid, timestamptz, uuid[])', 'execute') as auth; -- true
    select has_function_privilege('anon', 'public.study_review_pref(uuid, boolean, uuid, boolean)', 'execute') as anon;   -- false
    select has_function_privilege('authenticated', 'public.study_review_pref(uuid, boolean, uuid, boolean)', 'execute') as auth; -- true
    select column_name, data_type, column_default, is_nullable
@@ -72,12 +72,13 @@ before the flag.
      header reads ״תוכן״ ״תצוגה״ ״שיתוף״; ״שלי״ has ״אוטומציות״.
 
    **What to expect on day one:** every member's reads of about the last
-   month come back at once, merged into their later steps (a step that
-   waited more than its gap counts as the next one), at most 1 row a day at
-   10 minutes and 2 at 20 or 45; the rest wait for the next days. Lectures of
-   a course whose exam passed, or with fewer than 3 key questions, do not come
-   back; nor do the lectures of the group's active plan while it is active
-   (its own rounds bring them back).
+   month come back at once, merged into their later steps (a step left
+   alone for more than its gap counts as the next one), at most 1 row a day
+   at 10 minutes and 2 at 20 or 45, counting the rows practised that day;
+   the rest wait for the next days. Lectures of a course whose exam passed,
+   or with fewer than 3 key questions, do not come back; nor do the lectures
+   of the group's active plan while it is active (its own rounds bring them
+   back).
 5. **Rollback:** remove the variable and redeploy; the screens are as
    before. The SQL can stay: nothing calls it. The members' switches and
    stopped lectures are kept, so turning the flag on again picks up where it

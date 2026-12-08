@@ -2164,7 +2164,8 @@
    {
     "args": [
      "p_group",
-     "p_now"
+     "p_now",
+     "p_hidden"
     ],
     "required": 1
    }
