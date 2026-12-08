@@ -21,9 +21,7 @@
 //                               20 answers by 3 members, the bucket only then;
 //   rpc/study_my_relearning     the caller's own rows (db.planMock.rounds[user]);
 //   rpc/study_exam_marks        [] (recordings off);
-//   rpc/study_marathon_save, _answer, _step, _cancel   section P's (a save
-//                               keeps the place and note given; a marathon
-//                               over answers "marathon over");
+//   rpc/study_marathon_save, _answer, _step, _cancel   section P's;
 //   rpc/study_needs_me_meter, study_set_needs_me   T-2: the caller's own
 //                               (db.planMock.needsMeter[user], prefs);
 //   db.needsMeRows(me) gives study_today its needs_me rows (today.cjs): only
@@ -106,8 +104,6 @@ module.exports = {
     const planOf = (id) => G.plans.find((p) => p.id === id);
     const lecturesOk = (ids, max) => ids.length > 0 && ids.length <= max && ids.every((l) => db.lectures.some((x) => x.id === l && x.group_id === db.group.id));
 
-    // Section P keeps a place and a note as given, trimmed (study_group_plan_day passes none: '').
-    const words = (x, max) => String(x ?? "").trim().slice(0, max);
     const saveMarathon = (b) => {
       if (!member || b.p_group !== db.group.id) return { error: "group not found" };
       if (!String(b.p_title || "").trim()) return { error: "bad title" };
@@ -120,7 +116,7 @@ module.exports = {
         return { error: "bad agenda" };
       if (!b.p_id) {
         if (Date.parse(b.p_starts_at) < Date.now() - 3_600_000) return { error: "bad time" };
-        const m = { id: uid(G.seq++), group_id: db.group.id, title: b.p_title.trim(), starts_at: b.p_starts_at, minutes: b.p_minutes, place: words(b.p_place, 120), note: words(b.p_note, 500), lecture_ids: lec, agenda: ag, state: "planned", step: -1, version: 1, created_by: me, updated_by: me, created_at: now, updated_at: now, plan_id: null, plan_day: null };
+        const m = { id: uid(G.seq++), group_id: db.group.id, title: b.p_title.trim(), starts_at: b.p_starts_at, minutes: b.p_minutes, place: "", note: "", lecture_ids: lec, agenda: ag, state: "planned", step: -1, version: 1, created_by: me, updated_by: me, created_at: now, updated_at: now, plan_id: null, plan_day: null };
         G.marathons.push(m);
         G.people.push({ id: uid(G.seq++), marathon_id: m.id, user_id: me, answer: "in", updated_at: now });
         return { m };
@@ -128,8 +124,7 @@ module.exports = {
       const m = G.marathons.find((x) => x.id === b.p_id);
       if (!m) return { error: "marathon not found" };
       if (m.version !== b.p_version) return { error: "conflict" };
-      if (m.state === "ended" || m.state === "cancelled" || Date.now() > Date.parse(m.starts_at) + (m.minutes + 180) * 60_000) return { error: "marathon over" };
-      Object.assign(m, { title: b.p_title.trim(), starts_at: b.p_starts_at, minutes: b.p_minutes, place: words(b.p_place, 120), note: words(b.p_note, 500), lecture_ids: lec, agenda: ag, version: m.version + 1, updated_by: me, updated_at: now });
+      Object.assign(m, { title: b.p_title.trim(), starts_at: b.p_starts_at, minutes: b.p_minutes, lecture_ids: lec, agenda: ag, version: m.version + 1, updated_by: me, updated_at: now });
       return { m };
     };
 

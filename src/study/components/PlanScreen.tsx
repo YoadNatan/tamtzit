@@ -7,7 +7,6 @@ import {
   eveOpen,
   kmOn,
   missedOf,
-  movedToSaved,
   pendingSlip,
   phaseOn,
   planMeter,
@@ -47,8 +46,7 @@ import "../styles/plan.css";
  * The plan opens at once, from the exam and the lectures: the group lane is
  * computed on the phone (shared/study/lane.ts) and the next 7 days are saved
  * as marathons of the plan (PL2), which any member may edit; a saved day is
- * shown as the group left it, and takes the blocks that moved to it from a
- * day that slipped once, before it starts (PL5). */
+ * shown as the group left it. */
 
 const codeOf = (e: unknown) => (e instanceof Error ? e.message : "");
 const israelClock = (now = Date.now()): number => {
@@ -116,15 +114,14 @@ export default function PlanScreen({ route, ctx }: ScreenProps<"plan">) {
   // The way back, on every state of the screen: to "יחד" (the group's plan) or "שלי" (one's own lane).
   const home = <BackLink go={ctx.go} fallback={{ v: route.lane === "mine" ? "me" : "group" }} />;
 
-  // PL2: the next 7 days are saved as marathons of the plan, once a screen sees one missing;
-  // PL5: a day saved before a day slipped takes the blocks that moved to it.
+  // PL2: the next 7 days are saved as marathons of the plan, once a screen sees one missing.
   const saving = useRef(false);
   useEffect(() => {
     if (!data?.plan || saving.current) return;
     const p = data.plan;
-    const have = new Map(data.saved.map((s) => [s.plan_day, s]));
+    const have = new Set(data.saved.map((s) => s.plan_day));
     const last = dateOfDay(dayOfDate(today) + 6);
-    if (!lane.some((d) => d.day >= today && d.day <= last && d.blocks.length && (!have.has(d.day) || movedToSaved(d, have.get(d.day), today).length))) return;
+    if (!lane.some((d) => d.day >= today && d.day <= last && d.blocks.length && !have.has(d.day))) return;
     saving.current = true;
     void saveLaneDays(p, lane, data.saved, (l) => data.facts[l]?.title ?? "")
       .then((n) => n > 0 && reload())

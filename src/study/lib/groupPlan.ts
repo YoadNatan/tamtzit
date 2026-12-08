@@ -1,5 +1,5 @@
 import { dateOfDay, dayOfDate, dayStart, studyDay } from "../../../shared/study/day";
-import { marathonMinutes, minutesOfClock, movedToSaved, savedWithMoved, LANE, type Block, type GroupPlan, type LaneDay, type LectureFact, type MeterRow, type RelearnRow } from "../../../shared/study/lane";
+import { marathonMinutes, minutesOfClock, LANE, type Block, type GroupPlan, type LaneDay, type LectureFact, type MeterRow, type RelearnRow } from "../../../shared/study/lane";
 import { getSections, groupReadMarks, listLectures, members, sb } from "./api";
 
 /* ── Package G's data: the group's marathon plan (spec §12.6.G; review F-7:
@@ -89,42 +89,18 @@ export async function myRelearning(planId: string): Promise<RelearnRow[]> {
 }
 
 /** A day of the lane as section P saved it. */
-export type PlanDayRow = {
-  id: string;
-  plan_day: string;
-  title: string;
-  starts_at: string;
-  minutes: number;
-  place: string;
-  note: string;
-  lecture_ids: string[];
-  agenda: Block[];
-  step: number;
-  state: string;
-  version: number;
-  updated_by: string | null;
-  updated_at: string;
-};
+export type PlanDayRow = { id: string; plan_day: string; title: string; starts_at: string; minutes: number; agenda: Block[]; step: number; state: string; version: number; updated_by: string | null; updated_at: string };
 
 /** The plan's saved days (marathons with plan_id). */
 export async function planDayRows(planId: string): Promise<PlanDayRow[]> {
   const { data, error } = await client()
     .from("study_marathons")
-    .select("id, plan_day, title, starts_at, minutes, place, note, lecture_ids, agenda, step, state, version, updated_by, updated_at")
+    .select("id, plan_day, title, starts_at, minutes, agenda, step, state, version, updated_by, updated_at")
     .eq("plan_id", planId)
     .neq("state", "cancelled")
     .order("plan_day");
   if (error) fail(error);
-  return ((data ?? []) as PlanDayRow[]).map((r) => ({
-    ...r,
-    place: r.place ?? "",
-    note: r.note ?? "",
-    lecture_ids: Array.isArray(r.lecture_ids) ? r.lecture_ids : [],
-    agenda: Array.isArray(r.agenda) ? r.agenda : [],
-    step: num(r.step),
-    version: num(r.version),
-    minutes: num(r.minutes),
-  }));
+  return ((data ?? []) as PlanDayRow[]).map((r) => ({ ...r, agenda: Array.isArray(r.agenda) ? r.agenda : [], step: num(r.step), version: num(r.version), minutes: num(r.minutes) }));
 }
 
 /** The instant "HH:MM" on a date, Israel time (the marathon's starts_at):
@@ -136,9 +112,7 @@ export function startsAt(day: string, clock: string): string {
 /** PL2: saves the lane's next days as marathons of the plan: a missing day
  *  is created; with `rewrite` (the plan itself changed, by a member, with
  *  her name) an existing day is rewritten at its version, and a day a member
- *  edited meanwhile answers "conflict" and stays as she left it. PL5: a day
- *  saved before a day slipped takes the blocks that moved to it, once, at its
- *  version, keeping its title, time, place and note (movedToSaved). Days that
+ *  edited meanwhile answers "conflict" and stays as she left it. Days that
  *  already started are never touched. Returns how many were saved. */
 export async function saveLaneDays(plan: GroupPlan, lane: readonly LaneDay[], saved: readonly PlanDayRow[], titleOf: (l: string) => string, rewrite = false, now = Date.now()): Promise<number> {
   const today = todayIso(now);
@@ -158,24 +132,6 @@ export async function saveLaneDays(plan: GroupPlan, lane: readonly LaneDay[], sa
   for (const d of lane) {
     if (d.day < today || d.day > last || !d.blocks.length) continue;
     const row = have.get(d.day);
-    const moved = rewrite ? [] : movedToSaved(d, row, today);
-    if (row && moved.length) {
-      const m = savedWithMoved(row, moved);
-      const { error } = await client().rpc("study_marathon_save", {
-        p_id: row.id,
-        p_version: row.version,
-        p_group: plan.group_id,
-        p_title: row.title,
-        p_starts_at: row.starts_at,
-        p_minutes: m.minutes,
-        p_place: row.place,
-        p_note: row.note,
-        p_lectures: m.lectures,
-        p_agenda: m.agenda.map((b) => clean(b)),
-      });
-      if (!error) n++;
-      continue;
-    }
     if (row && (!rewrite || row.state !== "planned")) continue;
     const start = startsAt(d.day, plan.day_start);
     if (Date.parse(start) < now - 30 * 60_000) continue; // section P: a new day cannot start in the past

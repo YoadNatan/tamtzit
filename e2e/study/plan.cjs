@@ -17,9 +17,7 @@
 //      next is ("עוד כ-12 תשובות ועוד אדם אחד להרצאה הבאה").
 //   3. Yesterday's day did not finish: "אתמול לא הספקנו את …", the block
 //      moved ("הוזז מאתמול"), the two prices; נועה picks "עוד שעה ביום עד
-//      …", saved with her name. No red, no "מאחרים". When today's day was
-//      saved before (step 1 saves it before 09:30), the moved blocks go into
-//      its run-of-show once (PL5); else the lane shows them.
+//      …", saved with her name. No red, no "מאחרים".
 //   4. Her private lane: a relearning round that is due ("· סבב 2") and the
 //      lecture the group read without her ("השלמה · …"); "שלי" links to it.
 //   5. דנה changes the exam to two days from now: "שינוי אחרון: דנה";
@@ -39,11 +37,6 @@
 //   NODE_PATH=$(npm root -g) node e2e/study/plan.cjs <dist> <out dir>
 // E2E_FLAGS names the build's flags (mock.cjs's flagSetOf): "g" (wave 5's
 // package G and T-2 on release 8's set), or a set without them.
-// E2E_AT=<instant> runs it at another hour: Node itself runs under faketime at
-// that instant (libfaketime, FAKETIME="@…"), and every page's clock starts at
-// Node's now (context.clock.install), so the app, the mock and the script agree:
-//   LD_PRELOAD=/usr/lib/x86_64-linux-gnu/faketime/libfaketime.so.1 FAKETIME="@2026-12-08 03:00:00" \
-//   FAKETIME_DONT_FAKE_MONOTONIC=1 TZ=UTC E2E_AT=2026-12-08T03:00:00Z NODE_PATH=$(npm root -g) node e2e/study/plan.cjs <dist> <out dir>
 const fs = require("fs");
 const { chromium } = require("playwright");
 const { createMock, flagSetOf } = require("./mock.cjs");
@@ -61,21 +54,6 @@ const hex = (prefix, n) => `${prefix}-0000-4000-8000-${String(n).padStart(12, "0
 const ago = (min) => new Date(Date.now() - min * 60_000).toISOString();
 const dayOf = (ms) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms - 4 * 3_600_000));
 const addDays = (day, n) => new Date(Date.parse(`${day}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
-/** `hour`:00 Israel time on the date `day` (YYYY-MM-DD), as an instant (DST included). */
-const israelAt = (day, hour) => {
-  const want = Date.parse(`${day}T${String(hour).padStart(2, "0")}:00:00Z`);
-  let t = want - 2 * 3_600_000;
-  for (let i = 0; i < 2; i++) {
-    const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jerusalem", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }).formatToParts(new Date(t)).map((x) => [x.type, x.value]));
-    t += want - Date.parse(`${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:00Z`);
-  }
-  return t;
-};
-const AT = process.env.E2E_AT ? Date.parse(process.env.E2E_AT) : null;
-if (AT !== null && !(Math.abs(Date.now() - AT) < 10 * 60_000)) {
-  console.error(`E2E_AT=${process.env.E2E_AT}, but Node's clock says ${new Date().toISOString()}: run Node under faketime at that instant`);
-  process.exit(2);
-}
 
 (async () => {
   const mock = await createMock({ dist, flags: flags.set, members: MEMBERS });
@@ -123,9 +101,8 @@ if (AT !== null && !(Math.abs(Date.now() - AT) < 10 * 60_000)) {
   // The group read Leishmaniasis (the shared pass started with it yesterday): שוהם, דנה, איתי, not נועה.
   for (const n of ["שוהם", "דנה", "איתי"]) db.reads.push({ id: hex("9d700000", db.reads.length + 1), lecture_id: L2, user_id: id(n), read_at: ago(60 * 20) });
 
-  // Under faketime only Node's clock moves: Chromium starts without it (the page's clock is installed instead).
-  const browser = await chromium.launch(AT === null ? {} : { env: Object.fromEntries(Object.entries(process.env).filter(([k]) => k !== "LD_PRELOAD" && !k.startsWith("FAKETIME"))) });
-  const steps = { flags: flags.set, ...(AT === null ? {} : { at: new Date().toISOString(), israel: new Date().toLocaleString("en-GB", { timeZone: "Asia/Jerusalem" }) }) };
+  const browser = await chromium.launch();
+  const steps = { flags: flags.set };
   const ok = [];
   const a11y = [];
   const pages = {};
@@ -136,9 +113,7 @@ if (AT !== null && !(Math.abs(Date.now() - AT) < 10 * 60_000)) {
   };
   const open = async (who, path = "/") => {
     if (pages[who]) await pages[who].context().close().catch(() => undefined);
-    const { page, ctx } = await mock.open(browser, who, {});
-    if (AT !== null) await ctx.clock.install({ time: Date.now() });
-    await page.goto(mock.base + path);
+    const { page } = await mock.open(browser, who, { path });
     pages[who] = page;
     return page;
   };
@@ -229,46 +204,17 @@ if (AT !== null && !(Math.abs(Date.now() - AT) < 10 * 60_000)) {
       await shot(noa, "plan-3-day");
 
       /* ── 3. Yesterday did not finish: the block moved, the two prices ── */
-      // Yesterday's day began at 18:00 Israel time on yesterday's study day: in the past at any hour, and
-      // never in the study day before it (not "now minus 30 hours", which is two study days back before 10:00).
-      const y18 = israelAt(addDays(today, -1), 18);
-      // Today's day may be saved already (PL2 saves the next days ahead; step 1 saves today's too before 09:30,
-      // its start and half an hour): then the moved blocks go into its run-of-show, else the lane shows them.
-      const todayRow = G.marathons.find((m) => m.plan_id === plan.id && m.plan_day === today && m.state === "planned");
-      const before = todayRow ? JSON.parse(JSON.stringify(todayRow)) : null;
-      const saves = () => G.calls.filter((c) => c.fn === "study_marathon_save").length;
-      const saves0 = saves();
-      steps.todaySaved = Boolean(before);
       G.marathons.push({
-        id: hex("9d800000", 1), group_id: db.group.id, title: "יום 1/21", starts_at: new Date(y18).toISOString(), minutes: 180, place: "", note: "", lecture_ids: [L], state: "live", step: 1, version: 3,
+        id: hex("9d800000", 1), group_id: db.group.id, title: "יום 1/21", starts_at: ago(60 * 30), minutes: 180, place: "", note: "", lecture_ids: [L], state: "live", step: 1, version: 3,
         agenda: [{ k: "intro", min: 5, title: "שאלות פתיחה" }, { k: "read", l: L, from: 0, to: 0, min: 50 }, { k: "quiz", l: L, n: 5, min: 10 }, { k: "break", min: 10 }, { k: "read", l: L, from: 1, to: 1, min: 50 }, { k: "quiz", l: L, n: 5, min: 10 }],
-        created_by: id("שוהם"), updated_by: id("שוהם"), created_at: new Date(y18 - 10 * 3_600_000).toISOString(), updated_at: new Date(y18).toISOString(), plan_id: plan.id, plan_day: addDays(today, -1),
+        created_by: id("שוהם"), updated_by: id("שוהם"), created_at: ago(60 * 40), updated_at: ago(60 * 30), plan_id: plan.id, plan_day: addDays(today, -1),
       });
       await noa.reload();
       await noa.locator("main.plan .pl-slip").waitFor({ timeout: 20000 });
       const slip = await text(noa, ".pl-slip");
       expect(/^אתמול לא הספקנו את /.test(slip) && slip.includes("זה עובר להיום. כדי לסיים בזמן, בוחרים אחד:"), `the slip's words: ${slip}`);
       expect(/עוד שעה ביום עד (ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת)/.test(slip) && slip.includes("לוותר על יום חזרה אחד"), "the two prices");
-      const movedChip = noa.locator(".pl-day .a-chip", { hasText: "הוזז מאתמול" });
-      await movedChip.first().waitFor({ timeout: 15000 }).catch(() => undefined);
-      expect((await movedChip.count()) >= 1, "the moved block says so on today's day");
-      if (before) {
-        const after = G.marathons.find((m) => m.id === before.id);
-        const k = after.agenda.filter((b) => b.moved).length;
-        const key = (b) => JSON.stringify(Object.keys(b).sort().map((x) => [x, b[x]]));
-        expect(
-          k >= 1 && after.agenda[0].k === "intro" && after.agenda.slice(1, 1 + k).every((b) => b.moved && b.l === L) && after.agenda[1 + k].k === "break" && after.agenda.slice(2 + k).map(key).join() === before.agenda.slice(1).map(key).join(),
-          "today's day, saved before yesterday slipped, takes the moved blocks into its run-of-show: after its opening, the rest as it was",
-        );
-        expect(
-          after.version === before.version + 1 && after.updated_by === id("נועה") && after.state === "planned" && ["title", "starts_at", "place", "note"].every((f) => after[f] === before[f]) && after.minutes > before.minutes,
-          "at its version, with her name, longer by what moved; its title, time, place and note as they were",
-        );
-        await noa.reload();
-        await movedChip.first().waitFor({ timeout: 15000 });
-        await noa.waitForTimeout(800);
-        expect(saves() === saves0 + 1 && G.marathons.find((m) => m.id === before.id).version === after.version, "once: the next visit writes nothing");
-      } else expect(saves() === saves0, "today's day is not saved yet: the lane shows the moved block, nothing is written");
+      expect((await noa.locator(".pl-day .a-chip", { hasText: "הוזז מאתמול" }).count()) >= 1, "the moved block says so on today's day");
       const bg = await noa.locator(".pl-slip").evaluate((e) => getComputedStyle(e).backgroundColor);
       expect(!/rgb\((2[0-5]\d|1\d\d), ([0-6]?\d), ([0-6]?\d)\)/.test(bg), `no red: ${bg}`);
       await shot(noa, "plan-4-slip");

@@ -17,7 +17,6 @@ import {
   marathonAgenda,
   marathonMinutes,
   missedOf,
-  movedToSaved,
   myLane,
   nextBlock,
   pendingSlip,
@@ -25,10 +24,8 @@ import {
   PLAN,
   planDays,
   planMeter,
-  savedWithMoved,
   sharedDays,
   slipPrices,
-  withMoved,
   type GroupPlan,
   type LectureFact,
   type MeterRow,
@@ -177,33 +174,6 @@ test("PL5: a day that slipped moves its blocks to the next day, marked moved; th
   // No word of lateness anywhere a row says.
   const words = moved.flatMap((d) => dayRows(d.blocks).map((r) => Object.values(blockRow(r.block, facts, r.next)).join(" ")));
   assert.ok(!words.some((w) => /מאחר|באיחור|פיגור/.test(w)));
-});
-
-test("PL5 on a day saved before the slip (PL2 saves days ahead): it takes what moved once, by the lane's rule, only while planned", () => {
-  const p = plan();
-  const lane = buildLane(p, facts);
-  const [d1, d2] = lane;
-  const missed = missedOf([{ plan_day: d1.day, agenda: d1.blocks, step: 1, state: "live" }], d2.day);
-  const next = buildLane(p, facts, null, missed)[1];
-  const row = { state: "planned", agenda: d2.blocks, lecture_ids: d2.lectures, minutes: d2.minutes };
-  const take = movedToSaved(next, row, d2.day);
-  assert.ok(take.length > 0 && take.every((b) => b.moved));
-  assert.deepEqual(take, next.blocks.filter((b) => b.moved));
-  for (const state of ["live", "ended"]) assert.deepEqual(movedToSaved(next, { ...row, state }, d2.day), [], `a ${state} day keeps its run-of-show`);
-  assert.deepEqual(movedToSaved(next, undefined, d2.day), [], "a day not saved: the lane shows it");
-  assert.deepEqual(movedToSaved(next, row, d1.day), [], "nothing moves before the day it comes from is over");
-  assert.deepEqual(movedToSaved(lane[1], row, d2.day), [], "nothing moved");
-  const s = savedWithMoved(row, take);
-  assert.deepEqual(s.agenda, next.blocks, "the saved day reads as the lane's day: its opening, what moved, a break, the rest");
-  assert.deepEqual(s.agenda, withMoved(d2.blocks, take));
-  assert.equal(s.minutes, marathonMinutes({ blocks: s.agenda, minutes: d2.minutes + take.reduce((n, b) => n + b.min, 0) }), "longer by what moved");
-  assert.ok(take.every((b) => !b.l || s.lectures.includes(b.l)) && d2.lectures.every((l) => s.lectures.includes(l)));
-  assert.deepEqual(movedToSaved(next, { ...row, agenda: s.agenda }, d2.day), [], "once: a run-of-show that has them takes nothing more");
-  // Without an opening, one is added; the limits of section P hold.
-  assert.deepEqual(withMoved([], take).map((b) => b.k), ["intro", ...take.map((b) => b.k)]);
-  const long = savedWithMoved({ state: "planned", agenda: Array.from({ length: LANE.MAX_STEPS }, () => ({ k: "break" as const, min: 10 })), minutes: 700 }, take);
-  assert.equal(long.agenda.length, LANE.MAX_STEPS);
-  assert.ok(long.minutes <= LANE.MAX_DAY_MIN);
 });
 
 test("plan.html s1's words: times, the next block's chip, read-and-quiz as one row, slides, the marathon's kilometres", () => {
