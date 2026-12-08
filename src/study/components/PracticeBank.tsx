@@ -1,12 +1,9 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { isSetForm } from "../../../shared/study/forms";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { STYLE_HE, keepable, type Style } from "../../../shared/study/practice2";
 import type { ScreenProps } from "../features/types";
 import { failText } from "../lib/failText";
 import { flags } from "../lib/flags";
-import { checkLines, type CheckDetail } from "../lib/checkDetail";
 import {
-  checkDetail,
   keepAll,
   keepDraft,
   listDrafts,
@@ -15,9 +12,7 @@ import {
   requestBatches,
   requestKey,
   requestProgress,
-  rewordDraft,
   takeMade,
-  usd,
   useLocalRequest,
   watchBank,
   writable,
@@ -30,60 +25,8 @@ import {
 } from "../lib/practice2";
 import { KEEP_SCREEN_ON, useRound } from "../lib/rounds";
 import { barLabel, richText } from "../lib/rich";
-import { LETTERS } from "../lib/questionText";
-import { backTarget, Head, Loading, RouteLink, Sheet, StickyActions } from "./Shell";
-
-/** A draft's picture (question types), read-only; loads with the first one. */
-const QuestionFigure = lazy(() => import("./QuestionTypes").then((m) => ({ default: m.QuestionFigure })));
-
-/** A draft's answer part as the bank shows it before anyone keeps it (never its key). */
-function DraftBody({ d, groupId }: { d: DraftRow; groupId: string }) {
-  const form = flags.qtypes ? (d.form ?? "one") : "one";
-  const lay = flags.qtypes ? d.layout : null;
-  if (isSetForm(form)) {
-    const prompts = lay?.kind === "match" ? lay.prompts : [];
-    return (
-      <details className="pb-options">
-        <summary className="a-small">{form === "tf" ? "המשפטים" : form === "match" ? "הפריטים והתשובות" : "השלבים (לא לפי הסדר)"}</summary>
-        {prompts.length ? (
-          <ul className="a-stack a-small pb-prompts">
-            {prompts.map((pr, i) => (
-              <li key={i} dir="rtl">
-                <b>{richText(pr, `p${d.id}${i}`)}</b>
-              </li>
-            ))}
-          </ul>
-        ) : null}
-        <ol className="a-stack a-small">
-          {d.options.map((o, i) => (
-            <li key={i} dir="rtl">
-              {richText(o, `o${d.id}${i}`)}
-            </li>
-          ))}
-        </ol>
-      </details>
-    );
-  }
-  return (
-    <>
-      {lay && (lay.kind === "label" || lay.kind === "image") ? (
-        <Suspense fallback={null}>
-          <QuestionFigure groupId={groupId} lectureId={d.lecture_id} figure={d.figure} layout={lay} />
-        </Suspense>
-      ) : null}
-      <details className="pb-options">
-        <summary className="a-small">האפשרויות</summary>
-        <ol className="a-stack a-small">
-          {d.options.map((o, i) => (
-            <li key={i} dir="rtl">
-              {form === "tap" ? `מספר ${o}` : <>{LETTERS[i]}. {richText(o, `o${d.id}${i}`)}</>}
-            </li>
-          ))}
-        </ol>
-      </details>
-    </>
-  );
-}
+import { CheckWhy, DraftBody, RewordSheet } from "./DraftParts";
+import { backTarget, Head, Loading, RouteLink, StickyActions } from "./Shell";
 
 /* ── Practice 2.0: הבנק נבנה (proposal/practice-2/mockups.html) ──
  *
@@ -94,7 +37,7 @@ function DraftBody({ d, groupId }: { d: DraftRow; groupId: string }) {
  * batches). Each draft shows its style, the blind solver's verdict ("נבדקה
  * ✓", "בבדיקה…", "הבדיקה ענתה אחרת" while the server rewrites it, "לא נבדקה" when
  * the solver could not run) and its slide, with "✓ להשאיר", "↻ לנסח מחדש"
- * (a sheet with an optional note and its cost) and "✕". Only a kept draft is
+ * (a sheet with an optional note, DraftParts) and "✕". Only a kept draft is
  * a question of the bank (decision 3); "להוסיף N לבנק" keeps every draft the
  * solver passed or could not check (study_draft_keep_all). Anyone in the
  * group may do all of it (decision 2). This phone writes the batches it was
@@ -107,45 +50,6 @@ const slidesText = (slides: readonly number[]) => {
   const s = [...new Set(slides)].sort((a, b) => a - b);
   return s.length > 1 && s[s.length - 1] - s[0] === s.length - 1 ? `${s[0]}-${s[s.length - 1]}` : s.join(", ");
 };
-
-/** "מה הבדיקה ענתה ולמה" under a failed draft: read on the first open
- *  (study_draft_check_detail), the choice and the key, the parts given
- *  differently, and the check's sentence. Closed by default: the key stays
- *  out of sight until someone asks for it. */
-function CheckWhy({ d }: { d: DraftRow }) {
-  const [state, setState] = useState<{ phase: "idle" | "loading" | "ready" | "error"; detail: CheckDetail | null }>({ phase: "idle", detail: null });
-  const load = () => {
-    if (state.phase === "loading" || state.phase === "ready") return;
-    setState({ phase: "loading", detail: null });
-    checkDetail(d.id).then(
-      (detail) => setState({ phase: "ready", detail }),
-      () => setState({ phase: "error", detail: null }),
-    );
-  };
-  const lines = state.detail ? checkLines(d, state.detail) : [];
-  // The check's sentence names its slide as the draft's own tag does ("שקף 12" with practice sets).
-  const tagWord = { tagWord: flags.make ? ("שקף" as const) : ("ש׳" as const) };
-  return (
-    <details className="pb-options pb-check" onToggle={(e) => (e.currentTarget.open ? load() : undefined)}>
-      <summary className="a-small">מה הבדיקה ענתה ולמה</summary>
-      {state.phase === "loading" || state.phase === "idle" ? (
-        <p className="a-small a-muted">טוען…</p>
-      ) : state.phase === "error" ? (
-        <p className="a-small a-muted">לא הצלחנו לטעון. כדאי לסגור ולפתוח שוב.</p>
-      ) : !lines.length ? (
-        <p className="a-small a-muted">אין עוד פירוט לשאלה הזו.</p>
-      ) : (
-        <ul className="a-stack a-small pb-check-lines">
-          {lines.map((l, i) => (
-            <li key={i} dir="rtl">
-              <b>{richText(l.label, `cl${d.id}${i}`, tagWord)}:</b> {richText(l.text, `ct${d.id}${i}`, tagWord)}
-            </li>
-          ))}
-        </ul>
-      )}
-    </details>
-  );
-}
 
 function verdict(d: DraftRow, now: number): { text: string; tone: string } {
   if (leased(d, now)) return { text: "מנוסחת מחדש…", tone: "busy" };
@@ -421,47 +325,7 @@ export default function PracticeBank({ route, ctx }: ScreenProps<"practice">) {
         )}
       </StickyActions>
 
-      {rewordFor ? <RewordSheet draft={rewordFor} lectureId={lectureId} cost={usd(0.03)} onClose={() => setRewordFor(null)} onDone={(e) => (e ? ctx.say(failText(e, "practice")) : void load())} /> : null}
+      {rewordFor ? <RewordSheet draft={rewordFor} lectureId={lectureId} onClose={() => setRewordFor(null)} onDone={(e) => (e ? ctx.say(failText(e, "practice")) : void load())} /> : null}
     </main>
-  );
-}
-
-function RewordSheet({ draft, lectureId, cost, onClose, onDone }: { draft: DraftRow; lectureId: string; cost: string; onClose: () => void; onDone: (error?: string) => void }) {
-  const [note, setNote] = useState("");
-  return (
-    <Sheet label="לנסח מחדש" className="reword-sheet" onClose={onClose} head={<h2>לנסח מחדש</h2>}>
-      {(sheet) => (
-        <>
-          <p className="a-small" dir="rtl">
-            <b>{richText(draft.question, "rq")}</b>
-          </p>
-          <label className="a-field">
-            <span>מה לשנות? (לא חובה)</span>
-            <textarea className="a-input" rows={3} maxLength={200} dir="rtl" placeholder="למשל: שאלה על המנגנון ולא על השם" value={note} onChange={(e) => setNote(e.target.value)} />
-          </label>
-          <p className="a-small a-muted">
-            השאלה תיכתב מחדש על אותה נקודה ועם אותו מפתח, ותיבדק שוב. כ-<bdi dir="ltr">{cost}</bdi>.
-          </p>
-          <div className="a-row sheet-actions">
-            <button
-              type="button"
-              className="a-btn primary"
-              onClick={() =>
-                sheet.closeThen(() => {
-                  rewordDraft(lectureId, draft.id, note)
-                    .then(() => onDone())
-                    .catch((e: unknown) => onDone(codeOf(e)));
-                })
-              }
-            >
-              לנסח מחדש
-            </button>
-            <button type="button" className="a-btn ghost" onClick={sheet.close}>
-              ביטול
-            </button>
-          </div>
-        </>
-      )}
-    </Sheet>
   );
 }
