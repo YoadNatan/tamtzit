@@ -24,21 +24,33 @@ as a fallback behind its switch `codes`.
   step, help and the guide. While health says `"passkeys": true`, the
   code's prompts step aside; the code stays on "שלי" and in the opener's
   list.
+- **`main` as it is, and one bank fix.** `dev` holds all of `main` up to
+  cc90259 (every question stands alone; the bank's "מה הבדיקה ענתה ולמה",
+  section D 3 in part 13, which production already ran as the D 3
+  snippet) and `fix/check-why-rewriting` (02a5874: that fold also under a
+  failed draft that is being rewritten; no SQL, no flag). Merging `dev`
+  brings the fix too, whether or not that branch was merged on its own.
 
 ## Steps, in order
 
 0. **Before anything (read only).** Passkeys sign in through the code's
-   one-time values, so section I 1 must be in. In the Supabase SQL Editor:
+   one-time values, so section I 1 must be in, and `main`'s section D 3
+   (the D 3 snippet) should be too. In the Supabase SQL Editor:
    ```sql
    select study_schema()->'I';  -- 1
+   select study_schema()->'D';  -- 3
    ```
-   (Null: the code was never released; do [`RELEASE-I1.md`](RELEASE-I1.md)
-   first, its step 0 included.) And
+   (I null: the code was never released; do [`RELEASE-I1.md`](RELEASE-I1.md)
+   first, its step 0 included. D 2: the D 3 snippet never ran; run
+   `supabase/parts/13.sql` to the end now, before step 1. It is `main`'s
+   part 13, unchanged on `dev`, and safe to repeat; without it nothing
+   breaks, but the bank's "מה הבדיקה ענתה ולמה" stays empty.) And
    `https://<the app's address>/api/study/health` says `"workerOk": true`
    (the server key both use).
 1. **Supabase → SQL Editor: run `supabase/parts/9.sql`**, to the end (it
    holds sections I and R; I 1 and R are unchanged, and the run is safe to
-   repeat; parts 1 to 8 and 10 to 13 are unchanged). Then check, read only:
+   repeat). It is the only part to run: parts 1 to 8 and 10 to 13 are
+   `main`'s as they are, part 13 with D 3 (step 0). Then check, read only:
    ```sql
    select study_schema()->'I';                                           -- 2
    select enabled from study_private.features where name = 'passkeys';   -- false
@@ -142,5 +154,7 @@ Rescue queries (who has a passkey, the log, removing a member's passkeys):
   `@simplewebauthn/server` in unit tests, through the real Supabase clients
   against a local stand-in for PostgREST and Auth (their wire format), and
   in the e2e's mock; the SQL ran on a local Postgres 16 (fresh, and on top
-  of production's parts). The one-time sign-in itself is the code's,
-  already live.
+  of production's parts: `main`'s parts 1 to 13 with the D 3 snippet, then
+  part 9 alone or parts 9 and 13 twice, and without the snippet, part 13
+  and then part 9; each path ends with the schema a fresh install has).
+  The one-time sign-in itself is the code's, already live.
