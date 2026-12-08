@@ -333,24 +333,27 @@ type ExamRow = { id: string; title: string; kind: string | null; course: string 
 type SetRow = { id: string; title: string };
 
 /** What the picker offers: "הטעויות שלי", the lectures, a topic in each
- *  course, the questions she answered lately, the sets, the exams and
- *  sheets. None held by an open live quiz (study_doctor_questions). */
+ *  course, the questions she answered lately, the ready sets, and the exams
+ *  and sheets once read (status ready). None held by an open live quiz
+ *  (study_doctor_questions). */
 export async function pickerRows(group: string): Promise<PickRow[]> {
   const db = client();
   const [lectures, courses, sets, exams, mistakes, recent] = await Promise.all([
     db.from("study_lectures").select("id, title, course").eq("group_id", group).is("deleted_at", null).order("created_at", { ascending: false }).limit(80),
     db.rpc("study_courses_of", { p_group: group }),
-    db.from("study_qsets").select("id, title").eq("group_id", group).is("deleted_at", null).order("created_at", { ascending: false }).limit(30),
-    db.from("study_exams").select("id, title, kind, course").eq("group_id", group).is("deleted_at", null).order("created_at", { ascending: false }).limit(30),
+    db.from("study_qsets").select("id, title").eq("group_id", group).eq("state", "ready").is("deleted_at", null).order("created_at", { ascending: false }).limit(30),
+    db.from("study_exams").select("id, title, kind, course").eq("group_id", group).eq("status", "ready").is("deleted_at", null).order("created_at", { ascending: false }).limit(30),
     db.rpc("study_my_mistakes", { p_group: group }),
-    db.from("study_answers").select("question_id, answered_at").order("answered_at", { ascending: false }).limit(40),
+    db.rpc("study_my_latest", { p_group: group }),
   ]);
   const rows: PickRow[] = [];
   const n = ((mistakes.data ?? []) as unknown[]).length;
   if (!mistakes.error && n) rows.push({ chip: { k: "mistakes" }, label: "הטעויות שלי", sub: countLabel(n), tab: "questions" });
   for (const l of (lectures.data ?? []) as Array<{ id: string; title: string; course: string }>) rows.push({ chip: { k: "lecture", id: l.id }, label: l.title, sub: l.course.trim() || undefined, tab: "lectures" });
   for (const c of (courses.data ?? []) as Array<{ id: string; name: string }>) rows.push({ chip: { k: "topic", course: c.id, q: "" }, label: `נושא בקורס: ${c.name}`, sub: "עד 12 פסקאות מהסיכומים, לפי השאלה", tab: "topics" });
-  const ids = [...new Set(((recent.data ?? []) as Array<{ question_id: string }>).map((r) => r.question_id))].slice(0, 20);
+  // Her latest answer per question (study_my_latest; the app never reads study_answers itself), the newest 20.
+  const latest = ((recent.data ?? []) as Array<{ question_id: string; answered_at: string }>).sort((a, b) => b.answered_at.localeCompare(a.answered_at));
+  const ids = latest.map((r) => r.question_id).slice(0, 20);
   const qs = await questionsById(group, ids).catch(() => new Map<string, QuestionRow>());
   for (const id of ids) {
     const q = qs.get(id);

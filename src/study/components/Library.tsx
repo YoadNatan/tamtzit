@@ -232,8 +232,9 @@ export default function Library({ ctx }: { ctx: Ctx }) {
               <li>
                 {flags.doctor ? (
                   // הדוקטור in place of "לשאול" (docs/study/doctor.md): the question is its first message.
+                  // One text, so the row's flex keeps it on one line (״ is a right-to-left letter on both sides).
                   <button type="button" className="a-li ask-hit ask-row" onClick={() => openDoctor({ text: query.trim() })}>
-                    הדוקטור: ״<bdi>{query.trim()}</bdi>״
+                    {`הדוקטור: ״${query.trim()}״`}
                   </button>
                 ) : (
                   <RouteLink to={{ v: "ask", first: query.trim() }} go={ctx.go} className="a-li ask-hit ask-row">

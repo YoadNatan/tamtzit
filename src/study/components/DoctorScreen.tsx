@@ -130,12 +130,19 @@ export default function DoctorScreen({ ctx, open, onClose }: { ctx: Ctx; open: D
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [left, setLeft] = useState<number | null>(null);
-  const [over, setOver] = useState<Over>(open.view ?? null);
+  const [over, setOver] = useState<Over>(null);
   const [ready, setReady] = useState(false);
   const list = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const sending = useRef(false);
   const near = useRef(true);
+
+  // A sheet asked for at the start (the chats from "יחד") opens once the
+  // layer has its own history entry: under it, Back and ✕ close the sheet
+  // first, not the layer (useSheet's entries are a stack).
+  useEffect(() => {
+    if (open.view) setOver(open.view);
+  }, []);
 
   const refreshLeft = useCallback(() => {
     chatsLeft(group)
