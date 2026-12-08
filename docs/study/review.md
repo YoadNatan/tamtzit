@@ -27,7 +27,8 @@ model: it costs $0.
   logic: a21f778 WP1, acf1fdf the SQL, 6017ca6 the flag, e30aa39 the shared
   logic), B (the screens: fda29fc, d817c65, 3c0f6d1) and C (the proof, with
   the two app fixes it found: 46e5bd6, 3550393, a09eb08, and these
-  documents).
+  documents); then the fixes after the slice's review (05f9159 the SQL,
+  99e1e5d the app, and this document's update).
 
 ## Review in ״החזרה של היום״ (F5)
 
@@ -44,18 +45,26 @@ comes back), and:
   min(4, n) of the n key questions have a right latest answer and none a
   wrong one. Any practice counts, not only the review row.
 - **Not done today:** a step sat today and still open is due tomorrow, so it
-  does not come back on the same day's Today. Tomorrow it asks only what is
-  left: the questions answered wrong, then as many more as the step still
-  needs, wrong first.
-- **Late:** a step overdue by more than its own gap counts as the next step,
-  again and again; the fifth, overdue by more than 30 days, ends the
-  lecture's review. A backlog never piles up: on the day the flag goes on,
-  only the reads of about the last month come back, merged into their later
-  steps.
+  does not come back on the same day's Today, and it still counts as one of
+  that day's review rows (below). Tomorrow it asks only what is left: the
+  questions answered wrong, then as many more as the step still needs,
+  wrong first.
+- **Late:** a step's lateness is the days from its due day to the day it was
+  done (or today) on which the member answered none of its key questions:
+  days spent fixing it are not late. A step late by more than its own gap
+  counts as the next step, again and again; the fifth, late by more than 30
+  days, ends the lecture's review. A backlog never piles up: on the day the
+  flag goes on, only the reads of about the last month come back, merged
+  into their later steps.
 - **Which questions:** at most 8, in this order: answered wrong since the
   last review (the reading, for step 1), then not answered since it, then
   answered right; each group in reading order. So a 10-minute day's 4
   questions move on through the lecture from one step to the next.
+- **Hidden on the device:** a question the member hid from their own
+  practice (״להסתיר ממני״, kept on that device only) is not one of their key
+  questions there: it is never asked, and a step never waits for it. The app
+  sends those ids with each read (`p_hidden`); with fewer than 3 key
+  questions left, the lecture has no review row on that device.
 
 Nothing is stored per step: the steps are read from the member's own
 answers each time, so a lecture whose key questions change (a question
@@ -89,11 +98,14 @@ After the fifth step is done the row is `done`, and the end says ״סיימת א
 - **Its place:** the last kind in `today.ts`'s ROWS, after the plan's lane
   rows (a commitment to the group comes first).
 - **How many:** at most 1 a day at 10 minutes, 2 at 20 or 45, oldest due
-  first; the rest roll over, and SQL merges what waits too long.
+  first; the rest roll over, and SQL merges what waits too long. A lecture
+  whose review was sat today (`sat_today`: a step done today, or begun today
+  and due tomorrow) counts toward the day's 1 or 2 and does not show again,
+  so finishing or leaving a row never lets another lecture in that day.
 - **How long:** 4 key questions at 10 minutes, 8 at 20 or 45, or only those
-  left of a step begun (never more than the minutes ask); 75 s a question,
-  120 s a case. The row's seconds count in the day's minutes like any other
-  row's.
+  left of a step begun (never more than the minutes ask, and none hidden on
+  the device); 75 s a question, 120 s a case. The row's seconds count in the
+  day's minutes like any other row's.
 - **Never shown:** with the member's switch off; a lecture the member stopped; a
   lecture in the group's active plan (the plan's rounds bring it back,
   `study_my_relearning`); a lecture of a course whose exam date is before
@@ -120,10 +132,13 @@ session:
 No line when every question was passed over (the step was not sat), and
 none when the lecture has no row any more. Under the line, ״לא לחזור על
 ההרצאה הזו״ stops it (`study_review_pref`) with the toast ״ההרצאה לא תחזור
-ב״החזרה של היום״. אפשר להחזיר אותה ב״אוטומציות״.״ and its ״ביטול״; after the
-fifth step there is no link. The sticky button is ״להמשיך״, back to Today,
-where the next row waits; there is no second round (it would finish the
-step on the day its answers were wrong).
+ב״החזרה של היום״. אפשר להחזיר אותה ב״שלי״ ← ״אוטומציות״.״ and its ״ביטול״. The
+same words then stay on the end in place of the line about coming back (the
+link is gone) and take the focus, so the stop is still said once the toast
+has gone; ״ביטול״ brings the line and the link back, with the focus on the
+link. After the fifth step there is no link. The sticky button is ״להמשיך״,
+back to Today, where the next row waits; there is no second round (it would
+finish the step on the day its answers were wrong).
 
 ### After reading
 
@@ -163,8 +178,19 @@ block, a second press opens its actions, as a press does today; ״לפתוח
 says ״הפסקאות מוסתרות. מנסים להיזכר, ולוחצים כדי לפתוח.״ A block that a link
 points at (`#a=`), or that is selected, stays open.
 
-The mode is kept per device (localStorage, behind try/catch, falling back to
-״קריאה רגילה״), and a reload paints the veil from the first frame.
+By keyboard and for screen readers, each hidden block is a button that is
+not open (`aria-expanded="false"`): a paragraph or a box itself, a list item
+through a button inside it (the item stays a list item), a table named
+״טבלה מוסתרת: {its first header}״. Enter or Space opens it, and the focus
+stays on the opened block; ״לפתוח הכול״ goes with the veil, so after it the
+focus moves to the part's first block, where reading starts.
+
+״רק כותרות וטבלאות״ is kept per device; ״חזרה מהזיכרון״ is kept with its
+lecture on the device (`recall:<lecture>`, in the same localStorage key):
+turning it on in one lecture hides no other, so a lecture not read yet
+always opens readable. Every access is behind try/catch, falling back to
+״קריאה רגילה״ (as does a plain `recall`, the first build's value), and a
+reload paints the veil from the first frame.
 
 **The nudge (N2):** ״לחזור על ההרצאה מהזיכרון ‹״ under the title of a lecture
 read before today, in ״קריאה רגילה״, when no higher line claims the spot
@@ -181,22 +207,25 @@ writing note. A press turns recall on, with its toast.
 
 A row of ״שלי״, right after the notifications row: ״אוטומציות״ · ״מה קורה
 בלי לחיצה, ומה כבוי״. It opens `?v=autos` (lazy), with ״→ שלי״ back and the
-tab ״שלי״ marked. The intro: ״כאן כל מה שקורה בלי לחיצה. מה שעולה כסף כבוי עד
-שמפעילים אותו, ויש לו תקרה חודשית משלו.״ Slice 2 has one section, ״אישי״,
-with three rows (name, what it does, its cost · its limit, a note):
+tab ״שלי״ marked. The intro: ״כאן כל מה שקורה בלי לחיצה: מה זה עושה, כמה זה
+עולה ומתי זה נעצר.״ Slice 2 has one section, ״אישי״, with three rows (name,
+what it does, its cost · its limit, a note):
 
 | Row | What it does | Cost · limit | Switch |
 |---|---|---|---|
 | ״חזרה על הרצאות״ | ״הרצאות שקראת חוזרות ב״החזרה של היום״ אחרי יום, 3, 7, 14 ו-30 ימים.״ | ״בחינם״ · ״עד 2 ביום, 4 או 8 שאלות בכל פעם.״ | the member's, in the database (`study_review_pref`), on by default (decision 2) |
 | ״טיפים לתרגול״ | ״טיפ או תזכורת קצרה, כשזה מתאים.״ | ״בחינם״ · ״אחד ביום לכל היותר.״ | this device's (slice 1's tips memory); ״נשמר במכשיר הזה.״ |
-| ״עובדות מרכזיות מכל סיכום״ | ״מסמנים את העובדות המרכזיות בכל סיכום חדש, פעם אחת לכל הקבוצה.״ | ״בערך רבע דולר להרצאה״ · ״ממשיכים עד התקרה החודשית, יחד עם הסיכום.״ | none: ״פועל״ or ״כבוי״ from health's `points_ahead`; ״את זה מפעילים ומכבים בהגדרות של האפליקציה, לא כאן.״ |
+| ״עובדות מרכזיות מכל סיכום״ | ״מסמנים את העובדות המרכזיות בכל סיכום חדש, פעם אחת לכל הקבוצה.״ | ״בערך רבע דולר להרצאה״ · ״ממשיכים עד התקרה החודשית, יחד עם הסיכום.״ | none: ״פועל״ or ״כבוי״ from health's `points_ahead`, the owner's switch in SQL; ״את זה מפעילים ומכבים רק מי שפתחו את הקבוצה.״ |
 
 - The review switch shows on and disabled until its read answers, so it
   never flips on arrival. A save shows at once; when it fails, the switch
   goes back to the server's last answer, with failText's line.
 - Under it, ״הרצאות שלא חוזרים עליהן״: the lectures the member stopped, newest
-  first, each with ״להחזיר״ (focus moves to the next ״להחזיר״, else the one
-  before it, else the switch).
+  first, each with ״להחזיר״ (named ״להחזיר את ״{lecture}״״ for screen
+  readers; focus moves to the next ״להחזיר״, else the one before it, else
+  the switch). A title's Latin words are isolated left to right
+  (`isolateLatin`, as in Today's rows), so a title that wraps inside
+  ״(Beta-lactam antibiotics)״ keeps its brackets and hyphen in place.
 - **Where the tips' switch is kept, and why:** on this device, in slice 1's
   tips memory (localStorage `study-tips:<member>`, its `off`, every access
   behind try/catch), not in the database. Everything slice 1 knows about
@@ -231,6 +260,10 @@ G, S, L, O and T; D 2 adds T 2 (its `study_member_prefs`) to the guard at
 part 13's top, which names any section that is missing. Every statement can
 run again, also with data: `add column if not exists`, `create or replace
 function`, the grants, and the version row (`on conflict … do update`).
+`review_steps` and `study_my_review` gained an argument and a column after
+the slice's review (`p_hidden`, `sat_today`), so their first forms are
+dropped first (`drop function if exists`, by the old arguments), which runs
+again too.
 
 **Two columns on `public.study_member_prefs`** (own row only; T 2's policy
 and grants are unchanged; written only through `study_review_pref`):
@@ -248,14 +281,18 @@ revoked from `public` and granted to no one (D2-24): only
 - `review_window(p_user, p_keys uuid[], p_from int, p_to int, p_now)`: a
   member's latest answer to each key question on study days p_from to p_to
   (through section Q's index `study_answers_mine`).
-- `review_steps(p_user, p_lecture, p_now) returns table (step, due_day,
-  done_day, state, key_total, key_left, asked, question_ids, cases,
-  read_day)`: the steps as of p_now, oldest first, each done one with its
-  day, then the open one (`due`, or `later` before its due day or when sat
-  today); days as study-day numbers. `key_left` = the wrong ones + max(0,
-  min(4, n) − right − wrong).
+- `review_steps(p_user, p_lecture, p_now, p_hidden uuid[] default '{}')
+  returns table (step, due_day, done_day, state, key_total, key_left, asked,
+  question_ids, cases, read_day, sat_today)`: the steps as of p_now, oldest
+  first, each done one with its day, then the open one (`due`, or `later`
+  before its due day or when sat today); days as study-day numbers.
+  `key_left` = the wrong ones + max(0, min(4, n) − right − wrong). The key
+  questions leave out `p_hidden`; a step's lateness leaves out the days with
+  an answer to one of them; `sat_today`: a step done today, or the open one,
+  due by today, answered today.
 
-**`study_my_review(p_group uuid, p_now timestamptz default now())`**
+**`study_my_review(p_group uuid, p_now timestamptz default now(), p_hidden
+uuid[] default null)`**
 
 ```
 returns table (
@@ -268,14 +305,17 @@ returns table (
   asked int,                 -- key questions answered since the step was due
   question_ids uuid[],       -- at most 8, in the order to ask them
   cases boolean[],           -- which of them are cases (120 s)
-  read_day date              -- the study day it was read
+  read_day date,             -- the study day it was read
+  sat_today boolean          -- its review was sat today: one of the day's 1 or 2 rows
 )
 ```
 
 One row per lecture the member read, oldest due first. Stable, security definer,
 membership check; none while the member's switch is off; skips what Today never
 shows (above). `p_now` moves only the caller's own clock, as
-`study_my_relearning`'s does. Errors: `not signed in`, `group not found`.
+`study_my_relearning`'s does. `p_hidden`: the questions hidden on the
+asking device (the app sends their ids, and only when there are some).
+Errors: `not signed in`, `group not found`.
 
 **`study_review_pref(p_group uuid, p_on boolean default null, p_lecture uuid
 default null, p_skip boolean default null) returns jsonb`**
@@ -290,7 +330,9 @@ lecture that is not the group's, or deleted).
 
 Both are revoked from `public` and `anon` and granted to `authenticated`
 only. The schema registry says `D 2`. The checks are D2-1 to D2-27 in
-`supabase/tests/study.sql` (fresh database, every upgrade path, twice).
+`supabase/tests/study.sql` (fresh database, every upgrade path, twice),
+with the fix stage's D2-9b (`sat_today`), D2-13b and D2-13c (lateness
+counts only the days without an answer) and D2-16b (hidden questions).
 
 ## The bundle
 
@@ -307,6 +349,7 @@ to `lib/cardsData.ts`), and `features/cards.tsx`'s two rows
 | slice 1's dev (1d14d4a) | 407,126 B | 406,216 B |
 | after WP1 (a21f778) | 399,472 B (−7,654) | 398,562 B (−7,654) |
 | the slice (3c0f6d1, and the same at a09eb08) | 404,631 B | 403,699 B |
+| after the review's fixes (99e1e5d) | 405,708 B (+1,077) | 404,776 B (+1,077) |
 
 The plan cards (WP1's optional third step) did not need to move. Nothing on
 the first screen loads later: every importer of the moved code was already
@@ -322,6 +365,11 @@ the routes `autos` and `u.`), W +824 B (`showRecNotes`, the setting that
 ״שלי״, the reader and writing share), T +323 B (Today's review slot), RV
 656 B of its 700 B cap, L +6 B, R +10 B. 5,369 B of the 410,000 B limit are
 left with every flag on. Package C added nothing to the entry.
+
+**The review's fixes** added 1,077 B both ways: F +2,002 B rendered (recall's
+buttons, names and focus in SummaryView and LectureView, recall kept per
+lecture), T +12 B (the rows sat today); RV stays at 656 B. 4,292 B of the
+limit are left with every flag on.
 
 ## The code
 
@@ -366,16 +414,18 @@ NODE_PATH=$(npm root -g) E2E_FLAGS=rvr node e2e/study/review.cjs <dist of rvr> <
 NODE_PATH=$(npm root -g) E2E_FLAGS=pf node e2e/study/review.cjs <dist of pf> <out dir>
 ```
 
-Scenarios 1 to 24 run with the flag: Today's review lines and their limits
-at 20 and 10 minutes, the run and its questions, the three end lines (with
-the next day asking exactly the two wrong ones), the stop and its
-״ביטול״, ״אוטומציות״ (its place in ״שלי״, the intro word for word, the three
-rows, ״להחזיר״, the switches and what they change on Today and after
-reading), the header and the sheet, recall and skim, a reload and a storage
-that throws, the nudge and when it stays away, the after-reading line, the
-recording notes (rvr), 320 px, and failed saves. Scenario 25, on `pf`,
-checks that nothing of it shows and section D 2 is never called.
-`RV_ONLY=1,3,15` runs only those. The screenshots (390 px, light and dark;
+Scenarios 1 to 24 and 26 run with the flag: Today's review lines and their
+limits at 20 and 10 minutes (with the rows sat today), the run and its
+questions, the three end lines (with the next day asking exactly the two
+wrong ones), the stop, its lasting line and its ״ביטול״, ״אוטומציות״ (its
+place in ״שלי״, the intro word for word, the three rows, ״להחזיר״ and its
+name, the switches and what they change on Today and after reading), the
+header and the sheet, recall and skim (by keyboard and for screen readers
+too; recall in its own lecture only), a reload and a storage that throws,
+the nudge and when it stays away, the after-reading line, the recording
+notes (rvr), 320 px, failed saves, and a question hidden on the device (26:
+its id sent, never asked). Scenario 25, on `pf`, checks that nothing of it
+shows and section D 2 is never called. `RV_ONLY=1,3,15` runs only those. The screenshots (390 px, light and dark;
 the header and ״אוטומציות״ at 320 px too) and `index.txt` go to the out
 dir; the slice's set was kept outside the repository. The other screens'
 scripts (today, shell, wide, devices, small-phones, guide, summary, plan,
@@ -447,14 +497,21 @@ How to read them:
   after every exam. A step due before the exam still counts.
 - Query 2 counts steps done by any answers, so a member who practises three
   read lectures on their own in one day shows as a day over 2; Today
-  itself never offers more than 2 review rows (`today.test.ts`,
-  `review.cjs` 1). A day over 2 is read with that in mind.
+  itself never offers more than 2 review rows a day, counting those already
+  sat that day (`sat_today`; `today.test.ts`, `review.cjs` 1). A day over 2
+  is read with that in mind.
 - Query 3's minutes count every member's answers to key questions, review
   off included, and the time of any practice of them: an upper bound on
   time spent on review. Its `plan_lectures_in_review` counts the steps of a
   plan's lectures as `review_steps` sees them, which is what
   `study_my_review` hides (D2-15), not what members see; the plan's rows
   stay with `study_my_relearning`.
+- The queries call `review_steps` without `p_hidden`: the questions a
+  member hid live on their device, so the measures count every key
+  question. A member who hid one they had answered wrong, or who has fewer
+  than 4 key questions left in view, can finish a step in the app that the
+  measures still see open; with six members, a low query 1 is read with
+  that in mind.
 
 **Tested on invented data** (a throwaway database with parts 1 to 13, made-up
 names and titles, every lecture with 6 key questions; the script and its
@@ -493,11 +550,17 @@ passed, and nothing to the member with review off.
    day: 2 days late is step 2, 4 days step 3, 8 days step 4); the fifth ends
    when more than 30 days late. The plan's version ("lateness reaches the
    next gap") moved on later (8 days late was still step 3) and was not
-   built.
+   built. A late day is one with no answer to a key question: the slice's
+   review found that a member who fixed a step over a few days (a wrong
+   answer today, right tomorrow) had those days counted late, and the step
+   skipped on past its gap (logic-2).
 5. What "left" means: a step sat today and not done is due tomorrow (not
    again today), asking the wrong ones plus what the step still needs
    (`key_left` = wrong + max(0, need − right − wrong): a wrong one redone
-   right counts toward the need).
+   right counts toward the need). It is still one of the day's 1 or 2 rows
+   (`sat_today`): the review found that once a sat step moved to tomorrow,
+   the next lecture's row took its place the same day, so a day could bring
+   a third and a fourth (logic-1).
 6. The questions' order counts from the last review (the reading for step
    1), not from the due day: from the due day every new step would start
    with nothing answered and ask the same first 4 questions each time.
@@ -529,9 +592,14 @@ passed, and nothing to the member with review off.
     (a database switch would need its own column and a sync for a one-line
     hint); the row says ״נשמר במכשיר הזה.״
 18. ״עובדות מרכזיות מכל סיכום״ sits under ״אישי״ for now, though §6 makes it
-    the group's, with no switch (it is the app's setting); its lines are
-    impersonal (״מסמנים…״, ״ממשיכים…״): a singular verb with no subject made
-    the app a masculine subject.
+    the group's, with no switch (its switch is the owner's `points_ahead`,
+    flipped in SQL); its lines are impersonal (״מסמנים…״, ״ממשיכים…״): a
+    singular verb with no subject made the app a masculine subject. Its note
+    is ״את זה מפעילים ומכבים רק מי שפתחו את הקבוצה.״: the first one sent
+    members to app settings that do not exist (ux-4). The review also asked
+    to move the row to a group section; that section is slice 2b's (its
+    rows switched by any member and logged), so the row stays here until
+    then.
 19. The veil is F's: hiding blocks has to render inside SummaryView, so F
     has a generic veil and RV keeps the mode, the button, the sheet and the
     nudge (RV's entry share stays under 700 B).
@@ -561,6 +629,32 @@ passed, and nothing to the member with review off.
 29. The measures read what SQL can see: tips and new cards live on the
     device, so that half of item 6 is checked by tests, not measured.
     Query 1 leaves out steps due after the course's exam (above).
+
+After the slice's review (12 findings; the fix stage, on `dev`):
+
+30. Questions hidden on the device (״להסתיר ממני״) are not the member's key
+    questions there (`p_hidden`): the spec does not say, and the review
+    found such a question still asked in review, with a step that could
+    wait for it for good (logic-3). The list lives on the device, so the
+    app sends it; the measures cannot see it (above).
+31. ״חזרה מהזיכרון״ is kept per lecture (`recall:<lecture>`), not per device
+    as F6's Storage says: kept per device, it hid every lecture opened
+    after it, ones not read yet too (ux-1). ״רק כותרות וטבלאות״ stays per
+    device.
+32. The stop leaves a lasting line on the end, the toast's words, with the
+    focus, and the toast names the path, ״שלי״ ← ״אוטומציות״: the toast
+    alone could go by unread, and ״אוטומציות״ is a row in ״שלי״, not a tab
+    (ux-2, ux-7).
+33. F7's intro is ״כאן כל מה שקורה בלי לחיצה: מה זה עושה, כמה זה עולה ומתי
+    זה נעצר.״: the spec's said that what costs money is off until switched
+    on, with a cap of its own, while the one paid row on the screen, the key
+    facts, is on and shares the summaries' cap (ux-3).
+34. Recall's hidden blocks are buttons for the keyboard and screen readers
+    (a list item through a button inside it, a table named by its first
+    header); the focus stays on a block opened by keyboard and moves to the
+    part's first block after ״לפתוח הכול״; ״להחזיר״ is named with its
+    lecture, and a stopped title's Latin words are isolated (ux-5, ux-6,
+    ux-8, ux-9).
 
 ## The gate to slice 3
 
@@ -641,3 +735,9 @@ every e2e script, one at a time) ends green.
     saved ahead (the same kind of gap, narrower: it needs a member to choose
     a price, and the days saved after it have it); and two slips in a row
     with no visit between them can lose blocks, by the lane's own design.
+  - Seen in the fix stage's run and left: `practice-first.cjs` 2 and 11 on
+    `rv` fail between 04:00 and 05:00 Israel time. They mark the lecture
+    read an hour before the visit, which is then the study day before, so
+    the reader's nudge (N2, a lecture read before today) takes the day's one
+    tip and the card's why line (N1) does not show. The app is right; the
+    scripts' "an hour ago" is the cause.
