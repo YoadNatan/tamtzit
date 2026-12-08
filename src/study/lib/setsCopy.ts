@@ -151,6 +151,8 @@ export const SETS = {
     deleteConfirm: "למחוק את הסט? השאלות נשארות בבנק של הקבוצה.",
     notFound: "הסט לא נמצא. אולי נמחק.",
     signedOut: "הסט נמצא בקבוצה. מי שכבר בקבוצה נכנסים כאן עם הקוד האישי, או פותחים את תמצית מהאייקון ועוברים ל״סטים של הקבוצה״.",
+    /** With passkeys (docs/study/passkey.md): their way in, named as the join screen shows it. */
+    signedOutPasskey: (m: string) => `הסט נמצא בקבוצה. מי שכבר בקבוצה נכנסים כאן עם ״כבר בקבוצה? כניסה עם ${m}״, או פותחים את תמצית מהאייקון ועוברים ל״סטים של הקבוצה״.`,
   },
 
   stats: {

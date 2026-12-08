@@ -8,6 +8,7 @@ import { markRestored } from "./lib/guideMark";
 import { retryImport } from "./lib/staleChunk";
 import { allowed, APP_PATH, parseRoute, routeUrl, screenKey, type Route } from "./lib/route";
 import { AccountLayer, accountStartup, openAccount, type PendingLink } from "./features/account";
+import type { PasskeyIn } from "./features/passkey";
 import { BossScreen } from "./features/boss";
 import { CardsScreen } from "./features/cards";
 import { CourseScreen } from "./features/courses";
@@ -46,7 +47,9 @@ import Shell, { applySize, BackLink, ConnectionGate, Loading, placeNow, storedSi
  *              this device it signs in as that member, with one it asks first
  *              (the code this device already holds: one line). A sign-in
  *              with the code ends with a fresh page, so nothing of the
- *              member before keeps running as the new one.
+ *              member before keeps running as the new one; so does one with
+ *              a passkey (VITE_STUDY_PASSKEYS, docs/study/passkey.md: the
+ *              join screen's "כבר בקבוצה? כניסה עם Face ID").
  *
  * Order of checks (spec §5.1): ?join= → Join; no session or no group → Join;
  * else the route, inside the shell. A route whose feature is off is replaced
@@ -189,6 +192,27 @@ export default function StudyApp() {
     toastTimer.current = setTimeout(() => setToast(null), action ? 6000 : 3500);
   }, []);
 
+  /** The member a sign-in brought (the personal code's, or a passkey's:
+   *  features/passkey.tsx): the same one already here, one line; anyone
+   *  else, a fresh page as that member. Never settles after a switch. */
+  const arrived: PasskeyIn = useCallback(
+    async (r) => {
+      if (r.same) {
+        say(ALREADY_IN);
+        return;
+      }
+      markRestored(r.userId); // the guide: a member who knows the app, not a new one (no tour offer)
+      setPendingLink(null);
+      welcomeNext();
+      // A set's link opened signed out (practice sets, §5.6): the sign-in lands on that set.
+      const here = parseRoute(location.search);
+      // An uploaded exam's or sheet's link too (VITE_STUDY_SHEETS, design-exams §5.12).
+      location.replace((flags.sets && here.v === "sets" && here.k) || (flags.sheets && here.v === "exams" && here.e) ? routeUrl(here) : APP_PATH);
+      await new Promise<never>(() => undefined);
+    },
+    [say],
+  );
+
   /** Signs this device in as a personal code's member. The same member
    *  already here: one line. Anyone else, or no one: the code is kept on
    *  the device ("שלי" can show it again), and the page starts afresh as
@@ -206,20 +230,9 @@ export default function StudyApp() {
       }
       const r = await redeemPersonalCode(code);
       cacheCode(r.userId, code);
-      if (r.same) {
-        say(ALREADY_IN);
-        return;
-      }
-      markRestored(r.userId); // the guide: a member who knows the app, not a new one (no tour offer)
-      setPendingLink(null);
-      welcomeNext();
-      // A set's link opened signed out (practice sets, §5.6): the sign-in lands on that set.
-      const here = parseRoute(location.search);
-      // An uploaded exam's or sheet's link too (VITE_STUDY_SHEETS, design-exams §5.12).
-      location.replace((flags.sets && here.v === "sets" && here.k) || (flags.sheets && here.v === "exams" && here.e) ? routeUrl(here) : APP_PATH);
-      await new Promise<never>(() => undefined);
+      return arrived(r);
     },
-    [say],
+    [say, arrived],
   );
 
   // A #k= link: once it is known whether a member is signed in here.
@@ -369,6 +382,7 @@ export default function StudyApp() {
           signedIn={Boolean(session)}
           codePanel={codePanel}
           restore={restore}
+          onPasskey={arrived}
           onJoined={(g) => {
             rememberGroup(g.id);
             // Join keeps the route: a quiz or marathon link opened before joining lands where it pointed.
