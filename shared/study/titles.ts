@@ -27,17 +27,22 @@ export const HEBREW_LINE_MAX = 90;
  * inside a title shouted in capitals. A capitalised word of up to three
  * letters that is not a common English word, or one without a vowel, is kept
  * as an abbreviation too, so the list needs only the longer ones with a vowel
- * (and the short ones an all-lower-case title should get back in capitals). */
+ * (and the short ones an all-lower-case title should get back in capitals),
+ * the ones written in mixed case (mRNA, NSAIDs, nr-axSpA, with its dash) and
+ * plurals that would read as a word (DOACs, SSRIs). Not PsA or pH: in
+ * capitals PSA is as often the prostate's antigen and PH pulmonary
+ * hypertension, so they stay in capitals. */
 const ABBR_LIST = `
-ABG ACE ACEI ACLS ACPA ACR ACS ACTH ADH ADHD ADPKD AFIB AFP AIDS AIHA AKI ALL ALS AML ANA ANCA ARB ARDS ASD AST ALT
+ABG ACE ACEI ACLS ACPA ACR ACS ACTH ADH ADHD ADPKD AFIB AFP AIDS AIHA AKI ALL ALS AML ANA ANCA APS ARB ARDS ASD AST ALT
 ATLS ATN ATP AVM AVNRT BCG BLS BMI BNP BPH BRCA CABG CAD CAH CAR CBC CEA CHF CIDP CJD CKD CLL CML CMV CNS COPD COVID CPAP
-CPPD CPR CREST CRP CRPS CSF CTD CTLA CVA DEXA DIC DISH DKA DLE DMARD DMARDS DNA DRESS DVT EBM EBV ECG ECMO EEG EGFR EGPA EKG
-ELISA EMG ENA ENT ERCP ESBL ESR ESRD EULAR FAP FEV FMF FSGS GABA GBS GCA GCS GDM GERD GFR GIST GOLD GPA HBV HCC HCG HCV HDL
-HELLP HHS HIV HLA HLH HPV HSV HTLV IBD IBS ICD ICP ICU IGF IIM ILD IPF ITP IUGR IVIG JAK JIA LDH LDL LEMS MAOI MAS MASLD MCTD
-MDR MEFV MELD MERS MGUS MHC MODY MPGN MRCP MRI MRSA NAFLD NASH NICU NIHSS NMDA NSAID NSAIDS NSTEMI OCD OSA PALS PAH PANDAS
-PBC PCOS PCR PDA PEEP PET PICU PMR PNH POEMS PPI PSC PTSD RCT RNA RPGN RSV SAPHO SARS SIADH SIRS SNRI SOAP SOFA SSRI
+CPPD CPR CREST CRP CRPS CSF CTD CTLA CVA DEXA DIC DISH DKA DLE DMARD DNA DOAC DRESS DVT EBM EBV ECG ECMO EEG EGFR EGPA EKG
+ELISA EMG ENA ENT ERCP ESBL ESR ESRD EULAR FAP FEV FMF FSGS GABA GBS GCA GCS GDM GERD GFR GIST GOLD GPA HBV HCC HCV HDL
+HELLP HHS HIV HLA HLH HPV HSV HTLV IBD IBS ICD ICP ICU IGF IIM ILD IPF ITP IUGR IVIG JAK JIA LDH LDL LEMS LVEF MAOI MAS MASLD
+MCTD MDR MEFV MELD MERS MGUS MHC MODY MPGN MRCP MRI MRSA NAFLD NASH NICU NIHSS NMDA NSAID NSTEMI OCD OSA PALS PAH PANDAS
+PBC PCOS PCR PDA PEEP PET PICU PMR PNH POEMS PPI PSC PTSD RAAS RCT RNA RPGN RSV SAPHO SARS SIADH SIRS SLE SNRI SOAP SOFA SSRI
 STEMI STI TAVI TAVR TIA TNF TORCH TSH TTP TURP UTI VEGF VRE VSD VTE VZV XDR
-SSc IgA IgG IgG4 IgE IgM HbA1c BiPAP qSOFA HFrEF HFpEF AFib mAb
+axSpA nr-axSpA SSc IgA IgG IgG4 IgE IgM HbA1c BiPAP qSOFA HFrEF HFpEF AFib mAb
+mRNA GnRH proBNP hCG NSAIDs DMARDs DOACs SSRIs SNRIs PPIs ARBs
 `;
 /** Capitals → the abbreviation's own spelling. */
 const ABBR = new Map<string, string>(
@@ -193,7 +198,10 @@ function shoutedWord(w: string): boolean {
     return /[AEIOUY]/i.test(l);
   });
 }
+/** A word fixed piece by piece, between its dashes and slashes; a word the
+ *  list knows whole (nr-axSpA) as the list writes it. */
 const pieces = (w: string, fix: (p: string, n: number) => string) =>
+  (/[\-/]/.test(w) && ABBR.get(w.toUpperCase())) ||
   w
     .split(/([\-/])/)
     .map((p, n) => (n % 2 ? p : fix(p, n)))
@@ -230,8 +238,9 @@ function fixCase(text: string): string {
       }
       i = j + 1;
     }
-    // A first word in lower case (not an abbreviation's own case: mRNA, pH, qSOFA).
-    if (starts[0] && /^\p{Ll}+$/u.test(words[0].w.split(/[\-/]/)[0])) out[0] = out[0].charAt(0).toUpperCase() + out[0].slice(1);
+    // A first word in lower case (not an abbreviation's own case: axSpA, mRNA, pH, nr-axSpA).
+    const w0 = words[0].w;
+    if (starts[0] && /^\p{Ll}+$/u.test(w0.split(/[\-/]/)[0]) && ABBR.get(w0.toUpperCase()) !== w0) out[0] = out[0].charAt(0).toUpperCase() + out[0].slice(1);
   }
   let res = "";
   let last = 0;

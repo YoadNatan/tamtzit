@@ -138,5 +138,6 @@ on `feat/titles`.
   `CourseScreen.tsx`, `LectureView.tsx`, `LectureNames.tsx`, `Upload.tsx`,
   `UploadMany.tsx`.
 - **Commits on `feat/titles`** (from `02a5874`): e670a8e, 9efd5c3,
-  fedc04b, bf98133 and the documents' ([`titles.md`](titles.md),
-  "Built", says what each holds).
+  fedc04b, bf98133, the documents' and the cleaner's wider list of
+  abbreviations after them ([`titles.md`](titles.md), "Built", says what
+  each holds).

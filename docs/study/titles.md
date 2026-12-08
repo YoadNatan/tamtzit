@@ -52,7 +52,8 @@ never replaced.
 - **Built:** on `feat/titles` from `02a5874`, 8 December 2026: e670a8e
   the cleaner (with the batch's titles), 9efd5c3 the SQL (section TL,
   part 14), fedc04b the server's names and the backfill, bf98133 the flag,
-  the screens and the e2e, then these documents.
+  the screens and the e2e, then these documents, and after them the
+  cleaner's wider list of abbreviations.
 
 ## A title's kind
 
@@ -101,8 +102,10 @@ removes the file's leftovers and fixes the capitals:
   (X-ray, COVID-19, anti-TNF);
 - a title shouted in capitals, or written all in small letters, gets Title
   Case; medicine's abbreviations keep their own form wherever they stand
-  (DVT, CKD, HLA, MRI, ACR/EULAR, IgG4, HbA1c), and a title already in
-  mixed case keeps its own;
+  (DVT, HLA, MRI, ACR/EULAR, IgG4, HbA1c, mRNA, NSAIDs, DOACs, nr-axSpA),
+  and a title already in mixed case keeps its own. PsA and pH are not in
+  the list: in capitals PSA is as often the prostate's antigen and PH
+  pulmonary hypertension, so they stay in capitals;
 - at most 200 characters, cut between words. A text that is only
   leftovers gives the text back (never an empty title).
 
@@ -244,7 +247,7 @@ is the lecture's title, so a content title shows there too.
 ## Tests
 
 - **Unit** (`npm run test:study`): `shared/study/titles.test.ts` (the
-  cleaner on 57 made-up names, idempotence, the batch, the
+  cleaner on 64 made-up names, idempotence, the batch, the
   content title, the line, what to save), `server/study/prompts/titles.test.ts`
   (one set of rules for both calls; the backfill's request),
   `server/study/section.test.ts` and `server/study/work.test.ts` (the
