@@ -351,7 +351,8 @@ export default function PracticeBank({ route, ctx }: ScreenProps<"practice">) {
               // No model's name in member copy (§5.11; design-models WP9: the check may run on any model).
               "הבדיקה ענתה אחרת מהמפתח. אפשר לנסח את השאלה מחדש או להוריד אותה."
             )}</p>
-            {rewriting ? null : steps.filter((x) => x.check_state === "failed").map((x) => <CheckWhy key={x.id} d={x} />)}
+            {/* Also while it is rewritten: what the check answered stays readable until the new wording replaces it. */}
+            {steps.filter((x) => x.check_state === "failed").map((x) => <CheckWhy key={x.id} d={x} />)}
           </>
         ) : d.check_state === "unchecked" ? (
           <p className="a-small a-muted">הבדיקה לא הגיעה לשאלה הזו. אפשר להשאיר אותה בכל זאת.</p>

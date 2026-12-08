@@ -1,5 +1,5 @@
 import { flags } from "./flags";
-import { codesKnownOn } from "./personalCode";
+import { codesKnownOn, passkeyKnown } from "./personalCode";
 
 /* ── Error codes → Hebrew (spec §6.3; §12.7.4) ──
  * One map for every feature (replacing LectureView's FAIL_TEXT). A wrapper
@@ -51,6 +51,10 @@ const SIGNED_OUT = flags.account
   : "הכניסה במכשיר הזה פגה. צריך להצטרף מחדש עם קוד הקבוצה.";
 const SIGNED_OUT_CODE = "הכניסה במכשיר הזה פגה. נכנסים שוב עם הקוד האישי, או מצטרפים מחדש עם קוד הקבוצה.";
 const SIGNED_OUT_KEYS = new Set(["not signed in", "session expired"]);
+// With passkeys (VITE_STUDY_PASSKEYS, docs/study/passkey.md), once this
+// session heard that this device signs in with one (passkeyKnown: "Face ID", …),
+// the way back is the join screen's "כבר בקבוצה? כניסה עם …" in the code's place.
+const CODE_WAY = "הקוד האישי";
 
 /** `code` for any area, `area:code` for one area. */
 const TEXT: Record<string, string> = {
@@ -575,6 +579,8 @@ const keyOf = (code: string) => (/^api_\d+$/.test(code) ? "api_<status>" : code)
 /** The Hebrew line for a code: `area:code`, then `code`, then the area's fallback. */
 export function failText(code: string, area: Area = "writing"): string {
   const k = keyOf(code.trim());
+  const pk = flags.passkeys && !flags.account && (SIGNED_OUT_KEYS.has(k) || k === "session ended") ? passkeyKnown() : "";
+  if (pk) return (k === "session ended" ? TEXT[k] : SIGNED_OUT_CODE).replace(CODE_WAY, `״כבר בקבוצה? כניסה עם ${pk}״`);
   if (!flags.account && SIGNED_OUT_KEYS.has(k) && codesKnownOn()) return SIGNED_OUT_CODE;
   return TEXT[`${area}:${k}`] ?? TEXT[k] ?? FALLBACK[area] ?? OTHER_FALLBACK;
 }

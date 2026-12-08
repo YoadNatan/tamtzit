@@ -180,9 +180,13 @@ export function laterActive(userId: string, now = Date.now()): boolean {
   }
 }
 
-/* ── Whether the server offers codes (/api/study/health "codes") ── */
+/* ── Whether the server offers codes (/api/study/health "codes") ──
+ * And passkeys (health's "passkeys", docs/study/passkey.md): one ask of
+ * health serves both (features/passkey.tsx reads it too). */
 const ON_KEY = "study-codes-on";
-let asked: Promise<boolean> | null = null;
+const PASSKEY_KEY = "study-passkeys-on";
+type Ask = import("./api").Health | null | undefined;
+let asked: Promise<Ask> | null = null;
 
 /** Whether this device last heard that codes work (false when unknown). */
 export function codesKnownOn(): boolean {
@@ -193,30 +197,53 @@ export function codesKnownOn(): boolean {
   }
 }
 
-/** Health's "codes", asked once a session (again after a failed ask). */
-export function codesOn(): Promise<boolean> {
+/** /api/study/health, asked once a session (again after a failed ask): null
+ *  when it did not answer, undefined when asking threw. */
+export function healthOnce(): Promise<Ask> {
   if (!asked) {
     asked = import("./api")
       .then((m) => m.health())
       .then((h) => {
         if (!h) {
           asked = null;
-          return codesKnownOn();
+          return null;
         }
-        const on = h.codes === true;
         try {
-          sessionStorage.setItem(ON_KEY, on ? "1" : "0");
+          sessionStorage.setItem(ON_KEY, h.codes === true ? "1" : "0");
         } catch {
           /* private mode */
         }
-        return on;
+        return h;
       })
       .catch(() => {
         asked = null;
-        return false;
+        return undefined;
       });
   }
   return asked;
+}
+
+/** Health's "codes", asked once a session (again after a failed ask). */
+export function codesOn(): Promise<boolean> {
+  return healthOnce().then((h) => (h === undefined ? false : h ? h.codes === true : codesKnownOn()));
+}
+
+/** The way this device signs in with a passkey ("Face ID", …), once this
+ *  session learned that it can (features/passkey.tsx), else "". */
+export function passkeyKnown(): string {
+  try {
+    return sessionStorage.getItem(PASSKEY_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function rememberPasskey(label: string): void {
+  try {
+    sessionStorage.setItem(PASSKEY_KEY, label);
+  } catch {
+    /* private mode */
+  }
 }
 
 /** Whether this page runs as the home-screen app (its own storage on iOS). */

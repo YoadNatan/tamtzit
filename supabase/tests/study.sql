@@ -396,6 +396,9 @@ select 'F27. ' || coalesce('FAIL: anon may also call ' || string_agg(p.proname, 
                          'study_claim_similar', 'study_similar_charge', 'study_similar_save', 'study_finish_similar_job',
                          -- section I: the personal code's redeem, called by /api/study/code, refusing without the key
                          'study_code_redeem',
+                         -- section I 2: a passkey's sign-in (options, the answer, the session), called by
+                         -- /api/study/passkey, each refusing without the key
+                         'study_passkey_signin_options', 'study_passkey_signin_take', 'study_passkey_signin',
                          -- section R: the push worker's claim and report (refusing without the key), and
                          -- /api/study/health's four booleans (wired, on, pilot, stuck)
                          'study_notify_claim', 'study_notify_done', 'study_notify_ok',
@@ -9485,11 +9488,286 @@ select 'I16. ' || case when has_function_privilege('anon', 'public.study_code_re
   and not has_function_privilege('authenticated', 'public.study_code_redeem(text, text, text)', 'execute')
   and not has_function_privilege('authenticated', 'study_private.code_set(uuid, uuid)', 'execute')
   then 'ok' else 'FAIL' end || ': anon only redeems (with the server key); members never redeem directly';
-select 'I17. ' || case when public.study_schema() ->> 'I' = '1' then 'ok' else 'FAIL' end || ': the registry has I 1';
+-- ── I 2 · passkeys ("כניסה עם Face ID") ──
+-- The server's checks (challenge, origin, RP ID, signature, counter) are in
+-- server/study/passkey.test.ts; here: what the SQL keeps and refuses. The
+-- challenges are 43 base64url characters (32 bytes), as the server makes them.
+reset role;
+select 'I20. ' || case when (select enabled from study_private.features where name = 'passkeys') = false then 'ok' else 'FAIL' end
+  || ': the switch "passkeys" is there, off until the owner turns it on';
+select md5('pk-1') || 'abcdefghijk' as pc1, md5('pk-2') || 'abcdefghijk' as pc2, md5('pk-3') || 'abcdefghijk' as pc3,
+       md5('pk-4') || 'abcdefghijk' as pc4, md5('pk-5') || 'abcdefghijk' as pc5, md5('pk-6') || 'abcdefghijk' as pc6,
+       md5('pk-7') || 'abcdefghijk' as pc7, md5('pk-8') || 'abcdefghijk' as pc8, md5('pk-9') || 'abcdefghijk' as pc9,
+       md5('pk-10') || 'abcdefghijk' as pc10, md5('pk-11') || 'abcdefghijk' as pc11, md5('pk-12') || 'abcdefghijk' as pc12,
+       md5('pk-13') || 'abcdefghijk' as pc13, md5('pk-14') || 'abcdefghijk' as pc14, md5('pk-15') || 'abcdefghijk' as pc15,
+       md5('pk-x') || 'abcdefghijk' as pcx \gset
+set role authenticated; set request.jwt.claim.sub = '19000000-0000-4000-8000-000000000005'; set request.jwt.claims = '{"session_id":"29000000-0000-4000-8000-000000000005"}';
+select 'I20b. ' || case when public.study_passkey_register_options(:'pc1', 'tamtzit-app.vercel.app', '1.1.1.1', :'ikey') ->> 'error' = 'passkeys off'
+  then 'ok' else 'FAIL' end || ': switched off, no passkey is saved';
+reset role; reset request.jwt.claim.sub; set request.jwt.claims = '{}'; set role anon;
+select 'I20c. ' || case when public.study_passkey_signin_options(:'pc1', 'tamtzit-app.vercel.app', '1.1.1.1', :'ikey') ->> 'error' = 'passkeys off'
+  then 'ok' else 'FAIL' end || ': nor signed in with';
+reset role;
+select 'I20d. ' || case when not exists (select 1 from study_private.passkey_challenges) and not exists (select 1 from study_private.passkey_tries)
+  then 'ok' else 'FAIL' end || ': and nothing is kept or counted';
+update study_private.features set enabled = true, changed_at = now() where name = 'passkeys';
+
+-- Saving: options, the answer's challenge taken, the passkey saved.
+set role authenticated; set request.jwt.claim.sub = '19000000-0000-4000-8000-000000000005'; set request.jwt.claims = '{"session_id":"29000000-0000-4000-8000-000000000005"}';
+select public.study_passkey_register_options(:'pc1', 'tamtzit-app.vercel.app', '1.1.1.1', :'ikey') as ro \gset
+select 'I21. ' || case when (:'ro')::jsonb ->> 'handle' ~ '^[0-9a-f]{64}$' and (:'ro')::jsonb ->> 'name' = 'אורי'
+                         and (:'ro')::jsonb -> 'exclude' = '[]'::jsonb
+  then 'ok' else 'FAIL ' || :'ro' end || ': options for אורי: a 32-byte handle, the name, nothing to exclude yet';
+do $$ begin perform public.study_passkey_register_options(md5('x') || 'abcdefghijk', 'tamtzit-app.vercel.app', '1.1.1.1', 'wrong-key');
+  raise notice 'I21b. FAIL: options without the server key';
+exception when others then raise notice 'I21b. %: no server key, no options (%)', case when sqlerrm = 'forbidden' then 'ok' else 'FAIL' end, sqlerrm; end $$;
+set request.jwt.claims = '{"session_id":"29000000-0000-4000-8000-000000000001"}';
+select 'I21c. ' || case when public.study_passkey_register_options(:'pcx', 'tamtzit-app.vercel.app', '1.1.1.1', :'ikey') ->> 'error' = 'session ended'
+  then 'ok' else 'FAIL' end || ': a session Auth no longer has for אורי saves nothing (as the code)';
+set request.jwt.claim.sub = '19000000-0000-4000-8000-000000000003'; set request.jwt.claims = '{"session_id":"29000000-0000-4000-8000-000000000003"}';
+select 'I21d. ' || case when public.study_passkey_register_options(:'pcx', 'tamtzit-app.vercel.app', '1.1.1.1', :'ikey') ->> 'error' = 'not here'
+  then 'ok' else 'FAIL' end || ': someone in no group saves none';
+set role authenticated; set request.jwt.claim.sub = '19000000-0000-4000-8000-000000000005'; set request.jwt.claims = '{"session_id":"29000000-0000-4000-8000-000000000005"}';
+select 'I21e. ' || case when public.study_passkey_register_options('short', 'tamtzit-app.vercel.app', '1.1.1.1', :'ikey') ->> 'error' = 'bad request'
+                          and public.study_passkey_register_options(:'pcx', 'Evil Host', '1.1.1.1', :'ikey') ->> 'error' = 'bad request'
+  then 'ok' else 'FAIL' end || ': a challenge or host of the wrong shape is refused';
+reset role;
+select 'I21f. ' || case when count(*) = 1 and bool_and(c.hash = study_private.passkey_hash(:'pc1') and c.kind = 'register' and c.user_id = '19000000-0000-4000-8000-000000000005'
+                                                      and c.rp_id = 'tamtzit-app.vercel.app' and c.until > now() + interval '4 minutes 50 seconds'
+                                                      and c.until <= now() + interval '5 minutes')
+                          and not exists (select 1 from study_private.passkey_challenges x where position(convert_to(:'pc1', 'UTF8') in x.hash) > 0)
+  then 'ok' else 'FAIL' end || ': the challenge is kept only as a hash, for אורי, on this host, 5 minutes'
+  from study_private.passkey_challenges c;
+set role authenticated; set request.jwt.claim.sub = '19000000-0000-4000-8000-000000000005'; set request.jwt.claims = '{"session_id":"29000000-0000-4000-8000-000000000005"}';
+select 'I22. ' || case when public.study_passkey_register_take(:'pcx', 'ori-passkey-000000000001', 'tamtzit-app.vercel.app', '1.1.1.1', :'ikey') ->> 'error' = 'challenge'
+  then 'ok' else 'FAIL' end || ': an answer to a challenge never made is refused';
+select public.study_passkey_register_take(:'pc1', 'ori-passkey-000000000001', 'tamtzit-app.vercel.app', '1.1.1.1', :'ikey') as rt \gset
+select 'I22b. ' || case when (:'rt')::jsonb ? 'try' then 'ok' else 'FAIL ' || :'rt' end || ': the answer to אורי''s challenge is taken';
+select 'I22c. ' || case when public.study_passkey_register_take(:'pc1', 'ori-passkey-000000000001', 'tamtzit-app.vercel.app', '1.1.1.1', :'ikey') ->> 'error' = 'challenge'
+  then 'ok' else 'FAIL' end || ': once only: the same challenge again is refused';
+select public.study_passkey_register_save(((:'rt')::jsonb ->> 'try')::bigint, 'ori-passkey-000000000001', repeat('a5', 77), 0,
+                                          array['internal', 'hybrid', 'Bad Value'], 'tamtzit-app.vercel.app', :'ikey') as rs \gset
+select 'I23. ' || case when (:'rs')::jsonb ->> 'ok' = 'true' and ((:'rs')::jsonb ->> 'count')::int = 1 then 'ok' else 'FAIL ' || :'rs' end
+  || ': saved: אורי has one passkey';
+select 'I23b. ' || case when public.study_passkey_register_save(((:'rt')::jsonb ->> 'try')::bigint, 'ori-passkey-000000000002', repeat('a5', 77), 0,
+                                                                null, 'tamtzit-app.vercel.app', :'ikey') ->> 'error' = 'challenge'
+  then 'ok' else 'FAIL' end || ': one answer saves one passkey, once';
+reset role;
+select 'I23c. ' || case when k.user_id = '19000000-0000-4000-8000-000000000005' and k.rp_id = 'tamtzit-app.vercel.app' and k.public_key = decode(repeat('a5', 77), 'hex') and k.counter = 0
+                          and k.transports = array['internal', 'hybrid'] and k.last_used_at is null
+  then 'ok' else 'FAIL' end || ': the public key, the counter and the transports (nothing odd among them) are kept'
+  from study_private.passkeys k where k.id = 'ori-passkey-000000000001';
+set role authenticated; set request.jwt.claim.sub = '19000000-0000-4000-8000-000000000005'; set request.jwt.claims = '{"session_id":"29000000-0000-4000-8000-000000000005"}';
+select public.study_passkey_register_options(:'pc2', 'tamtzit-app.vercel.app', '1.1.1.1', :'ikey') as ro2 \gset
+select 'I23d. ' || case when (:'ro2')::jsonb -> 'exclude' = '[{"id": "ori-passkey-000000000001", "transports": ["internal", "hybrid"]}]'::jsonb
+                          and (:'ro2')::jsonb ->> 'handle' = (:'ro')::jsonb ->> 'handle'
+  then 'ok' else 'FAIL ' || :'ro2' end || ': the next options exclude it, with the same handle';
+reset role;
+update study_private.passkey_challenges set until = now() - interval '1 second' where hash = study_private.passkey_hash(:'pc2');
+set role authenticated; set request.jwt.claim.sub = '19000000-0000-4000-8000-000000000005'; set request.jwt.claims = '{"session_id":"29000000-0000-4000-8000-000000000005"}';
+select 'I23e. ' || case when public.study_passkey_register_take(:'pc2', 'ori-passkey-000000000002', 'tamtzit-app.vercel.app', '1.1.1.1', :'ikey') ->> 'error' = 'challenge'
+  then 'ok' else 'FAIL' end || ': a challenge past its 5 minutes is refused';
+select public.study_passkey_register_options(:'pc3', 'tamtzit-app.vercel.app', '1.1.1.1', :'ikey') is not null as x \gset
+select 'I23f. ' || case when public.study_passkey_register_take(:'pc3', 'ori-passkey-000000000002', 'tamtzit-app-git-dev.vercel.app', '1.1.1.1', :'ikey') ->> 'error' = 'challenge'
+                          and public.study_passkey_register_take(:'pc3', 'ori-passkey-000000000002', 'tamtzit-app.vercel.app', '1.1.1.1', :'ikey') ->> 'error' = 'challenge'
+  then 'ok' else 'FAIL' end || ': an answer from another host is refused, and the challenge is used up by it';
+-- The opener tries to take אורי's passkey over (the same id).
+set role authenticated; set request.jwt.claim.sub = '19000000-0000-4000-8000-000000000001'; set request.jwt.claims = '{"session_id":"29000000-0000-4000-8000-000000000001"}';
+select public.study_passkey_register_options(:'pc4', 'tamtzit-app.vercel.app', '1.1.1.2', :'ikey') is not null as x \gset
+select public.study_passkey_register_take(:'pc4', 'ori-passkey-000000000001', 'tamtzit-app.vercel.app', '1.1.1.2', :'ikey') as rt4 \gset
+select 'I23g. ' || case when public.study_passkey_register_save(((:'rt4')::jsonb ->> 'try')::bigint, 'ori-passkey-000000000001', repeat('b6', 77), 0,
+                                                                null, 'tamtzit-app.vercel.app', :'ikey') ->> 'error' = 'taken'
+  then 'ok' else 'FAIL' end || ': no member takes over another''s passkey';
+reset role;
+select 'I23h. ' || case when (select user_id from study_private.passkeys where id = 'ori-passkey-000000000001') = '19000000-0000-4000-8000-000000000005'
+                          and (select count(*) from study_private.passkeys) = 1
+  then 'ok' else 'FAIL' end || ': it stays אורי''s, unchanged';
+reset request.jwt.claim.sub; set request.jwt.claims = '{}'; set role anon;
+do $$ begin
+  perform public.study_passkey_register_options(md5('y') || 'abcdefghijk', 'tamtzit-app.vercel.app', '1.1.1.1', 'k-0123456789abcdef0123456789abcdef');
+  raise notice 'I23i. FAIL: anon asked for registration options';
+exception when insufficient_privilege then raise notice 'I23i. ok: saving needs a member''s token'; end $$;
+reset role;
+
+-- Signing in: options for whoever asks, the answer's challenge taken, the passkey found, the code's one-time sign-in.
+reset role; reset request.jwt.claim.sub; set request.jwt.claims = '{}'; set role anon;
+select 'I24. ' || case when public.study_passkey_signin_options(:'pc5', 'tamtzit-app.vercel.app', '2.2.2.2', :'ikey') ->> 'ok' = 'true'
+  then 'ok' else 'FAIL' end || ': sign-in options for whoever asks';
+do $$ begin perform public.study_passkey_signin_options(md5('z') || 'abcdefghijk', 'tamtzit-app.vercel.app', '2.2.2.2', 'wrong-key');
+  raise notice 'I24b. FAIL: sign-in options without the server key';
+exception when others then raise notice 'I24b. %: no server key, nothing (%)', case when sqlerrm = 'forbidden' then 'ok' else 'FAIL' end, sqlerrm; end $$;
+select 'I24c. ' || case when public.study_passkey_signin_take(:'pc5', 'no-such-passkey-0000000001', 'tamtzit-app.vercel.app', '2.2.2.2', :'ikey') ->> 'error' = 'unknown passkey'
+  then 'ok' else 'FAIL' end || ': a passkey nobody saved is refused';
+select 'I24d. ' || case when public.study_passkey_signin_take(:'pc5', 'ori-passkey-000000000001', 'tamtzit-app.vercel.app', '2.2.2.2', :'ikey') ->> 'error' = 'challenge'
+  then 'ok' else 'FAIL' end || ': and that answer used its challenge up';
+select public.study_passkey_signin_options(:'pc6', 'tamtzit-app.vercel.app', '2.2.2.2', :'ikey') is not null as x \gset
+select 'I24e. ' || case when public.study_passkey_signin_take(:'pc6', 'ori-passkey-000000000001', 'tamtzit-app-git-dev.vercel.app', '2.2.2.2', :'ikey') ->> 'error' = 'challenge'
+  then 'ok' else 'FAIL' end || ': an answer from another host than its options is refused';
+select public.study_passkey_signin_options(:'pc7', 'tamtzit-app.vercel.app', '2.2.2.2', :'ikey') is not null as x \gset
+select public.study_passkey_signin_take(:'pc7', 'ori-passkey-000000000001', 'tamtzit-app.vercel.app', '2.2.2.2', :'ikey') as st \gset
+select 'I24f. ' || case when (:'st')::jsonb ? 'try' and (:'st')::jsonb ->> 'handle' = (:'ro')::jsonb ->> 'handle'
+                          and (:'st')::jsonb ->> 'public_key' = repeat('a5', 77) and ((:'st')::jsonb ->> 'counter')::int = 0
+                          and (:'st')::jsonb -> 'transports' = '["internal", "hybrid"]'::jsonb
+  then 'ok' else 'FAIL ' || :'st' end || ': the passkey''s public key, counter and handle, for the server''s check';
+select public.study_passkey_signin(((:'st')::jsonb ->> 'try')::bigint, 'ori-passkey-000000000001', 0, :'ikey') as sr \gset
+reset role;
+select 'I24g. ' || case when (:'sr')::jsonb ? 'password' and u.email = (:'sr')::jsonb ->> 'email'
+                          and u.encrypted_password = extensions.crypt((:'sr')::jsonb ->> 'password', u.encrypted_password)
+                          and u.encrypted_password like '$2a$10$%' and u.is_anonymous and p.until > now()
+  then 'ok' else 'FAIL' end || ': the code''s own one-time sign-in, on אורי''s own user'
+  from auth.users u join study_private.code_pending p on p.user_id = u.id where u.id = '19000000-0000-4000-8000-000000000005';
+select 'I24h. ' || case when k.last_used_at is not null and k.counter = 0 then 'ok' else 'FAIL' end || ': when it was last used is kept'
+  from study_private.passkeys k where k.id = 'ori-passkey-000000000001';
+set role authenticated; set request.jwt.claim.sub = '19000000-0000-4000-8000-000000000005'; set request.jwt.claims = '{"session_id":"29000000-0000-4000-8000-000000000005"}';
+select public.study_code_finish();
+reset role;
+select 'I24i. ' || case when email is null and encrypted_password = '' and email_confirmed_at is null and is_anonymous
+                           and not exists (select 1 from study_private.code_pending)
+  then 'ok' else 'FAIL' end || ': finish puts אורי back, as after a code'
+  from auth.users where id = '19000000-0000-4000-8000-000000000005';
+select 'I24j. ' || case when not exists (select 1 from study_private.code_log where user_id = '19000000-0000-4000-8000-000000000005' and event = 'redeemed')
+                           and exists (select 1 from study_private.passkey_log where user_id = '19000000-0000-4000-8000-000000000005' and event = 'signin')
+  then 'ok' else 'FAIL' end || ': a passkey is not the code: its own log, no "your code was used" notice';
+reset role; reset request.jwt.claim.sub; set request.jwt.claims = '{}'; set role anon;
+select 'I24k. ' || case when public.study_passkey_signin(((:'st')::jsonb ->> 'try')::bigint, 'ori-passkey-000000000001', 0, :'ikey') ->> 'error' = 'challenge'
+  then 'ok' else 'FAIL' end || ': one answer, one sign-in';
+-- A challenge made for saving is no sign-in's.
+set role authenticated; set request.jwt.claim.sub = '19000000-0000-4000-8000-000000000005'; set request.jwt.claims = '{"session_id":"29000000-0000-4000-8000-000000000005"}';
+select public.study_passkey_register_options(:'pc8', 'tamtzit-app.vercel.app', '1.1.1.1', :'ikey') is not null as x \gset
+reset role; reset request.jwt.claim.sub; set request.jwt.claims = '{}'; set role anon;
+select 'I24l. ' || case when public.study_passkey_signin_take(:'pc8', 'ori-passkey-000000000001', 'tamtzit-app.vercel.app', '2.2.2.2', :'ikey') ->> 'error' = 'challenge'
+  then 'ok' else 'FAIL' end || ': a challenge made for saving does not sign in';
+set role authenticated; set request.jwt.claim.sub = '19000000-0000-4000-8000-000000000005'; set request.jwt.claims = '{"session_id":"29000000-0000-4000-8000-000000000005"}';
+do $$ begin
+  perform public.study_passkey_signin_take(md5('w') || 'abcdefghijk', 'ori-passkey-000000000001', 'tamtzit-app.vercel.app', '2.2.2.2', 'k-0123456789abcdef0123456789abcdef');
+  raise notice 'I24m. FAIL: a member called the sign-in';
+exception when insufficient_privilege then raise notice 'I24m. ok: only the server (anon key + server key) signs in with a passkey'; end $$;
+
+-- The counter: it has to grow, unless the passkey keeps none (0 both times).
+reset role;
+update study_private.passkeys set counter = 5 where id = 'ori-passkey-000000000001';
+reset role; reset request.jwt.claim.sub; set request.jwt.claims = '{}'; set role anon;
+select public.study_passkey_signin_options(:'pc9', 'tamtzit-app.vercel.app', '2.2.2.2', :'ikey') is not null as x \gset
+select public.study_passkey_signin_take(:'pc9', 'ori-passkey-000000000001', 'tamtzit-app.vercel.app', '2.2.2.2', :'ikey') as st9 \gset
+select 'I25. ' || case when public.study_passkey_signin(((:'st9')::jsonb ->> 'try')::bigint, 'ori-passkey-000000000001', 5, :'ikey') ->> 'error' = 'counter'
+                         and public.study_passkey_signin(((:'st9')::jsonb ->> 'try')::bigint, 'ori-passkey-000000000001', 4, :'ikey') ->> 'error' = 'counter'
+                         and public.study_passkey_signin(((:'st9')::jsonb ->> 'try')::bigint, 'ori-passkey-000000000001', 0, :'ikey') ->> 'error' = 'counter'
+  then 'ok' else 'FAIL' end || ': a counter that did not grow (5 after 5, 4, 0) signs nobody in';
+select public.study_passkey_signin_options(:'pc10', 'tamtzit-app.vercel.app', '2.2.2.2', :'ikey') is not null as x \gset
+select public.study_passkey_signin_take(:'pc10', 'ori-passkey-000000000001', 'tamtzit-app.vercel.app', '2.2.2.2', :'ikey') as st10 \gset
+select 'I25b. ' || case when public.study_passkey_signin(((:'st10')::jsonb ->> 'try')::bigint, 'ori-passkey-000000000001', 6, :'ikey') ? 'password'
+  then 'ok' else 'FAIL' end || ': one that grew (6) signs in';
+reset role;
+select study_private.code_restore('19000000-0000-4000-8000-000000000005');
+select 'I25c. ' || case when counter = 6 then 'ok' else 'FAIL' end || ': and is kept (' || counter || ')'
+  from study_private.passkeys where id = 'ori-passkey-000000000001';
+select 'I25d. ' || case when count(*) filter (where kind = 'verify' and not ok) = 11 and count(*) filter (where kind = 'verify' and ok) = 3
+  then 'ok' else 'FAIL' end || ': answers that did not end in a session or a passkey count as failed ('
+  || count(*) filter (where kind = 'verify' and not ok) || ' failed, ' || count(*) filter (where kind = 'verify' and ok) || ' good)'
+  from study_private.passkey_tries;
+select 'I25e. ' || case when count(*) > 0 and bool_and(ip ~ '^[0-9a-f]{64}$' and ip <> encode(sha256(convert_to('tamtzit-ip:2.2.2.2', 'UTF8')), 'hex'))
+  then 'ok' else 'FAIL' end || ': addresses are kept only as hashes, keyed with the server key'
+  from study_private.passkey_tries;
+
+-- The limits: 10 failed answers from one address in 15 minutes; 30 requests for options.
+delete from study_private.passkey_tries;
+reset role; reset request.jwt.claim.sub; set request.jwt.claims = '{}'; set role anon;
+select count(*) from (select public.study_passkey_signin_take(md5('nope' || g) || 'abcdefghijk', 'ori-passkey-000000000001', 'tamtzit-app.vercel.app', '3.3.3.3', :'ikey')
+                        from generate_series(1, 10) g) s \gset
+select public.study_passkey_signin_options(:'pc11', 'tamtzit-app.vercel.app', '3.3.3.3', :'ikey') is not null as x \gset
+select 'I26. ' || case when public.study_passkey_signin_take(:'pc11', 'ori-passkey-000000000001', 'tamtzit-app.vercel.app', '3.3.3.3', :'ikey') ->> 'error' = 'too many tries'
+  then 'ok' else 'FAIL' end || ': the 11th answer from one address is refused, even a good one';
+select 'I26b. ' || case when public.study_passkey_signin_take(:'pc11', 'ori-passkey-000000000001', 'tamtzit-app.vercel.app', '4.4.4.4', :'ikey') ? 'try'
+  then 'ok' else 'FAIL' end || ': another address still gets in (the refused answer did not use the challenge up)';
+select count(*) from (select public.study_passkey_signin_options(md5('opt' || g) || 'abcdefghijk', 'tamtzit-app.vercel.app', '5.5.5.5', :'ikey')
+                        from generate_series(1, 30) g) s \gset
+select 'I26c. ' || case when public.study_passkey_signin_options(:'pc12', 'tamtzit-app.vercel.app', '5.5.5.5', :'ikey') ->> 'error' = 'too many tries'
+                          and public.study_passkey_signin_options(:'pc12', 'tamtzit-app.vercel.app', '6.6.6.6', :'ikey') ->> 'ok' = 'true'
+  then 'ok' else 'FAIL' end || ': the 31st request for options from one address in 15 minutes is refused; another address is not';
+reset role;
+insert into study_private.passkey_tries (kind, ok, ip, at) select 'verify', false, 'h' || g, now() - interval '20 minutes' from generate_series(1, 1000) g;
+reset role; reset request.jwt.claim.sub; set request.jwt.claims = '{}'; set role anon;
+select 'I26d. ' || case when public.study_passkey_signin_take(:'pc12', 'ori-passkey-000000000001', 'tamtzit-app.vercel.app', '7.7.7.7', :'ikey') ->> 'error' = 'too many tries'
+  then 'ok' else 'FAIL' end || ': 1000 failed answers in an hour close it for everyone (the backstop)';
+reset role;
+delete from study_private.passkey_tries;
+
+-- "שלי": the member's passkeys on this host, and removing them.
+set role authenticated; set request.jwt.claim.sub = '19000000-0000-4000-8000-000000000005'; set request.jwt.claims = '{"session_id":"29000000-0000-4000-8000-000000000005"}';
+select 'I27. ' || case when s ->> 'count' = '1' and s -> 'ids' = '["ori-passkey-000000000001"]'::jsonb
+                         and s ->> 'handle' = (:'ro')::jsonb ->> 'handle' and s ->> 'created_at' is not null and s ->> 'used_at' is not null
+  then 'ok' else 'FAIL ' || s::text end || ': אורי''s status: one passkey on this host, since when, last used'
+  from (select public.study_passkey_status('tamtzit-app.vercel.app') s) x;
+select 'I27b. ' || case when public.study_passkey_status('tamtzit-app-git-dev.vercel.app') ->> 'count' = '0'
+                          and public.study_passkey_status('tamtzit-app-git-dev.vercel.app') -> 'ids' = '[]'::jsonb
+  then 'ok' else 'FAIL' end || ': none on another host';
+reset role;
+update study_private.features set enabled = false where name = 'passkeys';
+set role authenticated; set request.jwt.claim.sub = '19000000-0000-4000-8000-000000000005'; set request.jwt.claims = '{"session_id":"29000000-0000-4000-8000-000000000005"}';
+select public.study_passkey_remove() as removed \gset
+select 'I27c. ' || case when :'removed' = '1' and public.study_passkey_status('tamtzit-app.vercel.app') ->> 'count' = '0'
+  then 'ok' else 'FAIL' end || ': removed (the switch off does not stop a removal)';
+reset role;
+update study_private.features set enabled = true where name = 'passkeys';
+reset role; reset request.jwt.claim.sub; set request.jwt.claims = '{}'; set role anon;
+select public.study_passkey_signin_options(:'pc13', 'tamtzit-app.vercel.app', '2.2.2.2', :'ikey') is not null as x \gset
+select 'I27d. ' || case when public.study_passkey_signin_take(:'pc13', 'ori-passkey-000000000001', 'tamtzit-app.vercel.app', '2.2.2.2', :'ikey') ->> 'error' = 'unknown passkey'
+  then 'ok' else 'FAIL' end || ': a removed passkey no longer signs in';
+reset role;
+select 'I27e. ' || case when exists (select 1 from study_private.passkey_users where user_id = '19000000-0000-4000-8000-000000000005')
+                          and exists (select 1 from study_private.passkey_log where user_id = '19000000-0000-4000-8000-000000000005' and event = 'removed')
+  then 'ok' else 'FAIL' end || ': the handle stays (saving again replaces the old passkey on the device); the removal is logged';
+set role authenticated; set request.jwt.claim.sub = '19000000-0000-4000-8000-000000000005'; set request.jwt.claims = '{}';
+do $$ begin perform public.study_passkey_remove(); raise notice 'I27f. FAIL: a token without a session removed passkeys';
+exception when others then raise notice 'I27f. %: removing needs a live session (%)', case when sqlerrm = 'session ended' then 'ok' else 'FAIL' end, sqlerrm; end $$;
+
+-- What is closed, and the sweep.
+reset role;
+select 'I28. ' || case when bool_and(c.relrowsecurity)
+                         and not bool_or(has_table_privilege('anon', c.oid, 'select') or has_table_privilege('authenticated', c.oid, 'select')
+                                         or has_table_privilege('authenticated', c.oid, 'insert') or has_table_privilege('authenticated', c.oid, 'delete'))
+                         and count(*) = 5
+  then 'ok' else 'FAIL' end || ': the five passkey tables have row level security on and no grant to anon or members'
+  from pg_class c join pg_namespace n on n.oid = c.relnamespace
+ where n.nspname = 'study_private' and c.relname in ('passkey_users', 'passkeys', 'passkey_challenges', 'passkey_tries', 'passkey_log');
+select 'I28b. ' || case when has_function_privilege('anon', 'public.study_passkey_signin(bigint, text, bigint, text)', 'execute')
+  and has_function_privilege('anon', 'public.study_passkey_signin_options(text, text, text, text)', 'execute')
+  and not has_function_privilege('authenticated', 'public.study_passkey_signin(bigint, text, bigint, text)', 'execute')
+  and not has_function_privilege('anon', 'public.study_passkey_register_options(text, text, text, text)', 'execute')
+  and not has_function_privilege('anon', 'public.study_passkey_register_save(bigint, text, text, bigint, text[], text, text)', 'execute')
+  and not has_function_privilege('anon', 'public.study_passkey_status(text)', 'execute')
+  and not has_function_privilege('anon', 'public.study_passkey_remove()', 'execute')
+  and has_function_privilege('authenticated', 'public.study_passkey_status(text)', 'execute')
+  and not has_function_privilege('authenticated', 'study_private.code_once(uuid)', 'execute')
+  and not has_function_privilege('anon', 'study_private.passkey_member_error(text)', 'execute')
+  then 'ok' else 'FAIL' end || ': anon signs in only through the server; saving, status and removal are a member''s';
+insert into study_private.passkey_challenges (hash, kind, rp_id, until) values (study_private.passkey_hash('old'), 'signin', 'tamtzit-app.vercel.app', now() - interval '1 minute');
+insert into study_private.passkey_tries (kind, ok, ip, at) values ('options', true, 'old', now() - interval '25 hours');
+select study_private.passkey_sweep();
+select 'I28c. ' || case when not exists (select 1 from study_private.passkey_challenges where until < now())
+                          and not exists (select 1 from study_private.passkey_tries where at < now() - interval '1 day')
+  then 'ok' else 'FAIL' end || ': the sweep drops challenges past their 5 minutes and tries older than a day';
+select 'I28d. ' || case when count(*) = 1 then 'ok' else 'FAIL' end || ': pg_cron runs it every hour'
+  from cron.job where jobname = 'study-passkey-sweep' and schedule = '23 * * * *';
+
+-- Leaving the group: the passkeys go with the membership, as the code.
+set role authenticated; set request.jwt.claim.sub = '19000000-0000-4000-8000-000000000005'; set request.jwt.claims = '{"session_id":"29000000-0000-4000-8000-000000000005"}';
+select public.study_passkey_register_options(:'pc14', 'tamtzit-app.vercel.app', '1.1.1.1', :'ikey') is not null as x \gset
+select public.study_passkey_register_take(:'pc14', 'ori-passkey-000000000003', 'tamtzit-app.vercel.app', '1.1.1.1', :'ikey') as rt14 \gset
+select (public.study_passkey_register_save(((:'rt14')::jsonb ->> 'try')::bigint, 'ori-passkey-000000000003', repeat('c7', 77), 0, null, 'tamtzit-app.vercel.app', :'ikey') ->> 'ok') as saved14 \gset
+reset role;
+delete from public.study_members where user_id = '19000000-0000-4000-8000-000000000005';
+select 'I29. ' || case when :'saved14' = 'true' and not exists (select 1 from study_private.passkeys where user_id = '19000000-0000-4000-8000-000000000005')
+  then 'ok' else 'FAIL' end || ': אורי left the group, and the passkey is gone';
+select 'I17. ' || case when public.study_schema() ->> 'I' = '2' then 'ok' else 'FAIL' end || ': the registry has I 2';
 
 -- The fixtures go.
 delete from study_private.code_log where user_id::text like '19000000-%';
 delete from study_private.code_tries;
+delete from study_private.passkey_log where user_id::text like '19000000-%';
+delete from study_private.passkey_tries;
+delete from study_private.passkey_challenges;
+update study_private.features set enabled = false where name = 'passkeys';
 delete from public.study_groups where id = '19000000-0000-4000-8000-0000000000a1';
 delete from auth.sessions where id::text like '29000000-%';
 delete from auth.users where id::text like '19000000-%';

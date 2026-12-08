@@ -46,6 +46,9 @@ export const OS = {
 
 /** The app's own entry on the join screen (components/Join.tsx). */
 export const CODE_ENTRY = "כניסה עם הקוד האישי";
+/** With passkeys (docs/study/passkey.md), as the join screen shows it; `m`
+ *  is how the device unlocks ("Face ID" on an iPhone). */
+export const passkeyEntry = (m: string) => `כבר בקבוצה? כניסה עם ${m}`;
 
 const q = (s: string) => `״${s}״`;
 
@@ -87,6 +90,7 @@ export const INSTALL = {
   addSwitch: "אם בחלון יש מתג, משאירים אותו דלוק.",
   addLine: `באייקון בוחרים ${q(CODE_ENTRY)} ומדביקים את הקוד.`,
   addLineOff: `לוחצים על ${q(OS.iosAdd)} ופותחים מהאייקון.`,
+  addLinePasskey: (m: string) => `באייקון בוחרים ${q(passkeyEntry(m))}.`,
   said: "הוספתי",
   saidDone: `מעכשיו נכנסים מהאייקון. אפשר לסגור את הלשונית ב${OS.safari}.`,
   saidDoneAndroid: "מעכשיו נכנסים מהאייקון.",
@@ -114,6 +118,7 @@ export const INSTALL = {
   samsungMenu: `בתפריט ${OS.samsungMenu} בוחרים ${q(OS.samsungAddPageTo)} ← ${q(OS.samsungHome)}. או לוחצים על סמל ההתקנה שבשורת הכתובת.`,
   otherMenu: `בתפריט של הדפדפן בוחרים ${q(OS.androidAddToHome)} או ${q("התקנה")}.`,
   androidSafety: `נפתח מסך הצטרפות באייקון? בוחרים ${q(CODE_ENTRY)}. הקוד נמצא ב״שלי״, כאן בדפדפן.`,
+  androidSafetyPasskey: (m: string) => `נפתח מסך הצטרפות באייקון? בוחרים ${q(passkeyEntry(m))}.`,
   desktopTitle: "התקנה במחשב",
   desktopLine: "תמצית נפתחת בחלון משלה.",
   desktopNone: "במחשב אפשר פשוט להמשיך בדפדפן.",
@@ -146,19 +151,24 @@ export const INSTALL = {
   ariaAddToHome: `${OS.iosAddToHome}`,
 } as const;
 
-/** Help's row: where it is, and the iPhone's steps. */
-export function installHelp(codes: boolean): string {
+/** Help's row: where it is, and the iPhone's steps (with passkeys on,
+ *  `passkeys`: saving Face ID first, not copying the code). */
+export function installHelp(codes: boolean, passkeys = false): string {
   return [
     `״שלי״ ← ${q(INSTALL.rowTitle)}: ההסבר מותאם לטלפון.`,
-    codes
-      ? `באייפון: מעתיקים את הקוד האישי, ״${OS.iosShare}״ ← ״${OS.iosAddToHome}״, ובאייקון בוחרים ${q(CODE_ENTRY)} ומדביקים את הקוד.`
-      : `באייפון: ״${OS.iosShare}״ ← ״${OS.iosAddToHome}״.`,
+    passkeys
+      ? `באייפון: שומרים כניסה עם Face ID, ״${OS.iosShare}״ ← ״${OS.iosAddToHome}״, ובאייקון בוחרים ${q(passkeyEntry("Face ID"))}.`
+      : codes
+        ? `באייפון: מעתיקים את הקוד האישי, ״${OS.iosShare}״ ← ״${OS.iosAddToHome}״, ובאייקון בוחרים ${q(CODE_ENTRY)} ומדביקים את הקוד.`
+        : `באייפון: ״${OS.iosShare}״ ← ״${OS.iosAddToHome}״.`,
     "באנדרואיד ובמחשב: ״התקנה״, ונשארים מחוברים.",
     "הבחירה (״הוספתי״ או ״לא עכשיו״) נשמרת רק במכשיר הזה, ושום דבר לא נשלח.",
   ].join(" ");
 }
 
-/** The guide's how-to answer. */
-export function installHowTo(): string {
-  return `״שלי״ ← ${q(INSTALL.rowTitle)}. באייפון: מעתיקים את הקוד האישי, ״${OS.iosShare}״ ← ״${OS.iosAddToHome}״, ובאייקון מדביקים את הקוד.`;
+/** The guide's how-to answer (`passkeys`: as installHelp's). */
+export function installHowTo(passkeys = false): string {
+  return passkeys
+    ? `״שלי״ ← ${q(INSTALL.rowTitle)}. באייפון: שומרים כניסה עם Face ID, ״${OS.iosShare}״ ← ״${OS.iosAddToHome}״, ובאייקון בוחרים ${q(passkeyEntry("Face ID"))}.`
+    : `״שלי״ ← ${q(INSTALL.rowTitle)}. באייפון: מעתיקים את הקוד האישי, ״${OS.iosShare}״ ← ״${OS.iosAddToHome}״, ובאייקון מדביקים את הקוד.`;
 }

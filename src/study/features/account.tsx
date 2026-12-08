@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { getSession, newPersonalCode, personalCodeStatus } from "../lib/api";
 import { cacheCode, codesOn } from "../lib/personalCode";
+import { PasskeyAsk, passkeyCan, usePasskeys } from "./passkey";
 import type { Ctx } from "./types";
 
 /* ── Package A's identity slot (spec §5.3) ──
@@ -10,7 +11,10 @@ import type { Ctx } from "./types";
  * code brings back the same member on any device. Everything here shows
  * only when /api/study/health says "codes" (lib/personalCode.ts codesOn),
  * so a database without section I never changes a screen. The screens load
- * lazily (components/AccountCode.tsx). */
+ * lazily (components/AccountCode.tsx). Where passkeys are on
+ * (VITE_STUDY_PASSKEYS and health's "passkeys", features/passkey.tsx), the
+ * code's prompts step aside: after joining, the passkey's light question
+ * instead of the code's sheet; above the home, only the opener's notice. */
 
 const UI = () => import("../components/AccountCode");
 const CodeCard = lazy(() => UI().then((m) => ({ default: m.CodeCard })));
@@ -21,13 +25,15 @@ const LinkConfirm = lazy(() => UI().then((m) => ({ default: m.LinkConfirm })));
 export const CodeEntry = lazy(() => UI().then((m) => ({ default: m.CodeEntry })));
 export const CodeSheet = lazy(() => UI().then((m) => ({ default: m.CodeSheet })));
 
-type Mode = "save" | "signin" | "enter" | "new";
+type Mode = "save" | "signin" | "enter" | "new" | "passkey";
 const OPEN = "study-account";
 
 /** Opens the slot's sheet: "new" makes the member's first code and shows it
  *  (right after joining or opening a group), and never replaces a code the
  *  member already has (a join repeated after a failed load must not kill the
- *  code they saved); "enter" the entry with a code.
+ *  code they saved); with passkeys on, it asks to save one instead (where the
+ *  device can; nothing where it cannot), and "passkey" asks even after "אחר
+ *  כך" (the sign-out's "לשמור כניסה"); "enter" the entry with a code.
  *  "save" and "signin" were the withdrawn email account's: nothing. */
 export function openAccount(mode: Mode): void {
   window.dispatchEvent(new CustomEvent(OPEN, { detail: mode }));
@@ -49,14 +55,21 @@ export function AccountLayer({
   link?: PendingLink | null;
   onLinkDone?: () => void;
 }) {
-  const [sheet, setSheet] = useState<null | { kind: "new"; code: string } | { kind: "enter" }>(null);
+  const [sheet, setSheet] = useState<null | { kind: "new"; code: string } | { kind: "enter" } | { kind: "passkey"; userId: string; always: boolean }>(null);
   useEffect(() => {
     const on = (e: Event) => {
       const mode = (e as CustomEvent<Mode>).detail;
       if (mode === "enter" && restore) setSheet({ kind: "enter" });
-      if (mode !== "new") return;
+      if (mode !== "new" && mode !== "passkey") return;
       // Only once codes work end to end; any failure skips the sheet quietly.
       void (async () => {
+        const pk = await passkeyCan();
+        if (pk.on) {
+          const s = pk.save ? await getSession() : null;
+          if (s) setSheet({ kind: "passkey", userId: s.user.id, always: mode === "passkey" });
+          return;
+        }
+        if (mode !== "new") return;
         if (!(await codesOn())) return;
         const s = await getSession();
         if (!s) return;
@@ -74,6 +87,7 @@ export function AccountLayer({
     <Suspense fallback={null}>
       {sheet?.kind === "new" ? <MyCodeSheet code={sheet.code} onClose={() => setSheet(null)} /> : null}
       {sheet?.kind === "enter" && restore ? <EnterSheet onCode={restore} onClose={() => setSheet(null)} /> : null}
+      {sheet?.kind === "passkey" ? <PasskeyAsk userId={sheet.userId} always={sheet.always} onClose={() => setSheet(null)} /> : null}
       {link && restore ? (
         <LinkConfirm name={link.name} onYes={() => restore(link.code)} onMake={() => openAccount("new")} onClose={() => onLinkDone?.()} />
       ) : null}
@@ -110,12 +124,14 @@ export function AccountCard({ ctx }: { ctx: Ctx }) {
 }
 
 /** Nudges and announcements above the library's courses, or null: the
- *  opener's notice, and the prompt for a member with no code yet. */
+ *  opener's notice, and the prompt for a member with no code yet (not
+ *  with passkeys on: features/passkey.tsx's PasskeyBanner asks instead). */
 export function AccountBanners({ ctx }: { ctx: Ctx }) {
   const on = useCodesOn();
-  return on ? (
+  const pk = usePasskeys();
+  return on && pk ? (
     <Suspense fallback={null}>
-      <CodeBanners ctx={ctx} />
+      <CodeBanners ctx={ctx} prompt={!pk.on} />
     </Suspense>
   ) : null;
 }

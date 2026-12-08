@@ -121,6 +121,13 @@ export function flagsFrom(e: Record<string, unknown>) {
     // row of comparisons to rate. Section Y at 1; what may run is decided on
     // the server (the switches `lab` and `routes`, the owner's gate).
     models: on(e.VITE_STUDY_MODELS),
+    // Passkeys, "כניסה עם Face ID" (docs/study/passkey.md): saving a sign-in
+    // on the device (the prompt, "שלי") and "כבר בקבוצה? כניסה עם Face ID" on
+    // the join screen and in the home-screen app. Section I at 2; whether it
+    // works is decided on the server (the switch `passkeys`, the server key,
+    // Auth's email sign-in: health's "passkeys"), and each screen asks the
+    // device too (a platform authenticator).
+    passkeys: on(e.VITE_STUDY_PASSKEYS),
   } as const;
 }
 
@@ -216,6 +223,9 @@ export function requiredSchema(f: Flags, ends: Ends = ENDS): Record<string, numb
     ...(f.similar ? { O: 3, L: 1 } : {}),
     // "השוואת מודלים": routes, providers and the comparison (section Y 1).
     ...(f.models ? { Y: 1 } : {}),
+    // Passkeys: section I at 2 (its tables and functions; I 1 is the
+    // personal code, whose one-time sign-in a passkey's uses).
+    ...(f.passkeys ? { I: 2 } : {}),
     // Practice first: the member's next practice step and a course's
     // coverage (section D 1). Review over time: the review rows and the
     // member's switch (D 2, which has D 1 in it).

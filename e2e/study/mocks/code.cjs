@@ -4,7 +4,9 @@
 // db.codes.on is false and /api/study/health keeps "codes" false, as on a
 // database before part 9, so no other script ever sees the code's screens.
 // e2e/study/code.cjs turns it on:
-//   /api/study/health    the base answer, with section I in the schema and "codes": true
+//   /api/study/health    the base answer, with section I in the schema (at
+//                        least 1: this branch's SQL has it at 2, passkeys)
+//                        and "codes": true
 //   /api/study/code      the code in, a new session for the code's own user out
 //                        (the mock's auth.issue, as the server's sign-in does);
 //                        401 "code not found" for anything else; each call in
@@ -93,7 +95,7 @@ module.exports = {
       return true;
     };
     if (p === "/api/study/health") {
-      return send(200, { ok: true, anthropicKey: true, supabase: true, worker: true, workerOk: true, budgetUsd: db.budgetUsd, schema: { ...db.schema, I: 1 }, schemaOk: true, features: {}, codes: true });
+      return send(200, { ok: true, anthropicKey: true, supabase: true, worker: true, workerOk: true, budgetUsd: db.budgetUsd, schema: { ...db.schema, I: Math.max(db.schema.I ?? 0, 1) }, schemaOk: true, features: {}, codes: true });
     }
     if (p !== "/api/study/code") return undefined;
     if (req.method !== "POST") return send(405, { error: "POST only" });
