@@ -200,6 +200,8 @@ const TEXT: Record<string, string> = {
   "practice:batch not found": "השאלה לא נמצאה. כדאי לרענן.",
   // Release 1's rounds stop at 80 active questions; practice 2.0's bank at 150 (and 400 drafts a lecture).
   "practice:enough questions": "להרצאה הזו יש כבר את מספר השאלות המרבי.",
+  "practice:bad sources": "אחד הקבצים שנבחרו כבר לא זמין. כדאי לרענן ולבחור שוב.",
+  "practice:source not ready": "אחד הקבצים שנבחרו עוד בקריאה. אפשר לחכות שהקריאה תסתיים, או לכתוב בלעדיו.",
   ...each(["practice", "exam"], "no key", "עוד אין תשובה לשאלה הזו."),
   "practice:in quiz": "השאלה הזו נמצאת עכשיו במבחן קבוצתי. אפשר לחזור אליה אחרי החשיפה.",
   "exam:too many pages": "אפשר להעלות מבחן של עד 120 עמודים.",

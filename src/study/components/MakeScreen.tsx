@@ -564,7 +564,7 @@ export default function MakeScreen({ route, ctx }: ScreenProps<"practice">) {
                 pasted={Boolean(choices.exampleText.trim())}
                 pasteOpen={showPaste || Boolean(choices.exampleText)}
                 onPaste={() => setShowPaste(true)}
-                points={answer?.points.length ?? 0}
+                points={answer?.points.total ?? 0}
               >
                 {showPaste || choices.exampleText ? (
                   <>

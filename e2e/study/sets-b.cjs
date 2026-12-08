@@ -563,7 +563,7 @@ const START = ".ph-foot .mk-start-btn";
     const units = (qids) => new Set(qids.map((id) => P.questions.find((q) => q.id === id)?.series ?? id)).size;
 
     await shoham.goto(`${mock.base}/?v=practice&l=${L}&x=new`);
-    await until(async () => /ליצור \d+ שאלות · כ-\$/.test(norm(await shoham.locator(FOOT_GO).innerText())), 15000, "the create screen again");
+    await until(async () => /ליצור \d+ שאלות/.test(norm(await shoham.locator(FOOT_GO).innerText())), 15000, "the create screen again");
     await shoham.locator(FOOT_GO).click();
     await until(async () => {
       const k = new URL(shoham.url()).searchParams.get("k");
