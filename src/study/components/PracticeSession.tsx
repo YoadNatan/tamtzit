@@ -47,6 +47,7 @@ import {
   setNamesPref,
   setProgress,
   setRequests,
+  setMistakeIds,
   setStats,
   shareSet,
   type Finish,
@@ -189,6 +190,14 @@ async function scopeQuestions(scope: S.Scope, groupId: string, review?: ReviewRo
       const qs = d.items.length ? sheetSafe(await listQuestionsByIds(d.items.map((i) => i.question_id))) : [];
       return qs.sort((a, b) => (at.get(a.id) ?? 0) - (at.get(b.id) ?? 0));
     }
+    case "setMistakes": {
+      // "לתרגל אותן שוב" (km.<set>): the set's questions whose latest answer was wrong, in the set's order.
+      const [d, latest] = await Promise.all([openSet(scope.set), myLatest(groupId)]);
+      const ids = setMistakeIds(d.items, latest);
+      const at = new Map(ids.map((x, i) => [x, i]));
+      const qs = ids.length ? sheetSafe(await listQuestionsByIds(ids)) : [];
+      return qs.sort((a, b) => (at.get(a.id) ?? 0) - (at.get(b.id) ?? 0));
+    }
     case "review": {
       // A lecture's review step (slice 2): its key questions in the row's order, as many as today's
       // minutes ask, the hidden left out before the cut (pickQueue would drop them after it, leaving
@@ -272,7 +281,7 @@ function parentOf(scope: S.Scope | null): Route {
   if (scope?.kind === "mistakes" && scope.lecture) return { v: "practice", l: scope.lecture };
   if (scope?.kind === "paragraph") return { v: "lecture", l: scope.lecture, at: { part: scope.part, anchor: scope.anchor } };
   if (scope?.kind === "again") return { v: "progress" };
-  if (scope?.kind === "set") return { v: "sets", k: scope.set };
+  if (scope?.kind === "set" || scope?.kind === "setMistakes") return { v: "sets", k: scope.set };
   // A review step opens from ״החזרה של היום״ (slice 2) and goes back there.
   if (scope?.kind === "review") return { v: "today" };
   return { v: "practice" };
@@ -303,12 +312,15 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
   const [, setTick] = useState(0);
   const sRef = useRef(s);
   sRef.current = s;
-  /** A practice set (s=k.<set>): its title and lecture, whether it is still being made, the round's end. */
+  /** A practice set (s=k.<set>; its mistakes, s=km.<set>, for the title only): its title and lecture, whether it is still being made, the round's end. */
   const [setInfo, setSetInfo] = useState<{ title: string; lecture: string | null; making: boolean; size: number; kind?: string } | null>(null);
   const [finish, setFinish] = useState<Finish | null>(null);
   const [endStats, setEndStats] = useState<Stats | null>(null);
   const [askName, setAskName] = useState(false);
   const setId = scope?.kind === "set" ? scope.set : null;
+  const infoSet = setId ?? (scope?.kind === "setMistakes" ? scope.set : null);
+  /** "הטעויות שלי" or a set's mistakes (km.): a new round of it asks what is still wrong. */
+  const mistakesRound = scope?.kind === "mistakes" || scope?.kind === "setMistakes";
   /** A review step's row as this screen started it (slice 2): its end line compares the row after with it. */
   const reviewBefore = useRef<ReviewRow | null>(null);
   const timedOut = useRef<string | null>(null);
@@ -476,15 +488,15 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
 
   // A practice set: its title and lecture for the top bar, and whether it is still being made.
   useEffect(() => {
-    if (!setId) return;
+    if (!infoSet) return;
     let alive = true;
-    openSet(setId)
+    openSet(infoSet)
       .then((d) => alive && setSetInfo({ title: d.set.title, lecture: d.set.lecture_id, making: d.set.state !== "ready", size: d.set.size, kind: d.set.kind }))
       .catch(() => undefined);
     return () => {
       alive = false;
     };
-  }, [setId]);
+  }, [infoSet]);
 
   // While the set is being made (slice B, design §5.5): questions kept since
   // join the end of the round ("נוספו n שאלות לסט"); checked ones not yet in
@@ -830,6 +842,14 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
       ) : (
         "חזרה על הרצאה"
       )
+    ) : scope?.kind === "setMistakes" ? (
+      setInfo?.title ? (
+        <>
+          {SETS.map.roundTitle} · <bdi>{setInfo.title}</bdi>
+        </>
+      ) : (
+        SETS.map.roundTitle
+      )
     ) : scope?.kind === "set" ? (
       // The set's own name (a sheet's set is long: "שאלות דומות · תרגיל 3 · …"), whole on a phone; "תרגול" without one.
       setInfo?.title ? (
@@ -863,6 +883,8 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
               ? "היום אין שאלות שחוזרות. טעות חוזרת ביום שאחרי, בניסוח אחר."
               : scope?.kind === "set"
                 ? SETS.gen.readyNone
+                : scope?.kind === "setMistakes"
+                  ? SETS.map.roundEmpty
               : scope?.kind === "mistakes" && flags.mistakes
                 ? "אין טעויות פתוחות. שאלה שטועים בה נכנסת לכאן, וחוזרת למחרת בניסוח אחר."
                 : "אין כאן שאלות לתרגל כרגע."}
@@ -1306,11 +1328,11 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
         ) : (
           <StickyActions>
             <button type="button" className="a-btn primary wide" onClick={() => void again()}>
-              {/* "הטעויות שלי" again is going over the mistakes (the free primary, §5.1). */}
-              {flags.sets && scope?.kind === "mistakes" ? SETS.gen.again : "סבב נוסף"}
+              {/* "הטעויות שלי" (or a set's, km.) again is going over the mistakes (the free primary, §5.1). */}
+              {flags.sets && mistakesRound ? SETS.gen.again : "סבב נוסף"}
             </button>
             {/* "הטעויות שלי" again is these mistakes: one button says it (with practice sets). */}
-            {wrongAgain.length && !(flags.sets && scope?.kind === "mistakes") ? (
+            {wrongAgain.length && !(flags.sets && mistakesRound) ? (
               <button type="button" className="a-btn" onClick={onlyWrong}>
                 רק הטעויות מהסבב
               </button>
