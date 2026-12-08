@@ -237,10 +237,11 @@ export const SETS = {
     rejected: "הבדיקה פסלה את השאלה שנכתבה כאן, והחלק נגמר בלי שאלה אחרת במקומה.",
     short: "החלק נגמר עם פחות שאלות מהמבוקש.",
     /** The ready set: the member's latest answer, the group's band, asking and flagging. */
-    result: { right: "✓ נכון", wrong: "✗ טעות", none: "עוד בלי תשובה" },
+    result: { right: "✓ נכון", wrong: "✗ טעות", dontknow: "לא יודעים", none: "עוד בלי תשובה" },
     resultBox: {
       right: "התשובה האחרונה כאן נכונה",
       wrong: "התשובה האחרונה כאן שגויה",
+      dontknow: "התשובה האחרונה כאן: ׳לא יודעים׳",
       none: "עוד בלי תשובה. התשובה וההסבר מופיעים אחרי הפתרון.",
     },
     group: {
@@ -433,8 +434,8 @@ export function rewordNote(c: { unseen: boolean; ambiguous: boolean; why: string
   return note.length > 200 ? `${note.slice(0, 199).trimEnd()}…` : note;
 }
 /** A tile's name on a ready set: "שאלה 3: טעות, קשה לקבוצה". */
-export const resultLabel = (n: number, result: "right" | "wrong" | "none", hard: boolean): string =>
-  `שאלה ${n}: ${result === "right" ? "נכון" : result === "wrong" ? "טעות" : "עוד בלי תשובה"}${hard ? `, ${SETS.stats.hard}` : ""}`;
+export const resultLabel = (n: number, result: "right" | "wrong" | "dontknow" | "none", hard: boolean): string =>
+  `שאלה ${n}: ${result === "right" ? "נכון" : result === "wrong" ? "טעות" : result === "dontknow" ? "לא יודעים" : "עוד בלי תשובה"}${hard ? `, ${SETS.stats.hard}` : ""}`;
 /** The question as the first message of "לשאול" (at most 500 letters, the route's limit):
  *  the stem, the options, and the key only when the question was answered. */
 export function askAbout(q: { vignette: string; question: string; options: readonly string[] }, key: string | null): string {

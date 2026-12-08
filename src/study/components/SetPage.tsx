@@ -24,6 +24,9 @@ import {
   type Stats,
 } from "../lib/sets";
 import { mapSlides, mistakesHead, questionsWord, resultLabel, setBy, setFail, SETS, setUnchecked } from "../lib/setsCopy";
+import { flags } from "../lib/flags";
+import { myChoices, setSources as sourcesOfSet, type MyChoice, type SetSource } from "../lib/sources";
+import { writtenByLine } from "../lib/sourcesCopy";
 import "../styles/sets.css";
 import MakeProgress from "./MakeProgress";
 import { HowChoice } from "./PracticeRound";
@@ -81,6 +84,8 @@ export default function SetPage({ route, ctx }: ScreenProps<"sets">) {
   /** The set's questions in its order, the member's latest answers, the parts' names. */
   const [qs, setQs] = useState<PublicQuestion[] | null>(null);
   const [latest, setLatest] = useState<ReadonlyMap<string, { correct: boolean }>>(new Map());
+  const [choices, setChoices] = useState<ReadonlyMap<string, MyChoice>>(() => new Map());
+  const [srcRows, setSrcRows] = useState<SetSource[]>([]);
   const [partNames, setPartNames] = useState<Record<string, string>>({});
   const [qPhase, setQPhase] = useState<"loading" | "ready" | "error">("loading");
   const [filter, setFilter] = useState("all");
@@ -126,11 +131,17 @@ export default function SetPage({ route, ctx }: ScreenProps<"sets">) {
     let alive = true;
     const list = ids.split(",");
     const at = new Map(list.map((id, i) => [id, i] as const));
-    Promise.all([listQuestionsByIds(list), myLatest(ctx.group.id).catch(() => new Map<string, { correct: boolean }>())])
-      .then(([got, mine]) => {
+    Promise.all([
+      listQuestionsByIds(list),
+      myLatest(ctx.group.id).catch(() => new Map<string, { correct: boolean }>()),
+      // Files with weights: the option the member picked, and "לא יודעים" (their own rows only).
+      flags.weights ? myChoices(list).catch(() => new Map<string, MyChoice>()) : Promise.resolve(new Map<string, MyChoice>()),
+    ])
+      .then(([got, mine, picked]) => {
         if (!alive) return;
         setQs([...got].sort((a, b) => (at.get(a.id) ?? 0) - (at.get(b.id) ?? 0)));
         setLatest(mine);
+        setChoices(picked);
         setQPhase("ready");
         const lectures = [...new Set(got.map((q) => q.lecture_id).filter((l): l is string => Boolean(l)))];
         partTitles(lectures)
@@ -142,8 +153,22 @@ export default function SetPage({ route, ctx }: ScreenProps<"sets">) {
       alive = false;
     };
   }, [ids, ctx.group.id]);
+  // Files with weights: "נכתב לפי" (the files the set was written by, with their weights).
+  useEffect(() => {
+    if (!flags.weights) return;
+    let alive = true;
+    sourcesOfSet(setId)
+      .then((rows) => alive && setSrcRows(rows))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [setId]);
   const bands = useMemo(() => new Map((stats?.per_q ?? []).map((p) => [p.question_id, p.band] as const)), [stats]);
-  const ready = useMemo(() => readyPlaces(qs ?? [], latest, bands, partNames, data?.set.lecture_title ?? ""), [qs, latest, bands, partNames, data?.set.lecture_title]);
+  const ready = useMemo(
+    () => readyPlaces(qs ?? [], latest, bands, partNames, data?.set.lecture_title ?? "", choices),
+    [qs, latest, bands, partNames, data?.set.lecture_title, choices],
+  );
 
   const back = <BackLink go={ctx.go} fallback={{ v: "sets" }} />;
   const act = (run: () => Promise<unknown>, after: () => void) => {
@@ -237,7 +262,9 @@ export default function SetPage({ route, ctx }: ScreenProps<"sets">) {
     requestStart(ctx.userId, r, false);
     ctx.go(r);
   };
-  const wrong = ready.places.filter((p) => p.result === "wrong").length;
+  // "לא יודעים" counts with the mistakes: it comes back in "לתרגל אותן שוב" too.
+  const wrong = ready.places.filter((p) => p.result === "wrong" || p.result === "dontknow").length;
+  const writtenBy = writtenByLine(srcRows);
   const hard = ready.places.filter((p) => p.band === 1).length;
   const filters: Filter[] = [
     { id: "all", label: SETS.map.all, n: ready.places.length },
@@ -267,6 +294,11 @@ export default function SetPage({ route, ctx }: ScreenProps<"sets">) {
             {s.author_id && s.author_name ? <Avatar id={s.author_id} name={s.author_name} /> : null}
             <span className="a-small">{by}</span>
           </p>
+          {writtenBy ? (
+            <p className="a-small a-muted qs-sources" dir="auto">
+              {writtenBy}
+            </p>
+          ) : null}
           {/* The default title already says the lecture and the size. */}
           {renamed(s) ? <p className="a-small a-muted">{[s.lecture_title, questionsWord(s.size)].filter(Boolean).join(" · ")}</p> : null}
         </section>
@@ -435,14 +467,16 @@ function readyPlaces(
   bands: ReadonlyMap<string, Band | null>,
   partNames: Readonly<Record<string, string>>,
   lecture: string,
+  choices: ReadonlyMap<string, MyChoice> = new Map(),
 ): { places: ReadyPlace[]; views: Place[]; byKey: ReadonlyMap<string, ReadyPlace>; parts: MapPart[] } {
   const results = resultsOf(
     qs.map((q) => q.id),
     latest,
+    choices,
   );
   const places: ReadyPlace[] = qs.map((q, i) => {
     const part = q.lecture_id && q.part_idx !== null ? (partNames[`${q.lecture_id}:${q.part_idx}`] ?? `חלק ${q.part_idx + 1}`) : lecture;
-    return { key: q.id, n: i + 1, q, result: results[q.id] ?? "none", band: bands.get(q.id) ?? null, part };
+    return { key: q.id, n: i + 1, q, result: results[q.id] ?? "none", band: bands.get(q.id) ?? null, part, choice: choices.get(q.id) ?? null };
   });
   const views = places.map(placeOf);
   const parts: Array<MapPart & { lo: number | null; hi: number | null }> = [];
@@ -467,8 +501,8 @@ function readyPlaces(
   };
 }
 
-const BADGE: Record<SetResult, string> = { right: "✓", wrong: "✕", none: "" };
-const TONE = { right: "ok", wrong: "bad", none: "plain" } as const;
+const BADGE: Record<SetResult, string> = { right: "✓", wrong: "✕", dontknow: "?", none: "" };
+const TONE = { right: "ok", wrong: "bad", dontknow: "warn", none: "plain" } as const;
 
 /** A question's square and row: its answer, "קשה לקבוצה", its type, slide and stem. */
 function placeOf(p: ReadyPlace): Place {
@@ -487,7 +521,7 @@ function placeOf(p: ReadyPlace): Place {
     type: typeName(q.style, q.kind),
     slide: q.slides.length ? Math.min(...q.slides) : null,
     stem: plainStem(q.vignette, q.question),
-    groups: [...(p.result === "wrong" ? ["wrong"] : []), ...(hard ? ["hard"] : [])],
+    groups: [...(p.result === "wrong" || p.result === "dontknow" ? ["wrong"] : []), ...(hard ? ["hard"] : [])],
   };
 }
 

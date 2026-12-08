@@ -11,6 +11,7 @@ import { setHidden } from "../lib/practiceSession";
 import { LETTERS } from "../lib/questionText";
 import { richText } from "../lib/rich";
 import type { Band, SetResult } from "../lib/sets";
+import type { MyChoice } from "../lib/sources";
 import { askAbout, basedOn, checkAdvice, mapOf, mapQueue, notWrittenRetry, rewordNote, SETS, slideWord } from "../lib/setsCopy";
 import { CheckLines, CheckWhy, DraftBody, RewordSheet } from "./DraftParts";
 import FlagSheet from "./FlagSheet";
@@ -511,6 +512,8 @@ export type ReadyPlace = {
   result: SetResult;
   band: Band | null;
   part: string;
+  /** Files with weights (section WT 1): the option the member picked last, their own (study_my_choices). */
+  choice?: MyChoice | null;
 };
 
 export function ReadySheet({
@@ -577,7 +580,7 @@ export function ReadySheet({
     if (!answered || !choice) {
       return (
         <>
-          <Box tone={p.result === "none" ? "plain" : p.result === "right" ? "ok" : "bad"} title={SETS.map.result[p.result]}>
+          <Box tone={p.result === "none" ? "plain" : p.result === "right" ? "ok" : p.result === "dontknow" ? "warn" : "bad"} title={SETS.map.result[p.result]}>
             {p.result === "none" ? <p className="a-small">{SETS.map.resultBox.none}</p> : null}
           </Box>
           {band}
@@ -607,8 +610,10 @@ export function ReadySheet({
           <PracticeQuestion
             q={q}
             feedback={fb}
-            // The latest answer: right is the key itself; a wrong one's choice is not read back here (it stays the member's).
-            chosen={isSetForm(form) ? (fb.choices ?? null) : p.result === "right" ? fb.answer : -1}
+            // The latest answer: right is the key itself; a wrong one's option is the member's own (study_my_choices,
+            // files with weights), or none to mark (-1); "לא יודעים" is its own state, not a mistake's.
+            chosen={isSetForm(form) ? (fb.choices ?? null) : p.result === "right" ? fb.answer : p.result === "dontknow" ? null : (p.choice?.choice ?? -1)}
+            dontKnow={p.result === "dontknow"}
             noBet
             autoFocus={false}
             nameOf={ctx.nameOf}
