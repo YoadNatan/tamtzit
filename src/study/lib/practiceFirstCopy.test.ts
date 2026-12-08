@@ -49,6 +49,7 @@ test("the builders, at their edges", () => {
   assert.equal(noneGo(3), "הרצאות בלי שאלות · 3 ‹");
   assert.equal(noneLink, "הרצאות בלי שאלות ‹");
   assert.equal(dailyLine(5), "יצרת היום 5 סטים. אפשר ליצור עוד מחר.");
+  assert.equal(dailyLine(null), "אפשר ליצור עוד סטים מחר.", "no count a day (DAILY_SETS null): no number to name");
   // ״סט חדש״'s line: how many and about how long, never a price (amounts show only in ״שלי״).
   assert.equal(sizeLine(5, 6), "5 שאלות · כ-6 דק׳");
   assert.equal(sizeLine(1, 2), "שאלה אחת · כ-2 דק׳");
@@ -58,6 +59,7 @@ test("the builders, at their edges", () => {
 test("the voice: no ״!״, no ASCII quotes, no emoji, nothing gendered for the reader, buttons of 1 to 3 words", () => {
   const built = [
     ...[1, 2, 7].flatMap((n) => [inDays(n), ago(n), free(n), doneToday(n), againGo(n), noneGo(n), dailyLine(n), sizeLine(n, n + 1), cover(n)]),
+    dailyLine(null),
     readLine("משתנים", 0),
     readLine("משתנים", 2),
     bankLine(0, 3),

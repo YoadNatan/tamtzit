@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from "node:net";
 import { after, before, beforeEach, test } from "node:test";
 import ai from "../../api/study/ai.js";
+import { POLICY, SETS_DAILY } from "./budget.js";
 import { MODEL } from "./claude.js";
 import { claimedParts, PIECE_MIN_MS, readPoints } from "./points.js";
 import { autoKeep } from "./practice.js";
@@ -199,6 +200,7 @@ let beginAnswer: unknown = { set_id: QSET, state: "making" };
 let attachRefusal: string | null = null;
 let qsetRows: unknown[] = [];
 let groupSpent = 3.21;
+let mySpent = 0.42;
 
 const pause = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 const readAll = (req: IncomingMessage) =>
@@ -243,7 +245,7 @@ const rest = createServer(async (req, res) => {
   if (p === "/rest/v1/rpc/study_points_save") return send(res, 200, (a.p_points as unknown[]).length);
   if (p === "/rest/v1/rpc/study_points_fail") return send(res, 200, null);
   if (p === "/rest/v1/rpc/study_spent") return send(res, 200, groupSpent);
-  if (p === "/rest/v1/rpc/study_my_spent") return send(res, 200, 0.42);
+  if (p === "/rest/v1/rpc/study_my_spent") return send(res, 200, mySpent);
   if (p === "/rest/v1/rpc/study_reserve") {
     if (reserveRefusal && (reservesGranted === null || nextReservation - 100 >= reservesGranted)) return send(res, 400, pgError(reserveRefusal));
     return send(res, 200, ++nextReservation);
@@ -460,6 +462,7 @@ beforeEach(() => {
   attachRefusal = null;
   qsetRows = [];
   groupSpent = 3.21;
+  mySpent = 0.42;
   createRows = (body) =>
     (body.p_batches as Array<{ part_idx: number; seq: number; wanted: number }>).map((b, i) => ({
       request_id: REQ,
@@ -525,7 +528,7 @@ const P0_ITEM = pointItem(0, 1, "indication", "רק Mockaquine פועלת על �
 const P1_ITEM = pointItem(1, 1, "mechanism", "Testoquine מצטברת בוואקואולה.", [15]);
 const partLines = (lines: Line[]) => lines.filter((l) => l.t === "part" || l.t === "fail").map((l) => [l.t, l.part, l.t === "part" ? l.points : l.why]);
 
-test("points: each stale part read in its own call, the calls at once; each reserved (the read's first as ref read, counted daily) and settled; each part saved as its call ends, the ids that stayed kept", async () => {
+test("points: each stale part read in its own call, the calls at once; each reserved (the read's first as ref read) and settled; each part saved as its call ends, the ids that stayed kept", async () => {
   claimRows = CLAIM2;
   oldPoints = [{ id: pid(1), part_idx: 0, kind: "indication", subject: "Mockaquine", text: "רק Mockaquine פועלת על ה-dormozoite." }];
   pointsReplies = [
@@ -564,11 +567,12 @@ test("points: each stale part read in its own call, the calls at once; each rese
   assert.deepEqual(
     reserves.map((x) => [x.p_kind, x.p_ref, x.p_daily, x.p_daily_ref, x.p_share, x.p_member_share, x.p_key, x.p_lecture]),
     [
-      ["points", "read", 20, "read", 0.8, 0.4, KEY, LECTURE],
-      ["points", "part 1", null, null, 0.8, 0.4, KEY, LECTURE],
+      ["points", "read", POLICY.points.daily, POLICY.points.dailyRef, POLICY.points.share, POLICY.points.memberShare, KEY, LECTURE],
+      ["points", "part 1", null, null, POLICY.points.share, POLICY.points.memberShare, KEY, LECTURE],
     ],
-    "the read's first call counts toward the daily limit (as a read), its other calls do not",
+    "the read's first call is the read (ref read), its other calls are not; none is counted a day",
   );
+  assert.deepEqual([reserves[0].p_daily, reserves[0].p_share, reserves[0].p_member_share], [null, 1, null], "one budget: the month's cap alone");
   assert.ok(rpcs("study_reserve")[0].seq < calls[0].seq, "reserved before the stream");
   assert.ok(rpcs("study_reserve")[1].seq < calls[1].seq);
   assert.deepEqual(
@@ -802,7 +806,8 @@ test("plan: the setup screen's numbers, free: parts and points, the three levels
   assert.deepEqual([j.plan.level, j.plan.total, j.plan.batches], ["full", 3, 2]);
   assert.deepEqual(j.estimate.readUsd, 0);
   assert.deepEqual([j.estimate.questionsUsd, j.estimate.solverUsd, j.estimate.totalUsd, j.estimate.perQuestionUsd, j.estimate.levels], [0.12, 0.02, 0.12, 0.04, { focused: 0.08, full: 0.12, deep: 0.24 }]);
-  assert.deepEqual(j.spent, { groupUsd: 3.21, mineUsd: 0.42, capUsd: 33, share: 0.8, memberShare: 0.4 });
+  assert.deepEqual(j.spent, { groupUsd: 3.21, mineUsd: 0.42, capUsd: 33, share: POLICY.practice.share, memberShare: POLICY.practice.memberShare });
+  assert.deepEqual([j.spent.share, j.spent.memberShare], [1, null], "one budget: the cap, nobody's share");
   assert.equal(rpcs("study_reserve").length + models().length, 0, "nothing spent");
   // A stale part: its reading's estimate, and the stale list.
   pointsState = state([true, false]);
@@ -932,7 +937,7 @@ test("plan with inputs, before section L: the points and their coverage, the ban
   assert.equal(i.free, 9, "14 keyed questions, 5 answered");
   assert.deepEqual([i.making, i.recent, i.dailyLeft], [null, null, null], "section L 1 is not installed");
   for (const f of ["study_lecture_making", "study_qsets_shelf", "study_qset_room"]) assert.equal(rpcs(f).length, 0, `${f} is L's`);
-  assert.deepEqual(i.headroom, { group80: 23.19, member40: 12.78, line: null }, "$33 × 0.8 − $3.21; $33 × 0.4 − $0.42");
+  assert.deepEqual(i.headroom, { group80: 29.79, member40: null, line: null }, "$33 − $3.21 to the cap; no member's share");
   assert.deepEqual([i.perQuestionUsd, i.readUsd, i.styleUsd], [0.04, 0, 0.01]);
   assert.equal(models().length + rpcs("study_reserve").length, 0, "nothing spent");
   // A stale part: the read's price is in the inputs too; an overview that fails is null, not a 500.
@@ -948,7 +953,7 @@ test("plan with inputs, before section L: the points and their coverage, the ban
   assert.equal((await call({ action: "plan", inputs: true })).json.inputs.free, 0);
 });
 
-test("plan with inputs and section L 1: open and recent sets, the sets line and the day's sets left", async () => {
+test("plan with inputs and section L 1: open and recent sets and the sets line (the month's cap); no day's sets left", async () => {
   schemaAnswer = { ...REQUIRED_SCHEMA, Q: 2, L: 1 };
   const now = Date.now();
   const iso = (daysAgo: number) => new Date(now - daysAgo * 86_400_000).toISOString();
@@ -968,19 +973,23 @@ test("plan with inputs and section L 1: open and recent sets, the sets line and 
     ["s-2"],
     "the last 7 days, not hidden",
   );
-  assert.deepEqual([i.headroom.line, i.dailyLeft], [1.5, 2], "$12 − $10.50; 5 − 3");
+  assert.deepEqual([i.headroom.line, i.dailyLeft], [22.5, null], "$33 − $10.50; no sets a day");
   assert.deepEqual(args(rpcs("study_qsets_shelf")[0]), { p_group: GROUP, p_lecture: LECTURE, p_limit: 40 });
   assert.deepEqual(args(rpcs("study_lecture_making")[0]), { p_lecture: LECTURE });
   assert.deepEqual(args(rpcs("study_qset_room")[0]), { p_group: GROUP });
-  // STUDY_SETS_MONTHLY_USD moves the line; past it, 0 (never negative); the day's limit never below 0.
+  // STUDY_SETS_MONTHLY_USD is not read: the line stays the cap, and today's sets are no count.
   process.env.STUDY_SETS_MONTHLY_USD = "8";
   roomRow = { sets_usd: 10.5, today: 7 };
   try {
     const o = await call({ action: "plan", inputs: true });
-    assert.deepEqual([o.json.inputs.headroom.line, o.json.inputs.dailyLeft], [0, 0]);
+    assert.deepEqual([o.json.inputs.headroom.line, o.json.inputs.dailyLeft], [22.5, null]);
   } finally {
     delete process.env.STUDY_SETS_MONTHLY_USD;
   }
+  // Past the cap: 0, never negative.
+  roomRow = { sets_usd: 34, today: 0 };
+  const past = await call({ action: "plan", inputs: true });
+  assert.deepEqual([past.json.inputs.headroom.line, past.json.inputs.dailyLeft], [0, null]);
   // L's reads failing: those figures are null and the plan still answers.
   makingRows = "forbidden";
   shelfRows = "forbidden";
@@ -988,7 +997,7 @@ test("plan with inputs and section L 1: open and recent sets, the sets line and 
   const f = await call({ action: "plan", inputs: true });
   assert.equal(f.status, 200);
   assert.deepEqual([f.json.inputs.making, f.json.inputs.recent, f.json.inputs.headroom.line, f.json.inputs.dailyLeft], [null, null, null, null]);
-  assert.equal(f.json.inputs.headroom.group80, 23.19);
+  assert.equal(f.json.inputs.headroom.group80, 29.79);
 });
 
 // ═══ create with a set (practice sets, section L 1; design-practice §8.3, §8.6) ═══
@@ -997,16 +1006,18 @@ const SET_OPTIONS = { level: "custom", count: 3, parts: [0], styles: ["case"], d
 const L_SCHEMA = () => ({ ...REQUIRED_SCHEMA, Q: 2, L: 1 });
 const lCalls = () => log.filter((l) => /^\/rest\/v1\/(rpc\/study_(qset|qsets|lecture_making)|study_qset)/.test(l.path)).map((l) => l.path);
 
-test("create without a set takes today's path; with L installed it reads only the sets line, and past it is 402 sets_line (OD12)", async () => {
+test("create without a set takes today's path; with L installed it reads only the sets line (the month's cap since 8 Dec 2026), and past it is 402 sets_line", async () => {
   schemaAnswer = L_SCHEMA();
   const r = await call({ action: "create", options: SET_OPTIONS });
   assert.equal(r.status, 200);
   assert.equal(r.json.set, undefined);
   assert.equal(rpcs("study_request_create").length, 1);
   assert.deepEqual(lCalls(), ["/rest/v1/rpc/study_qset_room"], "one read of L: the line, never a set");
-  // The old screens (OD22) and rounds cannot write past the sets line either.
-  log = [];
+  // The old screens (OD22) and rounds cannot write past the sets line either: now the cap, not OD12's $12.
   roomRow = { sets_usd: 12, today: 0 };
+  assert.equal((await call({ action: "create", options: SET_OPTIONS })).status, 200, "past the old $12 line, under the cap");
+  log = [];
+  roomRow = { sets_usd: 33, today: 0 };
   const past = await call({ action: "create", options: SET_OPTIONS });
   assert.deepEqual([past.status, past.json], [402, { error: "sets_line" }]);
   assert.equal(rpcs("study_request_create").length, 0);
@@ -1017,7 +1028,7 @@ test("create without a set takes today's path; with L installed it reads only th
   assert.equal((await call({ action: "create", options: SET_OPTIONS })).status, 200);
 });
 
-test("create with a set: the lines checked, the set begun (5 a day, the $12 line, no focus), then its request through study_qset_attach", async () => {
+test("create with a set: the lines checked, the set begun (no count a day, the sets line at the month's cap, no focus), then its request through study_qset_attach", async () => {
   schemaAnswer = L_SCHEMA();
   roomRow = [{ sets_usd: 1.25, today: 2 }];
   const r = await call({ action: "create", options: SET_OPTIONS, set: { want: 3 } });
@@ -1028,10 +1039,11 @@ test("create with a set: the lines checked, the set begun (5 a day, the $12 line
     p_set: { title: "הרצאה לדוגמה · 3 שאלות", want: 3, options: { level: "custom", difficulty: "exam", types: ["case"], parts: [0] } },
     p_phase: null,
     p_force: false,
-    p_daily: 5,
-    p_line: 12,
+    p_daily: SETS_DAILY,
+    p_line: 33,
     p_key: KEY,
   });
+  assert.equal(SETS_DAILY, null, "no sets a day: study_qset_begin skips the count");
   assert.ok(!JSON.stringify(b.p_set).includes("טיפול"), "the focus stays in the request (the group sees it there), never on the set");
   const [a] = rpcs("study_qset_attach").map(args);
   assert.equal(a.p_set, QSET);
@@ -1088,10 +1100,12 @@ test("create with a set and stale points: 409 points stale (nothing begun) unles
   qsetRows = [{ id: QSET, lecture_id: LECTURE, state: "reading", want: 2, updated_at: fresh(), options: {} }];
   assert.equal((await call({ action: "create", options: { ...SET_OPTIONS, count: 40 }, set: { want: 3, id: QSET } })).status, 200);
   assert.equal(args(rpcs("study_qset_attach")[0]).p_request.count, 2);
-  // Past the line or the day: the line refuses the continuation, the day's count does not (this set is in it).
+  // Past the sets line (the month's cap) the continuation is refused; past the old $12 line or with 5 sets today it goes on.
   roomRow = { sets_usd: 0, today: 5 };
   assert.equal((await call({ action: "create", options: SET_OPTIONS, set: { want: 3, id: QSET } })).status, 200);
   roomRow = { sets_usd: 12, today: 0 };
+  assert.equal((await call({ action: "create", options: SET_OPTIONS, set: { want: 3, id: QSET } })).status, 200, "past the old $12 line, under the cap");
+  roomRow = { sets_usd: 33, today: 0 };
   assert.deepEqual((await call({ action: "create", options: SET_OPTIONS, set: { want: 3, id: QSET } })).json, { error: "sets_line" });
   roomRow = { sets_usd: 0, today: 0 };
   // Not reading any more, or read more than 10 minutes ago: 409 set not reading.
@@ -1173,32 +1187,51 @@ test("create with a set: an open set on the lecture is 409 already making with w
   assert.equal(args(rpcs("study_qset_begin").at(-1)!).p_force, true);
 });
 
-test("create with a set: 402 for each line (the group's 80%, the member's 40%, the sets line, the day's 5, too big for what is left, off)", async () => {
+test("create with a set: one budget: past the old 80%, 40%, $12 and 5-a-day lines it goes on; 402 for the month's cap, the sets line at the cap, too big for what is left, off", async () => {
   schemaAnswer = L_SCHEMA();
   const refused = async (code: string) => {
     log = [];
     const r = await call({ action: "create", options: SET_OPTIONS, set: { want: 3 } });
     assert.deepEqual([r.status, r.json], [402, { error: code }], code);
   };
-  groupSpent = 26.4;
+  const goesOn = async (what: string) => {
+    log = [];
+    const r = await call({ action: "create", options: SET_OPTIONS, set: { want: 3 } });
+    assert.equal(r.status, 200, what);
+    assert.equal(rpcs("study_qset_begin").length, 1, what);
+  };
+  // What each old line refused now goes on (decision of 8 Dec 2026).
+  groupSpent = 33 * 0.8 + 0.5;
+  await goesOn("the group past the old 80% line");
+  groupSpent = 3.21;
+  mySpent = 33 * 0.4 + 1;
+  await goesOn("the member past the old 40% share: nobody's share");
+  mySpent = 0.42;
+  roomRow = { sets_usd: 12, today: 0 };
+  await goesOn("the sets past the old $12 line");
+  roomRow = { sets_usd: 0, today: 5 };
+  await goesOn("a sixth set today: no count a day");
+  roomRow = { sets_usd: 0, today: 0 };
+  // The month's cap spent: 402 reserve, before the set is begun.
+  groupSpent = 33;
   await refused("reserve");
   assert.equal(rpcs("study_qset_begin").length, 0, "checked before the set is begun");
   groupSpent = 3.21;
-  roomRow = { sets_usd: 12, today: 0 };
+  // The sets line, now the month's cap.
+  roomRow = { sets_usd: 33, today: 0 };
   await refused("sets_line");
-  roomRow = { sets_usd: 0, today: 5 };
-  await refused("daily_limit");
-  // $26.40 − $25.50 = $0.90 left to the 80% line: under 3 × $0.04 + $1.00.
+  // $33 − $32.10 = $0.90 left to the cap: under 3 × $0.04 + $1.00.
   roomRow = { sets_usd: 0, today: 0 };
-  groupSpent = 25.5;
+  groupSpent = 32.1;
   await refused("too_big");
   assert.equal(rpcs("study_qset_begin").length, 0);
-  // $26.40 − $25.20 = $1.20: enough for $0.12 + $1.00.
-  groupSpent = 25.2;
+  // $33 − $31.80 = $1.20: enough for $0.12 + $1.00.
+  groupSpent = 31.8;
   assert.equal((await call({ action: "create", options: SET_OPTIONS, set: { want: 3 } })).status, 200);
   groupSpent = 3.21;
-  // The database's own refusals under its lock (a race past the reads above, or the switches).
-  for (const code of ["daily_limit", "sets_line", "off"]) {
+  // The database's own refusals under its lock (a race past the reads above, or the switches); with
+  // p_daily null it never counts the day, so its daily_limit cannot come.
+  for (const code of ["sets_line", "off"]) {
     beginAnswer = code;
     await refused(code);
   }
@@ -1365,14 +1398,13 @@ test("the router logs a 500 and a refused session (op, action, status, code), ne
   for (const secret of [TOKEN, LECTURE, "מה בודקים", USER]) assert.ok(!text.includes(secret), "no token, id or input in the log");
 });
 
-test("POLICY: practice 2.0's kinds are optional (80%), 40% a member, with daily limits; the writer and the solver keep theirs", async () => {
-  const { POLICY } = await import("./budget.js");
-  // aheadShare: the points read ahead go on to the cap (decision 4, bank.ts); a member's read stops at 80%.
-  assert.deepEqual(POLICY.points, { share: 0.8, memberShare: 0.4, daily: 20, dailyRef: "read", aheadShare: 1 });
-  assert.deepEqual(POLICY.style, { share: 0.8, memberShare: 0.4, daily: 10 });
-  assert.deepEqual(POLICY.reword, { share: 0.8, memberShare: 0.4, daily: 40 });
-  assert.deepEqual(POLICY.practice, { share: 0.8, memberShare: 0.4, daily: null });
-  assert.deepEqual(POLICY.solver, { share: 0.8, memberShare: 0.4, daily: null });
+test("POLICY: practice 2.0's kinds, the writer and the solver: one budget, each open to the month's cap (no 80% line, no member's share, no count a day)", () => {
+  // aheadShare: the points read ahead go on to the cap (decision 4, bank.ts); since 8 Dec 2026 a member's read does too.
+  assert.deepEqual(POLICY.points, { share: 1, memberShare: null, daily: null, dailyRef: "read", aheadShare: 1 });
+  assert.deepEqual(POLICY.style, { share: 1, memberShare: null, daily: null });
+  assert.deepEqual(POLICY.reword, { share: 1, memberShare: null, daily: null });
+  assert.deepEqual(POLICY.practice, { share: 1, memberShare: null, daily: null });
+  assert.deepEqual(POLICY.solver, { share: 1, memberShare: null, daily: null });
 });
 
 test("create: the database's refusals keep their codes; an empty answer is no request", async () => {

@@ -343,16 +343,13 @@ module.exports = {
       if (!text) return send(400, { error: "bad block" }), true;
       const hash = sha(text);
       const saved = db.aidDrafts.find((d) => d.lecture_id === l.id && d.part_idx === body.part && d.anchor === body.anchor && d.src_hash === hash);
-      const left = () => Math.max(0, 5 - db.wallReserves.filter((r) => r.kind === "mnemonic" && r.user === me).length);
+      // No count a day since 8 Dec 2026 (server/study/budget.ts: one month, one line): left is null.
+      const left = () => null;
       res.writeHead(200, { "content-type": "text/plain; charset=utf-8" });
       res.write("​");
       if (saved) {
         log.answer = "saved";
         res.end(JSON.stringify({ t: "saved", id: saved.id, fact: saved.fact, slides: saved.slides, drafts: saved.drafts, left: left() }) + "\n");
-        return true;
-      }
-      if (left() === 0) {
-        res.end("\n\u0000ERROR daily_limit");
         return true;
       }
       db.wallReserves.push({ kind: "mnemonic", ref: `${body.part}.${body.anchor}`, user: me, key: "server-key" });

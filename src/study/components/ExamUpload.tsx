@@ -450,7 +450,7 @@ export default function ExamUpload({ route, ctx }: ScreenProps<"exams">) {
       ) : null}
       {/* The limit and the timing only (decision 1: nothing about where the exam goes; no price). The limit is each member's own. */}
       <p className="a-small a-muted x-cost-note">
-        {`אפשר להתחיל עד 3 מבחנים ביום, לכל מי שבקבוצה בנפרד. ההעתקה לוקחת לרוב 10–20 דקות${writingHelp().serverWrites ? ", ואפשר לסגור את הטלפון אחרי שכל הדפים עלו." : "."}`}
+        {`ההעתקה לוקחת לרוב 10–20 דקות${writingHelp().serverWrites ? ", ואפשר לסגור את הטלפון אחרי שכל הדפים עלו." : "."}`}
       </p>
       <StickyActions>
         <button type="button" className="a-btn primary wide" disabled={sending || reading} onClick={() => void upload()}>

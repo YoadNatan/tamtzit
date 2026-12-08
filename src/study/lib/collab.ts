@@ -407,11 +407,18 @@ export function shareAnswer(c: { lectureId: string; part: number; anchor: number
   return addComment({ lecture_id: c.lectureId, part_idx: c.part, anchor: c.anchor, quote: c.quote, kind: "answer", body: `**שאלה:** ${c.q}\n\n${c.a}`.slice(0, 4000) });
 }
 
-/** How many questions to "לשאול" the member has left today (20 a day). */
-export async function asksLeft(groupId: string): Promise<number> {
+/** Questions to "לשאול" a member may ask in a day: none counted since 8 Dec
+ *  2026 (server/study/budget.ts: one month, one line). A number here (and in
+ *  the server's POLICY.ask.daily) brings "נשארו היום" back. */
+export const DAILY_ASKS: number | null = null;
+
+/** How many questions to "לשאול" the member has left today, or null when
+ *  there is no count a day (no call then). */
+export async function asksLeft(groupId: string): Promise<number | null> {
+  if (DAILY_ASKS === null) return null;
   const { data, error } = await client().rpc("study_my_uses_today", { p_group: groupId, p_kind: "ask", p_ref: "answer" });
   if (error) fail(error);
-  return Math.max(0, 20 - Number(data ?? 0));
+  return Math.max(0, DAILY_ASKS - Number(data ?? 0));
 }
 
 /** The lecture's recording, when section W has one ready (else none, also

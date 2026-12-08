@@ -193,11 +193,12 @@ async function roomFor(sb: Sb, e: { group_id: string; kind: string }, worstUsd: 
   if (error) throw new HttpError(error.message === "forbidden" ? 403 : 500, error.message);
   const room = (Array.isArray(data) ? data[0] : data) as { sheets_on?: boolean; sheets_usd?: unknown; spent_usd?: unknown } | null;
   if (!room) throw new HttpError(500, "no room");
-  if (e.kind === "sheet") {
-    if (room.sheets_on !== true) throw new HttpError(403, "off");
-    if (worstUsd > sheetsMonthlyCap() - Number(room.sheets_usd ?? 0)) throw new HttpError(402, "sheets_cap");
-  }
+  if (e.kind === "sheet" && room.sheets_on !== true) throw new HttpError(403, "off");
+  // The month first: since 8 Dec 2026 the sheets line is the whole cap
+  // (budget.ts), so it stops a sheet only when the holds of sheets still
+  // reading fill what the month has left.
   if (worstUsd > monthlyCap() * POLICY.exam.share - Number(room.spent_usd ?? 0)) throw new HttpError(402, "budget");
+  if (e.kind === "sheet" && worstUsd > sheetsMonthlyCap() - Number(room.sheets_usd ?? 0)) throw new HttpError(402, "sheets_cap");
 }
 
 /** One solve unit's worst case by reader: the hold's prices for O 2's check
@@ -327,7 +328,7 @@ export async function sheetGate(
   if (o.priceUsd > SHEET_CONFIRM_USD && !o.confirmed) throw new HttpError(409, "confirm");
   const size = { pages: o.pages, keyPages: o.keyPages, keySource: e.key_source };
   const worstUsd = o.reader === "sheet" ? sheetHoldUsd(size, "sheet", o.models?.sheet ?? SHEET_MODEL, sheetPrompts()) : sheetHoldUsd(size, "exam", o.models?.exam ?? MODEL, examPrompts());
-  if (worstUsd > sheetsMonthlyCap() - Number(room.sheets_usd ?? 0)) throw new HttpError(402, "sheets_cap");
   if (worstUsd > monthlyCap() * POLICY.exam.share - Number(room.spent_usd ?? 0)) throw new HttpError(402, "budget");
+  if (worstUsd > sheetsMonthlyCap() - Number(room.sheets_usd ?? 0)) throw new HttpError(402, "sheets_cap");
   return { worstUsd };
 }

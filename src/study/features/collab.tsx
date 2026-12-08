@@ -111,7 +111,8 @@ export function useLectureK(lc: LectureCtx): LectureExt {
   };
 }
 
-/** Questions left today for "לשאול" (the library's "נשארו היום 18"), or null while unknown. */
+/** Questions left today for "לשאול" (the library's "נשארו היום 18"), or null while unknown
+ *  or not counted (lib/collab.ts's DAILY_ASKS null). */
 export function useAsksLeft(ctx: Ctx): number | null {
   const [left, setLeft] = useState<number | null>(null);
   useEffect(() => {

@@ -514,14 +514,16 @@ function planOf(db, P, lectureId, o) {
         readUsd: stale.length ? 0.14 : 0, questionsUsd: round2(total * 0.025), solverUsd: round2(total * 0.005), totalUsd: round2((stale.length ? 0.14 : 0) + total * 0.025), perQuestionUsd: 0.025,
         levels: { focused: round2(sum("focused") * 0.025), full: round2(sum("full") * 0.025), deep: round2(sum("deep") * 0.025) }, rewordUsd: 0.03, styleUsd: 0.01,
       },
-      spent: { groupUsd: db.spent, mineUsd: db.mySpent, capUsd: db.budgetUsd, share: 0.8, memberShare: 0.4 },
+      // As server/study/budget.ts's POLICY.practice since 8 Dec 2026: one month, one line (no 80% line, no member's share).
+      spent: { groupUsd: db.spent, mineUsd: db.mySpent, capUsd: db.budgetUsd, share: 1, memberShare: null },
     },
   };
 }
 
 /** Action "plan" with inputs (practice sets, shared/study/practice2.ts PlanInputs): the
  *  lecture's current points, the bank's coverage, its size, what the member has not
- *  answered, the headroom to the 80% line and the 40% share; P.inputs overrides any of it. */
+ *  answered, the headroom to the month's cap (group80; no member's share since 8 Dec 2026:
+ *  member40 null, as the server's); P.inputs overrides any of it. */
 function inputsOf(db, P, lectureId, me, stale) {
   const points = P.points.filter((x) => x.lecture_id === lectureId).map((x) => ({ id: x.id, part_idx: x.part_idx, n: x.n, kind: x.kind, red_flag: !!x.red_flag, weight: x.weight }));
   const active = P.questions.filter((q) => q.lecture_id === lectureId && !q.retired_at);
@@ -534,7 +536,7 @@ function inputsOf(db, P, lectureId, me, stale) {
     free: active.filter((q) => !answered.has(q.id)).length,
     making: null,
     recent: null,
-    headroom: { group80: Math.max(0, round2(cap * 0.8 - db.spent)), member40: Math.max(0, round2(cap * 0.4 - db.mySpent)), line: null },
+    headroom: { group80: Math.max(0, round2(cap - db.spent)), member40: null, line: null },
     dailyLeft: null,
     perQuestionUsd: 0.04,
     readUsd: stale.length ? 0.14 : 0,

@@ -206,10 +206,12 @@ const room = (line: number, spent: number) => Math.max(0, Math.floor((line - spe
 
 /** "סט חדש"'s planning inputs (PlanInputs; docs/study/sets.md): the points
  *  and their coverage, the bank's size, what the member can solve for free,
- *  the headroom to the 80% line and the member's 40% share, and the prices;
- *  with section L 1, the open and recent sets on the lecture, the headroom
- *  to the sets line and the day's sets left. A figure that cannot be read
- *  is null: the screen decides without it. */
+ *  the headroom to the month's cap (group80: POLICY.practice.share is 1
+ *  since 8 Dec 2026) and the member's share (member40: null, no share), and
+ *  the prices; with section L 1, the open and recent sets on the lecture,
+ *  the headroom to the sets line (the month's cap too) and the day's sets
+ *  left (null: SETS_DAILY). A figure that cannot be read is null: the
+ *  screen decides without it. */
 async function planInputs(
   sb: SupabaseClient,
   o: {
@@ -267,7 +269,7 @@ async function planInputs(
     const r = roomOf(roomRes);
     if (r) {
       line = room(setsMonthlyCap(), r.setsUsd);
-      dailyLeft = Math.max(0, SETS_DAILY - r.today);
+      dailyLeft = SETS_DAILY === null ? null : Math.max(0, SETS_DAILY - r.today);
     }
   }
   const cap = monthlyCap();
@@ -280,7 +282,7 @@ async function planInputs(
     recent,
     headroom: {
       group80: o.groupUsd === null ? null : room(cap * POLICY.practice.share, o.groupUsd),
-      member40: o.mineUsd === null ? null : room(cap * (POLICY.practice.memberShare ?? 0), o.mineUsd),
+      member40: o.mineUsd === null || POLICY.practice.memberShare === null ? null : room(cap * POLICY.practice.memberShare, o.mineUsd),
       line,
     },
     dailyLeft,
@@ -565,12 +567,13 @@ async function setHeadroom(sb: SupabaseClient, groupId: string, expectedUsd: num
   const cap = monthlyCap();
   const r = roomOf(roomRes);
   const group80 = spent.error ? null : room(cap * POLICY.practice.share, Number(spent.data));
-  const member40 = mine.error ? null : room(cap * (POLICY.practice.memberShare ?? 0), Number(mine.data));
+  const share = POLICY.practice.memberShare;
+  const member40 = mine.error || share === null ? null : room(cap * share, Number(mine.data));
   const line = r ? room(setsMonthlyCap(), r.setsUsd) : null;
   if (group80 !== null && group80 <= 0) throw new HttpError(402, "reserve");
   if (member40 !== null && member40 <= 0) throw new HttpError(402, "member_share");
   if (line !== null && line <= 0) throw new HttpError(402, "sets_line");
-  if (daily && r && r.today >= SETS_DAILY) throw new HttpError(402, "daily_limit");
+  if (daily && r && SETS_DAILY !== null && r.today >= SETS_DAILY) throw new HttpError(402, "daily_limit");
   const known = [group80, member40, line].filter((x): x is number => x !== null);
   if (known.length && Math.min(...known) < expectedUsd + SET_MARGIN_USD) throw new HttpError(402, "too_big");
 }

@@ -43,8 +43,9 @@ npm run dev                  # http://localhost:5173/
 - סודות, בשרת בלבד: `ANTHROPIC_API_KEY`, `STUDY_WORKER_KEY` (אותו ערך כמו
   סוד ה-Vault `study_worker_key`). לחבילות שעוד לא נבנו: `SEND_EMAIL_HOOK_SECRET`,
   `STUDY_TRANSCRIBE_KEY`.
-- הגדרה: `STUDY_MONTHLY_USD` (התקציב החודשי בדולרים; המאושר 33),
-  `STUDY_SETS_MONTHLY_USD` (התקרה החודשית של סטי התרגול; המאושרת 12).
+- הגדרה: `STUDY_MONTHLY_USD` (התקציב החודשי בדולרים, המגבלה היחידה; המאושר 80).
+  אין יותר תקרות לפי פיצ׳ר, חלק אישי או מגבלה יומית
+  ([`docs/study/DECISIONS-2026-12-08.md`](docs/study/DECISIONS-2026-12-08.md)).
 - דגלי שחרור `VITE_STUDY_*`: הרשימה ב-[`.env.example`](.env.example).
   רק ב-Production, ואחרי שינוי Redeploy.
 
@@ -175,8 +176,7 @@ the page's build stamp, an old `/study/` link, `/api/study/health` and
 | `VITE_STUDY_SUPABASE_URL`, `VITE_STUDY_SUPABASE_ANON_KEY` | build and server | optional: the app in its own Supabase project |
 | `ANTHROPIC_API_KEY` | server | **secret** |
 | `STUDY_WORKER_KEY` | server | **secret**, 32+ characters, the same value as the Vault secret `study_worker_key` |
-| `STUDY_MONTHLY_USD` | server | the monthly budget in dollars (approved 33; 33 when unset) |
-| `STUDY_SETS_MONTHLY_USD` | server | practice sets' monthly line in dollars (approved 12; 12 when unset; [`docs/study/sets.md`](docs/study/sets.md)) |
+| `STUDY_MONTHLY_USD` | server | the monthly budget in dollars, the only spending limit (approved 80; 33 when unset; [`docs/study/DECISIONS-2026-12-08.md`](docs/study/DECISIONS-2026-12-08.md)). `STUDY_SETS_MONTHLY_USD`, `STUDY_CHAT_MONTHLY_USD`, `STUDY_SHEETS_MONTHLY_USD` and `STUDY_SIMILAR_MONTHLY_USD` are no longer read |
 | `SEND_EMAIL_HOOK_SECRET`, `STUDY_TRANSCRIBE_KEY` | server | **secret**; for packages not built yet |
 | `OPENAI_API_KEY`, `GEMINI_API_KEY`, `OPENROUTER_API_KEY` | server, **Production only** | **secret**, marked Sensitive; other providers' models for routes and "השוואת מודלים" ([`docs/study/models.md`](docs/study/models.md); set them per [`docs/study/RELEASE-Y2.md`](docs/study/RELEASE-Y2.md): a prepaid limit first, a billing-enabled Google project; OpenRouter's account blocking providers that keep data and providers in China); unset, every key stays on Claude. `/api/study/health`'s `providers` says which are set (booleans only) |
 | `STUDY_VAPID_PUBLIC`, `STUDY_VAPID_SUBJECT` | server, **Production only** | notifications' push key (public) and its subject, `https://<the app's address>`; made with `node tools/vapid-keys.mjs` ([`docs/study/RELEASE-R1.md`](docs/study/RELEASE-R1.md)) |

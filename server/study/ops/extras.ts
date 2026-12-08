@@ -18,8 +18,8 @@ import type { Op } from "./types.js";
  *  2. the lecture (404 when hidden) and the paragraph the trap is on (the
  *     part's block at its anchor, else the quote she kept; at most 2,000
  *     characters);
- *  3. one reservation (kind "trap_check", ref the draft, 5 a day: 429
- *     "daily_limit"), one structured call (effort medium, max_tokens 2,500,
+ *  3. one reservation (kind "trap_check", ref the draft; no count a day
+ *     since 8 Dec 2026, budget.ts), one structured call (effort medium, max_tokens 2,500,
  *     system TRAP_CHECK_SYSTEM then the lecture, cached; the verdict's
  *     schema), stopped 120 s after the function started and settled in
  *     run()'s `finally`, a failed or stopped call too;

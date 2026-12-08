@@ -291,9 +291,10 @@ test("trap_check: the draft, one reservation, one call, one settle; checked and 
   const r = JSON.parse(restCalls("/rest/v1/rpc/study_reserve")[0].body);
   assert.deepEqual(
     { kind: r.p_kind, ref: r.p_ref, lecture: r.p_lecture, group: r.p_group, daily: r.p_daily, share: r.p_share, member: r.p_member_share, key: r.p_key },
-    { kind: "trap_check", ref: DRAFT, lecture: LECTURE, group: GROUP, daily: POLICY.trap_check.daily, share: 0.8, member: 0.4, key: KEY },
+    { kind: "trap_check", ref: DRAFT, lecture: LECTURE, group: GROUP, daily: POLICY.trap_check.daily, share: POLICY.trap_check.share, member: POLICY.trap_check.memberShare, key: KEY },
   );
-  assert.equal(DAILY_TRAP_CHECKS, 5);
+  assert.deepEqual([r.p_daily, r.p_share, r.p_member_share], [null, 1, null], "one budget: no checks a day, the month's cap, nobody's share");
+  assert.equal(DAILY_TRAP_CHECKS, POLICY.trap_check.daily);
   assert.ok(r.p_estimate > 0.01 && r.p_estimate < 0.1, `about the screen's ≈ $0.03: ${r.p_estimate}`);
   const body = JSON.parse(modelCalls()[0].body) as Record<string, any>;
   assert.equal(body.model, MODEL);
@@ -343,11 +344,11 @@ test("trap_check: another member's draft or none is 404, a passed one 409, both 
   assert.equal(modelCalls().length, 0);
 });
 
-test("trap_check: the day's 5 checks (429) and the budget (402) refuse before the call", async () => {
-  db.reserve.push({ status: 400, body: pgError("daily_limit") });
-  assert.deepEqual(await answer(await check()), { status: 429, body: { error: "daily_limit" } });
-  db.reserve.push({ status: 400, body: pgError("member_share") });
-  assert.deepEqual(await answer(await check()), { status: 402, body: { error: "member_share" } });
+test("trap_check: the month's cap (402 budget) and the kind's switch (403 off) refuse before the call", async () => {
+  db.reserve.push({ status: 400, body: pgError("budget") });
+  assert.deepEqual(await answer(await check()), { status: 402, body: { error: "budget" } });
+  db.reserve.push({ status: 400, body: pgError("off") });
+  assert.deepEqual(await answer(await check()), { status: 403, body: { error: "off" } });
   assert.equal(modelCalls().length, 0);
   assert.equal(restCalls("/rest/v1/rpc/study_trap_checked").length, 0);
 });

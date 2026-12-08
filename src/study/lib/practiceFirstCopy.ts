@@ -31,8 +31,8 @@ export const PF = {
   ok: "הבנתי",
 } as const;
 
-/** The day's sets used up (`n`: lib/practiceFirst.ts's DAILY_SETS). */
-export const dailyLine = (n: number): string => `יצרת היום ${n} סטים. אפשר ליצור עוד מחר.`;
+/** The day's sets used up (`n`: lib/practiceFirst.ts's DAILY_SETS; null: no count a day). */
+export const dailyLine = (n: number | null): string => (n === null ? "אפשר ליצור עוד סטים מחר." : `יצרת היום ${n} סטים. אפשר ליצור עוד מחר.`);
 export const free = (n: number): string => `לתרגל ${questionsWord(n)} · בחינם`;
 export const doneToday = (n: number): string => `ענית היום על ${questionsWord(n)} מההרצאה.`;
 export const cover = (p: number): string => `${p}% מההרצאה מכוסה בבנק`;

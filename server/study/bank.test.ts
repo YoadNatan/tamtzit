@@ -160,10 +160,12 @@ const kick = (body: unknown, auth = `Bearer ${KEY}`) =>
 const rpcs = (name: string) => log.filter((l) => l.who === "rest" && l.path === `/rest/v1/rpc/${name}`);
 const modelCalls = () => log.filter((l) => l.who === "anthropic");
 
-test("work.ts's bank branch needs section B (OP_SCHEMA.bank); a member's read stops at 80% of the cap, the read ahead goes on to the cap (decision 4)", () => {
+test("work.ts's bank branch needs section B (OP_SCHEMA.bank); a member's read and the read ahead both go on to the cap (decision 4; one budget)", () => {
   assert.deepEqual(OP_SCHEMA.bank, { B: 1 });
-  assert.equal(POLICY.points.share, 0.8);
+  assert.equal(POLICY.points.share, 1, "no 80% line: a member's read reaches the cap");
   assert.equal(POLICY.points.aheadShare, 1);
+  assert.equal(POLICY.points.memberShare, null, "nobody's share");
+  assert.equal(POLICY.points.daily, null, "no reads a day");
   assert.equal(AHEAD_REF, "ahead");
 });
 

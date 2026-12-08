@@ -781,11 +781,11 @@ const SMALL = { width: 360, height: 640 };
       if (flags.courses) {
         const all = (k) => (said[COURSE_SCREENS[k]] ?? []).join(" | ");
         check("the library's ? has the course link step", said["/?v=library"].some((t) => t.includes("לוחצים על שם הקורס, ונפתח העמוד שלו")), said["/?v=library"].join(" | "));
-        check("the course page's ?: what is free, what counts, who sees a change", /בחינם/.test(all("course")) && /במכסה היומית/.test(all("course")) && /לכל הקבוצה/.test(all("course")) && said[COURSE_SCREENS.course].length >= 5, all("course"));
+        check("the course page's ?: what is free, what counts, who sees a change", /בחינם/.test(all("course")) && /בתקציב החודשי/.test(all("course")) && /לכל הקבוצה/.test(all("course")) && said[COURSE_SCREENS.course].length >= 5, all("course"));
         check("the batch's ?: never ״יצירת סיכום״, says what each file becomes", !/יצירת סיכום/.test(all("many") + all("manyLib")) && /בשם של הקובץ/.test(all("many")) && /הקורס שאליו/.test(all("manyLib")), `${all("many")} || ${all("manyLib")}`);
         if (flags.exams) {
           // ExamUpload's three steps, or (VITE_STUDY_SHEETS, a page picked) SheetUpload's five: the zone, the pages, the kind, the answers, the button.
-          check("the exam upload's ?: its limit (or its pages and time), no price, nothing about where the exam goes", /עד 3 מבחנים ביום|כמה עמודים וכמה זמן/.test(all("upload")) && !/\$|המחיר/.test(all("upload")) && !/לאן|נשמר|לא יוצא|פרטיות/.test(all("upload")) && said[COURSE_SCREENS.upload].length === (flags.sheets ? 5 : 3), all("upload"));
+          check("the exam upload's ?: what the button does (or its pages and time), no count a day, no price, nothing about where the exam goes", /מעלה את המבחן לקבוצה|כמה עמודים וכמה זמן/.test(all("upload")) && !/ביום/.test(all("upload")) && !/\$|המחיר/.test(all("upload")) && !/לאן|נשמר|לא יוצא|פרטיות/.test(all("upload")) && said[COURSE_SCREENS.upload].length === (flags.sheets ? 5 : 3), all("upload"));
           const rv = said[COURSE_SCREENS.review];
           // With the sheet reader's forms (VITE_STUDY_SHEETS_FORMS) two steps follow the mark's: ״לתקן טקסט״ (its change
           // is the whole group's too) and adding a question that was not copied.
@@ -798,7 +798,7 @@ const SMALL = { width: 360, height: 640 };
           check("the simulation's ?: free, and the clock goes on", /בחינם/.test(all("mock")) && /ממשיך/.test(all("mock")), all("mock"));
           check("the exams' segment ?: the past exams' step", /מבחן משנים קודמות/.test(all("seg")), all("seg"));
         }
-        if (flags.ask) check("the course question's ?: what counts, and that it stays on this phone", /במכסה היומית/.test(all("ask")) && /במכשיר הזה/.test(all("ask")), all("ask"));
+        if (flags.ask) check("the course question's ?: what counts, and that it stays on this phone", /בתקציב החודשי/.test(all("ask")) && !/במכסה היומית/.test(all("ask")) && /במכשיר הזה/.test(all("ask")), all("ask"));
         // Help: the status line, and "סימולציה" with the course walk to the course page's actions (no STOP on the way).
         await mp.goto(`${mock.base}/?v=help`);
         const box = mp.locator("#howto input");

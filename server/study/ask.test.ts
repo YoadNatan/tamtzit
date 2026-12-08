@@ -858,7 +858,11 @@ test("op, one lecture: reserved (ask/answer, the key) before the call, settled a
     ANSWER_1,
   );
   const done = lines[lines.length - 1];
-  assert.deepEqual(done, { t: "done", stop: "end_turn", badTags: [], model: MODEL, left: DAILY_ASKS - 3, sig: hex(LECTURE_A, u, ANSWER_1), unsettled: 0 });
+  // One budget: no asks a day, so no count left and none read.
+  assert.equal(DAILY_ASKS, POLICY.ask.daily);
+  assert.equal(DAILY_ASKS, null);
+  assert.deepEqual(done, { t: "done", stop: "end_turn", badTags: [], model: MODEL, left: null, sig: hex(LECTURE_A, u, ANSWER_1), unsettled: 0 });
+  assert.equal(restCalls("/rest/v1/rpc/study_my_uses_today").length, 0, "no day's count read");
   // The ledger: one reservation before the model call, one settle after it.
   const order = log.filter((l) => l.path === "/rest/v1/rpc/study_reserve" || l.who === "anthropic" || l.path === "/rest/v1/rpc/study_settle").map((l) => l.who === "anthropic" ? "model" : l.path.split("_").pop());
   assert.deepEqual(order, ["reserve", "model", "settle"]);
@@ -874,11 +878,12 @@ test("op, one lecture: reserved (ask/answer, the key) before the call, settled a
       p_cap: 33,
       p_share: POLICY.ask.share,
       p_member_share: POLICY.ask.memberShare,
-      p_daily: 20,
+      p_daily: POLICY.ask.daily,
       p_daily_ref: "answer",
       p_key: KEY,
     },
   );
+  assert.deepEqual([r.p_share, r.p_member_share, r.p_daily], [1, null, null], "the month's cap alone");
   assert.ok(r.p_estimate > 0.05 && r.p_estimate < 1, String(r.p_estimate));
   const s = JSON.parse(restCalls("/rest/v1/rpc/study_settle")[0].body);
   assert.equal(s.p_id, 41);
@@ -1213,17 +1218,21 @@ test("op, course: no route call; the context line first, then one answer reserve
     badTags: [],
     badCites: ["2·9"],
     model: MODEL,
-    left: DAILY_ASKS - 3,
+    left: null,
     sig: hex(`course:${COURSE}`, u, COURSE_ANSWER),
     unsettled: 0,
   });
+  assert.equal(restCalls("/rest/v1/rpc/study_my_uses_today").length, 0, "no asks a day: no count read");
   // One model call, no routing: reserve, model, settle.
   const order = log
     .filter((l) => l.who === "anthropic" || l.path === "/rest/v1/rpc/study_reserve" || l.path === "/rest/v1/rpc/study_settle")
     .map((l) => (l.who === "anthropic" ? "model" : l.path.split("_").pop()));
   assert.deepEqual(order, ["reserve", "model", "settle"]);
   const r = JSON.parse(restCalls("/rest/v1/rpc/study_reserve")[0].body);
-  assert.deepEqual([r.p_group, r.p_lecture, r.p_kind, r.p_ref, r.p_daily, r.p_key], [GROUP, null, "ask", "answer", 20, KEY]);
+  assert.deepEqual(
+    [r.p_group, r.p_lecture, r.p_kind, r.p_ref, r.p_share, r.p_member_share, r.p_daily, r.p_key],
+    [GROUP, null, "ask", "answer", POLICY.ask.share, POLICY.ask.memberShare, POLICY.ask.daily, KEY],
+  );
   assert.ok(r.p_estimate > 0.05 && r.p_estimate < 1, String(r.p_estimate));
   const settled = JSON.parse(restCalls("/rest/v1/rpc/study_settle")[0].body);
   assert.deepEqual([typeof settled.p_id, settled.p_model, settled.p_key], ["number", MODEL, KEY]);
@@ -1270,9 +1279,9 @@ test("op, course: another group's (or a merged) course is 404; no lectures 404; 
   const unready = await askCourse();
   assert.deepEqual([unready.status, await unready.json()], [409, { error: "no summaries" }]);
   db.sectionsB = [{ idx: 0, title: "Examplazole", gen: 1, markdown: "Examplazole מעכב Fakease. [ש' 1]", status: "ready" }];
-  db.reserve = [pgError("daily_limit")];
+  db.reserve = [pgError("budget")];
   const limited = await askCourse();
-  assert.deepEqual([limited.status, await limited.json()], [429, { error: "daily_limit" }]);
+  assert.deepEqual([limited.status, await limited.json()], [402, { error: "budget" }], "the month's cap (no asks a day to run out of)");
   assert.equal(modelCalls().length, 0);
 });
 

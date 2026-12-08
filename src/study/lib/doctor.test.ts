@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { before, test } from "node:test";
+import { POLICY } from "../../../server/study/budget";
 import type { Chip, NumberedLecture } from "./doctor";
 import { actLine, DOCTOR_FAIL_CODES, doctorFail, DR, keyLine, leftLine, memoryLine, removeLabel } from "./doctorCopy";
 import { fabHidden, routeChips } from "./doctorPlace";
@@ -160,8 +161,10 @@ test("an error's code: fetch's own failures are ״network״, the server's codes 
   assert.equal(D.codeOf(null), "");
 });
 
-test("the day's line counts messages, never money; the refusals say when the doctor is back", () => {
-  assert.equal(D.DAILY, 40);
+test("no day's count (one budget): DAILY is the server's, none, and nothing is read; a day's line would count messages, never money; the refusals say when the doctor is back", async () => {
+  assert.equal(D.DAILY, null);
+  assert.equal(D.DAILY, POLICY.chat.daily, "the server's count a day");
+  assert.equal(await D.chatsLeft("g"), null, "not counted: no line, and no read (no Supabase here)");
   assert.equal(leftLine(40), "נשארו היום 40 הודעות");
   assert.equal(leftLine(2), "נשארו היום 2 הודעות");
   assert.equal(leftLine(1), "נשארה היום הודעה אחת");

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
+import { POLICY } from "../../../server/study/budget";
 import type { Section } from "./api";
 import type { Edit, Turn } from "./collab";
 import type { Corrections } from "./correctionsStore";
@@ -195,4 +196,10 @@ test("the conversation stays on this phone: 14 days, 30 turns, and nothing break
   assert.deepEqual(K.loadThread(key), [], "private mode: an empty conversation");
   assert.doesNotThrow(() => K.saveThread(key, [turn(1)]));
   delete (globalThis as { localStorage?: unknown }).localStorage;
+});
+
+test("no asks a day (one budget, 8 Dec 2026): DAILY_ASKS is the server's, none, and asksLeft reads nothing", async () => {
+  assert.equal(K.DAILY_ASKS, null);
+  assert.equal(K.DAILY_ASKS, POLICY.ask.daily, "the server's count a day");
+  assert.equal(await K.asksLeft("g"), null, "no count, so no call (no Supabase here)");
 });

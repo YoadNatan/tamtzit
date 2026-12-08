@@ -457,7 +457,9 @@ test("op: reserved (mnemonic, <part>.<anchor>, the key) before the call, settled
     lines.map((l) => l.t),
     ["m", "skip", "m", "m", "skip", "done"],
   );
-  assert.deepEqual(lines[lines.length - 1], { t: "done", made: 3, rejected: 2, left: DAILY_MNEMONICS - 4, stop: "end_turn", unsettled: 0 });
+  // One budget: no drafts a day, so no count left.
+  assert.equal(DAILY_MNEMONICS, POLICY.mnemonic.daily);
+  assert.deepEqual(lines[lines.length - 1], { t: "done", made: 3, rejected: 2, left: null, stop: "end_turn", unsettled: 0 });
   const order = log
     .filter((l) => l.who === "anthropic" || l.path === "/rest/v1/rpc/study_reserve" || l.path === "/rest/v1/rpc/study_settle")
     .map((l) => (l.who === "anthropic" ? "model" : l.path.split("_").pop()));
@@ -474,16 +476,16 @@ test("op: reserved (mnemonic, <part>.<anchor>, the key) before the call, settled
       p_cap: 33,
       p_share: POLICY.mnemonic.share,
       p_member_share: POLICY.mnemonic.memberShare,
-      p_daily: POLICY.mnemonic.daily, // 5 a day (review F-19)
+      p_daily: POLICY.mnemonic.daily, // no count a day since 8 Dec 2026 (review F-19's 5 are gone)
       p_daily_ref: null,
       p_key: KEY,
     },
   );
+  assert.deepEqual([r.p_share, r.p_member_share, r.p_daily], [1, null, null], "the month's cap alone");
   assert.ok(r.p_estimate > 0.09 && r.p_estimate < 0.2, String(r.p_estimate));
   const s = JSON.parse(calls("/rest/v1/rpc/study_settle")[0].body);
   assert.deepEqual([s.p_id, s.p_key, s.p_model], [77, KEY, MODEL]);
-  const uses = JSON.parse(calls("/rest/v1/rpc/study_my_uses_today")[0].body);
-  assert.deepEqual(uses, { p_group: GROUP, p_kind: "mnemonic", p_ref: null });
+  assert.equal(calls("/rest/v1/rpc/study_my_uses_today").length, 0, "no day's count read");
   // The request: the paragraph and its slide only.
   const b = JSON.parse(modelCalls()[0].body);
   assert.deepEqual(b.system, [{ type: "text", text: MNEMONIC_SYSTEM }]);
@@ -516,7 +518,7 @@ test("op: the part must be ready, of the same generation, and the block one an a
   assert.equal(modelCalls().length, 0);
 });
 
-test("op: the budget's refusals answer before the stream; POLICY's daily limit", async () => {
+test("op: the budget's refusals answer before the stream, each with its code", async () => {
   for (const [code, status] of [
     ["daily_limit", 429],
     ["reserve", 402],
@@ -541,14 +543,14 @@ test("op: a refusal with no aid shown is settled, then thrown; with aids shown i
   anthropicReplies.push(reply([GOOD[0]], "refusal"));
   const r2 = await readStream(await aids({ lectureId: LECTURE, part: 0, anchor: PARA, gen: 2 }));
   assert.equal(r2.error, null);
-  assert.deepEqual(r2.lines[r2.lines.length - 1], { t: "done", made: 1, rejected: 0, left: DAILY_MNEMONICS - 4, stop: "refusal", unsettled: 0 });
+  assert.deepEqual(r2.lines[r2.lines.length - 1], { t: "done", made: 1, rejected: 0, left: null, stop: "refusal", unsettled: 0 });
 });
 
 test("op: every aid refused by the checks still ends with done (made 0) and is settled", async () => {
   anthropicReplies.push(reply(HOSTILE.map(([m]) => m)));
   const r = await readStream(await aids({ lectureId: LECTURE, part: 0, anchor: PARA, gen: 2 }));
   assert.equal(r.error, null);
-  assert.deepEqual(r.lines[r.lines.length - 1], { t: "done", made: 0, rejected: 5, left: DAILY_MNEMONICS - 4, stop: "end_turn", unsettled: 0 });
+  assert.deepEqual(r.lines[r.lines.length - 1], { t: "done", made: 0, rejected: 5, left: null, stop: "end_turn", unsettled: 0 });
   assert.equal(JSON.parse(calls("/rest/v1/rpc/study_reserve")[0].body).p_ref, `0.${PARA}`);
   assert.equal(calls("/rest/v1/rpc/study_settle").length, 1);
 });

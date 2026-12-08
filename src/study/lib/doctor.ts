@@ -36,8 +36,10 @@ export type DoctorOpen = { chips?: Chip[]; mode?: Mode; act?: Act; text?: string
 /** The most chips one message takes (the server's CHAT_LIMITS.chips), and its text. */
 export const MAX_CHIPS = 4;
 export const MAX_TEXT = 1000;
-/** Messages a day to the doctor (the server's POLICY.chat.daily). */
-export const DAILY = 40;
+/** Messages a day to the doctor (the server's POLICY.chat.daily): none
+ *  counted since Yoad's decision of 8 Dec 2026 (one month, one line), so
+ *  there is no day's line; a number brings it back. */
+export const DAILY: number | null = null;
 
 function client() {
   if (!sb) throw new Error("not-configured");
@@ -318,8 +320,9 @@ export async function chatQuestions(group: string, rows: MessageRow[]): Promise<
 
 /* ── The day's line ── */
 
-/** Messages left today (40 a day), or null while unknown. */
-export async function chatsLeft(group: string): Promise<number> {
+/** Messages left today, or null when they are not counted (DAILY null). */
+export async function chatsLeft(group: string): Promise<number | null> {
+  if (DAILY === null) return null;
   const { data, error } = await client().rpc("study_my_uses_today", { p_group: group, p_kind: "chat", p_ref: "answer" });
   if (error) fail(error);
   return Math.max(0, DAILY - Number(data ?? 0));

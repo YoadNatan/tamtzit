@@ -275,8 +275,8 @@ const CODE = "ABCD-EFGH-JKLM-NPQR";
     await shot(noa, "setsc-10-daily");
     P.inputs = null;
     check(
-      "step 11 the caps: the 80% line, the 40% share, the sets line, the day's sets, each in its words with the button off",
-      caps.cap.text.startsWith("תקציב השאלות של הקבוצה נגמר") && caps.capMine.text.startsWith("החלק האישי בתקציב נגמר החודש") && caps.line.text.startsWith("התקציב לסטים חדשים נגמר") && caps.daily.text.startsWith("המכסה היומית של סטים חדשים נגמרה") && Object.values(caps).every((c) => c.off),
+      "step 11 the caps: the month's cap, a member's share, the sets line, the day's sets (the last three never sent since 8 Dec 2026, still in words), each with the button off",
+      caps.cap.text.startsWith("התקציב של החודש נגמר") && caps.capMine.text.startsWith("החלק האישי בתקציב נגמר החודש") && caps.line.text.startsWith("התקציב של החודש נגמר") && caps.daily.text.startsWith("המכסה היומית של סטים חדשים נגמרה") && Object.values(caps).every((c) => c.off),
       JSON.stringify(caps),
     );
 

@@ -1017,7 +1017,7 @@ export default function SheetUpload({ route, ctx }: ScreenProps<"exams">) {
         </p>
       ) : null}
       <p className="a-small a-muted x-cost-note">
-        {`${sizeLine(pages + keyPages, span)}. אפשר להתחיל עד 3 העלאות ביום, לכל מי שבקבוצה בנפרד${writingHelp().serverWrites ? ", ואפשר לסגור את הטלפון אחרי שכל הדפים עלו." : "."}`}
+        {`${sizeLine(pages + keyPages, span)}${writingHelp().serverWrites ? ". אפשר לסגור את הטלפון אחרי שכל הדפים עלו." : "."}`}
       </p>
     </section>
   ) : null;

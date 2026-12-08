@@ -321,16 +321,19 @@ test("B: help says the points are read after the summary, and nothing is written
   assert.ok(help.includes("הקריאה הזו היא חלק מכתיבת הסיכום, ולכן ממשיכה עד התקרה החודשית, כמו הסיכומים."), help);
   assert.ok(!help.includes("80%"), "no 80% line for the read");
   const budget = (names: string[], ends = ENDS) => helpRows(flagSet(names), W, ends).find((r) => r.title === "התקציב החודשי")?.text ?? "";
-  assert.ok(
-    budget([...R1, "QUIZ"]).includes(
-      "סיכומים, וגם הנקודות שצריך לדעת שנקראות מהם, ממשיכים עד התקרה. כל השאר נעצר ב-80% ממנה, כדי שיישאר תקציב לסיכומים של ההרצאות הבאות, והשימוש האישי מוגבל ל-40% ממנה בחודש.",
-    ),
-    budget([...R1, "QUIZ"]),
-  );
-  // Without the points (no practice, or section B's end not in the build) the row says it as before.
+  // One budget (8 Dec 2026): one line for all that is written, the points read from the summaries
+  // included; no 80% line kept for summaries, no member's 40%, no count a day.
+  const withPoints = budget([...R1, "QUIZ"]);
+  assert.ok(withPoints.startsWith("לכל הקבוצה יש תקציב חודשי אחד לכל מה שנכתב: סיכומים,"), withPoints);
+  assert.ok(withPoints.includes("ואסוציאציות, וגם הנקודות שצריך לדעת שנקראות מהסיכומים. כל אחד משתמש בו כמה שרוצה, בלי מגבלה אישית או יומית."), withPoints);
+  assert.ok(withPoints.endsWith("כשהתקציב נגמר, כתיבה חדשה נעצרת עד תחילת החודש הבא, גם סיכומים של הרצאות חדשות."), withPoints);
+  // Without the points (no practice, or section B's end not in the build) the row does not name them.
   for (const text of [budget(["CARDS"]), budget([...R1, "QUIZ"], { ...ENDS, B: false })]) {
-    assert.ok(text.includes("כל מה שאינו סיכום נעצר ב-80% ממנה, כדי שיישאר תקציב לסיכומים של ההרצאות הבאות,"), text);
+    assert.ok(text.includes("תקציב חודשי אחד") && text.includes("בלי מגבלה אישית או יומית"), text);
     assert.ok(!text.includes("הנקודות שצריך לדעת"), text);
+  }
+  for (const text of [withPoints, budget(["CARDS"])]) {
+    for (const gone of ["80%", "40%", "כדי שיישאר תקציב לסיכומים"]) assert.ok(!text.includes(gone), `one month, one line: no ${gone}`);
   }
   assert.ok(help.includes("שאלות וכרטיסיות לא נכתבות מעצמן: רק כשבוחרים ליצור אותן."), "decision 2: no automatic questions or cards");
   const text = shown(f, ENDS);
@@ -375,12 +378,14 @@ test("courses (sources.md, phase 1): help says what the course page does, with e
   assert.ok(!alone.includes("לתרגל") && !alone.includes("לשאול"), "without practice and ask, neither is promised");
 });
 
-test("past exams (sources.md, phase 2): help's row names where things are, the day's limit and who sees a change, never a price", () => {
+test("past exams (sources.md, phase 2): help's row names where things are and who sees a change, never a price, and no exams a day (one budget)", () => {
   const row = (names: string[]) => helpRows(flagSet(names), W, ALL_ENDS).find((r) => r.title === "מבחנים קודמים")?.text ?? "";
   assert.equal(row(R12), "", "EXAMS without COURSES: no past exams (flags.ts), no row");
   const text = row(S2);
-  for (const words of ["״מבחנים קודמים״ ←", "״לבדיקה״", "״רק הטעויות״", "עד 3 מבחנים ביום", "לכל הקבוצה", "״סימולציה״"]) assert.ok(text.includes(words), words);
+  for (const words of ["״מבחנים קודמים״ ←", "״לבדיקה״", "״רק הטעויות״", "לכל הקבוצה", "״סימולציה״"]) assert.ok(text.includes(words), words);
   for (const bad of ["מישהו", "השרת", "המחיר", "$"]) assert.ok(!text.includes(bad), bad);
+  // Since 8 Dec 2026 exams are not counted a day (POLICY.exam.daily null).
+  for (const gone of ["עד 3 מבחנים ביום", "לכל מי שבקבוצה בנפרד"]) assert.ok(!text.includes(gone), `no exams a day: ${gone}`);
 });
 
 test("the personal code's row: after the account's place, only when the server offers codes, in its words", () => {

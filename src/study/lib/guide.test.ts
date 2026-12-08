@@ -551,10 +551,14 @@ test("each new screen's mini-guide rings only its own screen, and a button it na
   assert.ok(!one(PROD).includes(TARGETS.uploadMany));
   // The words the members will see first.
   const words = (r: Route) => screenGuide(r, f)!.steps.map((s) => s.say).join(" ");
-  assert.ok(/בחינם/.test(words({ v: "course", c: ID })) && /במכסה היומית/.test(words({ v: "course", c: ID })), "the course page: what is free, what counts");
+  assert.ok(/בחינם/.test(words({ v: "course", c: ID })) && /נספרת בתקציב החודשי של הקבוצה/.test(words({ v: "course", c: ID })), "the course page: what is free, what counts");
+  for (const r of [{ v: "course", c: ID }, { v: "ask", c: ID }, { v: "library" }] as Route[]) {
+    assert.ok(!/מכסה היומית/.test(words(r)), `${r.v}: no day's quota to count in (one budget)`);
+  }
   assert.ok(!/מחיר|עולה|[$]/.test(words({ v: "exams", isNew: true, c: ID })), "the exam upload: no price (the group's amounts show only in ״שלי״)");
   assert.ok(/״להעלות ולהעתיק את השאלות״/.test(words({ v: "exams", isNew: true, c: ID })), "the button it rings, by its words");
-  assert.ok(/לכל מי שבקבוצה בנפרד/.test(words({ v: "exams", isNew: true, c: ID })), "3 exams a day is each member's own limit");
+  assert.ok(/״להעלות ולהעתיק את השאלות״ מעלה את המבחן לקבוצה\./.test(words({ v: "exams", isNew: true, c: ID })), "the upload's step says what the button does");
+  assert.ok(!/ביום|בנפרד/.test(words({ v: "exams", isNew: true, c: ID })), "no exams a day to name: one budget, no member's own limit");
   assert.ok(/בתקציב החודשי/.test(words({ v: "course", c: ID })) && /בתקציב החודשי/.test(words({ v: "ask", c: ID })), "a course question counts in the budget too");
   const review = screenGuide({ v: "exams", e: ID, c: ID }, f)!.steps;
   assert.ok(review[review.length - 1].say.includes("לכל הקבוצה"), "the review's last step: a mark is for the whole group");

@@ -6,7 +6,7 @@ import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { after, before, beforeEach, test } from "node:test";
 import work from "../../api/study/work.js";
-import { costUsd } from "./budget.js";
+import { costUsd, POLICY } from "./budget.js";
 import { POINTS_SYSTEM } from "./prompts/points.js";
 import { TITLE_RULES, TITLES_SYSTEM } from "./prompts/titles.js";
 import { MODEL, REQUIRED_SCHEMA, type Lecture } from "./study.js";
@@ -561,9 +561,10 @@ test("titles: a batch is reserved as kind titles, named in one call from what is
   const [r] = rpcs("study_reserve");
   assert.deepEqual(
     [r.body.p_group, r.body.p_lecture, r.body.p_kind, r.body.p_ref, r.body.p_share, r.body.p_member_share, r.body.p_daily, r.body.p_key],
-    [GROUP, null, "titles", "backfill", 0.8, null, null, KEY],
-    "the group's budget, up to its 80% line, in nobody's share",
+    [GROUP, null, "titles", "backfill", POLICY.titles.share, null, null, KEY],
+    "the group's budget, up to the month's cap, in nobody's share",
   );
+  assert.equal(r.body.p_share, 1, "one budget: no 80% line");
   const calls = modelCalls();
   assert.equal(calls.length, 1, "one call for the batch");
   const [call] = calls;
@@ -796,7 +797,8 @@ test("12. notes: the plain JSON schema, the transcript cached, the paragraphs ch
   assert.ok(transcript.text.startsWith("The lecture's transcript:\n\n[00:01]"));
   assert.ok(request.text.includes("¶0 מבוא ומנגנון\n¶1 התרופה מעכבת את Examplase [ש' 1].\n¶2 פעילה"));
   const [r] = rpcs("study_reserve");
-  assert.deepEqual([r.body.p_kind, r.body.p_ref, r.body.p_share], ["notes", "0", 0.8]);
+  assert.deepEqual([r.body.p_kind, r.body.p_ref, r.body.p_share], ["notes", "0", POLICY.notes.share]);
+  assert.equal(r.body.p_share, 1, "the month's cap, as a summary");
   const [fin] = rpcs("study_finish");
   assert.equal(fin.body.p_kind, "notes");
   assert.equal(fin.body.p_status, "ready");

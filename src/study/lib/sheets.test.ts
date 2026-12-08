@@ -114,7 +114,8 @@ test("the wide review's arrows stay within the list; a set item's statements are
 });
 
 test("a sheet's refusals and the size line", () => {
-  assert.equal(S.sheetFail("sheets_cap", "sheet"), "התקציב לדפי תרגילים נגמר החודש. מתחדש ב-1 בחודש.");
+  // The sheets line is the month's cap (8 Dec 2026): what is left of the month does not fit this sheet's worst case.
+  assert.equal(S.sheetFail("sheets_cap", "sheet"), "אין מספיק תקציב החודש לדף הזה. אפשר להעלות חלק מהעמודים, או לחכות ל-1 בחודש.");
   assert.match(S.sheetFail("too many pages", "sheet"), /עד 40 עמודים/);
   assert.match(S.sheetFail("too many pages", "exam"), /120/, "a past exam keeps its own words");
   assert.equal(S.sheetFail("daily_limit", "sheet"), S.sheetFail("daily_limit", "exam"));

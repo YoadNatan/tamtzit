@@ -102,8 +102,10 @@ export async function assertCollabSchema(sb: SupabaseClient, needs: Readonly<Rec
 
 /** How many of the member's daily calls of a kind are left, after this one
  *  (study_my_uses_today counts the caller's own ledger rows today, Israel
- *  time; the reservation of this call is one of them). null if unknown. */
-export async function usesLeft(sb: SupabaseClient, groupId: string, kind: string, ref: string | null, daily: number): Promise<number | null> {
+ *  time; the reservation of this call is one of them). null if unknown, or
+ *  when the kind is not counted a day (`daily` null: nothing is read). */
+export async function usesLeft(sb: SupabaseClient, groupId: string, kind: string, ref: string | null, daily: number | null): Promise<number | null> {
+  if (daily === null) return null;
   try {
     const { data, error } = await sb.rpc("study_my_uses_today", { p_group: groupId, p_kind: kind, p_ref: ref });
     if (error || typeof data !== "number") return null;

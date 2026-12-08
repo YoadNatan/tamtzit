@@ -603,14 +603,28 @@ test("op exam_read with forms: the sheet reader's price reserved as a start, the
   assert.equal(rpcs("study_exam_pages_done").length, 1, "an A0 client: the exam reader");
 });
 
-test("op exam_read with forms: the sheets line and the headroom with the sheet reader's worst case", async () => {
+test("op exam_read with forms: the month's room, then the sheets line (now the month's cap), with the sheet reader's worst case", async () => {
   const worst = sheetHoldUsd({ pages: 5, keyPages: 2, keySource: "separate" }, "sheet", MODEL, sheetPrompts());
-  room = [{ sheets_on: true, sheets_usd: 6 - worst + 0.01, spent_usd: 0 }];
-  assert.equal((await post(startBody({ forms: true }))).status, 402);
-  room = [{ sheets_on: true, sheets_usd: 0, spent_usd: 33 * 0.8 - worst + 0.01 }];
-  const r = await post(startBody({ forms: true }));
-  assert.equal(r.status, 402);
-  assert.equal(((await r.json()) as { error: string }).error, "budget");
+  // Past the old $6 sheets line, past the old 80% line: under the cap, both start.
+  for (const r of [
+    { sheets_on: true, sheets_usd: 6 - worst + 0.01, spent_usd: 0 },
+    { sheets_on: true, sheets_usd: 0, spent_usd: 33 * 0.8 - worst + 0.01 },
+  ]) {
+    room = [r];
+    assert.equal((await post(startBody({ forms: true }))).status, 200, JSON.stringify(r));
+  }
+  // Past what the month has left: 402 budget; past what the sheets line ($33, the cap) has left: 402 sheets_cap; both: the month first.
+  log = [];
+  for (const [r, error] of [
+    [{ sheets_on: true, sheets_usd: 0, spent_usd: 33 - worst + 0.01 }, "budget"],
+    [{ sheets_on: true, sheets_usd: 33 - worst + 0.01, spent_usd: 0 }, "sheets_cap"],
+    [{ sheets_on: true, sheets_usd: 33 - worst + 0.01, spent_usd: 33 - worst + 0.01 }, "budget"],
+  ] as const) {
+    room = [r];
+    const res = await post(startBody({ forms: true }));
+    assert.deepEqual([res.status, ((await res.json()) as { error: string }).error], [402, error], JSON.stringify(r));
+  }
+  assert.equal(rpcs("study_reserve").length, 0);
   assert.equal(rpcs("study_sheet_pages_done").length, 0);
   assert.equal(rpcs("study_sheet_hold").length, 0, "refused before any hold");
   // Two sheets at once: the second's hold is refused under the lock (the SQL decides): 402, nothing queued.
@@ -650,13 +664,22 @@ test('op exam_read {action:"resume"}: the held units\' worst case against the ro
   assert.equal(ok.status, 200);
   assert.deepEqual(rpcs("study_sheet_resume").map((c) => [c.body.p_dry, c.body.p_skip_solve]), [[true, false], [false, false]]);
   const [h] = rpcs("study_sheet_hold");
-  assert.deepEqual([h.body.p_worst, h.body.p_cap], [Math.ceil(heldWorstUsd({ read: 3, key: 0, solve: 4 }) * 100) / 100, 6], "the held work is the sheet's hold, before it goes on");
+  // The hold's line: the sheets line, the month's cap since 8 Dec 2026 (STUDY_SHEETS_MONTHLY_USD is not read).
+  assert.deepEqual([h.body.p_worst, h.body.p_cap], [Math.ceil(heldWorstUsd({ read: 3, key: 0, solve: 4 }) * 100) / 100, 33], "the held work is the sheet's hold, before it goes on");
   assert.ok(log.indexOf(h) < log.indexOf(rpcs("study_sheet_resume")[1]));
   log = [];
   room = [{ sheets_on: true, sheets_usd: 5.99, spent_usd: 0 }];
-  const full = await post({ op: "exam_read", action: "resume", examId: SHEET, skipSolve: true });
-  assert.equal(full.status, 402, "the sheets line is spent: not yet");
-  assert.deepEqual(rpcs("study_sheet_resume").map((c) => [c.body.p_dry, c.body.p_skip_solve]), [[true, true]]);
+  assert.equal((await post({ op: "exam_read", action: "resume", examId: SHEET, skipSolve: true })).status, 200, "past the old $6 line, under the cap: it goes on");
+  for (const [r, error] of [
+    [{ sheets_on: true, sheets_usd: 32.99, spent_usd: 0 }, "sheets_cap"],
+    [{ sheets_on: true, sheets_usd: 0, spent_usd: 32.99 }, "budget"],
+  ] as const) {
+    log = [];
+    room = [r];
+    const full = await post({ op: "exam_read", action: "resume", examId: SHEET, skipSolve: true });
+    assert.deepEqual([full.status, ((await full.json()) as { error: string }).error], [402, error], `${error} spent: not yet`);
+    assert.deepEqual(rpcs("study_sheet_resume").map((c) => [c.body.p_dry, c.body.p_skip_solve]), [[true, true]]);
+  }
   rpcAnswers.study_sheet_resume = new Error("nothing to resume");
   room = [{ sheets_on: true, sheets_usd: 0, spent_usd: 0 }];
   assert.equal((await post({ op: "exam_read", action: "resume", examId: SHEET })).status, 409);

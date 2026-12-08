@@ -3,9 +3,9 @@ import { POLICY } from "./budget.js";
 /* ── Package K's numbers, in one place (design-collab §4.1, spec §4.8-§4.9) ──
  *
  * Where "לשאול" and the memory aids stop is POLICY's (budget.ts, spec §2.4):
- * 80% of the month's cap, 40% for one member, 20 answers and 10 aid requests
- * a day per person. study_reserve() checks them; these are what the ops show
- * ("נשארו היום 18") and how big each call may be. */
+ * since Yoad's decision of 8 Dec 2026, only the month's cap. study_reserve()
+ * checks it; these are what the ops show (a day's "נשארו היום 18" only while
+ * POLICY counts the kind a day, null otherwise) and how big each call may be. */
 
 /** Effort is fixed per op: an effort change invalidates the prompt cache, and
  *  every member's questions on a lecture should read one cache entry. */
@@ -40,9 +40,10 @@ export const MAX_AIDS = 3;
 export const AID_TARGET_CHARS = 6000;
 export const AID_SLIDES_CHARS = 8000;
 
-/** The daily limits as POLICY sets them, for the "left" of each done line. */
-export const DAILY_ASKS = POLICY.ask.daily ?? 0;
-export const DAILY_MNEMONICS = POLICY.mnemonic.daily ?? 0;
+/** The daily limits as POLICY sets them, for the "left" of each done line
+ *  (null: the kind is not counted a day, and no line is shown). */
+export const DAILY_ASKS: number | null = POLICY.ask.daily;
+export const DAILY_MNEMONICS: number | null = POLICY.mnemonic.daily;
 
 /** fix_check (§12.3.K, X2): one short structured call per tap, effort low. */
 export const FIX_CHECK_EFFORT = "low" as const;
@@ -74,7 +75,7 @@ export const WALL_CHECK_CHARS = 4000;
 /** Both ops stop their call this long after the function started. */
 export const WALL_TIME_LIMIT_MS = 120_000;
 /** "נשארו היום {n}": paid draft requests a day per person (POLICY, review F-19). */
-export const DAILY_DRAFTS = POLICY.mnemonic.daily ?? 0;
+export const DAILY_DRAFTS: number | null = POLICY.mnemonic.daily;
 
 /* ── Package E: a member's own trap (spec §12.6.E, op "trap_check") ── */
 /** One structured call per check (effort medium, max_tokens 2,500), stopped
@@ -85,8 +86,8 @@ export const TRAP_CHECK_MAX_TOKENS = 2500;
 export const TRAP_CHECK_TIME_LIMIT_MS = 120_000;
 /** What the call reads of the paragraph the trap is on. */
 export const TRAP_PARAGRAPH_CHARS = 2000;
-/** Paid checks a day per person (POLICY; shared/study/extras.ts TRAP_CHECKS_A_DAY says the same). */
-export const DAILY_TRAP_CHECKS = POLICY.trap_check.daily ?? 0;
+/** Paid checks a day per person (POLICY; null: not counted). */
+export const DAILY_TRAP_CHECKS: number | null = POLICY.trap_check.daily;
 
 /* ── Package Y: "השוואת מודלים", the op lab (design-models §7.5, D14, D15;
  *    Yoad's OD4: a fixed line of $3.30 a month, $1.50 a run, 3 runs a day) ──
@@ -148,5 +149,5 @@ export const CHAT_LIMITS = {
   scan: 40,
   label: 60,
 } as const;
-/** A member's messages to the doctor a day (POLICY.chat). */
-export const DAILY_CHATS = POLICY.chat.daily ?? 40;
+/** A member's messages to the doctor a day (POLICY.chat; null: not counted). */
+export const DAILY_CHATS: number | null = POLICY.chat.daily;

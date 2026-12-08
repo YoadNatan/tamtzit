@@ -90,7 +90,8 @@ test("the card counts against the writers' worst-case reservations, not the usua
   const ahead = batchCost(files, { spentUsd: 20, capUsd: 33, ahead: true });
   assert.equal(ahead.waiting, 12 - Math.floor((13 - c.headroomUsd) / (each + POINTS_AHEAD_USD)));
   assert.ok(ahead.waiting >= c.waiting);
-  assert.equal(POLICY.points.share, 0.8, "the points stop at the 80% line, so they never take the cap's last fifth");
+  assert.equal(POLICY.points.share, 1, "one budget: the points go on to the cap, as the summaries do (no last fifth kept)");
+  assert.equal(POLICY.points.aheadShare, 1, "and so does the read ahead");
   assert.equal(batchCost([], { spentUsd: 0, capUsd: 33 }).headroomUsd, 0);
 });
 

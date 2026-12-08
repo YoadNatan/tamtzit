@@ -86,7 +86,7 @@ const kindTag = (q: ReviewItem) => (q.form === "numeric" ? " · מספרית" : 
 
 const POLL_MS = 4_000;
 /** What reading pages again costs ("לקרוא שוב את עמוד N", a unit's "לנסות שוב"). */
-const REREAD_COST = "קריאה חוזרת נספרת בתקציב החודשי של הקבוצה, עד 3 פעמים ביום לכל מבחן.";
+const REREAD_COST = "קריאה חוזרת נספרת בתקציב החודשי של הקבוצה.";
 type Filter = "all" | "look" | "suggested" | "nokey";
 
 const STATE_CHIP: Record<ItemState, { label: string; cls: string }> = {

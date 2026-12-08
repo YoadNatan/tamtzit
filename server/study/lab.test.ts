@@ -109,7 +109,7 @@ test("the comparable kinds: the answer-key kinds, none differing from production
     { practice: DIFFERS.practice, set_write: DIFFERS.set_write, points: DIFFERS.points, cards: DIFFERS.cards, ask: DIFFERS.ask, part: DIFFERS.part },
     { practice: "count", set_write: "count", points: "", cards: "count", ask: "no threads", part: "max_tokens" },
   );
-  assert.deepEqual(POLICY.lab, { share: 0.8, memberShare: null, daily: null }, "kind lab: the group's 80% line, nobody's share (OD5)");
+  assert.deepEqual(POLICY.lab, { share: 1, memberShare: null, daily: null }, "kind lab: the month's cap, nobody's share (OD5; one budget, so no 80% line)");
 });
 
 test("solver: the frozen request is solveQuestions' request exactly, pictures as paths, keys kept apart", async () => {

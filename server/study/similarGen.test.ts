@@ -99,20 +99,23 @@ test("the prompts' lengths, the job's size and the caps are the shared ones (and
   assert.deepEqual(schemaFor("similar"), { ...REQUIRED_SCHEMA, O: 3, L: 1 }, "the router asks for it by the op's name");
 });
 
-test("the budget: POLICY.similar (80% line, 40% a member, 10 taps a day by ref ask); the similar line from STUDY_SIMILAR_MONTHLY_USD, 5 by default", () => {
-  assert.deepEqual(POLICY.similar, { share: 0.8, memberShare: 0.4, daily: 10, dailyRef: "ask" });
+test("the budget: POLICY.similar (one budget: the month's cap, nobody's share, no taps a day; ref ask); the similar line is the month's cap, STUDY_SIMILAR_MONTHLY_USD not read", () => {
+  assert.deepEqual(POLICY.similar, { share: 1, memberShare: null, daily: null, dailyRef: "ask" });
   const was = process.env.STUDY_SIMILAR_MONTHLY_USD;
-  delete process.env.STUDY_SIMILAR_MONTHLY_USD;
-  assert.equal(similarMonthlyCap(), 5);
-  process.env.STUDY_SIMILAR_MONTHLY_USD = "3.5";
-  assert.equal(similarMonthlyCap(), 3.5);
-  process.env.STUDY_SIMILAR_MONTHLY_USD = "nonsense";
-  assert.equal(similarMonthlyCap(), 5);
-  if (was === undefined) delete process.env.STUDY_SIMILAR_MONTHLY_USD;
-  else process.env.STUDY_SIMILAR_MONTHLY_USD = was;
+  try {
+    for (const value of [undefined, "3.5", "nonsense"]) {
+      if (value === undefined) delete process.env.STUDY_SIMILAR_MONTHLY_USD;
+      else process.env.STUDY_SIMILAR_MONTHLY_USD = value;
+      assert.equal(similarMonthlyCap(), monthlyCap(), `STUDY_SIMILAR_MONTHLY_USD ${value ?? "unset"}`);
+      assert.equal(similarMonthlyCap(), 33);
+    }
+  } finally {
+    if (was === undefined) delete process.env.STUDY_SIMILAR_MONTHLY_USD;
+    else process.env.STUDY_SIMILAR_MONTHLY_USD = was;
+  }
 });
 
-test("the price: about $0.08 for 2 twins of an item, about $0.5 for 14 roots; the worst case above it and inside the $5 line for the 24-root cap", () => {
+test("the price: about $0.08 for 2 twins of an item, about $0.5 for 14 roots; the worst case above it and under $5 for the 24-root cap", () => {
   const item = similarPriceUsd({ roots: [{ parts: 1, numeric: 0, pages: 0 }], per: SIMILAR_ITEM_PER, scope: "item" });
   assert.ok(item >= 0.05 && item <= 0.12, `item ${item}`);
   const fourteen = similarPriceUsd({ roots: Array.from({ length: 14 }, () => ({ parts: 1, numeric: 0, pages: 0 })), per: 1, scope: "sheet" });
@@ -405,19 +408,24 @@ test("op similar on a database without O 3: 503 schema, nothing reserved", async
   assert.equal(rpcs("study_reserve").length, 0);
 });
 
-test("op similar: the worst case reserved under the member (kind similar, ref ask), the run begun with it and the similar line; 202", async () => {
+test("op similar: the worst case reserved (kind similar, ref ask; the month's cap alone), the run begun with it and the similar line (the cap); 202", async () => {
   rpcAnswers.study_similar_plan = itemPlan;
   rpcAnswers.study_similar_begin = { run_id: "run-9", set_id: "set-9", jobs: 1, items: 1, per: 2, server: true };
-  process.env.STUDY_SIMILAR_MONTHLY_USD = "4";
+  process.env.STUDY_SIMILAR_MONTHLY_USD = "4"; // not read any more
   const res = await post({ op: "similar", examId: SHEET, scope: "item", questionId: SHEET });
   assert.equal(res.status, 202, await res.clone().text());
   const b = (await res.json()) as { runId: string; priceUsd: number; worstUsd: number };
   const worst = similarWorstUsd({ roots: [{ parts: 1, numeric: 0, pages: 0 }], per: 2, scope: "item" }, MODEL);
   assert.deepEqual([b.runId, b.worstUsd, b.priceUsd], ["run-9", worst, similarPriceUsd({ roots: [{ parts: 1, numeric: 0, pages: 0 }], per: 2, scope: "item" })]);
   const rs = rpcs("study_reserve")[0].body;
-  assert.deepEqual([rs.p_kind, rs.p_ref, rs.p_estimate, rs.p_member_share, rs.p_daily, rs.p_daily_ref, rs.p_share], ["similar", "ask", worst, 0.4, 10, "ask", 0.8]);
+  assert.deepEqual(
+    [rs.p_kind, rs.p_ref, rs.p_estimate, rs.p_member_share, rs.p_daily, rs.p_daily_ref, rs.p_share],
+    ["similar", "ask", worst, POLICY.similar.memberShare, POLICY.similar.daily, POLICY.similar.dailyRef, POLICY.similar.share],
+  );
+  assert.deepEqual([rs.p_member_share, rs.p_daily, rs.p_share], [null, null, 1], "nobody's share, no taps a day, the cap");
   const bg = rpcs("study_similar_begin")[0].body;
-  assert.deepEqual([bg.p_reserve, bg.p_worst, bg.p_cap, bg.p_per, bg.p_scope, bg.p_key], [41, worst, 4, 2, "item", KEY]);
+  assert.deepEqual([bg.p_reserve, bg.p_worst, bg.p_cap, bg.p_per, bg.p_scope, bg.p_key], [41, worst, monthlyCap(), 2, "item", KEY]);
+  assert.equal(bg.p_cap, 33, "the similar line is the month's cap");
   assert.equal(rpcs("study_settle").length, 0, "the reservation stays with the run");
   assert.ok(monthlyCap() > 0);
 });

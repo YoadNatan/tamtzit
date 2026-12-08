@@ -172,9 +172,10 @@ const ID0 = "e0e00000-0000-4000-8000-000000000999";
       const text = norm(await main.innerText());
       for (const said of WHERE) expect(!text.includes(said), `no sentence about where the exam goes (${said})`);
       if (!sheets) {
-        // The guidance pass's lines: the limit and the timing only (decision 1; never a price).
+        // The guidance pass's line: the timing only (decision 1; never a price). No count a day
+        // since 8 Dec 2026 (one month for everything), so no limit either.
         const costNote = norm(await page.locator(".x-cost-note").innerText());
-        expect(costNote.includes("אפשר להתחיל עד 3 מבחנים ביום") && costNote.includes("לכל מי שבקבוצה בנפרד") && text.includes("10–20 דקות") && !/\$|המחיר/.test(costNote), `above the button: the limit, whose it is, how long, no price (${costNote})`);
+        expect(costNote.includes("10–20 דקות") && !/ביום|\$|המחיר/.test(costNote), `above the button: how long, no limit a day, no price (${costNote})`);
         expect(text.includes("התשובה מוקפת או מסומנת על הדף.") && text.includes("דף תשובות בקובץ או בתמונות משלו."), "each answer option says what it means");
         await page.locator("#x-pdf").setInputFiles(files.pdf);
         await page.locator(".x-picked", { hasText: "12 דפים" }).waitFor({ timeout: 60000 });
@@ -204,7 +205,7 @@ const ID0 = "e0e00000-0000-4000-8000-000000000999";
         expect((await keyList.locator("li.sx-page").count()) === 1 && norm(await keyList.innerText()).includes("עמוד אחד"), "the key sheet apart: one page");
         await page.getByRole("textbox", { name: "כמה זמן היה המבחן? (דקות, לא חובה)" }).fill("30");
         const costNote = norm(await page.locator(".x-cost-note").innerText());
-        expect(/^13 עמודים · לרוב \d+–\d+ דקות\./.test(costNote) && costNote.includes("לכל מי שבקבוצה בנפרד") && !/\$|המחיר/.test(costNote), `above the button: the pages and how long, whose limit, no price (${costNote})`);
+        expect(/^13 עמודים · לרוב \d+–\d+ דקות\./.test(costNote) && !/ביום|\$|המחיר/.test(costNote), `above the button: the pages and how long, no limit a day (one month, one line), no price (${costNote})`);
       }
       const btn = page.locator(".ph-foot .a-btn.primary");
       const label = norm(await btn.innerText());

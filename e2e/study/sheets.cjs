@@ -518,8 +518,8 @@ const DESK = { width: 1440, height: 900 };
       M.sheetsOn = true;
       M.sheetsCap = true;
       await page.locator(".ph-foot .a-btn.primary").click();
-      await page.locator(".sx-details .a-error", { hasText: "התקציב לדפי תרגילים נגמר החודש. מתחדש ב-1 בחודש." }).waitFor({ timeout: 60000 });
-      expect(true, "the sheets line spent (402 sheets_cap): התקציב לדפי תרגילים נגמר החודש.");
+      await page.locator(".sx-details .a-error", { hasText: "אין מספיק תקציב החודש לדף הזה. אפשר להעלות חלק מהעמודים, או לחכות ל-1 בחודש." }).waitFor({ timeout: 60000 });
+      expect(true, "the holds fill the month (402 sheets_cap): אין מספיק תקציב החודש לדף הזה.");
       M.sheetsCap = false;
       await shot("sheets-refused");
     }

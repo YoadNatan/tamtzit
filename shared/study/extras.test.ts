@@ -16,15 +16,19 @@ const E = SQL.slice(SQL.indexOf("-- ════ BEGIN SECTION E"), SQL.indexOf(
 
 test("the trap's numbers are section E's SQL and the server's POLICY", () => {
   assert.ok(E.length > 1000, "section E is in the file");
+  // The SQL's own limit on new drafts (it guards the bank, not the money) stays: 10 a rolling day.
   assert.match(E, new RegExp(`interval '1 day'\\) >= ${TRAPS.DRAFTS_A_DAY}\\b`), "new drafts a day");
-  assert.equal(POLICY.trap_check.daily, TRAPS.CHECKS_A_DAY, "paid checks a day");
-  assert.equal(DAILY_TRAP_CHECKS, TRAPS.CHECKS_A_DAY);
+  assert.equal(TRAPS.DRAFTS_A_DAY, 10);
   assert.match(E, new RegExp(`cardinality\\(coalesce\\(p_options, '\\{\\}'\\)\\) not between ${TRAPS.OPTIONS_MIN} and ${TRAPS.OPTIONS_MAX}`));
   assert.match(E, new RegExp(`not between ${TRAPS.QUESTION_MIN} and ${TRAPS.QUESTION_MAX} or btrim\\(p_question\\)`));
   assert.match(E, new RegExp(`not between 1 and ${TRAPS.OPTION_MAX}\\)`));
   assert.match(E, new RegExp(`cardinality\\(coalesce\\(p_slides, '\\{\\}'\\)\\) not between ${TRAPS.SLIDES_MIN} and ${TRAPS.SLIDES_MAX}`));
   assert.match(E, new RegExp(`char_length\\(vignette\\) <= ${TRAPS.VIGNETTE_MAX}\\)`));
   assert.match(E, new RegExp(`char_length\\(note\\) <= ${TRAPS.NOTE_MAX}\\)`));
+  // One budget (8 Dec 2026): paid checks are not counted a day, on the server or in the meters' numbers.
+  assert.equal(POLICY.trap_check.daily, null, "no paid checks a day");
+  assert.equal(DAILY_TRAP_CHECKS, POLICY.trap_check.daily);
+  assert.equal(TRAPS.CHECKS_A_DAY, POLICY.trap_check.daily, "TRAPS.CHECKS_A_DAY is the server's paid checks a day");
 });
 
 test("the blank table's numbers: a header and 2-15 rows, 2-6 columns, cells of at most 80, chips of 8 short values", () => {

@@ -106,7 +106,9 @@ test("the design's strings, pinned", () => {
   assert.equal(C.SETS.make.more, "עוד אפשרויות");
   assert.equal(C.SETS.make.offline, "אין חיבור כרגע. המסך יתעדכן כשהחיבור יחזור.");
   assert.equal(C.SETS.make.loadFail, "המסך לא נטען. כדאי לבדוק את החיבור ולנסות שוב.");
-  assert.equal(C.SETS.make.cap, "תקציב השאלות של הקבוצה נגמר, ומתחדש ב-1 בחודש. בינתיים אפשר לפתור סטים קיימים.");
+  // One month, one line (8 Dec 2026): the month's cap and the sets line (now the cap) say the same.
+  assert.equal(C.SETS.make.cap, "התקציב של החודש נגמר, ומתחדש ב-1 בחודש. בינתיים אפשר לפתור סטים קיימים.");
+  assert.equal(C.SETS.make.line, C.SETS.make.cap);
   assert.equal(C.SETS.make.capMine, "החלק האישי בתקציב נגמר החודש. אפשר לפתור סטים של הקבוצה.");
   assert.equal(C.SETS.make.tooBig, "לסט בגודל הזה לא נשאר מספיק תקציב החודש. אפשר ליצור סט קטן יותר.");
   assert.equal(C.SETS.make.daily, "המכסה היומית של סטים חדשים נגמרה. אפשר שוב מחר.");

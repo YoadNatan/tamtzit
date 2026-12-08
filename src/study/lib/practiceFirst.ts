@@ -349,8 +349,10 @@ export function minutesOf(styles: readonly string[]): number {
 export const previewMinutes = (p: Pick<Preview, "plan" | "total" | "estimated">): number =>
   p.estimated ? minutesOf(Array.from({ length: p.total }, () => "mcq")) : minutesOf(plannedStyles(p.plan));
 
-/** New paid sets a member may start in a day (server/study/budget.ts's SETS_DAILY). */
-export const DAILY_SETS = 5;
+/** New paid sets a member may start in a day (server/study/budget.ts's
+ *  SETS_DAILY): none counted since 8 Dec 2026, so a plan's block is never
+ *  "daily" and dailyLine's number is not shown. */
+export const DAILY_SETS: number | null = null;
 
 /* ─────────────────────────── paused, for the guide ─────────────────────────── */
 

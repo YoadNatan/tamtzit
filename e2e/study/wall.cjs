@@ -13,7 +13,7 @@
 //   4. Marks: איתי's "לא מדויק" takes the chip off; he lifts it and it comes
 //      back. "לא מתאים" hides דניאל's from נועה, not from דניאל.
 //   5. "תנו לי 3": נועה picks a paragraph; three drafts stream (one paid
-//      request, "נשארו היום 5" before); מאיה opens the same paragraph and
+//      request, no count a day before it); מאיה opens the same paragraph and
 //      sees them with no op call and no reservation; "לפרסם כמו שהיא" posts
 //      the exact draft (kind draft); "רמיקס" opens the composer prefilled.
 //   6. "לנעוץ רגע": שוהם reads aloud, נועה follows, and pins a moment on the
@@ -254,7 +254,7 @@ const boxIn = (loc) => loc.evaluate((el) => {
       a11y.push(...(await snap(noa, out, "j-5-pick")));
       await pick.getByRole("button", { name: /פרמקוקינטיקה/ }).first().click();
       await noa.waitForURL(/x=drafts/, { timeout: 15000 });
-      await noa.getByText("נשמרות לכל הקבוצה · נשארו היום 5", { exact: true }).waitFor({ timeout: 15000 });
+      await noa.getByText("נשמרות לכל הקבוצה", { exact: true }).waitFor({ timeout: 15000 });
       a11y.push(...(await snap(noa, out, "j-6-drafts-ask")));
       await noa.locator(".wall-ask").getByRole("button", { name: "לבקש 3 מצחיקות" }).click();
       await noa.locator(".wall-draft").nth(2).waitFor({ timeout: 15000 });

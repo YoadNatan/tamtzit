@@ -591,14 +591,17 @@ const startBody = () => ({
   urls: Object.fromEntries(Array.from({ length: 13 }, (_, i) => [pathOf(i + 1), signed(i + 1)])),
 });
 
-test("op exam_read: the usual price reserved as an exam started (3 a day, no member's share) and settled at $0, then the pages handed over with the key", async () => {
+test("op exam_read: the usual price reserved as an exam started (the month's cap; no count a day, no member's share) and settled at $0, then the pages handed over with the key", async () => {
   const res = await post(startBody());
   assert.equal(res.status, 200);
   const b = (await res.json()) as { units: number; server: boolean; priceUsd: number };
   assert.deepEqual([b.units, b.server], [4, true]);
   assert.equal(b.priceUsd, examPriceUsd({ pages: 12, keyPages: 1, keySource: "separate" }));
   const [r] = rpcs("study_reserve");
-  assert.deepEqual([r.body.p_kind, r.body.p_ref, r.body.p_daily, r.body.p_daily_ref, r.body.p_member_share, r.body.p_share], ["exam", "read", 3, "read", null, 0.8]);
+  assert.deepEqual(
+    [r.body.p_kind, r.body.p_ref, r.body.p_daily, r.body.p_daily_ref, r.body.p_member_share, r.body.p_share],
+    ["exam", "read", POLICY.exam.daily, "read", POLICY.exam.memberShare, POLICY.exam.share],
+  );
   assert.equal(r.body.p_estimate, b.priceUsd);
   const [s] = rpcs("study_settle");
   assert.equal(s.body.p_cost, 0);
@@ -609,13 +612,13 @@ test("op exam_read: the usual price reserved as an exam started (3 a day, no mem
   assert.equal(done.body.p_key, KEY);
   assert.equal(done.auth, "Bearer x.y.z", "with the member's token");
   assert.equal(modelCalls().length, 0, "no model call: the units read the exam");
-  assert.deepEqual(POLICY.exam, { share: 0.8, memberShare: null, daily: 3, dailyRef: "read" });
+  assert.deepEqual(POLICY.exam, { share: 1, memberShare: null, daily: null, dailyRef: "read" }, "one budget: no 80% line, no exams a day");
 });
 
-test("op exam_read: a fourth exam today 429; an exam already started 409; another's 404; too many pages and bad bodies 400", async () => {
-  reserveAnswer = { status: 400, body: pgError("daily_limit") };
+test("op exam_read: the month's cap spent 402 budget; an exam already started 409; another's 404; too many pages and bad bodies 400", async () => {
+  reserveAnswer = { status: 400, body: pgError("budget") };
   const limited = await post(startBody());
-  assert.deepEqual([limited.status, await limited.json()], [429, { error: "daily_limit" }]);
+  assert.deepEqual([limited.status, await limited.json()], [402, { error: "budget" }]);
   assert.equal(rpcs("study_exam_pages_done").length, 0);
   reserveAnswer = null;
   examRow = { id: EXAM, group_id: GROUP, key_source: "marked", status: "reading" };
@@ -707,14 +710,14 @@ test("a sheet's worst case and unit sizes are the exam reader's (shared/study/sh
     assert.ok(worst > examPriceUsd(o) * 2, `${JSON.stringify(o)}: worst ${worst} well above the usual`);
   }
   assert.ok(sheetWorstUsd({ pages: 6, keySource: "none" }, MODEL) > sheetWorstUsd({ pages: 6, keySource: "marked" }, MODEL), "no answers: every item is solved");
-  assert.ok(sheetWorstUsd({ pages: 6, keySource: "none" }, MODEL) < 2.5, "a typical sheet's worst case leaves room under the $6 line");
-  assert.ok(sheetWorstUsd({ pages: 40, keySource: "none" }, MODEL) > 6, "a 40-page sheet without answers cannot pass the line (design §11.2)");
+  assert.ok(sheetWorstUsd({ pages: 6, keySource: "none" }, MODEL) < 2.5, "a typical sheet's worst case is small");
+  assert.ok(sheetWorstUsd({ pages: 40, keySource: "none" }, MODEL) > 6, "a 40-page sheet without answers: a worst case over $6 (design §11.2)");
   assert.equal(sheetWorstUsd({ pages: 0 }, MODEL), 0);
   assert.deepEqual(sheetMinutes({ pages: 6, keySource: "marked" }), { from: 5, to: 10 });
   assert.ok(sheetMinutes({ pages: 40, keySource: "none" }).to > sheetMinutes({ pages: 6, keySource: "none" }).to);
 });
 
-test("op exam_read on a sheet: within its bounds, read as an exam (the usual price reserved, 3 a day)", async () => {
+test("op exam_read on a sheet: within its bounds, read as an exam (the usual price reserved, the month's cap alone)", async () => {
   schemaBody = { ...REQUIRED_SCHEMA, Q: 2, S: 2, O: 1 };
   examRow = { id: EXAM, group_id: GROUP, key_source: "none", status: "uploading", kind: "sheet" };
   const res = await post(sheetBody(6));
@@ -725,55 +728,80 @@ test("op exam_read on a sheet: within its bounds, read as an exam (the usual pri
   assert.deepEqual([room.body, room.auth], [{ p_group: GROUP }, "Bearer x.y.z"]);
   const [r] = rpcs("study_reserve");
   assert.ok(r.seq > room.seq, "the bounds first, then the gate");
-  assert.deepEqual([r.body.p_kind, r.body.p_ref, r.body.p_daily, r.body.p_member_share], ["exam", "read", 3, null], "group work (OD13)");
+  assert.deepEqual([r.body.p_kind, r.body.p_ref, r.body.p_daily, r.body.p_member_share], ["exam", "read", POLICY.exam.daily, POLICY.exam.memberShare], "group work (OD13)");
+  assert.deepEqual([r.body.p_daily, r.body.p_member_share, r.body.p_share], [null, null, 1], "no count a day, nobody's share, the cap");
   const [h] = rpcs("study_sheet_hold");
   assert.ok(room.seq < h.seq && h.seq < r.seq, "the hold is taken after the bounds, before the start");
   const hold = sheetHoldUsd({ pages: 6, keyPages: 0, keySource: "none" }, "exam", MODEL, examPrompts());
-  assert.deepEqual([h.body.p_exam, h.body.p_worst, h.body.p_cap, h.body.p_key], [EXAM, Math.ceil(hold * 100) / 100, 6, KEY]);
+  // The hold's line is the sheets line, now the month's cap ($33 here; STUDY_SHEETS_MONTHLY_USD is not read).
+  assert.deepEqual([h.body.p_exam, h.body.p_worst, h.body.p_cap, h.body.p_key], [EXAM, Math.ceil(hold * 100) / 100, 33, KEY]);
   assert.deepEqual(h.body.p_solve, { exam: solveUnitWorstUsd("exam", MODEL, examPrompts()), sheet: solveUnitWorstUsd("sheet", MODEL, sheetPrompts()) });
   assert.equal(rpcs("study_exam_pages_done").length, 1);
-  // A start refused after the hold (the member's 3 a day): the hold is dropped again.
+  // A start refused after the hold (the month's cap, reached meanwhile): the hold is dropped again.
   log = [];
   examRow = { id: EXAM, group_id: GROUP, key_source: "none", status: "uploading", kind: "sheet" };
-  reserveAnswer = { status: 400, body: { code: "P0001", message: "daily", details: null, hint: null } };
+  reserveAnswer = { status: 400, body: pgError("budget") };
   const late = await post(sheetBody(6));
-  assert.notEqual(late.status, 200);
+  assert.deepEqual([late.status, await late.json()], [402, { error: "budget" }]);
   assert.deepEqual(rpcs("study_sheet_hold").map((c) => c.body.p_worst), [Math.ceil(hold * 100) / 100, 0]);
   assert.equal(rpcs("study_exam_pages_done").length, 0);
 });
 
-test("a sheet's hold: the usual items solved at their worst, so a 10-page sheet without answers fits the $6 line (the full worst case did not)", () => {
+test("a sheet's hold: the usual items solved at their worst, so a 10-page sheet without answers holds under $6 (the full worst case did not)", () => {
   const p = sheetPrompts();
   assert.ok(sheetHoldUsd({ pages: 10, keySource: "none" }, "sheet", MODEL, p) < 6);
   assert.ok(sheetHoldUsd({ pages: 10, keySource: "none" }, "sheet", MODEL, p) < sheetReaderWorstUsd({ pages: 10, keySource: "none" }, MODEL, p));
-  assert.ok(sheetHoldUsd({ pages: 40, keySource: "none" }, "sheet", MODEL, p) > 6, "a 40-page sheet without answers still does not fit");
+  assert.ok(sheetHoldUsd({ pages: 40, keySource: "none" }, "sheet", MODEL, p) > 6, "a 40-page sheet without answers holds more");
   assert.ok(sheetHoldUsd({ pages: 6, keySource: "marked" }, "exam", MODEL, examPrompts()) <= sheetWorstUsd({ pages: 6, keySource: "marked" }, MODEL, examPrompts()));
   assert.ok(solveUnitWorstUsd("exam", MODEL, examPrompts()) > solveUnitWorstUsd("sheet", MODEL, p), "20 items a unit against 4");
 });
 
-test("op exam_read on a sheet: over 40 pages 400, the switch off 403, the sheets line 402 sheets_cap, the 80% line 402 budget", async () => {
+test("op exam_read on a sheet: over 40 pages 400, the switch off 403, then the month's cap 402 budget before the sheets line (now the cap too) 402 sheets_cap", async () => {
   schemaBody = { ...REQUIRED_SCHEMA, Q: 2, S: 2, O: 1 };
-  examRow = { id: EXAM, group_id: GROUP, key_source: "none", status: "uploading", kind: "sheet" };
+  const sheetRow = () => ({ id: EXAM, group_id: GROUP, key_source: "none", status: "uploading", kind: "sheet" });
+  examRow = sheetRow();
   const tooMany = await post(sheetBody(41));
   assert.deepEqual([tooMany.status, await tooMany.json()], [400, { error: "too many pages" }]);
   const keyTooLong = await post(sheetBody(6, 11));
   assert.deepEqual([keyTooLong.status, await keyTooLong.json()], [400, { error: "too many pages" }], "an answers file of at most 10 pages");
-  sheetRoom = [{ sheets_on: false, sheets_usd: 0, spent_usd: 0 }];
+  const worst = sheetHoldUsd({ pages: 6, keyPages: 0, keySource: "none" }, "exam", MODEL, examPrompts());
+  // The switch first, even with the month spent.
+  sheetRoom = [{ sheets_on: false, sheets_usd: 33, spent_usd: 33 }];
   const off = await post(sheetBody(6));
   assert.deepEqual([off.status, await off.json()], [403, { error: "off" }]);
-  const worst = sheetHoldUsd({ pages: 6, keyPages: 0, keySource: "none" }, "exam", MODEL, examPrompts());
-  sheetRoom = [{ sheets_on: true, sheets_usd: 6 - worst + 0.01, spent_usd: 0 }];
-  const line = await post(sheetBody(6));
-  assert.deepEqual([line.status, await line.json()], [402, { error: "sheets_cap" }]);
-  process.env.STUDY_SHEETS_MONTHLY_USD = "10";
-  const raised = await post(sheetBody(6));
-  assert.equal(raised.status, 200, "the line is STUDY_SHEETS_MONTHLY_USD");
-  delete process.env.STUDY_SHEETS_MONTHLY_USD;
-  examRow = { id: EXAM, group_id: GROUP, key_source: "none", status: "uploading", kind: "sheet" };
-  sheetRoom = [{ sheets_on: true, sheets_usd: 0, spent_usd: 33 * 0.8 - worst + 0.01 }];
-  const headroom = await post(sheetBody(6));
-  assert.deepEqual([headroom.status, await headroom.json()], [402, { error: "budget" }], "the worst case must fit under the 80% line");
-  assert.equal(rpcs("study_reserve").length, 1, "only the call within its bounds reserved");
+  // Past the old $6 sheets line, past the old 80% line: under the cap, both read.
+  for (const room of [
+    { sheets_usd: 6 - worst + 0.01, spent_usd: 0 },
+    { sheets_usd: 0, spent_usd: 33 * 0.8 - worst + 0.01 },
+  ]) {
+    examRow = sheetRow();
+    sheetRoom = [{ sheets_on: true, ...room }];
+    assert.equal((await post(sheetBody(6))).status, 200, JSON.stringify(room));
+  }
+  // STUDY_SHEETS_MONTHLY_USD is not read: a low one stops nothing.
+  process.env.STUDY_SHEETS_MONTHLY_USD = "1";
+  try {
+    examRow = sheetRow();
+    sheetRoom = [{ sheets_on: true, sheets_usd: 2, spent_usd: 2 }];
+    assert.equal((await post(sheetBody(6))).status, 200, "STUDY_SHEETS_MONTHLY_USD is not read");
+  } finally {
+    delete process.env.STUDY_SHEETS_MONTHLY_USD;
+  }
+  assert.equal(rpcs("study_reserve").length, 3, "each call within its bounds reserved");
+  // The worst case past what the month has left: 402 budget. Past what the sheets line ($33, the cap)
+  // has left, the holds of sheets still reading counted: 402 sheets_cap. Both: the month first.
+  log = [];
+  for (const [room, error] of [
+    [{ sheets_usd: 0, spent_usd: 33 - worst + 0.01 }, "budget"],
+    [{ sheets_usd: 33 - worst + 0.01, spent_usd: 0 }, "sheets_cap"],
+    [{ sheets_usd: 33 - worst + 0.01, spent_usd: 33 - worst + 0.01 }, "budget"],
+  ] as const) {
+    examRow = sheetRow();
+    sheetRoom = [{ sheets_on: true, ...room }];
+    const res = await post(sheetBody(6));
+    assert.deepEqual([res.status, await res.json()], [402, { error }], JSON.stringify(room));
+  }
+  for (const rpc of ["study_sheet_hold", "study_reserve", "study_exam_pages_done"]) assert.equal(rpcs(rpc).length, 0, `a refusal: no ${rpc}`);
   // A past exam is not a sheet: none of it applies (and needs no room).
   examRow = { id: EXAM, group_id: GROUP, key_source: "none", status: "uploading", kind: "exam" };
   log = [];

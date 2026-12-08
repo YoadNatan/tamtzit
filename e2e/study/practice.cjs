@@ -825,12 +825,12 @@ const level = (l, parts) =>
       await resume.click();
       await until(() => failedBatch.status === "ready", 15000, "the failed batch, written again");
       check("17 להמשיך לכתוב writes only that batch again", P.requests.slice(before).length === 1 && P.requests[before].batch === failedBatch.id, JSON.stringify(P.requests.slice(before).map((r) => r.part)));
-      // The month's optional spending stops at 80% of the cap: the cost card says so and ליצור waits.
-      db.spent = 30;
+      // At the month's cap (one month, one line since 8 Dec 2026): the cost card says so and ליצור waits.
+      db.spent = db.budgetUsd;
       await shoham.goto(`${mock.base}/?v=practice&l=${L2}&x=example`);
       await shoham.locator(".pc-cost").waitFor({ timeout: 10000 });
-      await shoham.locator(".a-error", { hasText: "זה נעצר עד סוף החודש" }).waitFor({ timeout: 10000 });
-      check("17 at 80% of the month's cap: the line, and ליצור waits", await shoham.locator(PRIMARY).isDisabled());
+      await shoham.locator(".a-error", { hasText: "התקציב של החודש נגמר" }).waitFor({ timeout: 10000 });
+      check("17 at the month's cap: the line, and ליצור waits", await shoham.locator(PRIMARY).isDisabled());
       await shot(shoham, "practice-24-cap", { primary: PRIMARY });
       db.spent = 12.4;
 

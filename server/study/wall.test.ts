@@ -343,14 +343,16 @@ test("op mnemonic: both ops need section J (OP_SCHEMA)", () => {
   assert.deepEqual(OP_SCHEMA.wall_check, { J: 1 });
 });
 
-test("op mnemonic: reserved (mnemonic, <part>.<anchor>, 5 a day, the key) before the call, settled after; drafts saved with the key; done", async () => {
+test("op mnemonic: reserved (mnemonic, <part>.<anchor>, the key; no count a day) before the call, settled after; drafts saved with the key; done", async () => {
   anthropicReplies.push(reply({ fact: FACT, drafts: GOOD }));
   const res = await call("mnemonic", { lectureId: LECTURE, part: 0, anchor: PARA, gen: 2 });
   assert.equal(res.status, 200);
   const { lines: ls, error } = await readStream(res);
   assert.equal(error, null);
   assert.deepEqual(ls.map((l) => l.t), ["d", "d", "d", "done"]);
-  assert.deepEqual(ls[3], { t: "done", id: "dddddddd-0000-4000-8000-0000000000d1", fact: FACT, slides: [16], made: 3, rejected: 0, left: POLICY.mnemonic.daily! - 1, unsettled: 0 });
+  // One budget: no drafts a day, so no count left and none read.
+  assert.deepEqual(ls[3], { t: "done", id: "dddddddd-0000-4000-8000-0000000000d1", fact: FACT, slides: [16], made: 3, rejected: 0, left: null, unsettled: 0 });
+  assert.equal(calls("/rest/v1/rpc/study_my_uses_today").length, 0, "no day's count read");
   const order = log
     .filter((l) => l.who === "anthropic" || ["/rest/v1/rpc/study_aid_drafts_begin", "/rest/v1/rpc/study_reserve", "/rest/v1/rpc/study_settle", "/rest/v1/rpc/study_aid_drafts_save"].includes(l.path))
     .map((l) => (l.who === "anthropic" ? "model" : l.path.split("study_").pop()));
@@ -361,8 +363,21 @@ test("op mnemonic: reserved (mnemonic, <part>.<anchor>, 5 a day, the key) before
   const r = JSON.parse(calls("/rest/v1/rpc/study_reserve")[0].body);
   assert.deepEqual(
     { ...r, p_estimate: typeof r.p_estimate },
-    { p_group: GROUP, p_lecture: LECTURE, p_kind: "mnemonic", p_ref: `0.${PARA}`, p_estimate: "number", p_cap: 33, p_share: 0.8, p_member_share: 0.4, p_daily: 5, p_daily_ref: null, p_key: KEY },
+    {
+      p_group: GROUP,
+      p_lecture: LECTURE,
+      p_kind: "mnemonic",
+      p_ref: `0.${PARA}`,
+      p_estimate: "number",
+      p_cap: 33,
+      p_share: POLICY.mnemonic.share,
+      p_member_share: POLICY.mnemonic.memberShare,
+      p_daily: POLICY.mnemonic.daily,
+      p_daily_ref: null,
+      p_key: KEY,
+    },
   );
+  assert.deepEqual([r.p_share, r.p_member_share, r.p_daily], [1, null, null], "the month's cap alone");
   assert.ok(r.p_estimate > 0.05 && r.p_estimate < 0.12, String(r.p_estimate));
   const s = JSON.parse(calls("/rest/v1/rpc/study_aid_drafts_save")[0].body);
   assert.deepEqual(
@@ -380,9 +395,10 @@ test("op mnemonic: a second request for the same text answers saved, with no Ant
   log = [];
   const again = await readStream(await call("mnemonic", { lectureId: LECTURE, part: 0, anchor: PARA, gen: 2 }));
   assert.equal(again.error, null);
-  assert.deepEqual(again.lines, [{ t: "saved", id: "dddddddd-0000-4000-8000-0000000000d1", fact: FACT, slides: [16], drafts: GOOD, left: POLICY.mnemonic.daily! - 1 }]);
+  assert.deepEqual(again.lines, [{ t: "saved", id: "dddddddd-0000-4000-8000-0000000000d1", fact: FACT, slides: [16], drafts: GOOD, left: null }]);
   assert.equal(modelCalls().length, 0, "no Anthropic request");
-  assert.equal(calls("/rest/v1/rpc/study_reserve").length, 0, "no reservation: $0, and the day's 5 untouched");
+  assert.equal(calls("/rest/v1/rpc/study_reserve").length, 0, "no reservation: $0");
+  assert.equal(calls("/rest/v1/rpc/study_my_uses_today").length, 0, "no day's count read");
   // The paragraph was corrected: another hash, so new drafts are paid for.
   log = [];
   db.part = { ...db.part, markdown: PART.replace("5 חודשים", "חמישה חודשים"), gen: 3 };
@@ -454,7 +470,7 @@ test("op mnemonic: the part must be ready, of the same generation, and the block
   assert.equal(modelCalls().length, 0);
 });
 
-test("op mnemonic: the budget's refusals answer before the stream (daily_limit 429 after 5)", async () => {
+test("op mnemonic: the budget's refusals answer before the stream, each with its code; the hold given back", async () => {
   for (const [code, status] of [
     ["daily_limit", 429],
     ["reserve", 402],
@@ -495,8 +511,11 @@ test("op wall_check: the hold before the reservation; the request's bytes; ok sa
   assert.deepEqual(order, ["aid_check_begin", "reserve", "model", "settle", "aid_check_done"]);
   assert.deepEqual(JSON.parse(calls("/rest/v1/rpc/study_aid_check_begin")[0].body), { p_aid: AID, p_key: KEY });
   const r = JSON.parse(calls("/rest/v1/rpc/study_reserve")[0].body);
-  assert.deepEqual([r.p_kind, r.p_ref, r.p_daily, r.p_share, r.p_member_share], ["wall_check", AID, POLICY.wall_check.daily, 0.8, 0.4]);
-  assert.equal(POLICY.wall_check.daily, 20);
+  assert.deepEqual(
+    [r.p_kind, r.p_ref, r.p_daily, r.p_share, r.p_member_share],
+    ["wall_check", AID, POLICY.wall_check.daily, POLICY.wall_check.share, POLICY.wall_check.memberShare],
+  );
+  assert.deepEqual([r.p_daily, r.p_share, r.p_member_share], [null, 1, null], "one budget: no checks a day, the month's cap, nobody's share");
   assert.deepEqual(JSON.parse(calls("/rest/v1/rpc/study_aid_check_done")[0].body), { p_aid: AID, p_ok: true, p_note: "", p_key: KEY });
   const b = JSON.parse(modelCalls()[0].body);
   assert.equal(b.max_tokens, 1000);

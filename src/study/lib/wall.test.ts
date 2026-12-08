@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { before, test } from "node:test";
+import { POLICY } from "../../../server/study/budget";
 import { withAssociations, type CardRow } from "./anki";
 import { helpRows } from "./helpCopy";
 import { flagsFrom, requiredSchema } from "./flags";
@@ -172,10 +173,18 @@ test("the flag: VITE_STUDY_WALL alone; it needs section J at 1; ?v=wall is יח�
   assert.deepEqual(allowed({ v: "wall", l: L, t: "needed" }, on).route, { v: "wall", l: L, t: "top" }, "דרושות needs the pulse");
 });
 
-test("help: the wall's row shows with the flag", () => {
+test("help: the wall's row shows with the flag; no drafts a day (one budget)", () => {
   const on = flagsFrom({ VITE_STUDY_WALL: "1" });
   const W = { serverWrites: true, devicePrint: true };
   const row = helpRows(on, W).find((r) => r.title === "קיר האסוציאציות");
-  assert.ok(row && row.text.includes("נשארו היום") && row.text.includes("נפתחת בחינם"), "the drafts' daily 5, and a saved paragraph's free");
+  assert.ok(row && row.text.includes("נפתחת בחינם"), "a saved paragraph's drafts open free");
   assert.ok(!helpRows(flagsFrom({}), W).some((r) => r.title === "קיר האסוציאציות"));
+  // Since 8 Dec 2026 paid drafts are not counted a day (DAILY_DRAFTS null): no day's 5, no ״נשארו היום״.
+  for (const gone of ["נשארו היום", "5 פעמים ביום"]) assert.ok(row && !row.text.includes(gone), `no drafts a day: ${gone}`);
+});
+
+test("no drafts a day (one budget, 8 Dec 2026): DAILY_DRAFTS is the server's, none, and draftsLeft reads nothing", async () => {
+  assert.equal(W.DAILY_DRAFTS, null);
+  assert.equal(W.DAILY_DRAFTS, POLICY.mnemonic.daily, "the server's count a day");
+  assert.equal(await W.draftsLeft("g"), null, "no count, so no call (no Supabase here)");
 });

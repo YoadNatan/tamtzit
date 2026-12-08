@@ -317,8 +317,9 @@ test("var: the hold, then one reservation, one call, one settle; the verdict che
   const r = JSON.parse(restCalls("/rest/v1/rpc/study_reserve")[0].body);
   assert.deepEqual(
     { kind: r.p_kind, ref: r.p_ref, lecture: r.p_lecture, group: r.p_group, daily: r.p_daily, share: r.p_share, member: r.p_member_share, key: r.p_key },
-    { kind: "var", ref: DISPUTE, lecture: LECTURE, group: GROUP, daily: POLICY.var.daily, share: 0.8, member: 0.4, key: KEY },
+    { kind: "var", ref: DISPUTE, lecture: LECTURE, group: GROUP, daily: POLICY.var.daily, share: POLICY.var.share, member: POLICY.var.memberShare, key: KEY },
   );
+  assert.deepEqual([r.p_daily, r.p_share, r.p_member_share], [null, 1, null], "one budget: no count a day, the month's cap, nobody's share");
   assert.ok(r.p_estimate > 0.03 && r.p_estimate < 0.2, `about the approved ≈ $0.08-0.13: ${r.p_estimate}`);
   const body = JSON.parse(modelCalls()[0].body) as Record<string, any>;
   assert.equal(body.model, MODEL);

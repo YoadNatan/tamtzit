@@ -419,11 +419,18 @@ export async function checkAid(aidId: string): Promise<{ ok: boolean; problem: s
   return { ok: body.ok, problem: body.problem ?? "", next: body.next ?? null };
 }
 
-/** How many paid draft requests the member has left today (5 a day). */
-export async function draftsLeft(groupId: string): Promise<number> {
+/** Paid draft requests a member may make in a day: none counted since 8 Dec
+ *  2026 (server/study/budget.ts: one month, one line). A number here (and in
+ *  the server's POLICY.mnemonic.daily) brings "נשארו היום" back. */
+export const DAILY_DRAFTS: number | null = null;
+
+/** How many paid draft requests the member has left today, or null when
+ *  there is no count a day (no call then). */
+export async function draftsLeft(groupId: string): Promise<number | null> {
+  if (DAILY_DRAFTS === null) return null;
   const { data, error } = await client().rpc("study_my_uses_today", { p_group: groupId, p_kind: "mnemonic", p_ref: null });
   if (error) fail(error);
-  return Math.max(0, 5 - Number(data ?? 0));
+  return Math.max(0, DAILY_DRAFTS - Number(data ?? 0));
 }
 
 /* ─────────────────────────── the composer's hand-over ─────────────────────────── */

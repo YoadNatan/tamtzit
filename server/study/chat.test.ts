@@ -506,26 +506,44 @@ test("op: without section DR (or K's end) in the database, 503 schema; nothing r
   assert.equal(log.filter((l) => l.path !== "/rest/v1/rpc/study_schema").length, 0);
 });
 
-test("op: the switch off is 403 off, the month's line spent is 402 chat_line; nothing reserved, stored or asked", async () => {
+test("op: the switch off is 403 off; the chat line is the month's cap (STUDY_CHAT_MONTHLY_USD not read), spent it is 402 chat_line; nothing reserved, stored or asked", async () => {
   db.room = { doctor_on: false, month_usd: 0 };
   let res = await chat({ text: "שלום", context: [lecture] });
   assert.deepEqual([res.status, await res.json()], [403, { error: "off" }]);
-  db.room = { doctor_on: true, month_usd: 20 }; // STUDY_CHAT_MONTHLY_USD unset: the line is $20
+  // $20 of the doctor this month: the old $20 line is gone, the answer goes on.
+  db.room = { doctor_on: true, month_usd: 20 };
+  anthropicReplies.push(reply("תשובה. [ש' 2]"));
   res = await chat({ text: "שלום", context: [lecture] });
-  assert.deepEqual([res.status, await res.json()], [402, { error: "chat_line" }]);
-  process.env.STUDY_CHAT_MONTHLY_USD = "25";
+  assert.equal(res.status, 200, "past the old $20 line, under the cap");
+  await res.text();
+  // The doctor alone spent the month's cap: 402 chat_line, whatever STUDY_CHAT_MONTHLY_USD says.
+  db.room = { doctor_on: true, month_usd: 33 };
+  for (const line of [undefined, "50"]) {
+    if (line === undefined) delete process.env.STUDY_CHAT_MONTHLY_USD;
+    else process.env.STUDY_CHAT_MONTHLY_USD = line;
+    try {
+      res = await chat({ text: "שלום", context: [lecture] });
+      assert.deepEqual([res.status, await res.json()], [402, { error: "chat_line" }], `STUDY_CHAT_MONTHLY_USD ${line ?? "unset"}`);
+    } finally {
+      delete process.env.STUDY_CHAT_MONTHLY_USD;
+    }
+  }
+  // Nor does a lower variable stop it under the cap.
+  db.room = { doctor_on: true, month_usd: 32.5 };
+  process.env.STUDY_CHAT_MONTHLY_USD = "5";
   try {
     anthropicReplies.push(reply("תשובה. [ש' 2]"));
     res = await chat({ text: "שלום", context: [lecture] });
-    assert.equal(res.status, 200, "a higher line lets it through");
+    assert.equal(res.status, 200, "STUDY_CHAT_MONTHLY_USD is not read");
     await res.text();
   } finally {
     delete process.env.STUDY_CHAT_MONTHLY_USD;
   }
   const room = JSON.parse(restCalls("/rest/v1/rpc/study_doctor_room")[0].body);
   assert.deepEqual(room, { p_group: GROUP, p_key: KEY });
-  assert.equal(restCalls("/rest/v1/rpc/study_reserve").length, 1, "only the call that passed");
-  assert.equal(modelCalls().length, 1);
+  assert.equal(restCalls("/rest/v1/rpc/study_reserve").length, 2, "only the calls that passed");
+  assert.equal(modelCalls().length, 2);
+  assert.equal(restCalls("/rest/v1/rpc/study_doctor_open").length, 2, "nothing stored for a refusal");
 });
 
 test("op: an answer about a lecture: reserved as chat/answer, the deck and summary cached, streamed without the follow-up line, both sides stored", async () => {
@@ -546,13 +564,17 @@ test("op: an answer about a lecture: reserved as chat/answer, the deck and summa
     "Fabrimycin היא prodrug שמשופעלת על ידי Examplase. [ש' 2]",
   );
   const done = lines[lines.length - 1];
-  assert.deepEqual(done, { t: "done", id: done.id, stop: "end_turn", follow: ["לתת דוגמה", "מה ההבדל מ-Placebozole?"], left: DAILY_CHATS - 3 });
-  // The reservation: kind chat, ref answer, the $80-month's shares and the 40 a day.
+  // One budget: no answers a day, so no count left and none read.
+  assert.equal(DAILY_CHATS, POLICY.chat.daily);
+  assert.deepEqual(done, { t: "done", id: done.id, stop: "end_turn", follow: ["לתת דוגמה", "מה ההבדל מ-Placebozole?"], left: null });
+  assert.equal(restCalls("/rest/v1/rpc/study_my_uses_today").length, 0, "no day's count read");
+  // The reservation: kind chat, ref answer, the month's cap with nobody's share and no count a day.
   const r = JSON.parse(restCalls("/rest/v1/rpc/study_reserve")[0].body);
   assert.deepEqual(
     [r.p_group, r.p_lecture, r.p_kind, r.p_ref, r.p_cap, r.p_share, r.p_member_share, r.p_daily, r.p_daily_ref, r.p_key],
-    [GROUP, LECTURE_A, "chat", "answer", 33, POLICY.chat.share, POLICY.chat.memberShare, 40, "answer", KEY],
+    [GROUP, LECTURE_A, "chat", "answer", 33, POLICY.chat.share, POLICY.chat.memberShare, POLICY.chat.daily, "answer", KEY],
   );
+  assert.deepEqual([r.p_share, r.p_member_share, r.p_daily], [1, null, null]);
   const order = log
     .filter((l) => ["/rest/v1/rpc/study_reserve", "/rest/v1/rpc/study_doctor_open", "/rest/v1/rpc/study_settle"].includes(l.path) || l.who === "anthropic")
     .map((l) => (l.who === "anthropic" ? "model" : l.path.split("_").pop()));
@@ -729,10 +751,10 @@ test("op: the memory goes to the model only while it is on; off, it is not even 
   assert.ok(!(sentBody(1).system as Array<{ text: string }>).some((s) => s.text.includes("What the app knows")));
 });
 
-test("op: the day's 40 spent (the reservation refused): 429, and nothing is stored", async () => {
-  db.reserve = [pgError("daily_limit")];
+test("op: the month's cap spent (the reservation refused): 402 budget, and nothing is stored", async () => {
+  db.reserve = [pgError("budget")];
   const res = await chat({ text: "שאלה", context: [lecture] });
-  assert.deepEqual([res.status, await res.json()], [429, { error: "daily_limit" }]);
+  assert.deepEqual([res.status, await res.json()], [402, { error: "budget" }]);
   assert.equal(restCalls("/rest/v1/rpc/study_doctor_open").length, 0);
   assert.equal(adds().length, 0);
   assert.equal(modelCalls().length, 0);

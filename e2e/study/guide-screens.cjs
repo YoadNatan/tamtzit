@@ -122,7 +122,7 @@ const SIZES = [
         ...(flags.exams
           ? [
               { key: "course-exams", url: `/?v=course&c=${cid}&seg=exams`, must: [/בלשונית המבחנים/, /״סימולציה״/] },
-              { key: "exam-upload", url: `/?v=exams&new=1&c=${cid}`, must: [/עד 3 מבחנים ביום|כמה עמודים וכמה זמן/, /איפה התשובות/], never: [/לאן|נשמר|לא יוצא|פרטיות|המחיר|\$/], min: 3 },
+              { key: "exam-upload", url: `/?v=exams&new=1&c=${cid}`, must: [/מעלה את המבחן לקבוצה|כמה עמודים וכמה זמן/, /איפה התשובות/], never: [/לאן|נשמר|לא יוצא|פרטיות|המחיר|\$|ביום/], min: 3 },
               {
                 key: "exam-review",
                 url: `/?v=exams&e=${exam.id}&c=${cid}`,
@@ -162,7 +162,7 @@ const SIZES = [
               },
             ]
           : []),
-        ...(flags.ask ? [{ key: "course-ask", url: `/?v=ask&c=${cid}`, must: [/במכסה היומית/, /14 יום/, /בתקציב החודשי/], min: 2 }] : []),
+        ...(flags.ask ? [{ key: "course-ask", url: `/?v=ask&c=${cid}`, must: [/14 יום/, /בתקציב החודשי/], never: [/במכסה היומית/], min: 2 }] : []),
         // The batch once its files are up: the steps of the picking are gone, the progress card has its own.
         {
           key: "many-done",

@@ -304,7 +304,7 @@ test("the area decides, then the code, then the area's fallback (§6.3)", () => 
   assert.equal(failText("budget"), "הקבוצה הגיעה לתקרת התקציב של החודש. אפשר להעלות אותה ב-Vercel (STUDY_MONTHLY_USD).");
   assert.equal(failText("budget", "cards"), "הקבוצה הגיעה לתקרת התקציב של החודש.");
   assert.equal(failText("budget", "dispute"), "הקבוצה הגיעה לתקרת התקציב של החודש.", "VAR as every optional feature");
-  assert.equal(failText("reserve", "traps"), "זה נעצר עד סוף החודש, כדי שיישאר תקציב לסיכומים של ההרצאות הבאות.");
+  assert.equal(failText("reserve", "traps"), "התקציב של החודש נגמר, ומתחדש ב-1 בחודש.", "one month, one line (8 Dec 2026)");
   assert.equal(failText("refusal", "ask"), "לא התקבלה תשובה לשאלה הזו. אפשר לנסח אותה אחרת.");
   assert.equal(failText("timeout", "mnemonic"), "הכתיבה נעצרה באמצע. אפשר לנסות שוב.");
   assert.equal(failText("timeout", "museum"), "הכתיבה נעצרה באמצע. אפשר לנסות שוב.", "the plaque as the memory aids (fun §5.7)");

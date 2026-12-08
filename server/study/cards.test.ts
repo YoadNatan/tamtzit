@@ -9,7 +9,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { createClient } from "@supabase/supabase-js";
 import ai from "../../api/study/ai.js";
 import { CLOZE, clozeFull, clozeParts, clozeQuestion } from "../../shared/study/cloze.js";
-import { costUsd, estimateUsd } from "./budget.js";
+import { costUsd, estimateUsd, POLICY } from "./budget.js";
 import {
   ASPECT_KEYS,
   CardItem,
@@ -772,7 +772,7 @@ test("a part: claimed with the key, one reservation before the model call and on
   }
   assert.deepEqual(args(claim), { p_batch: BATCH, p_key: KEY });
 
-  // The reservation: kind "cards", ref the batch, the policy's 80% and 40%, the call's worst case.
+  // The reservation: kind "cards", ref the batch, the policy's share (the month's cap, nobody's share), the call's worst case.
   const r = args(reserve);
   const sent = cardsCall({ lecture, claim: CLAIM, figures: PART_FIGURES, corrections: [], known: KNOWN, blocks: PART_BLOCKS }, 4);
   assert.deepEqual(r, {
@@ -782,12 +782,13 @@ test("a part: claimed with the key, one reservation before the model call and on
     p_ref: BATCH,
     p_estimate: estimateUsd(MODEL, sent.inputChars, sent.maxTokens),
     p_cap: 33,
-    p_share: 0.8,
-    p_member_share: 0.4,
+    p_share: POLICY.cards.share,
+    p_member_share: POLICY.cards.memberShare,
     p_daily: null,
     p_daily_ref: null,
     p_key: KEY,
   });
+  assert.deepEqual([r.p_share, r.p_member_share], [1, null], "one budget: the cap alone");
   // The settle: the real cost of that call, within the reservation.
   const s = args(settle);
   assert.equal(s.p_id, 41);
@@ -888,8 +889,8 @@ test("fewer valid than wanted: a second call, with its own reservation, for the 
   assert.equal(lines.at(-1)!.made, 4);
 });
 test("a refused second reservation: with cards made the part is ready and ends with its done line; with none, the stream ends with the code", async () => {
-  // The first call makes 2 of the 4 wanted; the second call's reservation meets the 80% line.
-  db.reserve = [{ status: 200, body: 41 }, pgError("reserve")];
+  // The first call makes 2 of the 4 wanted; the second call's reservation meets the month's cap.
+  db.reserve = [{ status: 200, body: 41 }, pgError("budget")];
   scripts = [{ cards: [W.dosing, W.yesNo, W.resistance] }];
   const first = await read(await ask());
   assert.equal(first.error, null);
@@ -903,15 +904,15 @@ test("a refused second reservation: with cards made the part is ready and ends w
 
   // The same, but the first call's only card is refused: nothing made, so the code ends the stream.
   log = [];
-  db.reserve = [{ status: 200, body: 51 }, pgError("reserve")];
+  db.reserve = [{ status: 200, body: 51 }, pgError("budget")];
   scripts = [{ cards: [W.yesNo] }];
   const second = await read(await ask());
-  assert.equal(second.error, "reserve", "the 80% line, which ends the round on the phone");
+  assert.equal(second.error, "budget", "the month's cap, which ends the round on the phone");
   assert.equal(second.lines.some((l) => l.t === "done"), false);
   assert.equal(modelCalls().length, 1);
   assert.deepEqual(rpcs("study_settle").map((l) => args(l).p_id), [51]);
   const failed = args(rpcs("study_card_finish")[0]);
-  assert.deepEqual([failed.p_status, failed.p_error], ["failed", "reserve"]);
+  assert.deepEqual([failed.p_status, failed.p_error], ["failed", "budget"]);
 });
 
 /** A card as the checks pass it on. */

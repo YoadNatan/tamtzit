@@ -27,8 +27,10 @@
 //     what was written, with stop "aborted".
 // Levers, on db.doctor:
 //   on         the switch (false: 403 off)
-//   monthUsd   the chat's line spent this month; cap (20): 402 chat_line
-//   used       Map user id -> messages counted today (40: 429 daily_limit)
+//   monthUsd   the chat's spend this month; cap (the month's cap, $80 since
+//              8 Dec 2026: no line of its own): 402 chat_line
+//   used       Map user id -> messages counted today (no count a day since
+//              8 Dec 2026: left is null, never 429 daily_limit)
 //   refuse     [status, code] once: the next message is refused so
 //   pace       ms between an answer's pieces; pieces: the answer's pieces
 //              for the next message (else written from the mode and the chips)
@@ -43,7 +45,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MODES = ["practice", "explain", "deep"];
 const LEVELS = ["basic", "normal", "advanced"];
 const LETTERS = ["א", "ב", "ג", "ד", "ה", "ו"];
-const DAILY = 40;
+const DAILY = null; // no count a day since 8 Dec 2026 (server/study/budget.ts)
 const TABLES = ["study_doctor_chats", "study_doctor_messages", "study_doctor_prefs"];
 const MEMBER_FNS = ["study_doctor_pin", "study_doctor_prefs_set", "study_doctor_memory", "study_doctor_forget", "study_doctor_questions", "study_doctor_quick_answer"];
 const SERVER_FNS = ["study_doctor_room", "study_doctor_open", "study_doctor_add", "study_doctor_quick_key", "study_doctor_question"];
@@ -225,7 +227,7 @@ module.exports = {
       problems: [],
       on: true,
       monthUsd: 0,
-      cap: 20,
+      cap: 80,
       refuse: null,
       pace: 90,
       pieces: null,
@@ -397,7 +399,7 @@ module.exports = {
       return fail(e.status ?? 500, e.message);
     }
     const asked = new Set(rows.filter((x) => x.role === "doctor" && x.question_id).map((x) => x.question_id));
-    const left = () => Math.max(0, DAILY - (D.used.get(uid) ?? 0));
+    const left = () => (DAILY === null ? null : Math.max(0, DAILY - (D.used.get(uid) ?? 0)));
     const memberMeta = act ? { act: act.k, ...(act.k === "talk" && act.choice !== null ? { choice: act.choice } : {}) } : {};
     const meta = { ctx: m.items, lectures: m.lectures.map((l) => ({ n: l.n, id: l.id })), multi: m.multi };
     const ctxLine = { t: "ctx", items: m.items, lectures: m.lectures.map((l) => ({ n: l.n, id: l.id, title: l.title })) };
@@ -430,8 +432,8 @@ module.exports = {
       }
       if (!m.lectures.length) return fail(409, "no questions");
     }
-    // A model call: the day's 40 (the reservation), then her message.
-    if ((D.used.get(uid) ?? 0) >= DAILY) return fail(429, "daily_limit");
+    // A model call: the reservation (no count a day), then her message.
+    if (DAILY !== null && (D.used.get(uid) ?? 0) >= DAILY) return fail(429, "daily_limit");
     if (D.refuse) {
       const [status, code] = D.refuse;
       D.refuse = null;

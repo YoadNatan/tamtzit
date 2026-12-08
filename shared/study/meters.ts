@@ -90,8 +90,9 @@ export const NEEDS_ME = { MIN_ANSWERS: 3, MASTER_PCT: 80, WINDOW_DAYS: 14, WAIT_
 export const TRAPS = {
   /** study_trap_submit: new drafts per member in a rolling day. */
   DRAFTS_A_DAY: 10,
-  /** POLICY.trap_check.daily: paid checks per member per day (Israel time). */
-  CHECKS_A_DAY: 5,
+  /** POLICY.trap_check.daily: paid checks per member per day (Israel time);
+   *  null since 8 Dec 2026 (one month, one line): not counted a day. */
+  CHECKS_A_DAY: null as number | null,
   OPTIONS_MIN: 4,
   OPTIONS_MAX: 5,
   QUESTION_MIN: 8,

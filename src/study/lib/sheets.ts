@@ -95,7 +95,7 @@ export async function pageLines(examId: string): Promise<Map<number, string[]>> 
 
 /** A sheet's refusals in words (the rest are past exams'). */
 const SHEET_FAIL: Record<string, string> = {
-  sheets_cap: "התקציב לדפי תרגילים נגמר החודש. מתחדש ב-1 בחודש.",
+  sheets_cap: "אין מספיק תקציב החודש לדף הזה. אפשר להעלות חלק מהעמודים, או לחכות ל-1 בחודש.",
   "too many pages": "אפשר עד 40 עמודים בדף תרגילים, ועד 10 עמודים בקובץ התשובות.",
   off: "העלאת דפי תרגילים עוד לא פתוחה בקבוצה.",
   "lecture not found": "ההרצאה הזו כבר לא בקורס. אפשר לבחור הרצאה אחרת, או להעלות בלי הרצאה.",

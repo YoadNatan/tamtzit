@@ -112,7 +112,8 @@ const TEXT: Record<string, string> = {
   member_share: "ניצלת החודש את החלק האישי שלך בתקציב (40%). אפשר להמשיך בחודש הבא, וכל השאר בקבוצה ממשיכים כרגיל.",
   "writing:budget": "הקבוצה הגיעה לתקרת התקציב של החודש. אפשר להעלות אותה ב-Vercel (STUDY_MONTHLY_USD).",
   budget: "הקבוצה הגיעה לתקרת התקציב של החודש.",
-  reserve: "זה נעצר עד סוף החודש, כדי שיישאר תקציב לסיכומים של ההרצאות הבאות.",
+  // Since 8 Dec 2026 every line is the month's cap (server/study/budget.ts), so "reserve" means the month is spent.
+  reserve: "התקציב של החודש נגמר, ומתחדש ב-1 בחודש.",
 
   // writing the summary
   "writing:retry limit": "כבר לחצו על ״המשך כתיבה״ 3 פעמים היום בהרצאה הזו. אפשר שוב מחר.",
@@ -246,7 +247,7 @@ const TEXT: Record<string, string> = {
   "exam:nothing to resume": "ההעתקה כבר ממשיכה.",
   "exam:nothing to copy": "אין שאלות פתוחות להעתיק.",
   // The review's fixes: the sheets line held per sheet, a held sheet's retry, a sheet's hiding.
-  "exam:sheets_cap": "התקציב לדפי תרגילים נגמר החודש. מתחדש ב-1 בחודש.",
+  "exam:sheets_cap": "אין מספיק תקציב החודש לדף הזה. אפשר להעלות חלק מהעמודים, או לחכות ל-1 בחודש.",
   "exam:paused": "ההעתקה מחכה לתקציב. כשיהיה, אפשר ללחוץ על ״להמשיך״ בכרטיס למעלה.",
   "exam:not an exam": "דף תרגילים לא נכנס לחישוב הנושאים של הקורס.",
 
@@ -282,7 +283,7 @@ const TEXT: Record<string, string> = {
   // Practice sets (section L 1): the sets line also stops the older generator
   // screens (OD22). The set screens' own codes are worded in setsCopy.ts
   // (setFail), a lazy chunk, so they stay out of the entry chunk.
-  "practice:sets_line": "התקציב לסטים חדשים נגמר, ומתחדש ב-1 בחודש. בינתיים אפשר לפתור סטים קיימים.",
+  "practice:sets_line": "התקציב של החודש נגמר, ומתחדש ב-1 בחודש. בינתיים אפשר לפתור סטים קיימים.",
   // Not in §6.3: worded as "question not found".
   "exam:exam not found": "המבחן לא נמצא. כדאי לרענן.",
 
@@ -426,7 +427,7 @@ const TEXT: Record<string, string> = {
   "traps:bad question": "השאלה צריכה להסתיים בסימן שאלה (8 עד 400 תווים).",
   "traps:bad options": "4 או 5 תשובות, שונות זו מזו, עד 220 תווים כל אחת.",
   "traps:bad answer": "צריך לסמן את התשובה הנכונה.",
-  "traps:daily_limit": "אפשר לכתוב עד 10 שאלות משלך ביום, ולבדוק עד 5.",
+  "traps:daily_limit": "אפשר לכתוב עד 10 שאלות משלך ביום. מתחדש בחצות.",
   "traps:draft not found": "הטיוטה הזו לא נמצאה. כדאי לרענן.",
   "traps:refusal": "הבדיקה לא הצליחה הפעם. אפשר לנסח אחרת.",
   ...each(["traps"], "truncated", "הבדיקה נעצרה באמצע. אפשר לנסות שוב."),

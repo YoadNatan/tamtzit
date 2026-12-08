@@ -5,6 +5,7 @@ import { test } from "node:test";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { DEFAULT_MODEL } from "../../shared/study/models.js";
 import {
+  chatMonthlyCap,
   costUsd,
   estimateUsd,
   fallbackUsd,
@@ -17,6 +18,8 @@ import {
   SETS_LINE_KINDS,
   setsMonthlyCap,
   settle,
+  sheetsMonthlyCap,
+  similarMonthlyCap,
   unsettledCount,
   type UsageLike,
 } from "./budget.js";
@@ -28,7 +31,9 @@ import { HttpError, MODEL, serverKey } from "./study.js";
  * reservation RPCs (mapped refusals, a settle that never throws). F-14
  * (§12.2.7): a Message Batches result (service_tier "batch") costs half;
  * estimateUsd's fifth argument { batch: true } halves the estimate; POLICY
- * holds §12.2.4's rows. */
+ * holds §12.2.4's kinds. One budget (decision of 8 Dec 2026): every kind may
+ * reach the month's cap, with no member's share and no count a day (pdf keeps
+ * its 10 a day), and each feature's line is the cap itself. */
 
 const KEY = "k-0123456789abcdef0123456789abcdef";
 process.env.STUDY_WORKER_KEY = KEY;
@@ -160,25 +165,37 @@ test("the monthly cap defaults to $33 when STUDY_MONTHLY_USD is not set", () => 
   }
 });
 
-test("practice sets: the sets line defaults to $12 (STUDY_SETS_MONTHLY_USD, OD12), 5 sets a day (OD13), never a ledger kind", () => {
-  const was = process.env.STUDY_SETS_MONTHLY_USD;
+test("one budget: the sets, הדוקטור, sheets and similar lines are each the month's cap, their own variables never read; no sets a day; sets never a ledger kind", () => {
+  const vars = ["STUDY_SETS_MONTHLY_USD", "STUDY_CHAT_MONTHLY_USD", "STUDY_SHEETS_MONTHLY_USD", "STUDY_SIMILAR_MONTHLY_USD"] as const;
+  const lines = { setsMonthlyCap, chatMonthlyCap, sheetsMonthlyCap, similarMonthlyCap };
+  const was = vars.map((v) => process.env[v]);
+  const wasCap = process.env.STUDY_MONTHLY_USD;
   try {
-    delete process.env.STUDY_SETS_MONTHLY_USD;
-    assert.equal(setsMonthlyCap(), 12, "not set");
-    process.env.STUDY_SETS_MONTHLY_USD = "";
-    assert.equal(setsMonthlyCap(), 12, "empty");
-    process.env.STUDY_SETS_MONTHLY_USD = "8";
-    assert.equal(setsMonthlyCap(), 8, "set");
-    process.env.STUDY_SETS_MONTHLY_USD = "lots";
-    assert.equal(setsMonthlyCap(), 12, "not a number");
+    for (const value of [undefined, "", "8", "lots", "50"]) {
+      for (const v of vars) {
+        if (value === undefined) delete process.env[v];
+        else process.env[v] = value;
+      }
+      for (const [name, line] of Object.entries(lines)) {
+        assert.equal(line(), 33, `${name}, its variable ${value === undefined ? "not set" : JSON.stringify(value)}: the month's cap`);
+      }
+    }
+    process.env.STUDY_MONTHLY_USD = "80";
+    for (const [name, line] of Object.entries(lines)) assert.equal(line(), 80, `${name} follows STUDY_MONTHLY_USD`);
+    for (const [name, line] of Object.entries(lines)) assert.equal(line(), monthlyCap(), `${name} is monthlyCap()`);
   } finally {
-    if (was === undefined) delete process.env.STUDY_SETS_MONTHLY_USD;
-    else process.env.STUDY_SETS_MONTHLY_USD = was;
+    if (wasCap === undefined) delete process.env.STUDY_MONTHLY_USD;
+    else process.env.STUDY_MONTHLY_USD = wasCap;
+    vars.forEach((v, i) => {
+      const value = was[i];
+      if (value === undefined) delete process.env[v];
+      else process.env[v] = value;
+    });
   }
-  assert.equal(SETS_DAILY, 5);
+  assert.equal(SETS_DAILY, null, "no sets a day: study_qset_begin's p_daily is null");
   assert.deepEqual([...SETS_LINE_KINDS], ["practice", "solver", "reword", "style"]);
   for (const k of SETS_LINE_KINDS) assert.ok(POLICY[k], `${k} is a ledger kind`);
-  assert.ok(!("qsets" in POLICY), "the daily limit of sets reserves nothing");
+  assert.ok(!("qsets" in POLICY), "a set reserves nothing of its own");
 });
 
 test("estimateUsd: characters ÷ 2.5 plus pictures' tokens as input, all of max_tokens as output", () => {
@@ -309,25 +326,28 @@ test("F-14: estimateUsd(model, chars, maxTokens, 0, { batch: true }) is half; th
   assert.equal(estimateUsd.length, 3);
 });
 
-test("F-14: POLICY holds §12.2.4's rows, F0's beside them (mnemonic 5 a day)", () => {
+test("F-14: POLICY holds §12.2.4's kinds, F0's beside them; one budget: every kind open to the month's cap, pdf alone counted a day", () => {
   const md = readFileSync(join(process.cwd(), "docs", "study", "spec", "addendum", "addendum.md"), "utf8");
-  const block = md.slice(md.indexOf("// server/study/budget.ts (F0's file; F1Δ's change"), md.indexOf("#### 12.2.5"));
-  const rows = [...block.matchAll(/^\s*(?:…F0's rows…, )?([a-z_]+):\s*\{ share: ([\d.]+), memberShare: (null|[\d.]+),\s*daily: (null|\d+) \}/gm)];
-  assert.ok(rows.length >= 9, `${rows.length} rows in §12.2.4`);
-  for (const [, kind, share, memberShare, daily] of rows) {
-    assert.ok(POLICY[kind], `POLICY.${kind}`);
-    assert.equal(POLICY[kind].share, Number(share), `${kind}.share`);
-    assert.equal(POLICY[kind].memberShare, memberShare === "null" ? null : Number(memberShare), `${kind}.memberShare`);
-    assert.equal(POLICY[kind].daily, daily === "null" ? null : Number(daily), `${kind}.daily`);
-  }
+  const start = md.indexOf("// server/study/budget.ts (F0's file; F1Δ's change");
+  const block = md.slice(md.indexOf("export const POLICY", start), md.indexOf("#### 12.2.5"));
+  // The kinds only: their shares and counts were superseded by the decision of 8 Dec 2026.
+  const kinds = [...block.matchAll(/^\s*(?:…F0's rows…, )?([a-z_]+):\s*\{/gm)].map((r) => r[1]);
   assert.deepEqual(
-    rows.map((r) => r[1]).sort(),
+    [...kinds].sort(),
     ["bank", "fix_check", "mnemonic", "plaque", "solver", "trap_check", "var", "wall_check", "whoami"],
     "the rows §12.2.4 prints",
   );
-  // F0's rows stay (§2.4), and every new kind is optional: never the summaries' last 20%.
+  for (const kind of kinds) assert.ok(POLICY[kind], `POLICY.${kind}`);
+  // F0's rows stay (§2.4).
   for (const kind of ["outline", "part", "notes", "practice", "cards", "exam", "transcribe", "ask", "pdf"]) assert.ok(POLICY[kind], kind);
-  for (const kind of ["bank", "solver", "var", "wall_check", "plaque", "fix_check", "trap_check", "whoami"]) assert.equal(POLICY[kind].share, 0.8, kind);
+  // One month, one line: no 80% line kept for summaries, no member's 40%, no count a day.
+  for (const [kind, p] of Object.entries(POLICY)) {
+    if (kind === "pdf") continue;
+    assert.deepEqual([p.share, p.memberShare, p.daily], [1, null, null], `${kind}: the cap, nobody's share, no count a day`);
+    assert.ok(p.aheadShare === undefined || p.aheadShare === 1, `${kind}.aheadShare`);
+    assert.ok(!p.noCap, `${kind} counts against the cap`);
+  }
+  assert.deepEqual(POLICY.pdf, { share: 1, memberShare: null, daily: 10, noCap: true }, "a free export keeps its 10 a day, which guards the server");
   assert.equal(POLICY.bank.memberShare, null, "the bank's worker has no member");
 });
 
@@ -363,33 +383,39 @@ test("reserve: the kind's policy and the server key go to study_reserve; the id 
         p_ref: "answer",
         p_estimate: 0.04,
         p_cap: 33,
-        p_share: 0.8,
-        p_member_share: 0.4,
-        p_daily: 20,
+        p_share: POLICY.ask.share,
+        p_member_share: POLICY.ask.memberShare,
+        p_daily: POLICY.ask.daily,
         p_daily_ref: "answer",
         p_key: KEY,
       },
     },
   ]);
+  assert.deepEqual([POLICY.ask.share, POLICY.ask.memberShare, POLICY.ask.daily], [1, null, null], "an ask: the cap, nobody's share, no asks a day");
   await reserve(sb, { groupId: "g", kind: "part", ref: "3", estimateUsd: 1 });
   assert.equal(calls[1].args.p_share, 1);
   assert.equal(calls[1].args.p_member_share, null);
+  assert.equal(calls[1].args.p_daily, null);
   assert.equal(calls[1].args.p_lecture, null);
   await reserve(sb, { groupId: "g", kind: "pdf", estimateUsd: 0 });
   assert.equal(calls[2].args.p_cap, 1_000_000, "a $0 kind: only its daily limit applies");
   assert.equal(calls[2].args.p_daily, 10);
-  assert.equal(POLICY.notes.share, 0.8);
+  assert.equal(POLICY.notes.share, 1);
 });
 
-test("reserve's share replaces the kind's for that call (the points read ahead: to the cap, decision 4); the rest of the policy stays", async () => {
+test("reserve's share replaces the kind's for that call (the points read ahead, decision 4; now every read goes to the cap); the rest of the policy stays", async () => {
   const { sb, calls } = fakeSb(() => ({ data: 78, error: null }));
   await reserve(sb, { groupId: "g", lectureId: "l", kind: "points", ref: "ahead", estimateUsd: 0.2, share: POLICY.points.aheadShare });
   await reserve(sb, { groupId: "g", lectureId: "l", kind: "points", ref: "read", estimateUsd: 0.2 });
+  await reserve(sb, { groupId: "g", lectureId: "l", kind: "points", ref: "read", estimateUsd: 0.2, share: 0.5 });
+  const p = POLICY.points;
+  assert.deepEqual([p.share, p.aheadShare, p.memberShare, p.daily], [1, 1, null, null], "one budget: the read and the read ahead both reach the cap");
   assert.deepEqual(
     calls.map((c) => [c.args.p_ref, c.args.p_share, c.args.p_member_share, c.args.p_daily, c.args.p_daily_ref]),
     [
-      ["ahead", 1, 0.4, 20, "read"],
-      ["read", 0.8, 0.4, 20, "read"],
+      ["ahead", p.aheadShare, p.memberShare, p.daily, "read"],
+      ["read", p.share, p.memberShare, p.daily, "read"],
+      ["read", 0.5, p.memberShare, p.daily, "read"],
     ],
   );
 });

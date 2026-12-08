@@ -15,7 +15,7 @@
 //      a lecture whose points are still to be read adds their read); the
 //      one tap's create carries the sticky types;
 //   4. the guard: the price went up after the tap → no create, the screen at 5;
-//   5-6. paused (the 80% line, and the sets' line), off, the day's sets used;
+//   5-6. paused (the month's cap, and a sets line), off, the day's sets used;
 //   7. done today; 8. the member's own set in the making;
 //   9. a plan slower than 3 s: the free ways only; 10. section D failing:
 //      the row as before;
@@ -83,7 +83,9 @@ const W = {
   bank: "השאלות נשמרות בבנק לכל הקבוצה.",
   paused: "יצירת שאלות מושהית עד סוף החודש. אפשר לתרגל שאלות שכבר יש, בחינם.",
   off: "יצירת שאלות כבויה כרגע. אפשר לתרגל שאלות שכבר יש, בחינם.",
-  daily: "יצרת היום 5 סטים. אפשר ליצור עוד מחר.",
+  // No sets counted a day since 8 Dec 2026 (lib/practiceFirst.ts DAILY_SETS null, like the server's SETS_DAILY):
+  // the server sends no day count, and a plan that still says 0 left gets the line without a number.
+  daily: "אפשר ליצור עוד סטים מחר.",
   newSet: "סט חדש ‹",
   making: "סט בהכנה ‹",
   why: "התקציב לשאלות מתחדש בכל חודש, והשאלות נשארות בבנק. מה שנוצר עכשיו מחכה לכל הקבוצה לפני המבחן, בחינם.",
@@ -96,7 +98,8 @@ const W = {
   T6: "גם 5 שאלות מספיקות. העיקר לתרגל ביום הקריאה.",
   T7: "יש בקורס מבחן קודם. אפשר להדביק ממנו שאלה ב״דוגמה לסגנון״, והשאלות ייכתבו בסגנון שלו.",
   helpRow: "כמה שאלות ביום הקריאה עוזרות לזכור יותר מקריאה חוזרת. מספיקות 5 שאלות. כדאי לפתור אותן שוב למחרת. לפני המבחן, תרגול מכמה הרצאות עדיף על הרצאה אחת שוב ושוב. התקציב לשאלות מתחדש בכל חודש, והשאלות נשארות בבנק. מה שנוצר עכשיו מחכה לכל הקבוצה לפני המבחן, בחינם.",
-  budget4: "סיכומים, וגם הנקודות שצריך לדעת שנקראות מהם, ממשיכים עד התקרה.",
+  // Since 8 Dec 2026 (docs/study/DECISIONS-2026-12-08.md) the points come out of the one month's budget like everything else.
+  budget4: "וגם הנקודות שצריך לדעת שנקראות מהסיכומים.",
   S11: "לתרגל אחרי הקריאה",
   stopMake: "כאן נוצרות 5 שאלות חדשות מהתקציב של הקבוצה, והן נשמרות לכולם.",
   guidePaused: "יצירת שאלות מושהית עד סוף החודש. אפשר לתרגל שאלות שכבר יש, וגם זה משלים את הצעד.",
@@ -403,14 +406,14 @@ const W = {
   scenario(5, "paused", async () => {
     const lid = addLecture({ title: "משתני לולאה: תופעות לוואי" });
     addQuestions(lid, 3);
-    db.spent = 27; // over the 80% line of $33
+    db.spent = 33; // the month's cap of $33 reached (no 80% line since 8 Dec 2026)
     let page = await open("שוהם", `/?l=${lid}`, { storage: { ...sticky(SHOHAM), ...tipsOff(SHOHAM) } });
     await waitCard(page, "paused");
     const got = { line: await text(page, `${card} .pf-line`), free: await text(page, `${card} .pf-actions .pf-free`), one: await count(page, `${card} .pf-one`), links: await count(page, `${card} .pf-links`) };
-    check("5 paused (the group's 80% line): the paused line and ״לתרגל 3 שאלות · בחינם״ only", got.line === W.paused && got.free === "לתרגל 3 שאלות · בחינם" && got.one === 0 && got.links === 0, JSON.stringify(got));
+    check("5 paused (the month's cap): the paused line and ״לתרגל 3 שאלות · בחינם״ only", got.line === W.paused && got.free === "לתרגל 3 שאלות · בחינם" && got.one === 0 && got.links === 0, JSON.stringify(got));
     await shot(page, "after-paused", { at: card });
     db.spent = 12.4;
-    P.inputs = { headroom: { group80: 10, member40: 5, line: 0 } }; // the sets' $12 line reached
+    P.inputs = { headroom: { group80: 10, member40: 5, line: 0 } }; // a sets line reached (a plan that says so; the server's is the month's cap)
     page = await open("שוהם", `/?l=${lid}`, { storage: { ...sticky(SHOHAM), ...tipsOff(SHOHAM) } });
     await waitCard(page, "paused");
     check("5 paused (the sets' line): the same line, no one tap, no links", (await text(page, `${card} .pf-line`)) === W.paused && (await count(page, `${card} .pf-one, ${card} .pf-links`)) === 0);
@@ -429,7 +432,7 @@ const W = {
     P.inputs = { dailyLeft: 0 };
     page = await open("שוהם", `/?l=${lid}`, { storage: { ...sticky(SHOHAM), ...tipsOff(SHOHAM) } });
     await waitCard(page, "daily");
-    check("6 daily: ״יצרת היום 5 סטים. אפשר ליצור עוד מחר.״", (await text(page, `${card} .pf-line`)) === W.daily && (await count(page, `${card} .pf-one`)) === 0);
+    check("6 daily (a plan with 0 left, which the server no longer sends): ״אפשר ליצור עוד סטים מחר.״", (await text(page, `${card} .pf-line`)) === W.daily && (await count(page, `${card} .pf-one`)) === 0);
     await shot(page, "after-daily", { at: card });
   });
 
@@ -646,7 +649,7 @@ const W = {
     const uid2 = member("תמר");
     const lid2 = addLecture({ title: "נוגדי דלקת: קורטיקוסטרואידים", course: "קורס ראשי 2" });
     read(uid2, lid2, earlierToday(HOUR));
-    db.spent = 27;
+    db.spent = 33; // the month's cap
     page = await open("תמר", "/", { storage: tipsOff(uid2) });
     await page.locator('.pf-today[data-state="read"] .pf-note').waitFor({ timeout: 15000 });
     await page.waitForTimeout(600);
@@ -775,7 +778,7 @@ const W = {
     const focused = await page.evaluate(() => document.activeElement?.className ?? "");
     check("17 sheet: Escape closes it and focus returns to its button", /pf-none/.test(focused), focused);
     // Paused: the line once, rows without buttons.
-    db.spent = 27;
+    db.spent = 33; // the month's cap
     page = await open("יעל", "/", { storage: { ...sticky(uid), ...tipsOff(uid) } });
     await page.locator(".pf-exam .pf-none").click();
     await page.locator(".pf-sheet .pf-sheet-paused").waitFor({ timeout: 15000 });
@@ -908,7 +911,7 @@ const W = {
     const t7 = (await count(page, ".pf-tip")) ? await page.locator(".pf-tip").getAttribute("data-tip") : null;
     check("19 create: T7 in a course with a ready past exam", t7 === "T7" && (await text(page, ".pf-tip")) === `${W.T7} הבנתי`, String(t7));
     // No tip beside a block.
-    db.spent = 27;
+    db.spent = 33; // the month's cap
     const uidB = member("ים");
     page = await open("ים", `/?v=practice&l=${lid}&x=new`, { storage: {} });
     await page.locator(".mk-block").waitFor({ timeout: 15000 });
@@ -1112,7 +1115,7 @@ const W = {
     }
 
     // Paused: the card marks it for the day, the step says so, and the walk ends on the card.
-    db.spent = 27;
+    db.spent = 33; // the month's cap
     const uidP = member("פז");
     page = await open("פז", `/?l=${F}`, { storage: { ...joined(uidP), ...tipsOff(uidP) } });
     await waitCard(page);
@@ -1193,7 +1196,7 @@ const W = {
     const row = rows.find((r) => norm(r.t) === "למה ומתי ליצור סט?");
     const budget = rows.find((r) => norm(r.t) === "התקציב החודשי");
     check("23 help: ״למה ומתי ליצור סט?״ word for word", row && norm(row.x) === W.helpRow, row ? norm(row.x) : "no row");
-    check("23 help: the budget row says the points read from summaries go on to the cap", budget && norm(budget.x).includes(W.budget4), budget ? norm(budget.x) : "no row");
+    check("23 help: the budget row names the points read from summaries in the one month's budget", budget && norm(budget.x).includes(W.budget4), budget ? norm(budget.x) : "no row");
   });
 
   /* ── 24. Without the flag ── */

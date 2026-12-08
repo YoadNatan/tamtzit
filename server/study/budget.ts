@@ -7,8 +7,9 @@ import { HttpError, keyed } from "./study.js";
  *
  * public.study_usage holds one row per Claude call. Before a call the function
  * reserves the worst case of one attempt (estimateUsd; study_reserve, under
- * the group's lock: the monthly cap, the 80% line, one member's share, the
- * daily limits), and after it, failed or stopped ones too, settles the real
+ * the group's lock: the monthly cap; since 8 Dec 2026 the 80% line, one
+ * member's share and the paid limits a day are open in POLICY below, see
+ * docs/study/DECISIONS-2026-12-08.md), and after it, failed or stopped ones too, settles the real
  * cost once (study_settle). A call that never settles keeps its estimate,
  * which errs on the safe side. A call finished by a server-side fallback can
  * cost more than its reservation (fallbackUsd). Both RPCs need the server
@@ -102,116 +103,91 @@ export function fallbackUsd(inputChars: number, maxTokens: number, extraInputTok
   return (input * Math.max(UNKNOWN_PRICE.in, UNKNOWN_PRICE.w5m) + out * UNKNOWN_PRICE.out) / 1_000_000;
 }
 
-/** §2.4's table with §12.2.4's rows: where each kind stops. `share` × the
- *  cap is the line the group's spend may not cross (0.8 for every optional
- *  kind, so the last 20% stays for summaries); `memberShare` × the cap
- *  bounds one member's optional spend this month; `daily` counts one
- *  member's calls of the kind per day (only those with `ref = dailyRef` when
- *  set); `noCap` kinds cost nothing and obey only their daily limit.
- *  `aheadShare`: the share of the cap a read nobody asked for may reach (the
- *  points read ahead, bank.ts). Decision 4 (Dec 2026): the points read ahead
- *  are part of writing a summary and go on to the cap, like summaries; a
- *  member's own read keeps `share`. */
+/** §2.4's table with §12.2.4's rows: where each kind stops. Yoad's decision
+ *  of 8 Dec 2026: one month, one line. Every kind may spend up to the group's
+ *  monthly cap (`share` 1: no 80% line kept for summaries), no member has a
+ *  share of their own (`memberShare` null) and no paid kind counts calls a
+ *  day (`daily` null): anyone may use anything until the month's money is
+ *  gone, and then everything stops until the 1st. `pdf` costs nothing
+ *  (`noCap`) and keeps its daily count, which guards the server, not the
+ *  money. `dailyRef` stays: it is the ref a kind's ledger rows are written
+ *  with (a read's first call, an answer, a run's tap). `aheadShare`: the
+ *  share of the cap a read nobody asked for may reach (the points read
+ *  ahead, bank.ts). study_reserve still takes all of these, so a line can
+ *  come back by changing this table alone. */
 export type Policy = { share: number; memberShare: number | null; daily: number | null; dailyRef?: string; noCap?: true; aheadShare?: number };
+const OPEN = { share: 1, memberShare: null, daily: null } as const;
 export const POLICY: Record<string, Policy> = {
-  outline: { share: 1, memberShare: null, daily: null },
-  part: { share: 1, memberShare: null, daily: null },
-  notes: { share: 0.8, memberShare: null, daily: null },
-  practice: { share: 0.8, memberShare: 0.4, daily: null },
-  cards: { share: 0.8, memberShare: 0.4, daily: null },
-  // Past exams (sources.md B8): group work like the bank, so no member's
-  // share; the daily limit counts exams started (ref "read", one per upload),
-  // not the worker's units (ref "unit", reserved without the daily check).
-  exam: { share: 0.8, memberShare: null, daily: 3, dailyRef: "read" },
-  transcribe: { share: 0.8, memberShare: 0.4, daily: null },
-  ask: { share: 0.8, memberShare: 0.4, daily: 20, dailyRef: "answer" },
-  // הדוקטור (docs/study/doctor.md, Yoad's decision 5): 40 messages a day per
-  // person, each a call of ref "answer" (a hint, a quick question and an
-  // answer alike); its own monthly line, chatMonthlyCap(), on top of these.
-  chat: { share: 0.8, memberShare: 0.4, daily: 40, dailyRef: "answer" },
-  mnemonic: { share: 0.8, memberShare: 0.4, daily: 5 }, // J's drafts: 5 paid requests a day (review F-19)
+  outline: { ...OPEN },
+  part: { ...OPEN },
+  notes: { ...OPEN },
+  practice: { ...OPEN },
+  cards: { ...OPEN },
+  // Past exams (sources.md B8): ref "read" is an exam started (one per
+  // upload), "unit" the worker's units.
+  exam: { ...OPEN, dailyRef: "read" },
+  transcribe: { ...OPEN },
+  ask: { ...OPEN, dailyRef: "answer" },
+  // הדוקטור (docs/study/doctor.md): each message is a call of ref "answer"
+  // (a hint, a quick question and an answer alike).
+  chat: { ...OPEN, dailyRef: "answer" },
+  mnemonic: { ...OPEN }, // J's drafts
   pdf: { share: 1, memberShare: null, daily: 10, noCap: true },
-  bank: { share: 0.8, memberShare: null, daily: null }, // B: the worker's write batch, half price, no member
-  solver: { share: 0.8, memberShare: 0.4, daily: null }, // P7: batched by B, or inside op questions on a tap
-  var: { share: 0.8, memberShare: 0.4, daily: 3 },
-  wall_check: { share: 0.8, memberShare: 0.4, daily: 20 },
-  plaque: { share: 0.8, memberShare: 0.4, daily: 10 },
-  fix_check: { share: 0.8, memberShare: 0.4, daily: 10 },
-  trap_check: { share: 0.8, memberShare: 0.4, daily: 5 },
-  whoami: { share: 0.8, memberShare: 0.4, daily: 3 },
+  bank: { ...OPEN }, // B: the worker's write batch, half price, no member
+  solver: { ...OPEN }, // P7: batched by B, or inside op questions on a tap
+  var: { ...OPEN },
+  wall_check: { ...OPEN },
+  plaque: { ...OPEN },
+  fix_check: { ...OPEN },
+  trap_check: { ...OPEN },
+  whoami: { ...OPEN },
   // Practice 2.0 (docs/study/practice-2-api.md): reading a lecture's points to
   // know (once for the group, again only for a part whose text changed), an
   // example read back as the style, and a member's "↻ לנסח מחדש". The writing
-  // is "practice" and the blind solver "solver", as above.
-  // Points: one call per part (points.ts); the daily limit counts reads, not
-  // calls: a read's first call has ref "read", its other calls skip the check.
-  // The read ahead (bank.ts, no member) reserves with aheadShare: the cap.
-  points: { share: 0.8, memberShare: 0.4, daily: 20, dailyRef: "read", aheadShare: 1 },
-  style: { share: 0.8, memberShare: 0.4, daily: 10 },
-  reword: { share: 0.8, memberShare: 0.4, daily: 40 },
+  // is "practice" and the blind solver "solver", as above. Points: one call
+  // per part (points.ts); a read's first call has ref "read". The read ahead
+  // (bank.ts, no member) reserves with aheadShare: the cap.
+  points: { ...OPEN, dailyRef: "read", aheadShare: 1 },
+  style: { ...OPEN },
+  reword: { ...OPEN },
   // Similar questions (section O 3, design D20): the op reserves a run's
-  // whole worst case under the member (ref "ask": the 10 a day count taps,
-  // an item's or the whole sheet's); the worker's calls are charged against
-  // that reservation as settled rows of this kind (ref "unit") in the
-  // member's name, so the 40% share counts them. The similar line
-  // (similarMonthlyCap) is checked by study_similar_begin.
-  similar: { share: 0.8, memberShare: 0.4, daily: 10, dailyRef: "ask" },
+  // whole worst case under the member (ref "ask": a tap, an item's or the
+  // whole sheet's); the worker's calls are charged against that reservation
+  // as settled rows of this kind (ref "unit") in the member's name.
+  similar: { ...OPEN, dailyRef: "ask" },
   // "השוואת מודלים" (section Y, design-models §6.3, OD5): every comparison
   // call is reserved by study_lab_claim on the worker's path, so it has no
-  // user and is in nobody's share; it stops at the group's 80% line, and
-  // the month's comparison line ($3.30, lab_settings.lab_usd) and the run's
-  // cap ($1.50) are section Y's. No daily count of its own: study_lab_plan
-  // allows 3 runs a day.
-  lab: { share: 0.8, memberShare: null, daily: null },
+  // user. The month's comparison line ($3.30, lab_settings.lab_usd), the
+  // run's cap ($1.50) and 3 runs a day are section Y's (the owner's tool).
+  lab: { ...OPEN },
   // A lecture's names (section TL, docs/study/titles.md): the backfill's one
   // call per batch of a group's lectures, from what is stored of them (the
-  // worker's, no member); it stops at the 80% line. A new lecture's names come
-  // in the outline's own call (kind outline).
-  titles: { share: 0.8, memberShare: null, daily: null },
+  // worker's, no member). A new lecture's names come in the outline's own
+  // call (kind outline).
+  titles: { ...OPEN },
 };
 
 /** STUDY_MONTHLY_USD: the group's monthly cap in USD; 33 when it is not set
  *  (the approved cap, ₪20 a person; design-models OD16). */
 export const monthlyCap = (): number => Number(process.env.STUDY_MONTHLY_USD || 33);
-/** STUDY_SETS_MONTHLY_USD: the monthly line for practice sets in USD, the
- *  group's spend of kinds practice, solver, reword and style (SETS_LINE_KINDS);
- *  12 when it is not set (Yoad's sub-cap, practice sets OD12). Checked when a
- *  set starts, so a started set finishes (docs/study/sets.md). */
-export const setsMonthlyCap = (): number => {
-  const v = Number(process.env.STUDY_SETS_MONTHLY_USD || 12);
-  return Number.isFinite(v) && v >= 0 ? v : 12;
-};
-/** STUDY_CHAT_MONTHLY_USD: הדוקטור's monthly line in USD, the group's spend
- *  of kind chat this calendar month (UTC, as the cap's); 20 when it is not set
- *  (Yoad's decision 5 of 8 Dec 2026: $20 of the $80 month). Checked before
- *  every chat call (op chat: 402 "chat_line"; docs/study/doctor.md). */
-export const chatMonthlyCap = (): number => {
-  const v = Number(process.env.STUDY_CHAT_MONTHLY_USD || 20);
-  return Number.isFinite(v) && v >= 0 ? v : 20;
-};
-/** STUDY_SHEETS_MONTHLY_USD: the monthly line for uploaded sheets in USD
- *  (their read, key and solve units, study_sheet_room); 6 when it is not set
- *  (Yoad's OD3 and OD21, docs/study/sheets.md). Checked against a sheet's
- *  worst case before it is read, so a started sheet finishes. */
-export const sheetsMonthlyCap = (): number => {
-  const v = Number(process.env.STUDY_SHEETS_MONTHLY_USD || 6);
-  return Number.isFinite(v) && v >= 0 ? v : 6;
-};
-/** STUDY_SIMILAR_MONTHLY_USD: the monthly line for similar questions in
- *  USD (kind "similar": each run's reservation while it runs, then its
- *  calls); 5 when it is not set (Yoad's OD3 and OD20). Checked against a
- *  run's whole worst case before it starts (study_similar_begin), so a
- *  started run finishes within it. */
-export const similarMonthlyCap = (): number => {
-  const v = Number(process.env.STUDY_SIMILAR_MONTHLY_USD || 5);
-  return Number.isFinite(v) && v >= 0 ? v : 5;
-};
+/** The feature lines (sets, הדוקטור, uploaded sheets, similar questions)
+ *  are gone (Yoad's decision of 8 Dec 2026: one month, one line): each is the
+ *  whole monthly cap, so only the cap stops a kind, and the old variables
+ *  (STUDY_SETS_MONTHLY_USD, STUDY_CHAT_MONTHLY_USD, STUDY_SHEETS_MONTHLY_USD,
+ *  STUDY_SIMILAR_MONTHLY_USD) are no longer read. The checks that take a line
+ *  (a set's start, a chat call, a sheet's hold, a similar run) keep it, so a
+ *  line can come back here alone. */
+export const setsMonthlyCap = (): number => monthlyCap();
+export const chatMonthlyCap = (): number => monthlyCap();
+export const sheetsMonthlyCap = (): number => monthlyCap();
+export const similarMonthlyCap = (): number => monthlyCap();
 /** The kinds the sets line counts. */
 export const SETS_LINE_KINDS = ["practice", "solver", "reword", "style"] as const;
-/** New paid sets a member may start a day, Israel time (practice sets OD13;
- *  the design's POLICY.qsets.daily). Not a ledger kind, so it is not in
- *  POLICY: nothing can reserve a call as "qsets". */
-export const SETS_DAILY = 5;
+/** New paid sets a member may start a day, Israel time: none counted since
+ *  Yoad's decision of 8 Dec 2026 (one month, one line). null skips the
+ *  count here and in study_qset_begin (p_daily); a number brings it back.
+ *  Not a ledger kind, so it is not in POLICY. */
+export const SETS_DAILY: number | null = null;
 /** The cap passed for a kind that costs nothing (the PDF's $0 rows). */
 const NO_CAP = 1_000_000;
 

@@ -21,8 +21,9 @@
 //      with its answered questions.
 //   7. The memory: the switch, the picked mode and level, a weak topic from
 //      her practice, the plan's exam; one item deleted, then all.
-//   8. The day's 40 and the refusals in words, never a price: daily_limit,
-//      off, chat_line; the words go back to the field.
+//   8. No count a day (one month for everything, 8 Dec 2026): many
+//      messages, no day's line; the refusals in words, never a price: off,
+//      chat_line; the words go back to the field.
 //   9. The library's ask bar ("הדוקטור: ״…״" sends at once) and the course
 //      page ("הדוקטור על כל הקורס", a topic).
 //  10. A practice session: no button; "לדבר על זה" after a wrong answer; the
@@ -248,8 +249,6 @@ const ITEMS = [
       await layer().locator(".dr-intro").waitFor({ timeout: 10000 });
       expect((await layer().getByRole("radio", { name: "הסבר" }).getAttribute("aria-checked")) === "true", "2 opens in הסבר");
       await until(async () => (await chipTexts()).includes(db.lectures[0].title), "the lecture's chip");
-      await layer().locator(".dr-left").waitFor({ timeout: 10000 });
-      expect(norm(await layer().locator(".dr-left").innerText()) === "נשארו היום 40 הודעות", "2 the day's line counts messages, no price");
       await say("למה Loop diuretics הכי חזקים?");
       const c1 = lastCall();
       expect(
@@ -258,7 +257,7 @@ const ITEMS = [
         c1.body,
       );
       expect((await lastAnswer().innerText()).includes("NKCC2") && (await lastAnswer().locator(".src-link").count()) >= 2, "2 the answer streamed, its tags open slides");
-      expect((await layer().locator(".dr-follow .dr-f").count()) >= 2 && norm(await layer().locator(".dr-left").innerText()) === "נשארו היום 39 הודעות", "2 follow-ups and the day's line after the answer");
+      expect((await layer().locator(".dr-follow .dr-f").count()) >= 2 && (await layer().locator(".dr-left").count()) === 0, "2 follow-ups after the answer, and no day's line (no count a day)");
       await shot("doctor-2-explain");
       await lastAnswer().locator('.src-link[aria-label="שקף 6"]').click();
       await page.getByRole("dialog", { name: "שקף 6" }).waitFor({ timeout: 10000 });
@@ -451,11 +450,11 @@ const ITEMS = [
       await page.keyboard.press("Escape");
       await mem.waitFor({ state: "detached", timeout: 5000 });
 
-      /* ── 8. The day's 40 and the refusals ── */
-      D.used.set(shoham, 39);
+      /* ── 8. No count a day, and the refusals ── */
+      D.used.set(shoham, 100);
       await layer().getByRole("radio", { name: "הסבר" }).click();
       await say("מה עושה Mannitol?");
-      expect(norm(await layer().locator(".dr-left").innerText()) === "ההודעות של היום נגמרו. הדוקטור חוזר מחר.", "8 the 40th message: the day's line says so");
+      expect(lastCall().status === 200 && (await layer().locator(".dr-left").count()) === 0, "8 a hundred messages today: answered, and no day's line");
       const refused = async (code, words) => {
         await field().fill("ועוד שאלה");
         await field().press("Enter");
@@ -464,15 +463,14 @@ const ITEMS = [
         expect(t === words && lastCall().error === code && (await field().inputValue()) === "ועוד שאלה" && !/\$|₪|דולר/.test(t), `8 ${code}: ״${words}״, the words back in the field`, t);
         await field().fill("");
       };
-      await refused("daily_limit", "הדוקטור חוזר מחר.");
-      await page.locator(".a-toast").waitFor({ state: "detached", timeout: 10000 }); // "למחוק הכול"'s toast gone from the picture
-      await shot("doctor-10-limit");
       D.used.set(shoham, 0);
       D.on = false;
       await refused("off", "הדוקטור לא זמין כרגע.");
       D.on = true;
-      D.monthUsd = 20;
+      D.monthUsd = D.cap;
       await refused("chat_line", "הדוקטור חוזר בחודש הבא.");
+      await page.locator(".a-toast").waitFor({ state: "detached", timeout: 10000 }); // "למחוק הכול"'s toast gone from the picture
+      await shot("doctor-10-limit");
       D.monthUsd = 0;
       expect(!D.messages.some((m) => m.body === "ועוד שאלה"), "8 nothing stored when refused");
 

@@ -11,8 +11,8 @@ import { BackLink, Head, StickyActions } from "./Shell";
  *
  * The paragraph, marked, with its slide tag. Drafts already saved for this
  * paragraph's text show at once, for everyone, with no call and no cost;
- * otherwise "נשמרות לכל הקבוצה · נשארו היום {n}" (no price: the group's
- * amounts show only in ״שלי״) and
+ * otherwise "נשמרות לכל הקבוצה" (no price: the group's amounts show only in
+ * ״שלי״; no "נשארו היום {n}" while lib/wall.ts's DAILY_DRAFTS is null) and
  * "תנו לי 3 מצחיקות" (op mnemonic), each draft arriving as it closes. A
  * draft: its number and technique, "טיוטה – תשפרו", the hook, "איך זה עובד"
  * (folded), "רמיקס" and "לפרסם כמו שהיא" (both open the composer: nothing
