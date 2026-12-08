@@ -320,12 +320,12 @@ export const freeWorthIt = (free: number | null): boolean => free !== null && fr
 /** A set above $1 asks first (OD17). */
 export const isBig = (usd: number): boolean => usd > BIG_USD;
 
-/* ── The one tap (practice first, slice 1): ״ליצור 5 שאלות · כ-$…״ on a card
- *  arms this screen for its lecture and price; the screen asks the plan again
- *  and creates at once only when nothing blocks, the set is not big, and the
- *  fresh price is at most the tapped one. Kept in this page's memory for 60 s;
- *  the first take consumes it (whatever its lecture), so a reload, a second
- *  mount or a later visit never creates. ── */
+/* ── The one tap (practice first, slice 1): ״ליצור 5 שאלות״ on a card arms
+ *  this screen for its lecture and its price (never shown); the screen asks
+ *  the plan again and creates at once only when nothing blocks, the set is
+ *  not big, and the fresh price is at most the tapped one. Kept in this
+ *  page's memory for 60 s; the first take consumes it (whatever its
+ *  lecture), so a reload, a second mount or a later visit never creates. ── */
 
 export const ONE_TAP_MS = 60_000;
 let armed: { lecture: string; usd: number; at: number } | null = null;

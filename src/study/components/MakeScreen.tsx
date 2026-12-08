@@ -53,8 +53,8 @@ import { BackLink, Head, Loading, RouteLink, StickyActions } from "./Shell";
  * ?v=practice&x=new[&l=<lecture>][&from=m]: two decisions before paying,
  * which lecture (the route's, else the last one the member read) and how
  * many (5 · 10 · 20, 10 by default, the device's last size), and the
- * preview: the types, the bank's coverage after the set, and the price on
- * the button. Everything else waits closed under "עוד אפשרויות". The preview
+ * preview: the types and the bank's coverage after the set; no price (amounts
+ * are only in "שלי"). Everything else waits closed under "עוד אפשרויות". The preview
  * is computed on the phone from one free "plan" with its inputs (asked on
  * open and when the lecture changes, D13), so a size or a type costs no call.
  * "ליצור" creates the request and opens "סט בהכנה" (x=bank&r=); when the

@@ -127,7 +127,7 @@ async function op<T>(body: Record<string, unknown>): Promise<T> {
   }
   return (await res.json()) as T;
 }
-/** "להעתיק גם N שאלות פתוחות · כ-$…": dry gives the button's price only. */
+/** "להעתיק גם N שאלות פתוחות": dry gives the price only (never shown; the button waits for it). */
 export const openAdd = (examId: string, o: { dry: true } | { dry?: false; urls: Record<string, string>; until: string }) =>
   op<{ units: number; pages?: number; skipped?: number; priceUsd: number }>({ action: "open_add", examId, ...o });
 /** "להמשיך" / "לסיים בלי תשובות מוצעות" after a budget pause (D23). */

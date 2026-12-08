@@ -49,8 +49,9 @@ import { radioProps } from "../lib/radios";
  * The pages are tiles in order (moved, turned, removed); a photo too blurred
  * or too dark says so under them with "לצלם שוב"; a PDF whose page 1 looks
  * like a cover (a name or an ID to fill in) offers to leave it out. The
- * button carries the usual price, and under it the pages and the minutes; a
- * sheet above $3 asks once more. From 760 px wide the pages and the details
+ * button carries no price (amounts are only in "שלי"), and under it the
+ * pages and the minutes; a sheet above $3 at the usual price asks once more,
+ * in pages. From 760 px wide the pages and the details
  * are two columns. Then the pages are drawn (1,500 px), uploaded, signed and
  * handed over as a past exam's are, and the upload's own screen follows. */
 

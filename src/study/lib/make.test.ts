@@ -83,7 +83,7 @@ test("the preview is the server's plan: the custom level at the size, fresh firs
   assert.ok(small.cover.after < 18 && small.cover.percent < 100, "100 only when every point is covered");
 });
 
-test("the price on the button: the planned questions at the screen's rate, plus a stale read and an example", () => {
+test("the plan's price (never on the button, only data-usd and the limits): the planned questions at the screen's rate, plus a stale read and an example", () => {
   const p = previewOf(answer(), inputs(), choices({ size: 10 }), false);
   assert.deepEqual(p.usd, { questions: 0.4, read: 0, example: 0, total: 0.4 }, "10 × $0.04 (OD11)");
   const stale = previewOf(answer({ points: { total: 18, current: false, stale: [1], busy: false } }), inputs(), choices({ size: 20 }), false);

@@ -10,10 +10,10 @@ import "../styles/practiceFirst.css";
 
 /* ── ״הרצאות בלי שאלות״ (slice 1, F2 and F3; package PF) ──
  * The course's ready lectures that have no bank questions yet, each with
- * ״ליצור 5 שאלות · כ-$…״ (OD8: a set per lecture, never a course set), under
- * the budget's why. Each row's price is its own lecture's free plan, priced
- * as the create screen prices it (onePlan, as on the card after reading), so
- * the one tap goes straight through; the plans are asked up to 10 s each,
+ * ״ליצור 5 שאלות״ (OD8: a set per lecture, never a course set), under the
+ * budget's why. Each row's price (never shown) is its own lecture's free
+ * plan, priced as the create screen prices it (onePlan, as on the card after
+ * reading), so the one tap goes straight through; the plans are asked up to 10 s each,
  * the first row's first, then the others a few at a time. While question
  * making is paused, off or the day's sets are used (the first row's plan
  * says), the sheet says so once and the rows have nothing to tap. A row
