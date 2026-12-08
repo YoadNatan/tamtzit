@@ -303,8 +303,10 @@ check). `CHAT_MAX_TOKENS` 2,500, effort low (`server/study/limits.ts`).
 - **The picker** ("על מה לדבר?"): a search field and the tabs הכול, הרצאות,
   נושאים, שאלות, קבצים; rows "הטעויות שלי" (with its count), the lectures
   (their course under them), "נושא בקורס: …" for each course, the questions
-  she answered lately ("טעית בה" or "ענית עליה"), the sets, the exams and
-  the sheets. A chosen row becomes a chip; a full list (4) disables the rest.
+  she answered lately ("טעית בה" or "ענית עליה", her last 20 through
+  `study_my_latest`: the phone never reads `study_answers`), the group's
+  ready sets, its ready exams and the sheets. A chosen row becomes a chip; a
+  full list (4) disables the rest.
 - **"לדבר על זה"** (הסבר, with the question as the chip): after an answer
   that was not right (a wrong pick or "לא יודע") in a practice session, a
   set or היום's session, and on a simulation's result under each wrong
@@ -320,7 +322,9 @@ check). `CHAT_MAX_TOKENS` 2,500, effort low (`server/study/limits.ts`).
   "יחד", and in the chat's "⋯"): pinned first, then the newest; the title is
   the first message; the mode and when; "להצמיד" / "לבטל הצמדה", "למחוק"
   (with a confirmation); "שיחה שלא מצמידים נמחקת 30 יום אחרי ההודעה
-  האחרונה."
+  האחרונה." From "יחד" the list opens over a new chat, once the layer has
+  its own history entry: Back or ✕ closes the list first, and a chosen chat
+  opens in the layer.
 - **The memory** ("מה הדוקטור זוכר", mockup ז): the switch "זיכרון פעיל",
   the items with their source, "למחוק" on each, "למחוק הכול".
 
@@ -351,11 +355,39 @@ first-person rule.
 - `supabase/tests/study.sql`: RLS as owner, as another member and as anon;
   the server key; the picker's filters (held, hidden, retired, answered);
   quick keys hidden until answered; the sweep; prefs and memory.
-- `e2e/study/doctor.cjs` (flag set `dr`, mock with streaming): 320, 390, 820
-  and 1440 px, light and dark: no sideways scroll, no errors, no a11y
-  findings; screenshots at 390 px.
-- Regression on flag sets `pk` (doctor off) and `dr` (on): ask, practice,
-  shell, small phones.
+- `e2e/study/doctor.cjs` with the mock `e2e/study/mocks/doctor.cjs` (the
+  tables owner-only, the member functions, op `chat` streamed line by line
+  as the server writes it, from synthetic material only; levers on
+  `db.doctor`: the switch, the monthly line, the day's count, a refusal, the
+  pace). Flag set `dr` is `pk` with `VITE_STUDY_DOCTOR` (section DR 1).
+  Steps: 1 the button (on the lecture, over the tab bar, never on it);
+  2 הסבר streamed (the chip, the body's keys, the slide tags opening the
+  slide over the chat, follow-ups, the day's line); 3 העמקה, the "לא
+  מהשקפים" box, "לעצור" (what was written stays), "נראה לי שזה לא נכון";
+  4 the picker (held questions absent; "#"; an answer about two lectures
+  with its sources); 5 תרגול (no key before the answer, the answer, the
+  question's report sheet, "לדבר על זה", a quick question); 6 the chats from
+  "יחד" (pin, delete, reopen); 7 the memory (items, the switch, one item,
+  everything); 8 the day's 40 and the refusals (daily_limit, off,
+  chat_line: the words go back into the field); 9 the library's row and the
+  course page's topic; 10 a practice session (no button, "לדבר על זה",
+  "לעבור עליהן עם הדוקטור"); 11 no button on the old ask screen, and
+  privacy (another member sees none of it; every body carries ids and the
+  member's own words only; no line carries a key; the doctor posts op
+  `chat` only; the phone never calls the server's functions, never reads
+  `study_answers` or the keys, sends no push). 320, 390, 820 and 1440 px,
+  light and dark: no sideways scroll; every screenshot through a11y.cjs; no
+  unmocked call. On `pk` it checks that nothing of it shows (no button,
+  "לשאול" as before, no "לדבר על זה", no call).
+  ```
+  NODE_PATH=$(npm root -g) E2E_FLAGS=dr E2E_SCALE=2 node e2e/study/doctor.cjs <dist of dr> <out dir>
+  NODE_PATH=$(npm root -g) E2E_FLAGS=pk node e2e/study/doctor.cjs <dist of pk> <out dir>
+  ```
+  `E2E_SCALE` sets the screenshots' pixel ratio (mock.cjs, default 1).
+- Regression on `pk` (doctor off) and `dr` (on): `collab.cjs` (the ask; on
+  `dr` its step 5 opens the doctor from the paragraph instead of the ask
+  sheet, and the old ask screen still opens), `practice-first.cjs`,
+  `shell.cjs` and `small-phones.cjs`.
 
 ## Release (Yoad's steps)
 
