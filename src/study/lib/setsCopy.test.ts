@@ -167,6 +167,7 @@ test("the set's map and its sheet: counts, the queue, the needs card, the source
   assert.equal(C.mapSlides(null, null), "");
   assert.equal(C.needsDecide(3), "3 שאלות מחכות להחלטה");
   assert.equal(C.needsDecideWhy(2, 1), "ב-2 הבדיקה ענתה אחרת, ואחת לא נבדקה.");
+  assert.equal(C.needsDecideWhy(1, 2), "באחת הבדיקה ענתה אחרת, ו-2 לא נבדקו.", "a hyphen between ו and a number");
   assert.equal(C.needsDecideWhy(1, 0), "באחת הבדיקה ענתה אחרת.");
   assert.equal(C.needsDecideWhy(0, 2), "2 לא נבדקו.");
   assert.equal(C.needsNotWritten(3), "3 שאלות לא נכתבו");

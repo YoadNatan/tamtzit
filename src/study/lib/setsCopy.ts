@@ -387,11 +387,11 @@ export const mapSlides = (from: number | null | undefined, to: number | null | u
   from == null ? "" : to == null || to === from ? `${SETS.gen.slide} ${from}` : `שקפים ${from}-${to}`;
 /** The needs card's decisions: "2 שאלות מחכות להחלטה". */
 export const needsDecide = (n: number): string => (n === 1 ? "שאלה אחת מחכה להחלטה" : `${n} שאלות מחכות להחלטה`);
-/** Its line: "ב-2 הבדיקה ענתה אחרת, ואחת לא נבדקה." */
+/** Its line: "ב-2 הבדיקה ענתה אחרת, ואחת לא נבדקה." (before a number: "ו-2 לא נבדקו"). */
 export function needsDecideWhy(failed: number, unchecked: number): string {
   const f = failed > 0 ? (failed === 1 ? "באחת הבדיקה ענתה אחרת" : `ב-${failed} הבדיקה ענתה אחרת`) : "";
   const u = unchecked > 0 ? (unchecked === 1 ? "אחת לא נבדקה" : `${unchecked} לא נבדקו`) : "";
-  return `${f && u ? `${f}, ו${u}` : f || u}.`;
+  return `${f && u ? `${f}, ${unchecked === 1 ? "ו" : "ו-"}${u}` : f || u}.`;
 }
 /** A part not written: "3 שאלות לא נכתבו". */
 export const needsNotWritten = (n: number): string => (n === 1 ? "שאלה אחת לא נכתבה" : `${n} שאלות לא נכתבו`);
