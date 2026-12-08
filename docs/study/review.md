@@ -30,7 +30,8 @@ model: it costs $0.
   documents); then the fixes after the slice's review (05f9159 the SQL,
   99e1e5d the app, and this document's update), and those after the fixes'
   review (fix round 1: the SQL, the app with its mock and e2e, and this
-  document's update).
+  document's update) and after fix round 1's review (fix round 2: 524e8ae
+  the SQL, then the mock, e2e and tests, and this document's update).
 
 ## Review in ״החזרה של היום״ (F5)
 
@@ -60,22 +61,27 @@ comes back), and:
   by more than 30 days, ends the lecture's review. A backlog never piles up:
   on the day the flag goes on, only the reads of about the last month come
   back, merged into their later steps.
-- **Which questions:** at most 8 of those in view, in four groups, each in
-  reading order: those whose latest answer since the last review (the
-  reading, for step 1) is wrong; those not answered since it; those answered
-  right since it but not since the step was due; those right since the step
-  was due. So a 10-minute day's 4 questions move on through the lecture from
-  one step to the next, and a step begun asks first what it still needs: the
-  questions already right in the step come last.
+- **Which questions:** at most 8 of those in view, in five groups, each in
+  reading order: those whose latest answer since the step was due is wrong
+  (what holds the step); those whose latest answer since the last review
+  (the reading, for step 1) is wrong and not answered since the step was
+  due; those not answered since the last review; those answered right since
+  it but not since the step was due; those right since the step was due. So
+  a step begun and left asks, the next day, first what holds it and then
+  questions that can still count (it asks only as many as are left, never
+  one already right in the step), and answering them right finishes it; and
+  a 10-minute day's 4 questions move on through the lecture from one step to
+  the next.
 - **Hidden on the device:** a question the member hid from their own
   practice (״להסתיר ממני״, kept on that device only) is never asked there and
   never waited for: n counts only the others, and its wrong answer never
-  holds a step. Hiding works forward: the answers already given to it still
-  count, a right one toward the step's min(4, n), any toward the days worked
-  (lateness, sat today), so hiding never takes back an answer, and a step
-  one answer short stays one answer short. The app sends the ids with each
-  read (`p_hidden`); with fewer than 3 others, the lecture has no review row
-  on that device.
+  holds a step. Hiding works forward for what was right: the answers
+  already given to it still count, a right one toward the step's min(4, n),
+  any toward the days worked (lateness, sat today), so hiding never takes
+  back a right answer, and a step one answer short stays one answer short.
+  Its wrong answers stop holding any step, past ones too (the known edges
+  below). The app sends the ids with each read (`p_hidden`); with fewer than
+  3 others, the lecture has no review row on that device.
 
 Nothing is stored per step: the steps are read from the member's own
 answers each time, so a lecture whose key questions change (a question
@@ -83,15 +89,23 @@ hidden, a paragraph added) simply asks the new set.
 
 **Known edges** (each rare, none leaves a row stuck):
 
-- The first group is what was wrong since the last review, even before the
-  step was due. A step one answer short can so ask a question the member
-  got wrong before; a wrong answer to it again holds the step a day, and it
-  is then the question to get right.
-- The steps are read again with each read: hiding a question whose wrong
-  answer once held a step (or that leaves fewer than 4 in view) can move a
-  past step's done day earlier, and the later steps' due days with it;
-  showing a hidden question again can do the reverse, and reopen a step done
-  while it was hidden.
+- A step one answer short, with nothing in it wrong, asks first a question
+  the member got wrong before the step was due (the second group): a wrong
+  answer to it again holds the step a day, and it then comes first, as what
+  holds the step. What holds a step always comes before the older wrong
+  answers (D2-12c); until fix round 2 those came first, and a step begun
+  and left could wait a day for each of them.
+- The steps are read again with each read. Hiding a question whose wrong
+  answer once held a step (or that leaves fewer than 4 in view) can move
+  that past step's done day earlier, and the later steps' due days with it:
+  a row `later` can come due, even overdue. A later step's days then start
+  sooner and can take in a wrong answer to a question in view given before
+  its old due day (practice outside the review, left wrong): a step done
+  can be open again, and a finished lecture due again or, more than 30 days
+  late, ended (D2-16f). Showing a hidden question again can do the reverse.
+  The database cannot tell when a question was hidden, so it cannot both
+  keep a past step's day and let a hidden question's wrong answer stop
+  holding the open one (decision 38).
 - A lecture that leaves the review because fewer than 3 key questions stay
   in view, because its course's exam date passed (the calendar day, at
   midnight, while the study day runs to 04:00), or because it was deleted,
@@ -323,7 +337,7 @@ revoked from `public` and granted to no one (D2-24): only
   `p_hidden` (the asking device's hidden questions) is never asked or waited
   for: n, the wrong answers that hold a step, `asked` and `question_ids`
   leave it out, while the right answers, the days with an answer (lateness)
-  and `sat_today` count every key question. `question_ids` in the four
+  and `sat_today` count every key question. `question_ids` in the five
   groups above. `sat_today`: a step done today, or the open one, due by
   today, answered today.
 
@@ -376,7 +390,10 @@ with the fix stage's D2-9b (`sat_today`), D2-13b and D2-13c (lateness
 counts only the days without an answer) and D2-16b (hidden questions), and
 fix round 1's D2-9c and D2-16c to D2-16e (hiding works forward), D2-13d and
 D2-13e (the due day itself, and only key questions, make a day worked),
-D2-12b (the four groups) and D2-15b and D2-19b (`gone`).
+D2-12b (the groups) and D2-15b and D2-19b (`gone`), and fix round 2's D2-12c
+(what holds a step first), D2-13f and D2-13g (late days count from the due
+day: not the reading day, nor practice between two reviews) and D2-16f
+(hiding a question whose wrong answer held a step, the second known edge).
 
 ## The bundle
 
@@ -437,7 +454,9 @@ limit are left with every flag on.
   `AfterReading.tsx`, `Me.tsx`, `StudyApp.tsx`, `study.css` and
   `styles/tokens.css` (`--veil`).
 - **Tests:** `review.test.ts`, `autos.test.ts`, `veil.test.ts`,
-  `showRecNotes.test.ts`, `tipsStore.test.ts`, and additions to
+  `showRecNotes.test.ts`, `tipsStore.test.ts`, `reviewRows.test.ts` (the
+  reads against a local PostgREST: a gone row only counts on Today, the
+  end and the after-reading line leave it out), and additions to
   `today.test.ts`, `tips.test.ts`, `practiceSession.test.ts`,
   `route.test.ts`, `guide.test.ts`, `helpCopy.test.ts`, `sqlParts.test.ts`
   and `ai.test.ts`.
@@ -449,13 +468,16 @@ questions only. `e2e/study/mocks/review.cjs` plays section D 2: a member has
 rows only where a scenario seeds them, so every other script sees none; the
 next read moves a due row by the answers the practice mock recorded (all
 right: the next step; a wrong one: due tomorrow with what is left; the
-questions in the SQL's four groups; a hidden question's right answer still
+questions in the SQL's five groups; a hidden question's right answer still
 counting; a stopped or planned lecture sat today sent with `gone`), and
-`nextDay()` brings tomorrow's rows in. It plays the rules as answers come
-(each read takes the answers since the last one, with that read's hidden
-questions), where the SQL reads every answer again each time: enough for
-the scenarios, not for re-reading the past. The flag sets: `rv` (`pf` with
-`VITE_STUDY_REVIEW`) and `rvr` (`rv` with `VITE_STUDY_RECORDINGS`).
+`nextDay()` moves a day on: every open row's dates a day back, so a row due
+tomorrow is due today and a step begun keeps its own due day, as in the SQL.
+It plays the rules as answers come (each read takes the answers since the
+last one, with that read's hidden questions), where the SQL reads every
+answer again each time: enough for the scenarios, not for re-reading the
+past; and it counts no late days (a seeded step stays that step however
+overdue). The flag sets: `rv` (`pf` with `VITE_STUDY_REVIEW`) and `rvr`
+(`rv` with `VITE_STUDY_RECORDINGS`).
 
 ```
 NODE_PATH=$(npm root -g) E2E_FLAGS=rv node e2e/study/review.cjs <dist> <out dir>
@@ -463,25 +485,31 @@ NODE_PATH=$(npm root -g) E2E_FLAGS=rvr node e2e/study/review.cjs <dist of rvr> <
 NODE_PATH=$(npm root -g) E2E_FLAGS=pf node e2e/study/review.cjs <dist of pf> <out dir>
 ```
 
-Scenarios 1 to 24 and 26 to 28 run with the flag: Today's review lines and
-their limits at 20 and 10 minutes (with the rows sat today), the run and its
-questions, the three end lines (with the next day asking exactly the two
-wrong ones), the stop, its lasting line and its ״ביטול״, ״אוטומציות״ (its
-place in ״שלי״, the intro word for word, the three rows, ״להחזיר״ and its
-name, the switches and what they change on Today and after reading), the
-header and the sheet, recall and skim (by keyboard and for screen readers
-too; recall in its own lecture only), a reload and a storage that throws,
-the nudge and when it stays away, the after-reading line, the recording
-notes (rvr), 320 px, failed saves, a question hidden on the device (26:
-its id sent, never asked), a step begun (27: the next day one question not
-right yet, and one right answer ends the step, a right answer to a question
-hidden since counting), and a lecture stopped after it was sat (28: at 10
-minutes the other due lecture does not take its place; ״ביטול״ brings its
-row back). Scenario 25, on `pf`, checks that nothing of it shows and
-section D 2 is never called. `RV_ONLY=1,3,15` runs only those. The
-screenshots (390 px, light and dark; the header and ״אוטומציות״ at 320 px
-too) and `index.txt` go to the out dir; the slice's set was kept outside the
-repository. The other screens' scripts (today, shell, wide, devices,
+Scenarios 1 to 24 and 26 to 32 run with the flag: Today's review lines and
+their limits at 20 and 10 minutes (with the rows sat today), the run and
+its questions, the three end lines (with the next day asking exactly the
+two wrong ones), the stop, its lasting line and its ״ביטול״, ״אוטומציות״
+(its place in ״שלי״, the intro word for word, the three rows, ״להחזיר״ and
+its name, the switches and what they change on Today and after reading),
+the header and the sheet, recall and skim (by keyboard and for screen
+readers too; recall in its own lecture only), a reload and a storage that
+throws, the nudge and when it stays away, the after-reading line, the
+recording notes (rvr), 320 px, failed saves, a question hidden on the
+device (26: its id sent, never asked), a step begun (27: the next day one
+question not right yet, and one right answer ends the step, a right answer
+to a question hidden since counting), a lecture stopped after it was sat
+(28: at 10 minutes the other due lecture does not take its place; ״ביטול״
+brings its row back, and the next day it comes first, due since its own due
+day), a gone row outside Today (29 and 31: the after-reading line says
+nothing about coming back for a lecture stopped on the session's end, or in
+the group's active plan; 30: the end of a session stopped on another device
+meanwhile has no line and no stop link), and what holds a step first (32:
+the next day asks the step's wrong one before the reading day's, and one
+right answer ends the step). Scenario 25, on `pf`, checks that nothing of
+it shows and section D 2 is never called. `RV_ONLY=1,3,15` runs only those.
+The screenshots (390 px, light and dark; the header and ״אוטומציות״ at
+320 px too) and `index.txt` go to the out dir; the slice's set was kept
+outside the repository. The other screens' scripts (today, shell, wide, devices,
 small-phones, guide, summary, plan, practice-first) also run on `rv`.
 
 ## The measures
@@ -562,11 +590,13 @@ How to read them:
 - The queries call `review_steps` without `p_hidden`: the questions a
   member hid live on their device, so the measures wait for every key
   question. Answers count the same in both (a hidden question's right
-  answer counts in the app too), so the difference is one way: a member who
-  hid a question they had answered wrong, or who has fewer than 4 key
-  questions left in view, can finish a step in the app that the measures
-  still see open (or done later). With six members, a low query 1 is read
-  with that in mind.
+  answer counts in the app too), so the difference is mostly one way: a
+  member who hid a question they had answered wrong, or who has fewer than
+  4 key questions left in view, can finish a step in the app that the
+  measures still see open (or done later). Through the second known edge it
+  can also go the other way: a later step the measures see done can be open
+  in the app, or the lecture's review ended there. With six members, a low
+  query 1 is read with that in mind.
 
 **Tested on invented data** (a throwaway database with parts 1 to 13, made-up
 names and titles, every lecture with 6 key questions; the script and its
@@ -719,19 +749,42 @@ After the fixes' review (fix round 1, on `dev`):
     so hiding a question already answered right took that answer away: a
     step one answer short could need two, and a step done could come back
     open.
-36. The questions come in four groups (F1): wrong since the last review,
-    not answered since it, right since it but not since the step was due,
-    right since then. With three groups, every question right since the
-    last review sat in the last one in reading order, so a step begun and
-    left could ask first a question already right in the step, which cannot
-    finish it, ahead of one answered right only before the due day: with
-    one left, the row asked that same question day after day.
+36. The questions come in four groups (F1; five since decision 39): wrong
+    since the last review, not answered since it, right since it but not
+    since the step was due, right since then. With three groups, every
+    question right since the last review sat in the last one in reading
+    order, so a step begun and left could ask first a question already right
+    in the step, which cannot finish it, ahead of one answered right only
+    before the due day: with one left, the row asked that same question day
+    after day.
 37. A lecture stopped, or taken by the active plan, on a day its review was
     sat still comes that day as `gone` (F2): Today counts it and nothing
     shows it. It used to leave at once, and the next due lecture took its
     place: at 10 minutes, a second review the same day. A lecture that
     leaves for another reason (fewer than 3 key questions in view, its
     exam passed, deleted) still leaves at once (the known edges above).
+
+After fix round 1's review (fix round 2, on `dev`):
+
+38. Hiding stays as fix round 1 decided (brk-sql-2): a hidden question's
+    wrong answer never holds a step, past ones included, so hiding one whose
+    wrong answer once held a step can move that step's day and, through it,
+    open or end a later one (the second known edge, D2-16f). The other way
+    to keep past steps, a hidden wrong answer holding a day only when the
+    question was answered again after it, rests on answers this device's
+    list never filtered: the live quiz, a mock exam and another device all
+    answer a question hidden here, and one such answer would make a past
+    wrong answer hold again, so steps done on this device could vanish on
+    the next read (the round's probe: one right answer on a second device,
+    nearly a month after the hide, turned three steps done on this device
+    into late days). The edge needs practice outside the review, left wrong,
+    just before a step's old due day, then a hide; in the round's natural
+    flows hiding moved a done day by a day and opened nothing.
+39. What holds a step comes first (brk-sql-1): its wrong answers since the
+    due day, then those wrong only since the last review. A step begun and
+    left asks, the next day, only as many questions as are left; with the
+    older wrong answers (the reading day's, for step 1) first, one of them
+    filled that place, and the step waited a day for each.
 
 ## The gate to slice 3
 
