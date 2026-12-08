@@ -14,7 +14,8 @@ export const PK = {
   save: "לשמור",
   later: "אחר כך",
   busy: "רגע…",
-  close: "סגירה",
+  /** After saving, the sheet's way on (its ✕ is "סגירה"). */
+  onward: "ממשיכים",
   saved: (m: string) => `הכניסה עם ${m} נשמרה.`,
   already: (m: string) => `הכניסה עם ${m} כבר שמורה במכשיר הזה.`,
   /** The join screen and the home-screen app. */

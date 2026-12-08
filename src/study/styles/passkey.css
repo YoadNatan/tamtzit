@@ -6,6 +6,10 @@
   display: grid;
   gap: var(--sp-4);
 }
+/* First on the join card: apart from the name and the tiles below it. */
+.join-card > .pk-join {
+  margin-bottom: var(--sp-6);
+}
 .pk-join.compact {
   justify-items: start;
 }

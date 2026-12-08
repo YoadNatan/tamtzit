@@ -148,7 +148,7 @@ export function PasskeyAsk({ can, userId, always = false, onClose }: { can: Pass
           ) : null}
           {done ? (
             <button type="button" className="a-btn primary wide" onClick={sheet.close}>
-              {PK.close}
+              {PK.onward}
             </button>
           ) : (
             <div className="a-row">
