@@ -438,11 +438,36 @@ export const picturesTokens = (pictures: readonly Picture[]): number => pictures
 /** A label item never goes to the blind solver: the slide's geometry keys it. */
 export const solverFree = (item: Pick<SaveItem, "style">): boolean => item.style === "label";
 
-/** The verdict's call: study_draft_check_set for a set question, study_draft_check otherwise. */
+/** The verdict's call: study_draft_check_set for a set question, study_draft_check otherwise.
+ *  A question that refers to what it does not show fails as an ambiguous one does. */
 export function checkCall(id: string, item: Pick<SaveItem, "form">, v: Verdict | null): { fn: string; args: Record<string, unknown> } {
+  const ambiguous = v ? v.ambiguous || v.unseen === true : null;
   return isSetForm(item.form)
-    ? { fn: "study_draft_check_set", args: { p_draft: id, p_seq: v ? (v.seq ?? []) : null, p_ambiguous: v ? v.ambiguous : null } }
-    : { fn: "study_draft_check", args: { p_draft: id, p_choice: v ? v.choice : null, p_ambiguous: v ? v.ambiguous : null } };
+    ? { fn: "study_draft_check_set", args: { p_draft: id, p_seq: v ? (v.seq ?? []) : null, p_ambiguous: ambiguous } }
+    : { fn: "study_draft_check", args: { p_draft: id, p_choice: v ? v.choice : null, p_ambiguous: ambiguous } };
+}
+
+/** What the bank shows under a failed draft (section D 3): the solver's
+ *  sentence and whether the question refers to what it does not show; null
+ *  when there is nothing to say (a passed or unchecked draft). */
+export function noteCall(id: string, v: Verdict | null, state: string): { fn: string; args: Record<string, unknown> } | null {
+  if (!v || state !== "failed") return null;
+  return { fn: "study_draft_check_note", args: { p_draft: id, p_why: v.why ?? "", p_unseen: v.unseen === true } };
+}
+
+/** Stores the note; a database without section D 3 yet (part 13 not run
+ *  again) only loses the note, said in the log, and is asked again 10
+ *  minutes later. */
+let noteMissingAt = 0;
+export async function saveNote(sb: SupabaseClient, keyed: (a: Record<string, unknown>) => Record<string, unknown>, id: string, v: Verdict | null, state: string): Promise<void> {
+  const call = noteCall(id, v, state);
+  if (!call || Date.now() - noteMissingAt < 10 * 60_000) return;
+  const { error } = await sb.rpc(call.fn, keyed(call.args));
+  if (!error) return;
+  if (/study_draft_check_note|PGRST202|schema cache/.test(`${error.message} ${(error as { code?: string }).code ?? ""}`)) {
+    noteMissingAt = Date.now();
+    console.warn("study_draft_check_note is missing: the bank shows no check notes until section D 3 runs (part 13)");
+  } else console.error(`study_draft_check_note ${id}: ${error.message}`);
 }
 
 /** The writer's checks' context for a part: the labelled pictures, the slides' text, whether the lecture is a PDF. */
@@ -728,6 +753,7 @@ export async function writeBatch(o: {
     if (e && DRAFT_GONE.has(e.message)) return "gone";
     const state = e || typeof data !== "string" ? (v ? (v.ok ? "ok" : "failed") : "unchecked") : (data as "ok" | "failed" | "unchecked");
     if (e) console.error(`${call.fn} ${id}: ${e.message}`);
+    else await saveNote(o.sb, keyed, id, v, state);
     o.write(JSON.stringify({ t: "check", id, state } satisfies WriteLine) + "\n");
     return state;
   };
@@ -794,6 +820,8 @@ export async function writeBatch(o: {
             chose: v.choice >= 0 ? v.choice : null,
             ambiguous: v.ambiguous,
             blind: v.blind,
+            unseen: v.unseen,
+            why: v.why,
           })),
           blocks: part.blocks,
           figures: part.figures,

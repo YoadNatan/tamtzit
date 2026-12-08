@@ -46,6 +46,7 @@ import {
   knownDrafts,
   knownQuestions,
   checkCall,
+  saveNote,
   maxTokensFor,
   type Picture,
   pictureBlocks,
@@ -1077,6 +1078,8 @@ function rewordUser(
         takeaway: key.takeaway,
         chose: chose && chose.choice >= 0 ? chose.choice : null,
         ambiguous: chose ? chose.ambiguous : false,
+        unseen: chose ? chose.unseen : undefined,
+        why: chose ? chose.why : undefined,
       },
     ],
     note: chose === undefined ? note : undefined,
@@ -1222,6 +1225,7 @@ async function rewordDraft(o: {
     // Removed or kept by a member while the solver read it: nothing more to do.
     if (error && DRAFT_GONE.has(error.message)) return { v, state: "gone" };
     const state = error || typeof data !== "string" ? (v ? (v.ok ? "ok" : "failed") : "unchecked") : data;
+    if (!error) await saveNote(o.sb, keyed, id, v, state);
     o.write(JSON.stringify({ t: "check", id, state: state as "ok" | "failed" | "unchecked" } satisfies WriteLine) + "\n");
     return { v, state };
   };

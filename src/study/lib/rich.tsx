@@ -19,6 +19,8 @@ export type RichOptions = {
   tags?: "link" | "plain";
   /** Slides the lecture does not have: their tags are shown muted (.a-tag.bad). */
   badSlides?: readonly number[];
+  /** The tag's word: "ש׳" (default), or "שקף" where the screen spells it out (practice sets' review, sets.md §5.11). */
+  tagWord?: "ש׳" | "שקף";
 };
 
 const TAG = /\[ש['׳]\s?(\d+(?:\s?[-–]\s?\d+)?(?:\s?,\s?\d+(?:\s?[-–]\s?\d+)?)*)\]/g;
@@ -123,7 +125,7 @@ function tag(spec: string, key: string, o: RichOptions): ReactNode {
   const bad = o.badSlides?.length ? slidesOf(spec).some((n) => o.badSlides!.includes(n)) : false;
   const inner = (
     <>
-      ש׳ <bdi dir="ltr">{shown}</bdi>
+      {o.tagWord ?? "ש׳"} <bdi dir="ltr">{shown}</bdi>
     </>
   );
   if (o.tags === "link")

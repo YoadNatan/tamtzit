@@ -4,7 +4,9 @@ import { STYLE_HE, keepable, type Style } from "../../../shared/study/practice2"
 import type { ScreenProps } from "../features/types";
 import { failText } from "../lib/failText";
 import { flags } from "../lib/flags";
+import { checkLines, type CheckDetail } from "../lib/checkDetail";
 import {
+  checkDetail,
   keepAll,
   keepDraft,
   listDrafts,
@@ -105,6 +107,45 @@ const slidesText = (slides: readonly number[]) => {
   const s = [...new Set(slides)].sort((a, b) => a - b);
   return s.length > 1 && s[s.length - 1] - s[0] === s.length - 1 ? `${s[0]}-${s[s.length - 1]}` : s.join(", ");
 };
+
+/** "מה הבדיקה ענתה ולמה" under a failed draft: read on the first open
+ *  (study_draft_check_detail), the choice and the key, the parts given
+ *  differently, and the check's sentence. Closed by default: the key stays
+ *  out of sight until someone asks for it. */
+function CheckWhy({ d }: { d: DraftRow }) {
+  const [state, setState] = useState<{ phase: "idle" | "loading" | "ready" | "error"; detail: CheckDetail | null }>({ phase: "idle", detail: null });
+  const load = () => {
+    if (state.phase === "loading" || state.phase === "ready") return;
+    setState({ phase: "loading", detail: null });
+    checkDetail(d.id).then(
+      (detail) => setState({ phase: "ready", detail }),
+      () => setState({ phase: "error", detail: null }),
+    );
+  };
+  const lines = state.detail ? checkLines(d, state.detail) : [];
+  // The check's sentence names its slide as the draft's own tag does ("שקף 12" with practice sets).
+  const tagWord = { tagWord: flags.make ? ("שקף" as const) : ("ש׳" as const) };
+  return (
+    <details className="pb-options pb-check" onToggle={(e) => (e.currentTarget.open ? load() : undefined)}>
+      <summary className="a-small">מה הבדיקה ענתה ולמה</summary>
+      {state.phase === "loading" || state.phase === "idle" ? (
+        <p className="a-small a-muted">טוען…</p>
+      ) : state.phase === "error" ? (
+        <p className="a-small a-muted">לא הצלחנו לטעון. כדאי לסגור ולפתוח שוב.</p>
+      ) : !lines.length ? (
+        <p className="a-small a-muted">אין עוד פירוט לשאלה הזו.</p>
+      ) : (
+        <ul className="a-stack a-small pb-check-lines">
+          {lines.map((l, i) => (
+            <li key={i} dir="rtl">
+              <b>{richText(l.label, `cl${d.id}${i}`, tagWord)}:</b> {richText(l.text, `ct${d.id}${i}`, tagWord)}
+            </li>
+          ))}
+        </ul>
+      )}
+    </details>
+  );
+}
 
 function verdict(d: DraftRow, now: number): { text: string; tone: string } {
   if (leased(d, now)) return { text: "מנוסחת מחדש…", tone: "busy" };
@@ -283,12 +324,15 @@ export default function PracticeBank({ route, ctx }: ScreenProps<"practice">) {
           );
         })}
         {d.check_state === "failed" ? (
-          <p className="a-small a-muted">{rewriting ? (
-            "נכתבת מחדש אוטומטית."
-          ) : (
-            // No model's name in member copy (§5.11; design-models WP9: the check may run on any model).
-            "הבדיקה ענתה אחרת מהמפתח. אפשר לנסח את השאלה מחדש או להוריד אותה."
-          )}</p>
+          <>
+            <p className="a-small a-muted">{rewriting ? (
+              "נכתבת מחדש אוטומטית."
+            ) : (
+              // No model's name in member copy (§5.11; design-models WP9: the check may run on any model).
+              "הבדיקה ענתה אחרת מהמפתח. אפשר לנסח את השאלה מחדש או להוריד אותה."
+            )}</p>
+            {rewriting ? null : steps.filter((x) => x.check_state === "failed").map((x) => <CheckWhy key={x.id} d={x} />)}
+          </>
         ) : d.check_state === "unchecked" ? (
           <p className="a-small a-muted">הבדיקה לא הגיעה לשאלה הזו. אפשר להשאיר אותה בכל זאת.</p>
         ) : null}

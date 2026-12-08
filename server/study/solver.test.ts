@@ -5,14 +5,15 @@ import { after, before, test } from "node:test";
 import Anthropic from "@anthropic-ai/sdk";
 import type { Spend } from "./claude.js";
 import { SOLVER_SYSTEM, solverRequest } from "./prompts/solver.js";
-import { SOLVER_SCHEMA, solveQuestions, solverCall, solverEstimate, solverMaxTokens, verdictsOf } from "./solver.js";
+import { SOLVER_SCHEMA, SOLVER_WHY_MAX, solveQuestions, solverCall, solverEstimate, solverMaxTokens, verdictsOf } from "./solver.js";
 import { type Lecture, lectureBlock, MODEL } from "./study.js";
 
 /* QS-3 (spec §12.3.Q, P7): the blind solver. Its request carries each
  * question's vignette, lead-in and options in the stored order, and nothing
  * of the key (no answer, explanation, "מתי כן" or takeaway: a byte scan);
- * max_tokens is 1,000 + 250 × N; a question is kept only when the solver
- * chose the key and called no other option defensible; a missing answer in
+ * max_tokens is 1,000 + 350 × N; a question is kept only when the solver
+ * chose the key, called no other option defensible and found nothing the
+ * question refers to without showing (`unseen`); a missing answer in
  * a finished reply is a disagreement, and one the reply never reached is not
  * judged. One call, through the ledger the caller gives (kind "solver"); the
  * op's reservation and settle with the server key are in questions.test.ts
@@ -69,9 +70,9 @@ test("QS-3: the request has the questions as q1 … qN with Hebrew letters, and 
   );
 });
 
-test("QS-3: max_tokens 1,000 + 250 × N, effort low, and the addendum's schema", () => {
-  assert.equal(solverCall({ lecture, items: ITEMS }).max_tokens, 1_500);
-  assert.equal(solverMaxTokens(5), 2_250);
+test("QS-3: max_tokens 1,000 + 350 × N, effort low, and the addendum's schema", () => {
+  assert.equal(solverCall({ lecture, items: ITEMS }).max_tokens, 1_700);
+  assert.equal(solverMaxTokens(5), 2_750);
   assert.equal(solverCall({ lecture, items: ITEMS }).output_config.effort, "low");
   assert.deepEqual(SOLVER_SCHEMA, {
     type: "object",
@@ -90,8 +91,17 @@ test("QS-3: max_tokens 1,000 + 250 × N, effort low, and the addendum's schema",
                 "A question with several parts: tf 1 or 0 per statement; match the option's index per prompt; order the steps' indexes in their order. An empty array for a one-answer question",
               items: { type: "integer" },
             },
+            unseen: {
+              type: "boolean",
+              description: "true when the question refers to something it does not show: a particular patient or case it does not tell, a table, a picture, a chart, an algorithm or a slide",
+            },
+            why: {
+              type: "string",
+              description:
+                "One short Hebrew sentence for the group: the fact from the slides that decides the answer, ending with its slide tag ([ש' 12]); when another option is also defensible, name it and its slide; when the question refers to something it does not show, say what",
+            },
           },
-          required: ["id", "choice", "ambiguous", "seq"],
+          required: ["id", "choice", "ambiguous", "seq", "unseen", "why"],
           additionalProperties: false,
         },
       },
@@ -117,6 +127,18 @@ test("QS-3: kept only with the key and not ambiguous; a missing answer disagrees
   assert.equal(verdictsOf(ITEMS, [a("q1", 0)], false)[1], null, "a reply that stopped before q2: not judged");
   assert.deepEqual(verdictsOf(ITEMS, [a("Q2", 9)], true)[1], { choice: -1, ambiguous: false, ok: false }, "out of range; labels in any case");
   assert.deepEqual(verdictsOf(ITEMS, [a("q1", 0), a("q1", 3)], true)[0].ok, true, "the first answer to a label counts");
+});
+
+test("QS-3: a question that refers to what it does not show fails, whatever was chosen; the group's sentence is tidied and capped", () => {
+  const a = (id: string, choice: number, more: { unseen?: boolean; why?: string } = {}) => ({ id, choice, ambiguous: false, seq: [], unseen: false, why: "", ...more });
+  const [first, second] = verdictsOf(ITEMS, [a("q1", 0, { unseen: true, why: "  השאלה מפנה ל**טבלה**\nשלא מופיעה בה. [ש' 5]  " }), a("q2", 2, { why: "פריחה מגרדת. [ש' 7]" })], true);
+  assert.deepEqual(first, { choice: 0, ambiguous: false, ok: false, unseen: true, why: "השאלה מפנה ל**טבלה** שלא מופיעה בה. [ש' 5]" }, "the key, but unseen: fails; one line, its bold kept (the bank renders it)");
+  assert.deepEqual(second, { choice: 2, ambiguous: false, ok: true, why: "פריחה מגרדת. [ש' 7]" }, "unseen false is left out");
+  assert.equal(verdictsOf(ITEMS, [a("q1", 0, { why: "א".repeat(900) })], true)[0]?.why?.length, SOLVER_WHY_MAX);
+  const set = verdictsOf([{ answer: null, options: ["s1", "s2"], seq: [1, 0] }], [{ id: "q1", choice: -1, ambiguous: false, seq: [1, 0], unseen: true, why: "" }], true)[0];
+  assert.deepEqual(set, { choice: -1, ambiguous: false, ok: false, seq: [1, 0], unseen: true }, "a set question too; an empty sentence is left out");
+  // A reply from before "unseen" and "why" reads as neither.
+  assert.deepEqual(verdictsOf(ITEMS, [{ id: "q1", choice: 0, ambiguous: false }], true)[0], { choice: 0, ambiguous: false, ok: true });
 });
 
 // ── one call through a local stand-in of the API ──
@@ -195,7 +217,7 @@ test("QS-3: one call, settled through the caller's ledger as kind solver; kept, 
   assert.deepEqual([spends[0].kind, spends[0].ref, spends[0].estimated], ["solver", "batch-1", false]);
   assert.ok(res.costUsd > 0 && Math.abs(res.costUsd - spends[0].costUsd) < 1e-12);
   const sent = JSON.parse(lastBody) as { max_tokens: number; output_config: { effort: string }; system: Array<{ text: string }> };
-  assert.equal(sent.max_tokens, 1_500);
+  assert.equal(sent.max_tokens, 1_700);
   assert.equal(sent.output_config.effort, "low");
   assert.ok(!lastBody.includes("SECRET"), "the key never went out");
   // A reply cut at max_tokens judges only what it reached.

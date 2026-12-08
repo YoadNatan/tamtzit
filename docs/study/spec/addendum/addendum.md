@@ -1034,7 +1034,7 @@ export async function solveQuestions(o: { client: Anthropic; lecture: Lecture; i
 export function solverCall(o: { lecture: Lecture; items: CheckedQuestion[] }): { system; messages; max_tokens; output_config };
 ```
 
-`solverCall`: `system` = `[SOLVER_SYSTEM, lectureBlock(lecture) (cache_control)]`; the user turn lists the items as `q1 … qN`, each its vignette, lead-in and options in their stored order as `א. … ה.`, **with no key, no explanation, no takeaway**; `max_tokens: 1_000 + 250 * N`; `output_config: { effort: "low", format: { type: "json_schema", schema } }` with this schema. A missing answer counts as a disagreement (the item is dropped). On a tap it runs inside op `questions` (`reserve` kind `solver`, ≈ $0.02 a part); in the bank, B batches it.
+`solverCall`: `system` = `[SOLVER_SYSTEM, lectureBlock(lecture) (cache_control)]`; the user turn lists the items as `q1 … qN`, each its vignette, lead-in and options in their stored order as `א. … ה.`, **with no key, no explanation, no takeaway**; `max_tokens: 1_000 + 350 * N` (250 until 8 Dec 2026, before each answer's `unseen` and `why`); `output_config: { effort: "low", format: { type: "json_schema", schema } }` with this schema. A missing answer counts as a disagreement (the item is dropped). On a tap it runs inside op `questions` (`reserve` kind `solver`, ≈ $0.02 a part); in the bank, B batches it.
 
 ```json
 { "type": "object", "additionalProperties": false, "required": ["answers"],
@@ -1077,7 +1077,7 @@ do not give. Answer every question, in order, with its label.
 | QS-1 | SQL: QS1-QS14, QS-reg (`supabase/tests/server/10-questions.sql`) | the bet; whens after an answer only; two members' flags hide, "duplicate" never counts; the fix needs a lecture slide; rewordings; the worker path; a held part is busy |
 | QR-1 | SQL: SR2a-SR2g, SR7, FR6a, FR6g (`supabase/tests/review/`) | one's own flag of any reason opens nothing; one member's flag retires nothing; a held key is `in quiz`; a member's `quiz` answer is `bad mode`; no picker serves a hidden question |
 | QA-2, QS-2 | `questions.test.ts` | the numbered part after the cached prefix (byte-identical prefix); `para`, `teaser`, `when`, `tag`, `figure` checks; `questionsCall` byte-identical to the stream's request |
-| QS-3 | `solver.test.ts` | no key, why or takeaway in the request (byte scan); `max_tokens` 1,000 + 250 × N; a kept item needs the key and `ambiguous: false`; one `solver` reservation and settle with `p_key` |
+| QS-3 | `solver.test.ts` | no key, why or takeaway in the request (byte scan); `max_tokens` 1,000 + 350 × N; a kept item needs the key, `ambiguous: false` and `unseen: false`; one `solver` reservation and settle with `p_key` |
 | QA-3, QS-4 | `practiceSession.test.ts` | the tier list above, over 500 seeds; `p.` keeps one paragraph; hidden and marked questions never appear |
 | QS-5 | `practice.cjs` | practice.html s1-s2; under release 4's set the chip says "נשמרה רק אצלך"; two members flag a question and it leaves a third member's session at once; the fix sheet brings it back; the solver's line on a tap |
 | QA-4, QS-6 | Quality | P-para ≥ 90%; teasers never give the answer; "מתי כן" names a real case (≥ 90%), never contradicts the key; S1 (a planted wrong key is dropped: every one), S2 (good questions kept: ≥ 90%) |

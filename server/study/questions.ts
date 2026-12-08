@@ -298,6 +298,42 @@ const OPTION_BY_LETTER = /(?:תשובה|אפשרות)\s+[א-ו](?![א-ת])/;
 const IMPERATIVE = /^\s*(?:אל\s+ת|(?:זכור|זכרי|זכרו|שים|שימי|שימו|בחר|בחרי|בחרו|חשוב|חשבי|חשבו|דע|דעי|דעו|היזהר|היזהרי|היזהרו|הקפד|הקפידי|הקפידו|נסה|נסי|נסו|תן|תני|תנו|קח|קחי|קחו|בדוק|בדקי|בדקו|ענה|עני|ענו|שאל|שאלי|שאלו|קרא|קראי|קראו|הימנע|הימנעי|הימנעו)(?![א-ת]))/;
 /** "מתי כן" opens every kept `when` line. */
 const WHEN_OPENING = "מתי כן:";
+
+/* ── A question stands alone ──
+ * The student sees the story, the lead-in and the options, the picture of
+ * an image or label question and the table of a blank table, never the
+ * slides. A question that sends them to a table, a picture or a slide they
+ * cannot see ("לפי טבלת ...", "באיור", "בשקף 12") is rejected. A patient
+ * or a case the question does not tell is the blind solver's to catch
+ * (`unseen`): only the meaning tells a lecture's patient from a generic
+ * "המטופל". */
+/** The table words: shown by a blank table, and by a picture (it may show one). */
+const TABLE_WORD = String.raw`טבל(?:ה|ת|אות)`;
+/** A picture, a chart or the lecture's funnel. Not a picture: a "תמונה"
+ *  with an adjective (תמונה קלינית, התמונה ההיסטולוגית: findings in words)
+ *  and an ECG's "תרשים" (תרשים אק"ג: a test's result). */
+const PICTURE_WORD = String.raw`(?:תרשי(?:ם|מים|מי)(?![א-ת])(?!\s+(?:ה|ב)?(?:אק|א\.ק|ECG|EKG|לב))|איו(?:ר|רים|רי)|שרטו(?:ט|טים|טי)|גר(?:ף|פים)|דיאגרמ(?:ה|ות|ת)|משפ(?:ך|כים)|תמונ(?:ה|ות)(?![א-ת])(?!\s+ה?[א-ת]*(?:ית|יות)(?![א-ת])))`;
+/** A whole Hebrew word with its prefixes (ו, ש, then ב, מה or ה). */
+const wordOf = (stem: string) => new RegExp(String.raw`(?<![א-ת])ו?ש?(?:ב|מה|ה)?${stem}(?![א-ת])`);
+const UNSEEN_TABLE = wordOf(TABLE_WORD);
+const UNSEEN_PICTURE = wordOf(PICTURE_WORD);
+/** One slide: "בשקף", "השקף", "מהשקופית", "בשקף 12". Not: the slides as a
+ *  whole ("לפי השקפים": the lecture the student read), nor a bare "שקף 12",
+ *  a source named in passing (an option's "(שקף 23)" is a warning). */
+const UNSEEN_SLIDE = /(?<![א-ת])ו?ש?(?:(?:ב|מה|ה)(?:שקף|שקופית)(?![א-ת])|(?:שקף|שקופית)(?![א-ת])(?!\s*\d))/;
+const UNSEEN_LATIN = /\b(?:tables?|figures?|fig\.|diagrams?|charts?|graphs?|slide(?!\s*\d))(?![A-Za-z])/i;
+export const UNSEEN_REASON = "refers to a table, a picture or a slide it does not show";
+
+/** The first word in `texts` that points at what the student cannot see;
+ *  "" when the question stands alone. `shows`: what the question shows with
+ *  it (a picture shows a table too; a blank table only its table). */
+export function unseenWord(texts: readonly string[], shows: "picture" | "table" | null): string {
+  if (shows === "picture") return "";
+  const all = texts.join(" \n ");
+  const hit = (shows === "table" ? null : UNSEEN_TABLE.exec(all)) ?? UNSEEN_PICTURE.exec(all) ?? UNSEEN_SLIDE.exec(all) ?? UNSEEN_LATIN.exec(all);
+  return hit ? hit[0].trim() : "";
+}
+
 const WHEN_MAX = 120;
 const TEASER_MAX = 120;
 const TAG_MAX = 80;
@@ -478,6 +514,12 @@ export function checkOne(q: Question, ctx: Ctx, styleWanted?: Style): Checked {
   }
   if (style === "not_true" && !/\*\*/.test(question)) warnings.push("not_true without a negative lead-in");
   if (!takeaway) reasons.push("no takeaway");
+  // A direct question's short story is kept (it is the question's context),
+  // unless it is a table's rows: only a blank table shows a table.
+  const story = q.case || style === "blank_table" ? vignette : vignette.includes("|") ? "" : vignette;
+  if (!q.case && style !== "blank_table" && vignette && !story) warnings.push("a direct question's table dropped");
+  const shows = style === "image" || style === "label" ? "picture" : style === "blank_table" ? "table" : null;
+  if (unseenWord([question, ...(style === "blank_table" ? [] : [story]), ...options.map((o) => o.text)], shows)) reasons.push(UNSEEN_REASON);
 
   // Slides: listed ones exist; at least one in the part; every tag names a real slide.
   const slides = [...new Set(q.slides)].sort((a, b) => a - b);
@@ -530,7 +572,7 @@ export function checkOne(q: Question, ctx: Ctx, styleWanted?: Style): Checked {
     item: {
       kind: q.case ? "case" : "mcq",
       difficulty,
-      vignette: q.case || style === "blank_table" ? vignette : "",
+      vignette: story,
       question,
       options: ordered.map((o) => o.text),
       answer: ordered.findIndex((o) => o.correct),
@@ -944,9 +986,12 @@ export function checkTf(q: Question, ctx: Ctx): Checked {
   if (new Set(st.map((x) => normalize(x.text))).size !== st.length) reasons.push("two statements say the same");
   if (st.some((x) => !x.why || x.why.length > WHY_MAX || !tagSlides(x.why).length)) reasons.push("a statement's explanation is empty, long or without a tag");
   if (st.some((x) => NEGATIVE.test(x.text))) warnings.push("a negative word in a statement");
-  const vignette = q.case ? tidy(q.vignette) : "";
+  const told = tidy(q.vignette);
+  // A direct set's short story is its context, as a direct question's (a table's rows are not).
+  const vignette = q.case ? told : told.length <= 300 && !told.includes("|") ? told : "";
   if (q.case && vignette.length < 60) reasons.push("case without a vignette");
   const question = leadIn(q, TF_LEAD);
+  if (unseenWord([question, vignette, ...st.map((x) => x.text)], null)) reasons.push(UNSEEN_REASON);
   const c = common(q, ctx, { vignette, question, whys: st.map((x) => x.why), keyText: "" }, reasons, warnings);
   if (!reasons.length) {
     const dup = duplicateSet(
@@ -1007,6 +1052,7 @@ export function checkMatch(q: Question, ctx: Ctx): Checked {
   if (pairs.some((o) => !o.why || o.why.length > WHY_MAX || !tagSlides(o.why).length)) reasons.push("a pair's explanation is empty, long or without a tag");
   if (extra.some((o) => !o.why)) warnings.push("the extra option is not explained");
   const question = leadIn(q, MATCH_LEAD);
+  if (unseenWord([question, ...opts.flatMap((o) => [o.text, o.left])], null)) reasons.push(UNSEEN_REASON);
   const c = common(q, ctx, { vignette: "", question, whys: opts.map((o) => o.why), keyText: "" }, reasons, warnings);
   if (!reasons.length) {
     const dup = duplicateSet(
@@ -1076,6 +1122,7 @@ export function checkOrder(q: Question, ctx: Ctx): Checked {
   if (steps.some((x) => !x.why || x.why.length > WHY_MAX)) reasons.push("a step's explanation is empty or long");
   if (steps.some((x) => !tagSlides(x.why).length)) warnings.push("a step's explanation without a tag");
   const question = leadIn(q, ORDER_LEAD);
+  if (unseenWord([question, ...steps.map((x) => x.text)], null)) reasons.push(UNSEEN_REASON);
   const c = common(q, ctx, { vignette: "", question, whys: steps.map((x) => x.why), keyText: "" }, reasons, warnings);
   if (!reasons.length) {
     const dup = duplicateSet(

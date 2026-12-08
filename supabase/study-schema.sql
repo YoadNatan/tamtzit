@@ -25685,9 +25685,10 @@ on conflict (section) do update set version = excluded.version, loaded_at = now(
 
 -- ════ BEGIN SECTION D · practice first (package D) ════
 --  Section D holds the practice-first slices (docs/study/practice-first.md):
---  D 1 slice 1 (practice first), D 2 slice 2 (review), D 3 slice 2b (group
---  automations), D 4 associations, D 5 related lectures, D 6 improve a
---  summary, D 7 topics. Each version adds to the one before it, and the
+--  D 1 slice 1 (practice first), D 2 slice 2 (review), D 3 what the bank's
+--  check answered (not a slice: docs/study/practice.md), D 4 slice 2b
+--  (group automations), D 5 associations, D 6 related lectures, D 7 improve
+--  a summary, D 8 topics. Each version adds to the one before it, and the
 --  owner runs part 13 again for each slice, so every statement here can run
 --  again, with data. A later version that changes a function's arguments
 --  or its result drops the old one first (none in D 1; in D 2,
@@ -25718,8 +25719,8 @@ on conflict (section) do update set version = excluded.version, loaded_at = now(
 --    study_review_pref       her switch and stopped lectures ("אוטומציות").
 --
 --  Order: last in this file; part 13 of supabase/parts starts here. It reads
---  sections F, Q, M, G, S, L, O and T; the check below names any that is
---  not there yet.
+--  sections F, Q (at 3 since D 3: the question types' columns), M, G, S, L,
+--  O and T; the check below names any that is not there yet.
 
 do $$
 declare v_missing text;
@@ -25728,7 +25729,7 @@ begin
     raise exception 'section D needs F 1 first (run parts 1 to 12, then part 13)';
   end if;
   select string_agg(n.section || ' ' || n.version, ', ' order by n.ord) into v_missing
-    from (values (1, 'F', 1), (2, 'Q', 2), (3, 'M', 2), (4, 'G', 2), (5, 'S', 2), (6, 'L', 1), (7, 'O', 1), (8, 'T', 2)) n(ord, section, version)
+    from (values (1, 'F', 1), (2, 'Q', 3), (3, 'M', 2), (4, 'G', 2), (5, 'S', 2), (6, 'L', 1), (7, 'O', 1), (8, 'T', 2)) n(ord, section, version)
    where coalesce((select s.version from study_private.schema_sections s where s.section = n.section), 0) < n.version;
   if v_missing is not null then
     raise exception 'section D needs % first (run parts 1 to 12, then part 13)', v_missing;
@@ -26349,5 +26350,64 @@ revoke all on function public.study_my_review(uuid, timestamptz, uuid[]), public
 grant execute on function public.study_my_review(uuid, timestamptz, uuid[]), public.study_review_pref(uuid, boolean, uuid, boolean) to authenticated;
 
 insert into study_private.schema_sections (section, version) values ('D', 2)
+on conflict (section) do update set version = excluded.version, loaded_at = now();
+
+-- ════════════════════════════════════════════════════════════════════════
+--  D 3 · WHAT THE CHECK ANSWERED   (the bank's "הבדיקה ענתה אחרת")
+--  The blind solver's sentence on a draft it failed, and whether the
+--  question refers to something it does not show (a patient it does not
+--  tell, a table, a picture or a slide), kept with the draft's key. Any
+--  member of the group reads them for a failed draft: what the check
+--  chose, what the key says, and why. A draft that passed, or is still
+--  being checked, keeps its key hidden. Re-runnable.
+-- ════════════════════════════════════════════════════════════════════════
+alter table public.study_question_draft_keys
+  add column if not exists solver_why    text check (char_length(solver_why) <= 600),
+  add column if not exists solver_unseen boolean;
+
+-- The op's note on a draft the solver failed (with the server's key).
+create or replace function public.study_draft_check_note(p_draft uuid, p_why text, p_unseen boolean, p_key text default null)
+returns void language plpgsql volatile security definer set search_path = public as $$
+declare d public.study_question_drafts;
+begin
+  if not study_private.is_worker(p_key) then raise exception 'forbidden'; end if;
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  select * into d from public.study_question_drafts x where x.id = p_draft;
+  if not found or not public.study_is_member(d.group_id) then raise exception 'draft not found'; end if;
+  update public.study_question_draft_keys x
+     set solver_why = nullif(left(btrim(coalesce(p_why, '')), 600), ''), solver_unseen = coalesce(p_unseen, false)
+   where x.draft_id = p_draft;
+end;
+$$;
+
+-- What the check answered on a failed draft: {choice, answer, seq,
+-- key_seq, ambiguous, unseen, why} (choice and answer 0-based in the
+-- draft's stored order; seq and key_seq for a set draft). Null when the
+-- draft did not fail. Errors: 'not signed in', 'draft not found'.
+create or replace function public.study_draft_check_detail(p_draft uuid)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare
+  d public.study_question_drafts;
+  k public.study_question_draft_keys;
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  select * into d from public.study_question_drafts x where x.id = p_draft;
+  if not found or not public.study_is_member(d.group_id) then raise exception 'draft not found'; end if;
+  if d.check_state <> 'failed' then return null; end if;
+  select * into k from public.study_question_draft_keys x where x.draft_id = p_draft;
+  if not found then return null; end if;
+  return jsonb_build_object(
+    'choice', k.solver_choice, 'answer', case when d.form in ('tf', 'match', 'order') then null else k.answer end,
+    'seq', to_jsonb(k.solver_seq), 'key_seq', to_jsonb(k.seq),
+    'ambiguous', coalesce(k.solver_ambiguous, false), 'unseen', coalesce(k.solver_unseen, false),
+    'why', coalesce(k.solver_why, ''));
+end;
+$$;
+
+revoke all on function public.study_draft_check_note(uuid, text, boolean, text), public.study_draft_check_detail(uuid) from public, anon;
+-- study_draft_check_note needs the key inside; the grant only lets the op's call reach it.
+grant execute on function public.study_draft_check_note(uuid, text, boolean, text), public.study_draft_check_detail(uuid) to authenticated;
+
+insert into study_private.schema_sections (section, version) values ('D', 3)
 on conflict (section) do update set version = excluded.version, loaded_at = now();
 -- ════ END SECTION D ════

@@ -18,7 +18,8 @@
 // fixes of the practice screens ("סבב חדש"'s sources in one person and
 // "הכול (n)", "קודם לבחור כמה בטוחים" above "לבדוק" with the bet card clear
 // of the bottom bar at 390 px, "שקף" for "ש׳", "שאלה משלי" without "רק לך",
-// "הבדיקה ענתה אחרת מהמפתח", no "טבלה ריקה" card on a lecture without a
+// "הבדיקה ענתה אחרת מהמפתח" with "מה הבדיקה ענתה ולמה" under it (section
+// D 3: closed until tapped), no "טבלה ריקה" card on a lecture without a
 // table); the create screen at 320×568 without a horizontal scroll, and the
 // four tabs unchanged at 1280 px.
 // Synthetic Hebrew content only; screenshots stay out of the repo.
@@ -319,8 +320,13 @@ const START = ".ph-foot .mk-start-btn";
     );
     await shot(shoham, "sets-13-lecture-practice");
     // A question the check answered otherwise, waiting in the request's drafts one by one.
-    const kept = P.drafts.find((d) => d.request_id === rq.id && d.status === "kept");
-    P.drafts.push({ ...kept, id: "dddddddd-0000-4000-8000-0000000000f1", status: "pending", check_state: "failed", rewrites: 2 });
+    const kept = P.drafts.find((d) => d.request_id === rq.id && d.status === "kept" && (d.form ?? "one") === "one") ?? P.drafts.find((d) => d.request_id === rq.id && d.status === "kept");
+    const FAILED = "dddddddd-0000-4000-8000-0000000000f1";
+    P.drafts.push({ ...kept, id: FAILED, status: "pending", check_state: "failed", rewrites: 2 });
+    const failedKey = P.draftKeys.get(kept.id);
+    P.draftKeys.set(FAILED, failedKey);
+    const chose = (failedKey.answer + 1) % kept.options.length;
+    P.checkNotes.set(FAILED, { choice: chose, ambiguous: false, unseen: true, why: "השאלה מפנה ל**טבלת** התרופות, שלא מופיעה בה. [ש' 4]" });
     await shoham.goto(`${mock.base}/?v=practice&l=${L}&x=review&r=${rq.id}`);
     await shoham.locator(".pb-draft").first().waitFor({ timeout: 15000 });
     const review = norm(await shoham.locator("main").innerText());
@@ -331,7 +337,30 @@ const START = ".ph-foot .mk-start-btn";
       JSON.stringify({ tags, has: review.includes("הבדיקה ענתה אחרת") }),
     );
     await shot(shoham, "sets-14-review");
+    // "מה הבדיקה ענתה ולמה" (section D 3): closed until tapped, then the check's choice, the key, what is missing and why.
+    const fold = shoham.locator(`.pb-draft[data-draft="${FAILED}"] details.pb-check`);
+    const closed = (await fold.count()) === 1 && !(await fold.evaluate((el) => el.open)) && !P.detailReads;
+    await fold.locator("summary").click();
+    await fold.locator(".pb-check-lines li").first().waitFor({ timeout: 10000 });
+    const why = (await fold.locator(".pb-check-lines li").allInnerTexts()).map(norm);
+    const letter = (i) => "אבגדהו"[i];
+    check(
+      "the review: under a failed draft, 'מה הבדיקה ענתה ולמה' is closed until tapped, then says what the check chose, the key, that the question refers to what it does not show, and the check's sentence (its bold kept, its tag 'שקף N')",
+      closed &&
+        P.detailReads === 1 &&
+        why.length === 4 &&
+        why[0] === `הבדיקה בחרה: ${letter(chose)}. ${norm(kept.options[chose])}` &&
+        why[1] === `התשובה במפתח: ${letter(failedKey.answer)}. ${norm(kept.options[failedKey.answer])}` &&
+        why[2] === "חסר בשאלה: היא מפנה למשהו שלא מופיע בה, כמו מטופל, טבלה, איור או שקף." &&
+        why[3] === "למה: השאלה מפנה לטבלת התרופות, שלא מופיעה בה. שקף 4" &&
+        (await fold.locator(".pb-check-lines strong", { hasText: "טבלת" }).count()) === 1,
+      JSON.stringify({ closed, why }),
+    );
+    await fold.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await shot(shoham, "sets-14b-check-why");
     P.drafts.pop();
+    P.draftKeys.delete(FAILED);
+    P.checkNotes.delete(FAILED);
 
     /* ── 2. A budget line reached in the middle: the budget's words, not "לנסות שוב" ── */
     await shoham.goto(`${mock.base}/?v=practice&l=${L}&x=new`);

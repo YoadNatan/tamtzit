@@ -37,6 +37,8 @@ import {
   QuestionSet,
   tagSlides,
   toPublic,
+  UNSEEN_REASON,
+  unseenWord,
 } from "./questions.js";
 import { normalize, similarity } from "./similar.js";
 import { SOLVER_SYSTEM } from "./prompts/solver.js";
@@ -520,6 +522,48 @@ for (const [name, q, want] of rejects) {
     assert.ok(got !== "accepted" && want.test(got), got);
   });
 }
+
+test("stands alone: a lead-in, a story or an option that sends the student to a table, a picture or one slide is rejected", () => {
+  const sends: Array<[string, (q: Item) => void]> = [
+    ["a table in the lead-in", (q) => (q.question = "לפי טבלת התרופות, איזו תרופה הייתה מונעת את החזרה?")],
+    ["a chart in the story", (q) => (q.vignette += " בתרשים הזרימה מסומן השלב הבא.")],
+    ["one slide in the lead-in", (q) => (q.question = "איזו תרופה מהשקף הייתה מונעת את החזרה?")],
+    ["a picture in an option", (q) => (q.options[4].text = "התרופה שבאיור")],
+    ["English words", (q) => (q.question = "איזו תרופה מה-table הייתה מונעת את החזרה?")],
+  ];
+  for (const [name, f] of sends) {
+    const got = reasonsOf(variant(f));
+    assert.ok(got !== "accepted" && got.includes(UNSEEN_REASON), `${name}: ${got}`);
+  }
+  const passes: Array<[string, (q: Item) => void]> = [
+    ["the slides as a whole", (q) => (q.question = "לפי השקפים, איזו תרופה, אילו נוספה לטיפול הראשון, הייתה מונעת את החזרה?")],
+    ["a clinical picture in words", (q) => (q.vignette += " התמונה הקלינית מתאימה למחלה חוזרת.")],
+    ["tablets", (q) => (q.question = "איזו תרופה בטבליות, אילו נוספה לטיפול הראשון, הייתה מונעת את החזרה?")],
+    ["what a word reflects", (q) => (q.vignette += " החום החוזר משקף את השלב בכבד.")],
+  ];
+  for (const [name, f] of passes) assert.equal(reasonsOf(variant(f)), "accepted", name);
+});
+
+test("stands alone: what a question shows may be named; a slide number named in passing is not a slide shown", () => {
+  assert.equal(unseenWord(["איזו תרופה חסרה בטבלה?"], "table"), "", "a blank table shows its table");
+  assert.equal(unseenWord(["מה מסומן בשרטוט שליד הטבלה?"], "table"), "בשרטוט", "but not a picture");
+  assert.equal(unseenWord(["מה מסומן בשרטוט?", "לפי הטבלה בתמונה"], "picture"), "", "a picture may show a table too");
+  assert.equal(unseenWord(["מה מוצג בשקף 12?"], null), "בשקף");
+  assert.equal(unseenWord(["Fictemisinins (שקף 23)", "לפי שקף 12, מה הטיפול?", "Mockaquine (slide 23)"], null), "");
+  assert.equal(unseenWord(['בתרשים אק"ג נמצאה הארכת QT. איזו תרופה גרמה לכך?', "כמה טבליות ניתנות?", "Which tablet?"], null), "");
+  assert.equal(unseenWord(["What does the slide show?"], null), "slide");
+});
+
+test("stands alone: a direct question keeps a short story; a table's rows are dropped, with a warning", () => {
+  const direct = PART4.questions[1];
+  const told = checkQuestion({ ...structuredClone(direct), vignette: "בבדיקה של כדוריות אדומות נגועות נראים knobs על הממברנה." }, ctx(19, 23));
+  assert.ok(told.ok, told.ok ? "" : told.reasons.join("; "));
+  assert.equal(told.item.vignette, "בבדיקה של כדוריות אדומות נגועות נראים knobs על הממברנה.");
+  const rows = checkQuestion({ ...structuredClone(direct), vignette: "| חלבון | תפקיד |\n|---|---|\n| EmEMP-1 | ? |" }, ctx(19, 23));
+  assert.ok(rows.ok, rows.ok ? "" : rows.reasons.join("; "));
+  assert.equal(rows.item.vignette, "");
+  assert.ok(rows.warnings.includes("a direct question's table dropped"));
+});
 
 test("fixes: an unbolded negative lead-in is bolded", () => {
   const r = checkQuestion(variant((q) => (q.question = "איזו מהתרופות הבאות אינה פועלת על השלב בדם?")), ctx(19, 23));
@@ -1065,7 +1109,7 @@ const anthropic = createServer(async (req, res) => {
     const r = solverReplies.shift() ?? {};
     if (r.status) return send(res, r.status, { type: "error", error: { type: "api_error", message: "mock" } });
     res.writeHead(200, { "content-type": "text/event-stream" });
-    // A solver's reply is short: its output stays within its max_tokens (1,000 + 250 a question).
+    // A solver's reply is short: its output stays within its max_tokens (1,000 + 350 a question).
     return res.end(head(SOLVER_USAGE) + deltas(solverAnswers(raw, r)) + tail(r.stop ?? "end_turn", 400));
   }
   const r = replies.shift() ?? { items: [] };

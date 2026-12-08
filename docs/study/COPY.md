@@ -778,6 +778,29 @@ come from Anthropic's API only) and the wall's "טיוטה של Claude" chip.
 never "מעבדה", no model's name in a refusal, one name a kind);
 `e2e/study/models.cjs` and `models-rate.cjs` assert them on screen.
 
+### What the check answered (docs/study/practice.md, section D 3)
+
+Under a draft the bank's check failed, closed until tapped, so the key stays
+out of sight until someone asks for it (`PracticeBank`'s `CheckWhy`,
+`src/study/lib/checkDetail.ts`):
+
+| Where | Now |
+|---|---|
+| The fold's title | מה הבדיקה ענתה ולמה |
+| A one-answer question | הבדיקה בחרה: א. … · התשובה במפתח: ב. … (a tap question: מספר 3; no choice: אף תשובה) |
+| A true/false statement given otherwise | הבדיקה: נכון. במפתח: לא נכון. (not marked: לא סימנה) |
+| A match given otherwise | הבדיקה: … במפתח: … (not matched: לא התאימה) |
+| An order given otherwise | הסדר של הבדיקה · הסדר במפתח |
+| The question refers to what it does not show | חסר בשאלה: היא מפנה למשהו שלא מופיע בה, כמו מטופל, טבלה, איור או שקף. |
+| The key, and another defensible answer | עוד תשובה: הבדיקה בחרה בתשובה שבמפתח, אבל לפי השקפים גם תשובה אחרת נכונה. |
+| More than one answer (a set question, or another choice) | עוד תשובה: לפי הבדיקה, השקפים תומכים ביותר מתשובה אחת. |
+| The check's own sentence | למה: … (one sentence with its slide tag, written by the check) |
+| Loading, failing, nothing to add | טוען… · לא הצלחנו לטעון. כדאי לסגור ולפתוח שוב. · אין עוד פירוט לשאלה הזו. |
+
+`src/study/lib/checkDetail.test.ts` pins them; `e2e/study/sets.cjs` opens the fold
+("sets-14b-check-why"). The check's slide tag reads "שקף N" there, as the
+draft's own tag does with practice sets (`richText`'s `tagWord`).
+
 ### Kept, on purpose
 
 - **״על בטוח״, ״נראה לי״, ״ניחוש״** (how sure an answer is): plain Hebrew, and Yoad's own

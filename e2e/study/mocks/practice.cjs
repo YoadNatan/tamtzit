@@ -209,7 +209,9 @@ const studyDay = (iso) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jer
  * solver's verdicts (and the server's rewrite of one it got wrong), "reword";
  * the drafts' RPCs, study_request_progress, study_session_counts, and Q's
  * end on answering (the bet, "מתי כן", two-flag hiding and the fix sheet).
- * The keys of drafts stay here (P.draftKeys), as study_question_draft_keys.
+ * The keys of drafts stay here (P.draftKeys), as study_question_draft_keys,
+ * with what the check answered on a failed one (P.checkNotes: choice, seq,
+ * ambiguous, unseen, why; section D 3's study_draft_check_detail).
  * Steered through db.practice:
  *   pointsPer             the points of each part when read (by part_idx)
  *   solverFails(d, k)     the solver gets draft k of a batch wrong (rewritten once)
@@ -454,6 +456,7 @@ function p2Seed(P) {
     qrequests: [],
     drafts: [],
     draftKeys: new Map(),
+    checkNotes: new Map(),
     pointsPer: POINTS_PER,
     solverFails: () => false,
     solverStillFails: () => false,
@@ -792,6 +795,7 @@ module.exports = {
       "study_draft_keep",
       "study_draft_keep_all",
       "study_draft_remove",
+      "study_draft_check_detail",
       "study_session_counts",
       "study_question_whens",
       "study_question_for_fix",
@@ -923,6 +927,17 @@ module.exports = {
         if (whole.some((x) => !["ok", "unchecked"].includes(x.check_state))) return refuse("not checked");
         const ids = whole.map((x) => keepToBank(x, me));
         return json(ids[0]);
+      }
+      case "study_draft_check_detail": {
+        // Section D 3: what the check answered, for a failed draft only (its key stays hidden otherwise).
+        P.detailReads = (P.detailReads ?? 0) + 1;
+        const d = P.drafts.find((x) => x.id === body.p_draft);
+        if (!d) return refuse("draft not found");
+        const k = P.draftKeys.get(d.id);
+        if (d.check_state !== "failed" || !k) return json(null);
+        const n = P.checkNotes.get(d.id) ?? {};
+        const set = ["tf", "match", "order"].includes(d.form);
+        return json({ choice: n.choice ?? null, answer: set ? null : k.answer, seq: n.seq ?? null, key_seq: k.seq ?? null, ambiguous: n.ambiguous === true, unseen: n.unseen === true, why: n.why ?? "" });
       }
       case "study_draft_keep_all": {
         const rq = P.qrequests.find((r) => r.id === body.p_request);

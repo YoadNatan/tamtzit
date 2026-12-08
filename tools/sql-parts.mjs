@@ -30,8 +30,9 @@ const DIR = join(root, "supabase", "parts");
  *  O starts part 11. Section Y (models: routes and the comparison) follows
  *  O 3 in part 12, which stays under 170 KB with it. Section D (practice
  *  first, docs/study/practice-first.md) starts part 13: its versions D 1 to
- *  D 7 come one slice at a time, and the owner runs part 13 again for each,
- *  so it is a part of its own. */
+ *  D 8 (the slices, and D 3, what the bank's check answered) come one at a
+ *  time, and the owner runs part 13 again for each, so it is a part of its
+ *  own. */
 const STARTS = ["Q", "Z", "C", "P", "V", "H", "S", "I", "L", "O", "O 3", "D"];
 /** A part starts at a section's BEGIN line, or, for an entry such as
  *  "O 3", at the "-- ════ SECTION O CONTINUES · O 3 " line inside it: O 3

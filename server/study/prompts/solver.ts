@@ -17,7 +17,11 @@ Some questions have several parts, and their answer is "seq" (set "choice" to -1
 - ORDER: the 0-based indexes of the steps in the order they happen, first step first.
 For a question with one answer, "seq" is an empty array.
 
-Some questions come with a picture, attached after the questions under the question's label: answer them from the picture and the slides. A question marked as shown with a picture you do not have: answer it only if the slides alone decide it; if the picture is needed, set "ambiguous" to true.`;
+Some questions come with a picture, attached after the questions under the question's label: answer them from the picture and the slides. A question marked as shown with a picture you do not have: answer it only if the slides alone decide it; if the picture is needed, set "ambiguous" to true.
+
+A student who takes the test sees only the question: its story, its lead-in and its options (and its picture, when one is attached), never the slides. Set "unseen" to true when a question refers to something it does not show: a particular patient or case it does not tell (a generic patient, as in "before giving X, which test does the patient need", is fine), a table, a picture, a chart, an algorithm or a slide, even when the slides let you guess what it means. A question shown with a picture you do not have is not "unseen" for that.
+
+"why" is one short Hebrew sentence for the group, in the style of the slides' language (English names as the slides write them): the fact from the slides that decides your answer, ending with its slide tag ([ש' 12]). When another option is also defensible, name it and the slide that supports it; when the question refers to something it does not show, say what it refers to.`;
 
 const LETTERS = ["א", "ב", "ג", "ד", "ה", "ו"];
 

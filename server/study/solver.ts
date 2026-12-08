@@ -4,7 +4,7 @@ import { z } from "zod/v4";
 import { estimateUsd, imageTokens } from "./budget.js";
 import { cleanSchema, generateItems, type FallbackReserve, type Ledger } from "./claude.js";
 import { SOLVER_SYSTEM, solverRequest, type SolverText } from "./prompts/solver.js";
-import { type Lecture, lectureBlock, MODEL } from "./study.js";
+import { type Lecture, lectureBlock, MODEL, tidyMarkdown } from "./study.js";
 
 /* ── The blind solver (spec §12.3.Q, P7; practice 2.0) ──
  *
@@ -25,25 +25,35 @@ export const SolverAnswer = z.object({
   seq: z
     .array(z.number().int())
     .describe("A question with several parts: tf 1 or 0 per statement; match the option's index per prompt; order the steps' indexes in their order. An empty array for a one-answer question"),
+  unseen: z
+    .boolean()
+    .describe("true when the question refers to something it does not show: a particular patient or case it does not tell, a table, a picture, a chart, an algorithm or a slide"),
+  why: z
+    .string()
+    .describe("One short Hebrew sentence for the group: the fact from the slides that decides the answer, ending with its slide tag ([ש' 12]); when another option is also defensible, name it and its slide; when the question refers to something it does not show, say what"),
 });
 export const SolverSet = z.object({ answers: z.array(SolverAnswer) });
-/** As the reply is read back: "seq" defaulted (a one-answer question's reply from before the question types). */
-export const SolverAnswerIn = SolverAnswer.extend({ seq: z.array(z.number().int()).default([]) });
+/** As the reply is read back: "seq", "unseen" and "why" defaulted (a reply from before them). */
+export const SolverAnswerIn = SolverAnswer.extend({ seq: z.array(z.number().int()).default([]), unseen: z.boolean().default(false), why: z.string().default("") });
 export type SolverAnswer = z.infer<typeof SolverAnswer>;
 
 /** The schema sent: the addendum's JSON (cleanSchema drops only the SDK's integer bounds). */
 export const SOLVER_SCHEMA = cleanSchema(zodOutputFormat(SolverSet).schema as Record<string, unknown>);
 export const SOLVER_EFFORT = "low" as const;
-/** max_tokens of a call for n questions (§12.3.Q). */
-export const solverMaxTokens = (n: number): number => 1_000 + 250 * n;
+/** max_tokens of a call for n questions (§12.3.Q), "why" included. */
+export const solverMaxTokens = (n: number): number => 1_000 + 350 * n;
+/** The longest "why" kept (the bank shows it under a failed draft). */
+export const SOLVER_WHY_MAX = 400;
 
 /** A question the solver answers: its public text, and the key the server
  *  holds to judge the reply (never sent): the answer, or a set question's seq. */
 export type SolverItem = SolverText & { answer: number | null; seq?: readonly number[] | null };
 /** The solver's reply to one question: its choice (-1: none, or out of
  *  range), whether it found another option defensible, and whether that
- *  keeps the question; for a set question the order it gave. */
-export type Verdict = { choice: number; ambiguous: boolean; ok: boolean; seq?: number[]; blind?: boolean };
+ *  keeps the question; for a set question the order it gave. `unseen`: the
+ *  question refers to something it does not show (it fails, as ambiguous);
+ *  `why`: the solver's sentence for the group. */
+export type Verdict = { choice: number; ambiguous: boolean; ok: boolean; seq?: number[]; blind?: boolean; unseen?: boolean; why?: string };
 
 type TextBlock = Anthropic.Beta.BetaTextBlockParam;
 export type SolverRequest = {
@@ -126,14 +136,18 @@ export function verdictsOf(
   return items.map((it, i) => {
     const a = by.get(`q${i + 1}`);
     if (!a) return complete ? { choice: -1, ambiguous: true, ok: false, ...(it.seq ? { seq: [] } : {}) } : null;
+    // A question that refers to what it does not show fails whatever was chosen.
+    const unseen = a.unseen === true;
+    const why = tidyMarkdown(a.why ?? "").replace(/\s+/g, " ").trim().slice(0, SOLVER_WHY_MAX);
+    const said = { ...(unseen ? { unseen } : {}), ...(why ? { why } : {}) };
     if (it.seq) {
       // A set question: its order must be the key's, element by element.
       const seq = (a.seq ?? []).filter((v) => Number.isInteger(v));
       const same = seq.length === it.seq.length && seq.every((v, k) => v === it.seq![k]);
-      return { choice: -1, ambiguous: a.ambiguous, ok: same && !a.ambiguous, seq };
+      return { choice: -1, ambiguous: a.ambiguous, ok: same && !a.ambiguous && !unseen, seq, ...said };
     }
     const inRange = Number.isInteger(a.choice) && a.choice >= 0 && a.choice < it.options.length;
-    return { choice: inRange ? a.choice : -1, ambiguous: a.ambiguous, ok: inRange && a.choice === it.answer && !a.ambiguous };
+    return { choice: inRange ? a.choice : -1, ambiguous: a.ambiguous, ok: inRange && a.choice === it.answer && !a.ambiguous && !unseen, ...said };
   });
 }
 
@@ -157,7 +171,7 @@ export function judgeItems(
     const t = twin.has(i) ? asked[twin.get(i)!] : null;
     if (!v) return null;
     // Solved without the picture, the key and nothing else: the picture adds nothing.
-    if (v.ok && t && t.choice === it.answer && !t.ambiguous) return { ...v, ok: false, blind: true };
+    if (v.ok && t && t.choice === it.answer && !t.ambiguous && !t.unseen) return { ...v, ok: false, blind: true };
     return v;
   });
 }
