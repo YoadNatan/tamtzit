@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { studyDay } from "../../../shared/study/day";
 import { DIFFICULTIES, FOCUS_MAX, STYLES, type Difficulty, type Options, type PlanAnswer, type Style } from "../../../shared/study/practice2";
+import { boostOf } from "../../../shared/study/sources";
 import { TIPS, type TipFacts } from "../../../shared/study/tips";
 import type { ScreenProps } from "../features/types";
 import { listLectures, readMarks } from "../lib/api";
@@ -46,6 +47,7 @@ import FailCode from "./FailCode";
 import { Icon } from "./Icon";
 import { BigSetSheet, LectureSheet, PreviewCard, SizeSeg, TypeChips } from "./MakeParts";
 import type { Job } from "./MakeProgress";
+import type { Src } from "./MakeSources";
 import { BackLink, Head, Loading, RouteLink, StickyActions } from "./Shell";
 
 /* ── "סט חדש" (practice sets, design §5.3; VITE_STUDY_MAKE) ──
@@ -64,6 +66,8 @@ import { BackLink, Head, Loading, RouteLink, StickyActions } from "./Shell";
  * still written) says so in words, with the way that is still open. */
 
 const MakeJob = lazy(() => import("./MakeProgress").then((m) => ({ default: m.MakeJob })));
+/** Files with weights (phase 1C, VITE_STUDY_WEIGHTS): "לפי מה לכתוב (לא חובה)". */
+const MakeSources = lazy(() => import("./MakeSources"));
 /** Practice first's tip line (slice 1; package PF, only with VITE_STUDY_PRACTICE_FIRST). */
 const TipLine = lazy(() => import("./TipLine"));
 
@@ -120,6 +124,8 @@ export default function MakeScreen({ route, ctx }: ScreenProps<"practice">) {
   const [choices, setChoices] = useState<MakeChoices>(() => initialChoices(readSticky(ctx.userId)));
   const [image, setImage] = useState<{ mediaType: string; data: string } | null>(null);
   const [showPaste, setShowPaste] = useState(false);
+  /** Files with weights: the course's files and the ones chosen (MakeSources), per lecture. */
+  const [src, setSrc] = useState<Src | null>(null);
   const [sheet, setSheet] = useState<"lecture" | "big" | null>(null);
   const [creating, setCreating] = useState(false);
   /** Slice B (D6, OD20): the set someone is making on this lecture, from a 409 "already making". */
@@ -258,7 +264,13 @@ export default function MakeScreen({ route, ctx }: ScreenProps<"practice">) {
   }, [route.from, lectureId, groupId]);
 
   const inputs = answer?.inputs ?? null;
-  const preview = useMemo(() => (answer && inputs ? previewOf(answer, inputs, { ...choices, exampleImage: Boolean(image) }, flags.qtypes) : null), [answer, inputs, choices, image]);
+  // Files with weights: the chosen files' topics weigh more, as the server will plan them.
+  const srcNow = flags.weights && src && src.lectureId === lectureId ? src : null;
+  const boost = useMemo(() => (srcNow?.picks.length ? boostOf(srcNow.files, srcNow.picks) : undefined), [srcNow]);
+  const preview = useMemo(
+    () => (answer && inputs ? previewOf(answer, inputs, { ...choices, exampleImage: Boolean(image) }, flags.qtypes, boost) : null),
+    [answer, inputs, choices, image, boost],
+  );
   const block = answer && inputs && preview ? blockOf(answer, inputs, preview) : null;
   const notes = inputs ? notesOf(inputs) : { low: false, dailyLeft: null };
   const lecture = lectures?.find((l) => l.id === lectureId) ?? null;
@@ -285,6 +297,8 @@ export default function MakeScreen({ route, ctx }: ScreenProps<"practice">) {
     styles: styles.styles.length ? styles.styles : ["case"],
     difficulty: choices.difficulty,
     focus: choices.focus.trim(),
+    // Files with weights: the files chosen ([] for the lecture alone), once the course has any.
+    ...(srcNow && srcNow.files.length ? { sources: srcNow.picks } : {}),
   });
 
   const create = async (confirmed = false, force = false, oneTap = false) => {
@@ -540,6 +554,42 @@ export default function MakeScreen({ route, ctx }: ScreenProps<"practice">) {
             ) : null}
           </div>
 
+          {flags.weights && lectureId ? (
+            <Suspense fallback={null}>
+              <MakeSources
+                ctx={ctx}
+                lectureId={lectureId}
+                value={srcNow}
+                onChange={setSrc}
+                pasted={Boolean(choices.exampleText.trim())}
+                pasteOpen={showPaste || Boolean(choices.exampleText)}
+                onPaste={() => setShowPaste(true)}
+                points={answer?.points.length ?? 0}
+              >
+                {showPaste || choices.exampleText ? (
+                  <>
+                    <label className="sr-only" htmlFor="mk-example">
+                      {SETS.make.example}
+                    </label>
+                    <textarea
+                      id="mk-example"
+                      className="a-input"
+                      rows={4}
+                      maxLength={3000}
+                      dir="rtl"
+                      placeholder={SETS.make.examplePlaceholder}
+                      value={choices.exampleText}
+                      onChange={(e) => {
+                        const exampleText = e.target.value;
+                        set((c) => ({ ...c, exampleText }));
+                      }}
+                    />
+                  </>
+                ) : null}
+              </MakeSources>
+            </Suspense>
+          ) : null}
+
         </div>
 
         <div className="mk-end">
@@ -636,51 +686,54 @@ export default function MakeScreen({ route, ctx }: ScreenProps<"practice">) {
                 </div>
               ) : null}
 
-              <div className="mk-field">
-                <div className="a-sec">
-                  <h3 id="mk-ex-h">{SETS.make.example}</h3>
-                  {hasExample ? <span className="a-small a-muted">{SETS.make.exampleNote}</span> : null}
-                </div>
-                <div className="a-row mk-ex-btns" role="group" aria-labelledby="mk-ex-h">
-                  <button type="button" className="a-btn" aria-expanded={showPaste || Boolean(choices.exampleText)} onClick={() => setShowPaste(true)}>
-                    {SETS.make.examplePaste}
-                  </button>
-                  <button type="button" className="a-btn" onClick={() => file.current?.click()}>
-                    {SETS.make.examplePhoto}
-                  </button>
-                </div>
-                <p className="a-small a-muted">{SETS.make.examplePhotoHint}</p>
-                {showPaste || choices.exampleText ? (
-                  <>
-                    <label className="sr-only" htmlFor="mk-example">
-                      {SETS.make.example}
-                    </label>
-                    <textarea
-                      id="mk-example"
-                      className="a-input"
-                      rows={4}
-                      maxLength={3000}
-                      dir="rtl"
-                      placeholder={SETS.make.examplePlaceholder}
-                      value={choices.exampleText}
-                      onChange={(e) => {
-                        const exampleText = e.target.value;
-                        set((c) => ({ ...c, exampleText }));
-                      }}
-                    />
-                  </>
-                ) : null}
-                {image ? (
-                  <div className="a-row">
-                    <span className="a-chip">{SETS.make.exampleAdded}</span>
-                    <button type="button" className="a-link" onClick={() => setImage(null)}>
-                      {SETS.make.exampleRemove}
+              {/* Files with weights: the paste box moved to "לפי מה לכתוב", and "לצלם" gave way to the upload. */}
+              {flags.weights ? null : (
+                <div className="mk-field">
+                  <div className="a-sec">
+                    <h3 id="mk-ex-h">{SETS.make.example}</h3>
+                    {hasExample ? <span className="a-small a-muted">{SETS.make.exampleNote}</span> : null}
+                  </div>
+                  <div className="a-row mk-ex-btns" role="group" aria-labelledby="mk-ex-h">
+                    <button type="button" className="a-btn" aria-expanded={showPaste || Boolean(choices.exampleText)} onClick={() => setShowPaste(true)}>
+                      {SETS.make.examplePaste}
+                    </button>
+                    <button type="button" className="a-btn" onClick={() => file.current?.click()}>
+                      {SETS.make.examplePhoto}
                     </button>
                   </div>
-                ) : null}
-                {/* No capture attribute: the phone offers the camera and the photo library (an example is often a screenshot). */}
-                <input ref={file} type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={(e) => void pickImage(e.target.files?.[0])} />
-              </div>
+                  <p className="a-small a-muted">{SETS.make.examplePhotoHint}</p>
+                  {showPaste || choices.exampleText ? (
+                    <>
+                      <label className="sr-only" htmlFor="mk-example">
+                        {SETS.make.example}
+                      </label>
+                      <textarea
+                        id="mk-example"
+                        className="a-input"
+                        rows={4}
+                        maxLength={3000}
+                        dir="rtl"
+                        placeholder={SETS.make.examplePlaceholder}
+                        value={choices.exampleText}
+                        onChange={(e) => {
+                          const exampleText = e.target.value;
+                          set((c) => ({ ...c, exampleText }));
+                        }}
+                      />
+                    </>
+                  ) : null}
+                  {image ? (
+                    <div className="a-row">
+                      <span className="a-chip">{SETS.make.exampleAdded}</span>
+                      <button type="button" className="a-link" onClick={() => setImage(null)}>
+                        {SETS.make.exampleRemove}
+                      </button>
+                    </div>
+                  ) : null}
+                  {/* No capture attribute: the phone offers the camera and the photo library (an example is often a screenshot). */}
+                  <input ref={file} type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden onChange={(e) => void pickImage(e.target.files?.[0])} />
+                </div>
+              )}
 
               <label className="a-field mk-field">
                 <span>{SETS.make.focus}</span>

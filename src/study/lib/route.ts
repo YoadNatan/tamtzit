@@ -40,7 +40,7 @@ export type Route =
   //   s=k.<set> (flags.sets): solving a practice set, its questions in the set's order
   //   s=u.<lecture> (flags.review): a lecture's review step, its key questions (״החזרה של היום״'s review row)
   //   s=s.<group> (flags.smart): ״תרגול חכם״, the member's next questions; s=n.<lecture>.<part>: a topic's (״הנושאים שלך״)
-  | { v: "exams"; e?: string; c?: string; isNew?: true | "sheet"; l?: string } // new=sheet (flags.sheets): a sheet, with its lecture (l)
+  | { v: "exams"; e?: string; c?: string; isNew?: true | "sheet" | "make"; l?: string } // new=sheet (flags.sheets): a sheet, with its lecture (l); new=make (flags.weights): from "סט חדש", back to it
   | { v: "quiz"; q?: string; l?: string; c?: string; isNew?: true; mk?: string; m?: string; preset?: "end" | "coffee" | "stop"; pf?: number; pt?: number } // m, preset, pf, pt: Z/M, from a meeting or a part range
   | { v: "cards"; l?: string; s?: string } // s: today · l.<lecture> · c.<course>
   | { v: "ask"; l?: string; at?: At; first?: string; c?: string } // first: the library ask bar's text, sent once; c: a course's id ("לשאול על כל הקורס")
@@ -193,7 +193,7 @@ export function parseRoute(search: string, _hash?: string): Route {
       });
     }
     case "exams":
-      return clean({ v: "exams", e: id(g("e")), c: text(g("c"), 200), isNew: g("new") === "sheet" ? "sheet" : one(g("new")), l: id(g("l")) });
+      return clean({ v: "exams", e: id(g("e")), c: text(g("c"), 200), isNew: g("new") === "sheet" ? "sheet" : g("new") === "make" ? "make" : one(g("new")), l: id(g("l")) });
     case "quiz":
       return clean({
         v: "quiz",

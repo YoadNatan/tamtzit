@@ -690,8 +690,8 @@ test("releases 1 and 2 on this branch: with Q's and C's ends questions and pract
   const have = sqlRegistry();
   assert.deepEqual(
     have,
-    { F: 1, W: 2, Q: 3, Z: 4, C: 3, K: 2, P: 3, M: 3, N: 1, B: 1, V: 1, J: 1, U: 5, H: 4, G: 2, E: 1, T: 3, X: 2, S: 2, I: 2, R: 2, L: 1, O: 3, Y: 1, D: 3, TL: 1, DR: 1 },
-    "section F at version 1, W at 2 (W1 with W2's hardening), Q at 3 (Q's end, practice 2.0 and the question types' columns), Z at 4 (section Z with its end, one-answer questions only, the opening called שאלות פתיחה), C at 3 (C's end, the question types' cards), K at 2 (K's end), P at 3 (A2: P's end, and ״תרגול חכם״'s study_my_smart), M at 3 (the day's meeting, no reader planned ahead, text-only guesses), N at 1 (the paragraph anchor), B at 1 (the points read ahead), V at 1 (disputes and VAR), J at 1 (the association wall), U at 5 (the anonymous counts, the pulse, and U-3's traps and museum, of text questions, a common mistake's card in plain words, old cards too), H at 4 (the boss battle, its heads and rounds unreadable from the table, one-answer questions, named אתגר קבוצתי), G at 2 (the group's marathon plan, its meter counting to the study day's start), E at 1 (a member's own trap, the blank table's tables), T at 3 (Today with T-2's end, one question shown once), X at 2 (the question types, the geometry's numbers checked), S at 2 (courses and past exams, sources.md) I at 2 (the personal code, which no flag asks for: the app shows it only when health says codes; and names, I 2 in part 9, which VITE_STUDY_NAMES asks for), R at 2 (notifications and the inbox, with R 2's hooks; the app asks for R 1), L at 1 (practice sets, part 10) O at 3 (uploaded sheets, releases A0 and A1 in part 11, and B's similar questions in part 12) and Y at 1 (models: routes and the comparison, after O 3 in part 12, which no flag asks for yet), D at 3 (practice first, slice 1, the review rows, slice 2, and what the bank's check answered: part 13), TL at 1 (a lecture's title and its Hebrew line: part 14), and DR at 1 (הדוקטור's chats and memory: part 15)",
+    { F: 1, W: 2, Q: 3, Z: 4, C: 3, K: 2, P: 3, M: 3, N: 1, B: 1, V: 1, J: 1, U: 5, H: 4, G: 2, E: 1, T: 3, X: 2, S: 2, I: 2, R: 2, L: 1, O: 3, Y: 1, D: 3, TL: 1, DR: 1, WT: 1 },
+    "section F at version 1, W at 2 (W1 with W2's hardening), Q at 3 (Q's end, practice 2.0 and the question types' columns), Z at 4 (section Z with its end, one-answer questions only, the opening called שאלות פתיחה), C at 3 (C's end, the question types' cards), K at 2 (K's end), P at 3 (A2: P's end, and ״תרגול חכם״'s study_my_smart), M at 3 (the day's meeting, no reader planned ahead, text-only guesses), N at 1 (the paragraph anchor), B at 1 (the points read ahead), V at 1 (disputes and VAR), J at 1 (the association wall), U at 5 (the anonymous counts, the pulse, and U-3's traps and museum, of text questions, a common mistake's card in plain words, old cards too), H at 4 (the boss battle, its heads and rounds unreadable from the table, one-answer questions, named אתגר קבוצתי), G at 2 (the group's marathon plan, its meter counting to the study day's start), E at 1 (a member's own trap, the blank table's tables), T at 3 (Today with T-2's end, one question shown once), X at 2 (the question types, the geometry's numbers checked), S at 2 (courses and past exams, sources.md) I at 2 (the personal code, which no flag asks for: the app shows it only when health says codes; and names, I 2 in part 9, which VITE_STUDY_NAMES asks for), R at 2 (notifications and the inbox, with R 2's hooks; the app asks for R 1), L at 1 (practice sets, part 10) O at 3 (uploaded sheets, releases A0 and A1 in part 11, and B's similar questions in part 12) and Y at 1 (models: routes and the comparison, after O 3 in part 12, which no flag asks for yet), D at 3 (practice first, slice 1, the review rows, slice 2, and what the bank's check answered: part 13), TL at 1 (a lecture's title and its Hebrew line: part 14), DR at 1 (הדוקטור's chats and memory: part 15), and WT at 1 (files with weights in סט חדש: part 16)",
   );
   // Package U: the pulse needs section U at 1, which this SQL registers. Its flag
   // depends on PROGRESS (flags.ts: the pulse's "אצלך" sits with progress), whose
@@ -887,6 +887,36 @@ test("VITE_STUDY_DOCTOR: its own flag, which needs sections DR 1 and K 2 and cha
   assert.ok(lectureChips(ID, ask).some((c) => c.key === "ask"), "without it, the lecture keeps ״לשאול״");
   assert.ok(!lectureChips(ID, both).some((c) => c.key === "ask"), "with it, the lecture's chip is ״הדוקטור״ (features/collab.tsx), not a route");
   assert.deepEqual(allowed({ v: "ask", l: ID }, both), allowed({ v: "ask", l: ID }, ask), "old links to ״לשאול״ still open it");
+});
+
+test("VITE_STUDY_WEIGHTS: files with weights (phase 1C) on sets and uploaded sheets, with section WT 1; new=make and its lecture", () => {
+  const base = {
+    VITE_STUDY_QUESTIONS: "1",
+    VITE_STUDY_PRACTICE: "1",
+    VITE_STUDY_MAKE: "1",
+    VITE_STUDY_SETS: "1",
+    VITE_STUDY_COURSES: "1",
+    VITE_STUDY_EXAMS: "1",
+    VITE_STUDY_SHEETS: "1",
+  };
+  const off = flagsFrom(base);
+  const on = flagsFrom({ ...base, VITE_STUDY_WEIGHTS: "1" });
+  assert.equal(flagsFrom({}).weights, false, "unset");
+  assert.equal(flagsFrom({ VITE_STUDY_WEIGHTS: "1" }).weights, false, "alone");
+  assert.equal(flagsFrom({ ...base, VITE_STUDY_WEIGHTS: "true" }).weights, false, "only \"1\" turns a flag on");
+  for (const k of ["VITE_STUDY_MAKE", "VITE_STUDY_SETS", "VITE_STUDY_COURSES", "VITE_STUDY_EXAMS", "VITE_STUDY_SHEETS", "VITE_STUDY_PRACTICE"] as const)
+    assert.equal(flagsFrom({ ...base, [k]: "", VITE_STUDY_WEIGHTS: "1" }).weights, false, `it needs ${k}`);
+  assert.equal(off.weights, false);
+  assert.equal(on.weights, true);
+  assert.deepEqual({ ...on, weights: false }, off, "it changes nothing else");
+  assert.deepEqual(requiredSchema(on), { ...requiredSchema(off), WT: 1 }, "section WT 1");
+  assert.equal(requiredSchema(off).WT, undefined);
+  assert.ok((sqlRegistry().WT ?? 0) >= 1, "and the SQL registers WT");
+  assert.deepEqual(tabLinks(on), tabLinks(off), "no tab of its own");
+  // The upload's make mode: from "סט חדש" with its lecture, and back to it.
+  assert.deepEqual(parseRoute(`?v=exams&new=make&c=${ID}&l=${ID2}`), { v: "exams", c: ID, isNew: "make", l: ID2 });
+  assert.equal(routeUrl({ v: "exams", c: ID, isNew: "make", l: ID2 }), `/?v=exams&c=${ID}&new=make&l=${ID2}`);
+  assert.deepEqual(allowed({ v: "exams", c: ID, isNew: "make", l: ID2 }, on), { route: { v: "exams", c: ID, isNew: "make", l: ID2 } });
 });
 
 test("VITE_STUDY_PRACTICE_FIRST: needs practice and make, then section D at 1, and changes nothing else", () => {

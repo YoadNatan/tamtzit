@@ -215,7 +215,14 @@ export function partsOf(inputs: Pick<PlanInputs, "points">, chosen: readonly num
 export const partIdxsOf = (answer: { parts?: PlanAnswer["parts"]; points: Pick<PlanAnswer["points"], "stale"> }): number[] =>
   (answer.parts ?? []).filter((p) => p.points > 0 || answer.points.stale.includes(p.part_idx)).map((p) => p.part_idx);
 
-export function previewOf(answer: Pick<PlanAnswer, "facts" | "defaults" | "points"> & { parts?: PlanAnswer["parts"] }, inputs: PlanInputs, choices: MakeChoices, qtypes: boolean): Preview {
+export function previewOf(
+  answer: Pick<PlanAnswer, "facts" | "defaults" | "points"> & { parts?: PlanAnswer["parts"] },
+  inputs: PlanInputs,
+  choices: MakeChoices,
+  qtypes: boolean,
+  /** Files with weights (phase 1C): the chosen files' boost per point (boostOf), as the server plans it. */
+  boost?: ReadonlyMap<string, number>,
+): Preview {
   const parts = partsOf(inputs, choices.parts, partIdxsOf(answer));
   const facts = factsFor(answer, parts.chosen);
   const offered = offeredStyles(qtypes, facts);
@@ -229,6 +236,7 @@ export function previewOf(answer: Pick<PlanAnswer, "facts" | "defaults" | "point
     styles,
     partFacts,
     covered: inputs.covered,
+    boost,
   });
   const counts = new Map<Style, number>();
   for (const s of plannedStyles(plan)) counts.set(s, (counts.get(s) ?? 0) + 1);

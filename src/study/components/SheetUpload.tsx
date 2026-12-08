@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { courseKey } from "../../../shared/study/courseKey";
 import { examPriceUsd } from "../../../shared/study/examPrice";
+import { kindWeight, WEIGHT_HE, WEIGHTS, type Weight } from "../../../shared/study/sources";
 import { SHEET_CONFIRM_USD, SHEET_KEY_MAX_PAGES, SHEET_MAX_PAGES, sheetMinutes, sheetReaderPriceUsd } from "../../../shared/study/sheetPrice";
 import { listLectures, type LectureRow } from "../lib/api";
 import { courseOverview, type CourseOverview } from "../lib/courses";
@@ -27,10 +28,13 @@ import {
 } from "../lib/sheets";
 import { writingHelp } from "../features/writing";
 import type { ScreenProps } from "../features/types";
+import { saveUse, setFileWeight } from "../lib/sources";
+import { SRC } from "../lib/sourcesCopy";
 import { holdScreen, setDrive } from "./ExamParts";
-import { BackLink, Head, Loading, StickyActions } from "./Shell";
+import { backTarget, BackLink, Head, Loading, StickyActions } from "./Shell";
 import "../styles/exams.css";
 import "../styles/sheets.css";
+import "../styles/weights.css";
 import { radioProps } from "../lib/radios";
 
 /* ── "העלאת מבחן או דף תרגילים" (uploaded sheets, release A0; design-exams
@@ -168,7 +172,12 @@ export default function SheetUpload({ route, ctx }: ScreenProps<"exams">) {
   const [course, setCourse] = useState<CourseOverview | null>(null);
   const [lectures, setLectures] = useState<LectureRow[]>([]);
   const [loadError, setLoadError] = useState("");
-  const [kind, setKind] = useState<UploadKind>(route.isNew === "sheet" || route.l ? "sheet" : "exam");
+  // Files with weights (VITE_STUDY_WEIGHTS): from "סט חדש" (new=make&l=<lecture>), its file to write by, and back to it.
+  const forMake = flags.weights && route.isNew === "make" && Boolean(route.l);
+  const [kind, setKind] = useState<UploadKind>(forMake ? "exam" : route.isNew === "sheet" || route.l ? "sheet" : "exam");
+  /** The file's weight for the group; null: its kind's (an exam high, a practice file regular), until a choice. */
+  const [weight, setWeight] = useState<Weight | null>(null);
+  const weightNow: Weight = weight ?? kindWeight(kind);
   const [parts, setParts] = useState<Part[]>([]);
   const [keyParts, setKeyParts] = useState<Part[]>([]);
   const [name, setName] = useState("");
@@ -509,6 +518,17 @@ export default function SheetUpload({ route, ctx }: ScreenProps<"exams">) {
       const { urls, until } = await signPages(rows.map((r) => r.path));
       const r = await sheetReadStart(examId, rows, urls, until, confirmed, forms);
       setDrive(examId, !r.server);
+      if (forMake && route.l) {
+        // Back to "סט חדש", where the file is read (its list drives the reading this device started) and then chosen.
+        if (weightNow !== kindWeight(kind)) await setFileWeight(examId, weightNow).catch(() => undefined);
+        saveUse(route.l, { exam: examId, weight: weightNow });
+        void holdScreen(false);
+        setBusy("");
+        const to = { v: "practice" as const, l: route.l, x: "new" as const };
+        if (backTarget(to).inApp) history.back();
+        else ctx.go(to, { replace: true });
+        return;
+      }
       void holdScreen(false);
       setBusy("");
       ctx.go({ v: "exams", e: examId, c: courseId }, { replace: true });
@@ -521,8 +541,14 @@ export default function SheetUpload({ route, ctx }: ScreenProps<"exams">) {
     }
   };
 
-  const back = <BackLink go={ctx.go} fallback={courseId ? { v: "course", c: courseId, seg: "exams" } : { v: "library" }} />;
-  const title = "העלאת מבחן או דף תרגילים";
+  const back = (
+    <BackLink
+      go={ctx.go}
+      fallback={forMake && route.l ? { v: "practice", l: route.l, x: "new" } : courseId ? { v: "course", c: courseId, seg: "exams" } : { v: "library" }}
+      label={forMake ? SRC.upBack : undefined}
+    />
+  );
+  const title = forMake ? SRC.upTitle : "העלאת מבחן או דף תרגילים";
   if (loadError)
     return (
       <main className="exam-new sheet-new">
@@ -848,11 +874,32 @@ export default function SheetUpload({ route, ctx }: ScreenProps<"exams">) {
               )}
               onClick={() => setKind(k.v)}
             >
-              {k.label}
+              {forMake ? SRC.upKinds[k.v] : k.label}
             </button>
           ))}
         </div>
       </fieldset>
+      {forMake ? (
+        <fieldset className="sx-field" disabled={sending}>
+          <legend className="sx-label">{SRC.weight}</legend>
+          <div className="a-seg sx-weight" role="radiogroup" aria-label={SRC.weight} aria-describedby="sx-weight-note">
+            {WEIGHTS.map((w, i) => (
+              <button
+                key={w}
+                type="button"
+                className="a-btn small"
+                {...radioProps(i, WEIGHTS.indexOf(weightNow), WEIGHTS.length, (j) => setWeight(WEIGHTS[j]))}
+                onClick={() => setWeight(w)}
+              >
+                {WEIGHT_HE[w]}
+              </button>
+            ))}
+          </div>
+          <small id="sx-weight-note" className="a-small a-muted">
+            {SRC.note}
+          </small>
+        </fieldset>
+      ) : null}
       {kind === "sheet" ? (
         <>
           <label className="a-field">
@@ -983,6 +1030,7 @@ export default function SheetUpload({ route, ctx }: ScreenProps<"exams">) {
           <bdi>{course.name}</bdi>
         </span>
       </p>
+      {forMake ? <p className="a-small a-muted sx-make-note">{SRC.upCover}</p> : null}
       {inputs}
       {busy ? (
         <section ref={progRef} className="a-card x-prog" aria-live="polite">
@@ -1009,7 +1057,7 @@ export default function SheetUpload({ route, ctx }: ScreenProps<"exams">) {
               "מעלים…"
             ) : (
               <>
-                <span>להעלות ולהעתיק</span>
+                <span>{forMake ? SRC.upGo : "להעלות ולהעתיק"}</span>
               </>
             )}
           </button>

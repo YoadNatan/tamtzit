@@ -148,6 +148,20 @@ export function flagsFrom(e: Record<string, unknown>) {
     // opens. Sections DR 1 and K 2 (the grounding it shares with "לשאול");
     // whether it answers is decided on the server (the switch `doctor`).
     doctor: on(e.VITE_STUDY_DOCTOR),
+    // Files with weights in "סט חדש" (phase 1C, docs/study/weights.md): "לפי
+    // מה לכתוב (לא חובה)" with the course's exams and practice files and a
+    // weight for each, the upload's make mode ("להעלות ולהשתמש"), "נכתב לפי"
+    // on a set's page, the option picked and "לא יודעים" on a ready set's
+    // sheet, and (with ״תרגול חכם״) exam topics sooner. Needs practice sets
+    // and uploaded sheets; section WT 1.
+    weights:
+      practice &&
+      on(e.VITE_STUDY_MAKE) &&
+      on(e.VITE_STUDY_SETS) &&
+      on(e.VITE_STUDY_COURSES) &&
+      on(e.VITE_STUDY_EXAMS) &&
+      on(e.VITE_STUDY_SHEETS) &&
+      on(e.VITE_STUDY_WEIGHTS),
   } as const;
 }
 
@@ -256,5 +270,7 @@ export function requiredSchema(f: Flags, ends: Ends = ENDS): Record<string, numb
     // הדוקטור: its chats, messages and memory (section DR 1), and K's end,
     // the ledger's uses of the day that "נשארו היום" reads.
     ...(f.doctor ? { K: 2, DR: 1 } : {}),
+    // Files with weights: the files' weights, the sets' sources, the heat (section WT 1).
+    ...(f.weights ? { WT: 1 } : {}),
   };
 }
