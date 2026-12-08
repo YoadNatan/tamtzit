@@ -1,0 +1,383 @@
+/* ── הדוקטור (docs/study/doctor.md) ──
+   Only the kit's tokens and pieces. Loaded with DoctorHost's lazy chunk, so
+   nothing here weighs on the entry. The button floats above the tab bar
+   (--z-tabs) and under a full-screen layer, a sheet and the toast; the chat
+   is a full-screen layer (--z-layer), its sheets over it (--z-sheet). */
+
+/* ═════════════ the button ═════════════ */
+
+/* A pill at the bottom corner, at the end of the line (the left, in
+   Hebrew): never on the side rail (L), which is at the start. Above the tab
+   bar and above a screen's bottom bar (its primary action), inside the safe
+   area. */
+.dr-fab {
+  position: fixed;
+  inset-inline-end: var(--gutter-left);
+  bottom: calc(var(--sp-8) + env(safe-area-inset-bottom, 0px));
+  z-index: calc(var(--z-tabs) + 1);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: var(--hit);
+  padding: 0 var(--sp-8);
+  border: var(--b) solid var(--accent-fill);
+  border-radius: var(--r-pill);
+  background: var(--accent-fill);
+  box-shadow:
+    var(--hi),
+    0 var(--press) 0 var(--accent-edge),
+    var(--shadow-pop);
+  color: var(--accent-fill-ink);
+  font: 700 var(--text-btn) / 1.2 var(--font-body);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.dr-fab:active {
+  transform: translateY(calc(var(--press) - var(--press-down)));
+  box-shadow:
+    var(--hi),
+    0 var(--press-down) 0 var(--accent-edge);
+}
+body.has-tabs .dr-fab {
+  bottom: calc(var(--tabbar-h) + var(--sp-8) + env(safe-area-inset-bottom, 0px));
+}
+/* Over a bottom bar (its primary button) and היום's "להתחיל": the toast's own step. */
+html:has(main > .ph-foot, main.today:not(.t-session) > .t-start) .dr-fab {
+  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+}
+html:has(main > .ph-foot, main.today:not(.t-session) > .t-start) body.has-tabs .dr-fab {
+  bottom: calc(var(--tabbar-h) + 84px + env(safe-area-inset-bottom, 0px));
+}
+@media (prefers-reduced-motion: reduce) {
+  .dr-fab:active {
+    transform: none;
+  }
+}
+
+/* Room under the button, so it never covers a screen's last row; above a
+   bottom bar, room before the bar. */
+body.dr-fab-on main {
+  padding-bottom: calc(var(--hit) + var(--sp-16) + env(safe-area-inset-bottom, 0px));
+}
+body.dr-fab-on.has-tabs main {
+  padding-bottom: calc(var(--tabbar-h) + var(--hit) + var(--sp-16) + env(safe-area-inset-bottom, 0px));
+}
+body.dr-fab-on main:has(> .ph-foot) {
+  padding-bottom: 0;
+}
+body.dr-fab-on.has-tabs main:has(> .ph-foot) {
+  padding-bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px));
+}
+body.dr-fab-on main > :has(+ .ph-foot) {
+  margin-bottom: calc(var(--hit) + var(--sp-8));
+}
+html:has(body.dr-fab-on) {
+  scroll-padding-bottom: calc(var(--tabbar-h) + var(--hit) + var(--sp-16) + env(safe-area-inset-bottom, 0px));
+}
+
+/* ═════════════ the chat ═════════════ */
+
+.dr-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-layer);
+  background: var(--paper);
+}
+.dr-wait {
+  margin: 0;
+  padding: calc(var(--sp-16) + env(safe-area-inset-top, 0px)) var(--gutter-right) 0 var(--gutter-left);
+  text-align: center;
+}
+/* The layer: the head, the controls, the messages (they scroll), the
+   composer. Its bottom follows the on-screen keyboard (--kb), so the field
+   and "לשלוח" stay in view while typing. */
+.dr-layer {
+  position: fixed;
+  inset: 0;
+  bottom: var(--kb, 0px);
+  z-index: calc(var(--z-layer) + 1);
+  display: flex;
+  flex-direction: column;
+  max-width: var(--measure);
+  margin: 0 auto;
+  padding: 0 var(--gutter-right) 0 var(--gutter-left);
+  background: var(--paper);
+}
+.dr-layer:focus {
+  outline: none;
+}
+.dr-layer > * {
+  flex: none;
+}
+/* The head: in the layer, under the notch itself (the live banner is under the layer). */
+.dr-head {
+  position: static;
+  padding-top: calc(var(--sp-2) + env(safe-area-inset-top, 0px));
+  background: var(--paper);
+}
+.dr-head > .t {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  font-size: 1.125rem;
+}
+.dr-head > .t > svg {
+  flex: none;
+  color: var(--accent);
+}
+.dr-head > .t > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+
+/* The modes and the level: one row, two on a small phone. */
+.dr-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-4) var(--sp-6);
+  padding-top: var(--sp-5);
+}
+.dr-modes {
+  flex: 1 1 190px;
+}
+.dr-level {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.dr-level .a-input {
+  width: auto;
+  min-height: 36px;
+  padding: 0 var(--sp-6);
+  font-size: 0.9375rem;
+}
+
+/* "מתוך:" and its chips. A chip wraps rather than widen the layer. */
+.dr-ctx {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+  padding-block: var(--sp-4);
+  border-bottom: 1px solid var(--line);
+}
+.dr-chip {
+  max-width: 100%;
+  min-width: 0;
+  padding-inline-end: var(--sp-1);
+  border-radius: var(--r-md);
+  background: var(--accent-soft);
+  color: var(--accent);
+  white-space: normal;
+}
+.dr-chip > bdi {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dr-x {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: none;
+  color: inherit;
+  font: 700 0.875rem / 1 var(--font-body);
+  cursor: pointer;
+}
+.dr-x::after {
+  content: "";
+  position: absolute;
+  inset: -8px;
+}
+.dr-add {
+  flex: none;
+}
+
+/* The messages: they scroll, the rest stays. */
+.dr-msgs {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  align-content: start;
+  gap: var(--sp-6);
+  margin-inline: calc(-1 * var(--gutter-right)) calc(-1 * var(--gutter-left));
+  padding: var(--sp-6) var(--gutter-right) var(--sp-8) var(--gutter-left);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.dr-msgs > * {
+  min-width: 0;
+}
+.dr-intro {
+  display: grid;
+  gap: var(--sp-4);
+  padding-top: var(--sp-6);
+}
+.dr-intro p {
+  margin: 0;
+}
+.dr-me {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.dr-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  margin: 0;
+  color: var(--accent);
+  font-size: var(--text-small);
+}
+.dr-who > .a-muted {
+  font-weight: 400;
+}
+/* The doctor's answer: a card on the page, the summary's own type. */
+.dr-a {
+  display: grid;
+  gap: var(--sp-4);
+  padding: var(--sp-6) var(--sp-7);
+  border: var(--b) solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+}
+.dr-a .summary {
+  font-size: var(--text-para);
+}
+.dr-a .summary > :first-child {
+  margin-top: 0;
+}
+.dr-a .summary > :last-child {
+  margin-bottom: 0;
+}
+/* "> **לא מהשקפים:** …": the kit's box for what is not from the slides. */
+.dr-a .a-callout.quiet {
+  border-color: var(--extra-line);
+  background: var(--extra-bg);
+}
+.dr-a p.a-small {
+  margin: 0;
+}
+.dr-sources {
+  display: grid;
+  gap: var(--sp-3);
+}
+/* A question in the chat. */
+.dr-q .a-q,
+.dr-q .a-para {
+  margin: 0;
+}
+.dr-q .a-chip {
+  justify-self: start;
+  white-space: normal;
+}
+.dr-why {
+  margin: 0;
+  color: var(--ink);
+}
+/* What to tap next: the follow-ups, "שאלה הבאה", "נראה לי שזה לא נכון". */
+.dr-follow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+}
+.dr-f {
+  max-width: 100%;
+  padding-block: var(--sp-2);
+  border-radius: var(--r-md);
+  text-align: start;
+  white-space: normal;
+}
+button.dr-f:not(.dr-wrong) {
+  background: var(--surface);
+  color: var(--ink);
+}
+.dr-wrong {
+  background: transparent;
+  color: var(--muted);
+}
+
+/* The composer, under the messages. */
+.dr-foot {
+  display: grid;
+  gap: var(--sp-2);
+  margin-inline: calc(-1 * var(--gutter-right)) calc(-1 * var(--gutter-left));
+  padding: var(--sp-4) var(--gutter-right) calc(var(--sp-4) + env(safe-area-inset-bottom, 0px)) var(--gutter-left);
+  border-top: 1px solid var(--line);
+  background: var(--paper);
+}
+html[style*="--kb"] .dr-foot {
+  padding-bottom: var(--sp-4);
+}
+.dr-foot p {
+  margin: 0;
+}
+.dr-composer {
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  gap: var(--sp-3);
+}
+.dr-composer textarea.a-input {
+  flex: 1;
+  min-height: 48px;
+  max-height: 160px;
+  padding-block: var(--sp-4);
+  resize: none;
+  overflow-y: auto;
+}
+.dr-composer > .a-btn {
+  flex: none;
+  min-height: 48px;
+}
+.dr-left {
+  text-align: center;
+}
+
+/* ═════════════ its sheets ═════════════ */
+
+.dr-chat-row {
+  display: grid;
+  gap: var(--sp-1);
+  padding-bottom: var(--sp-3);
+}
+.dr-chat-row > .a-li {
+  padding-bottom: 0;
+}
+.dr-chat-row .a-li[aria-current="true"] b {
+  color: var(--accent);
+}
+.dr-chat-row b {
+  overflow-wrap: anywhere;
+}
+.dr-chat-tools {
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+}
+.dr-ask {
+  gap: var(--sp-3);
+}
+.dr-ask p {
+  margin: 0;
+}
+.dr-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+}
+.dr-pick-list .a-li:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.dr-pick-list b {
+  overflow-wrap: anywhere;
+}

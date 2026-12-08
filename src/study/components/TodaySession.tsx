@@ -1,6 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { cutQueue, DONE_LINE, ROWS, rowLabel, rowOf, type QueueItem } from "../../../shared/study/today";
 import { practiceSize, runOf } from "../../../shared/study/todaySlots";
+import { openDoctor } from "../features/doctor";
 import { UpdateCard } from "../features/var";
 import type { Ctx, UpdateRow } from "../features/types";
 import { getLecture, type Lecture } from "../lib/api";
@@ -151,6 +152,8 @@ function TodayQuestion({ ctx, item, onDone }: { ctx: Ctx; item: QueueItem; onDon
         onSkip={fb ? undefined : onDone}
         onSlide={openSlide}
         dangerList={flags.progress}
+        // הדוקטור (docs/study/doctor.md): "לדבר על זה" after an answer that was not right, in הסבר.
+        onTalk={flags.doctor && fb ? () => openDoctor({ mode: "explain", act: { k: "talk", q: q.id }, chips: [{ k: "question", id: q.id }] }) : undefined}
       />
       <StickyActions>
         {fb ? (

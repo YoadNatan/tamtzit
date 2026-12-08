@@ -5,6 +5,7 @@ import { courseKey, courseMerge, courseOverview, courseRename, coursesOf, course
 import { examLengthLine, type CourseExam } from "../lib/exams";
 import { failText } from "../lib/failText";
 import { flags } from "../lib/flags";
+import { DoctorButton } from "../features/doctor";
 import type { ScreenProps } from "../features/types";
 import ErrorBoundary from "./ErrorBoundary";
 import { BackLink, Head, Loading, RouteLink, Sheet } from "./Shell";
@@ -218,16 +219,21 @@ export default function CourseScreen({ route, ctx }: ScreenProps<"course">) {
             <p className="a-small a-muted c-free-none">עוד אין שאלות בהרצאות של הקורס. בתרגול של כל הרצאה אפשר ליצור שאלות לכל הקבוצה, מהתקציב החודשי.</p>
           )
         ) : null}
-        {flags.ask ? (
+        {flags.ask || flags.doctor ? (
           noSummary ? (
             <>
               <button type="button" className="a-btn wide c-ask" disabled aria-describedby="c-ask-why">
-                לשאול על כל הקורס
+                {flags.doctor ? "הדוקטור על כל הקורס" : "לשאול על כל הקורס"}
               </button>
               <p id="c-ask-why" className="a-small a-muted c-free-none">
                 אפשר לשאול כשיהיה סיכום ראשון.
               </p>
             </>
+          ) : flags.doctor ? (
+            // הדוקטור in place of "לשאול" (docs/study/doctor.md): the course as a topic, each message its own question.
+            <DoctorButton open={{ chips: [{ k: "topic", course: course.id, q: "" }] }} className={`a-btn wide c-ask${(flags.practice && free > 0) || simulation ? "" : " primary"}`}>
+              הדוקטור על כל הקורס
+            </DoctorButton>
           ) : (
             <RouteLink to={{ v: "ask", c: course.id }} go={ctx.go} className={`a-btn wide c-ask${(flags.practice && free > 0) || simulation ? "" : " primary"}`}>
               לשאול על כל הקורס

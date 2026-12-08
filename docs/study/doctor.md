@@ -97,7 +97,7 @@ Memory (`study_doctor_memory`), read live, never copied anywhere else:
 Each item can be removed ("למחוק"): the mode and level go back to their
 defaults, a topic or the exam is hidden (`hidden` in prefs). One switch,
 "זיכרון פעיל", turns all of it off: the server then sends the model no
-memory at all. "למחוק הכל" hides every item and resets the prefs.
+memory at all. "למחוק הכול" hides every item and resets the prefs.
 
 ## The op: `chat` in `/api/study/ai`
 
@@ -166,8 +166,8 @@ What each request does:
   choice and, because she answered it, the key and the explanations
   (`study_doctor_questions`, which returns keys only for questions the
   caller answered and never while a live quiz holds them).
-- **`act: wrong`** ("נראה לי שזה לא נכון" where no paragraph or question
-  applies): the last answer checked again against the material.
+- **`act: wrong`** ("נראה לי שזה לא נכון" under any answer but a bank
+  question's): the last answer checked again against the material.
 
 The member answers a bank question in the chat through the existing
 `study_answer_question` (mode `lecture`, or `mistakes` for one from
@@ -260,46 +260,77 @@ check). `CHAT_MAX_TOKENS` 2,500, effort low (`server/study/limits.ts`).
 ## Screens
 
 - **The button** (slot `src/study/features/doctor.tsx`, the only part in the
-  entry chunk, with the sparkle in `Icon`): a pill "הדוקטור" at the bottom
-  corner, above the tab bar and any sticky bottom bar, inside the safe area,
-  beside the side rail on wide screens. Hidden where it would cover answering
-  or timing: a live quiz (`?v=quiz&q=`), a simulation (`practice` with
-  `s=x.`), any practice session (`practice` with `s`), the card review
-  (`cards` with `s`), היום's session (`today` with `run`), the guide's sandbox
-  (`try`), and while the doctor is open. Opening it brings the screen's
-  context: the lecture (and the marked paragraph or slide), the course, the
-  exam, the set, or "הטעויות שלי".
-- **The chat** (lazy, `components/DoctorScreen.tsx`): a full-height layer with
-  its own history entry (Back closes it, the screen under it stays as it
-  was). Header: ✕, the title, "השיחות" and "מה הדוקטור זוכר". Then the
-  context chips "מתוך: …" (each removable; "+" adds), the mode chips and the
-  level chips (both remembered), the messages (citations open the slide;
-  sources of a course answer under it), 2-3 follow-up chips and
-  "נראה לי שזה לא נכון", the composer ("+" or "#" opens the picker; "לעצור"
-  while writing) and the line "נשארו היום N הודעות".
-- **The picker**: tabs הכל, הרצאות, נושאים, שאלות, קבצים; rows like
-  "הטעויות שלי · 7 שאלות", a lecture, "נושא: …" in a course, a question she
-  answered, a set, an exam or a sheet. Each becomes a chip.
-- **"לדבר על זה"**: after a wrong answer in a practice session or a set, and
-  on a simulation's result (its mistakes), it opens the doctor in הסבר with
-  the question and the chosen answer. From "הטעויות שלי":
-  "לעבור עליהן עם הדוקטור", in תרגול.
-- **"נראה לי שזה לא נכון"**: with a paragraph in the context, it opens the
-  lecture at that paragraph (marked) for "לתקן"; with a bank question, the
-  question's existing "לדווח" sheet; otherwise it asks the doctor to check
-  its last answer again.
-- **The chats** ("השיחות שלי עם הדוקטור" on "יחד", only for the member, and
-  in the chat's header): newest first, pinned on top, titles from the first
-  message; pin, delete.
-- **The memory** ("מה הדוקטור זוכר", mockup ז): the items with their source,
-  "למחוק" on each, "זיכרון פעיל", "למחוק הכל".
+  entry chunk, with the sparkle in `Icon`; the host
+  `components/DoctorHost.tsx` and `lib/doctorPlace.ts` load lazily behind
+  the flag): a pill "הדוקטור" at the bottom corner on the inline end (left
+  in Hebrew), above the tab bar and any sticky bottom bar (`.ph-foot`, היום's
+  start bar), inside the safe area; on wide screens the tab bar is a side
+  rail and the button sits at the other side. While it shows, the screen gets
+  room under its last row (`body.dr-fab-on`), so it never covers a primary
+  button at the end of a page. Hidden where it would cover answering or a
+  clock (`fabHidden`): a live quiz or a battle (`?v=quiz&q=`), any practice
+  session (`practice` with `s`: a lecture's round, "הטעויות שלי", a set, a
+  simulation with its clock and its result, a live quiz's questions), the
+  card review (`cards` with `s`), היום's session (`today` with `run`), a
+  missed meeting's catch-up with its short check (`catchup`), the guide's
+  sandbox (`try`), and "לשאול"'s own screen with its composer (`ask`, which
+  old links still open). The chat covers it while open. Opening it brings
+  the screen's context (`routeChips`, ids only): the lecture (and the marked
+  paragraph or slide), the course, the exam, the set, or "הטעויות שלי".
+- **The chat** (lazy, `components/DoctorScreen.tsx`, with
+  `styles/doctor.css`): a full-height layer with its own history entry (Back
+  closes it, the screen under it stays as it was; a sheet over it closes
+  first). Header: ✕, the title ("הדוקטור", then the chat's title) and "⋯"
+  ("עוד פעולות": שיחה חדשה, השיחות שלי עם הדוקטור, מה הדוקטור זוכר). Then
+  the mode (three tiles, a radio group) and the level (a short list: בסיס,
+  רגיל, מעמיק), both remembered for the member; the context chips "מתוך: …"
+  (each with ✕; "להוסיף חומר" opens the picker; at most 4); the messages
+  (one lecture: the summary's own slide tags open the slide; several: the
+  answer's [הרצאה n · ש׳ m] and "מקורות" chips under it; "העתקה"); 2-3
+  follow-up chips, "שאלה הבאה" in תרגול and "נראה לי שזה לא נכון" under the
+  last answer; the composer ("+", or "#" in an empty field, opens the
+  picker; Enter sends, Shift+Enter a new line; "לעצור" while it writes,
+  which keeps what was written) and the line "נשארו היום N הודעות". The
+  keyboard pushes the composer up (`--kb`). The layer is a modal dialog:
+  focus moves into it (not into the composer, so a phone's keyboard stays
+  down until the member taps it), stays in it, and returns to the button
+  that opened it.
+- **A question in תרגול**: its stem, the options as a radio group, "לבדוק",
+  "רמז"; after the answer, ✓ or ✗ with the right one, why, and "לדבר על זה"
+  when it was wrong. A bank question is answered through
+  `study_answer_question` (so mistakes and review count it); a quick one is
+  marked "שאלה חדשה מהחומר · לא נשמרת בבנק".
+- **The picker** ("על מה לדבר?"): a search field and the tabs הכול, הרצאות,
+  נושאים, שאלות, קבצים; rows "הטעויות שלי" (with its count), the lectures
+  (their course under them), "נושא בקורס: …" for each course, the questions
+  she answered lately ("טעית בה" or "ענית עליה"), the sets, the exams and
+  the sheets. A chosen row becomes a chip; a full list (4) disables the rest.
+- **"לדבר על זה"** (הסבר, with the question as the chip): after an answer
+  that was not right (a wrong pick or "לא יודע") in a practice session, a
+  set or היום's session, and on a simulation's result under each wrong
+  pick. From the round's mistakes ("הטעויות בסבב", also in "הטעויות
+  שלי"): "לעבור עליהן עם הדוקטור", in תרגול (the mistakes, or the round's
+  wrong questions, at most 10).
+- **"נראה לי שזה לא נכון"**: under a bank question, the question's existing
+  "מה לא בסדר בשאלה?" sheet (a report to the group, or hiding it for
+  oneself); under any other answer, it asks the doctor to check its last
+  answer again against the material (`act: wrong`). Fixing a paragraph stays
+  where it was ("לתקן" on the paragraph).
+- **The chats** ("השיחות שלי עם הדוקטור · גלויות רק לך", a row at the top of
+  "יחד", and in the chat's "⋯"): pinned first, then the newest; the title is
+  the first message; the mode and when; "להצמיד" / "לבטל הצמדה", "למחוק"
+  (with a confirmation); "שיחה שלא מצמידים נמחקת 30 יום אחרי ההודעה
+  האחרונה."
+- **The memory** ("מה הדוקטור זוכר", mockup ז): the switch "זיכרון פעיל",
+  the items with their source, "למחוק" on each, "למחוק הכול".
 
-Replaced when the flag is on: the lecture's "לשאול" chip (now "הדוקטור"),
-the paragraph action "לשאול" (now "הדוקטור", with the paragraph), the
-library's ask bar row ("הדוקטור: ״…״"), and the course page's "לשאול על כל
-הקורס" (now "הדוקטור על כל הקורס", a topic chip of the course). The old
-`ask` op keeps working, and its threads on phones stay readable until they
-expire (14 days).
+Replaced when the flag is on: the lecture's "לשאול" chip (now "הדוקטור",
+with the lecture), the paragraph action "לשאול" (now "הדוקטור", with the
+paragraph), the library's ask bar row ("הדוקטור: ״…״", which opens the chat
+and sends the text), and the course page's "לשאול על כל הקורס" (now
+"הדוקטור על כל הקורס", a topic chip of the course). The lecture no longer
+loads the day's ask count. The old `ask` op keeps working, and its threads
+on phones stay readable until they expire (14 days).
 
 ## The copy
 
@@ -311,8 +342,12 @@ first-person rule.
 - `npm run test:study`: `server/study/chat.test.ts` (input, chips, the
   request each act builds: no key before an answer, held questions,
   follow-ups, memory on and off, the line, the switch), `shared/study`
-  (route key `chat`, flags), `src/study/lib/doctor.test.ts` (the screen's
-  context, the FAB's places, the stream reader).
+  (route key `chat`, flags), `src/study/lib/doctor.test.ts` (the button's
+  places and the screen's chips, `lib/doctorPlace.ts`; adding and sending
+  chips; the citations of an answer about several lectures; the error
+  codes; every word: no "I" outside the doctor's answers, nothing gendered,
+  no price, no model's name, and all of it in COPY.md; the slot module
+  without the chat's code), `route.test.ts` (the flag, the lecture's chips).
 - `supabase/tests/study.sql`: RLS as owner, as another member and as anon;
   the server key; the picker's filters (held, hidden, retired, answered);
   quick keys hidden until answered; the sweep; prefs and memory.

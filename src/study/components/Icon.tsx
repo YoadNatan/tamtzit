@@ -28,6 +28,8 @@ const PATHS = {
     </>
   ),
   check: <polyline points="20 6 9 17 4 12" />,
+  // הדוקטור's sparkle (docs/study/doctor.md): a four-point star and a small plus.
+  spark: <path d="M11 4c.7 5 2.6 7.3 8 8-5.4.7-7.3 3-8 8-.7-5-2.6-7.3-8-8 5.4-.7 7.3-3 8-8zM19 2v5M16.5 4.5h5" />,
   send: (
     <>
       <line x1="22" y1="2" x2="11" y2="13" />

@@ -669,7 +669,7 @@ export function lectureChips(l: string, f: Flags): Array<{ key: "practice" | "ca
   if (f.questions) out.push({ key: "practice", label: "תרגול", route: { v: "practice", l } });
   if (f.cards) out.push({ key: "cards", label: "כרטיסיות", route: { v: "cards", l } });
   if (f.quiz) out.push({ key: "quiz", label: "מבחן קבוצתי", route: { v: "quiz", isNew: true, l } });
-  if (f.ask) out.push({ key: "ask", label: "לשאול", route: { v: "ask", l } });
+  if (f.ask && !f.doctor) out.push({ key: "ask", label: "לשאול", route: { v: "ask", l } });
   return out;
 }
 

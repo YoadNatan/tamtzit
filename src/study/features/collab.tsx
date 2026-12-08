@@ -3,6 +3,7 @@ import { flags } from "../lib/flags";
 import type { Section } from "../lib/api";
 import type { RecentEdit } from "../lib/collab";
 import type { Corrections } from "../lib/correctionsStore";
+import { DoctorButton, openDoctor } from "./doctor";
 import { useReaderFollowers } from "./meeting";
 import type { Ctx, LectureCtx, LectureExt, ParagraphSheetProps, Spot } from "./types";
 import { RouteLink } from "../components/Shell";
@@ -94,7 +95,9 @@ export function useLectureK(lc: LectureCtx): LectureExt {
       : undefined;
   return {
     part,
-    ask: flags.ask ? (spot) => setAsking(spot) : undefined,
+    // הדוקטור replaces "לשאול" (docs/study/doctor.md): the paragraph, and the lecture's own chip.
+    ask: flags.doctor ? (s) => openDoctor({ chips: [{ k: "paragraph", id: lc.lecture.id, part: s.part, anchor: s.anchor }] }) : flags.ask ? (spot) => setAsking(spot) : undefined,
+    chips: flags.doctor ? <DoctorButton open={{ chips: [{ k: "lecture", id: lc.lecture.id }] }} /> : undefined,
     overlay: asking ? (
       <Suspense fallback={null}>
         <AskSheet lc={lc} spot={asking} onClose={() => setAsking(null)} />
@@ -112,7 +115,7 @@ export function useLectureK(lc: LectureCtx): LectureExt {
 export function useAsksLeft(ctx: Ctx): number | null {
   const [left, setLeft] = useState<number | null>(null);
   useEffect(() => {
-    if (!flags.ask) return;
+    if (!flags.ask || flags.doctor) return;
     let alive = true;
     import("../lib/collab")
       .then((lib) => lib.asksLeft(ctx.group.id))

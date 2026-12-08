@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { groupLive, groupQuestions, lectureTitles, type GroupQuestion, type LiveReader } from "../lib/api";
 import { isolateLatin } from "../lib/rich";
 import { BossCard } from "../features/boss";
+import { openDoctor } from "../features/doctor";
 import { RecentEditsCard } from "../features/collab";
 import { MeetingCard } from "../features/meeting";
 import { PlanCard } from "../features/plan";
@@ -11,11 +12,14 @@ import { QuizCard } from "../features/quiz";
 import { DisputesCard } from "../features/var";
 import { WallCard } from "../features/wall";
 import type { ScreenProps } from "../features/types";
+import { flags } from "../lib/flags";
+import { Icon } from "./Icon";
 import { Head, RouteLink } from "./Shell";
 import { timeAgo } from "./Together";
 
 /* ── "יחד" (spec §5.1; §12.2.3) ──
- * In order: "עכשיו", who is reading aloud (the group channel), with
+ * In order: "השיחות שלי עם הדוקטור" (with VITE_STUDY_DOCTOR, the member's
+ * own chats); "עכשיו", who is reading aloud (the group channel), with
  * "לעקוב"; the day's meeting (M); the group quiz (Z); "שאלות פתוחות", every
  * unresolved question in the group, a tap opens its paragraph; the pulse
  * (U); the wall (J); the museum (U); the boss (H); recent corrections (K);
@@ -56,6 +60,22 @@ export default function Group({ ctx }: ScreenProps<"group">) {
   return (
     <main className="group-screen">
       <Head title="יחד" />
+
+      {flags.doctor ? (
+        // הדוקטור's chats (docs/study/doctor.md, decision 1): one row, the member's own.
+        <ul className="a-list">
+          <li>
+            <button type="button" className="a-li" onClick={() => openDoctor({ view: "chats" })}>
+              <div>
+                <b>
+                  <Icon name="spark" size={14} /> השיחות שלי עם הדוקטור
+                </b>
+                <span className="m">גלויות רק לך</span>
+              </div>
+            </button>
+          </li>
+        </ul>
+      ) : null}
 
       <section className="a-stack" aria-labelledby="now-h">
         <div className="a-sec">

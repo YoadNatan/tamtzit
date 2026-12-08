@@ -4,6 +4,7 @@ import { flags } from "../lib/flags";
 import { guideMark } from "../lib/guideMark";
 import { BACK_LABEL, routeUrl, shareUrl, tabLinks, tabOf, type Route, type Tab } from "../lib/route";
 import { GuideButton, GuideSlot } from "../features/guide";
+import { DoctorSlot } from "../features/doctor";
 import { Bell, NotifySlot } from "../features/notify";
 import { MarathonBannerLine } from "../features/progress";
 import { QuizBannerLine } from "../features/quiz";
@@ -664,6 +665,11 @@ export default function Shell({ route, ctx, toast, children }: ShellProps) {
       {flags.notify ? (
         <ErrorBoundary reset={routeUrl(route)} fallback="none">
           <NotifySlot route={route} ctx={ctx} />
+        </ErrorBoundary>
+      ) : null}
+      {flags.doctor ? (
+        <ErrorBoundary reset={routeUrl(route)} fallback="none">
+          <DoctorSlot route={route} ctx={ctx} />
         </ErrorBoundary>
       ) : null}
       {toast ? (

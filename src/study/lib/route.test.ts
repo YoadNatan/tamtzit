@@ -873,6 +873,11 @@ test("VITE_STUDY_DOCTOR: its own flag, which needs sections DR 1 and K 2 and cha
   assert.equal(requiredSchema(off).DR, undefined);
   assert.deepEqual(tabLinks(on), tabLinks(off), "no tab of its own");
   assert.ok((sqlRegistry().DR ?? 0) >= 1, "and the SQL registers DR");
+  const ask = flagsFrom({ ...base, VITE_STUDY_ASK: "1" });
+  const both = flagsFrom({ ...base, VITE_STUDY_ASK: "1", VITE_STUDY_DOCTOR: "1" });
+  assert.ok(lectureChips(ID, ask).some((c) => c.key === "ask"), "without it, the lecture keeps ״לשאול״");
+  assert.ok(!lectureChips(ID, both).some((c) => c.key === "ask"), "with it, the lecture's chip is ״הדוקטור״ (features/collab.tsx), not a route");
+  assert.deepEqual(allowed({ v: "ask", l: ID }, both), allowed({ v: "ask", l: ID }, ask), "old links to ״לשאול״ still open it");
 });
 
 test("VITE_STUDY_PRACTICE_FIRST: needs practice and make, then section D at 1, and changes nothing else", () => {
