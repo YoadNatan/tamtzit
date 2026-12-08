@@ -227,7 +227,7 @@ export function afterState(x: { mine: boolean; block: Block | null; answeredToda
   return "make";
 }
 
-/** Whether ״ליצור 5 שאלות · כ-$…״ shows: state make, the plan known, nothing
+/** Whether ״ליצור 5 שאלות״ shows: state make, the plan known, nothing
  *  blocks (a full bank, no types, no points, a summary still written: none),
  *  and not above $1 (a big set asks first, on the create screen). */
 export function oneTapShown(x: { state: AfterState; planKnown: boolean; block: Block | null; usd: number }): boolean {

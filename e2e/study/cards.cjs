@@ -170,8 +170,8 @@ function lastSixPm() {
     await no.evaluate(() => (window.__sameLoad = 1));
     await sh.getByRole("button", { name: "יצירת כרטיסיות" }).click();
     await sh.getByText(/כ-6 כרטיסיות מהשקפים בלבד/).waitFor();
-    await sh.getByText(/נוצלו החודש \$12\.40 מתוך \$33\./).waitFor();
-    check("1. the sheet: about 6 cards, the cost and the month's spend", (await sh.getByText(/עלות משוערת: כ-\$0\.05/).count()) === 1);
+    const genSheet = (await sh.locator(".a-sheet").last().innerText()).replace(/\s+/g, " ");
+    check("1. the sheet: about 6 cards, no price and no month's spend (amounts are only in ״שלי״)", !/\$|עלות|נוצלו החודש/.test(genSheet), genSheet);
     a11y.push(...(await snap(sh, out, "cards-1-generate")));
     // Part 3 is another phone's (busy); part 4 stops at the time guard before its first card.
     m.busyPart = 3;

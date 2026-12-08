@@ -172,9 +172,9 @@ const ID0 = "e0e00000-0000-4000-8000-000000000999";
       const text = norm(await main.innerText());
       for (const said of WHERE) expect(!text.includes(said), `no sentence about where the exam goes (${said})`);
       if (!sheets) {
-        // The guidance pass's lines: the price and the timing only (decision 1).
+        // The guidance pass's lines: the limit and the timing only (decision 1; never a price).
         const costNote = norm(await page.locator(".x-cost-note").innerText());
-        expect(costNote.includes("המחיר יופיע על הכפתור אחרי שבוחרים קובץ") && costNote.includes("בתקציב החודשי של הקבוצה") && costNote.includes("לכל מי שבקבוצה בנפרד") && text.includes("10–20 דקות"), `above the button: when the price comes, what it costs, whose limit, how long (${costNote})`);
+        expect(costNote.includes("אפשר להתחיל עד 3 מבחנים ביום") && costNote.includes("לכל מי שבקבוצה בנפרד") && text.includes("10–20 דקות") && !/\$|המחיר/.test(costNote), `above the button: the limit, whose it is, how long, no price (${costNote})`);
         expect(text.includes("התשובה מוקפת או מסומנת על הדף.") && text.includes("דף תשובות בקובץ או בתמונות משלו."), "each answer option says what it means");
         await page.locator("#x-pdf").setInputFiles(files.pdf);
         await page.locator(".x-picked", { hasText: "12 דפים" }).waitFor({ timeout: 60000 });
@@ -204,11 +204,11 @@ const ID0 = "e0e00000-0000-4000-8000-000000000999";
         expect((await keyList.locator("li.sx-page").count()) === 1 && norm(await keyList.innerText()).includes("עמוד אחד"), "the key sheet apart: one page");
         await page.getByRole("textbox", { name: "כמה זמן היה המבחן? (דקות, לא חובה)" }).fill("30");
         const costNote = norm(await page.locator(".x-cost-note").innerText());
-        expect(/^13 עמודים · לרוב \d+–\d+ דקות\./.test(costNote) && costNote.includes("בתקציב החודשי של הקבוצה") && costNote.includes("לכל מי שבקבוצה בנפרד"), `above the button: the pages and how long, what it costs, whose limit (${costNote})`);
+        expect(/^13 עמודים · לרוב \d+–\d+ דקות\./.test(costNote) && costNote.includes("לכל מי שבקבוצה בנפרד") && !/\$|המחיר/.test(costNote), `above the button: the pages and how long, whose limit, no price (${costNote})`);
       }
       const btn = page.locator(".ph-foot .a-btn.primary");
       const label = norm(await btn.innerText());
-      expect(/^להעלות ולהעתיק( את השאלות)? · כ-\$\d+\.\d\d$/.test(label), `the price on the button before the upload: ${label}`);
+      expect(/^להעלות ולהעתיק( את השאלות)?$/.test(label), `the button before the upload, no price: ${label}`);
       await shot("exams-upload-pdf", { primary: ".ph-foot .a-btn.primary" });
       await noSideScroll("exams-upload-pdf");
       await btn.click();
@@ -475,12 +475,12 @@ const ID0 = "e0e00000-0000-4000-8000-000000000999";
       await page.getByRole("button", { name: PH.turn(5), exact: true }).click();
       expect((await page.locator(PH.th).count()) === 12, "one removed: 12 pages");
       await page.getByRole("textbox", { name: "שנה" }).fill("2023");
-      const priceMarked = norm(await page.locator(".ph-foot .a-btn.primary").innerText());
+      const labelMarked = norm(await page.locator(".ph-foot .a-btn.primary").innerText());
       await page.getByLabel("אין תשובות").check();
-      const priceNone = norm(await page.locator(".ph-foot .a-btn.primary").innerText());
-      const usd = (s) => Number(/\$(\d+\.\d\d)/.exec(s)[1]);
-      expect(usd(priceNone) > usd(priceMarked), `no answers costs more (${priceMarked} → ${priceNone})`);
-      expect(norm(await page.locator(".x-keys").innerText()).includes("תשובה מוצעת · לא נבדקה"), "אין תשובות says the answers will be suggested");
+      const labelNone = norm(await page.locator(".ph-foot .a-btn.primary").innerText());
+      expect(labelNone === labelMarked && !/\$/.test(labelNone), `no answers: the same button, never a price (${labelMarked} → ${labelNone})`);
+      const keysText = norm(await page.locator(".x-keys").innerText());
+      expect(keysText.includes("תשובה מוצעת · לא נבדקה") && !keysText.includes("עולה"), "אין תשובות says the answers will be suggested, nothing about what it costs");
       await shot("exams-upload-photos", { primary: ".ph-foot .a-btn.primary" });
       await noSideScroll("exams-upload-photos");
       // Its first read unit fails once ("unreadable"): the row says so, and "לנסות שוב" reads it.

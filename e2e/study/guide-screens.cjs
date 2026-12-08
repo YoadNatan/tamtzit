@@ -114,7 +114,7 @@ const SIZES = [
             await page.getByRole("button", { name: "העלאה (2 קבצים)" }).waitFor({ timeout: 60000 });
             await page.locator(".u-cost").waitFor({ timeout: 15000 });
           },
-          must: [/המחיר מראש/, /״העלאה״ מעלה את כל הקבצים/],
+          must: [/לפני ההעלאה/, /״העלאה״ מעלה את כל הקבצים/],
           never: [/יצירת סיכום/],
           min: 2,
         },
@@ -122,7 +122,7 @@ const SIZES = [
         ...(flags.exams
           ? [
               { key: "course-exams", url: `/?v=course&c=${cid}&seg=exams`, must: [/בלשונית המבחנים/, /״סימולציה״/] },
-              { key: "exam-upload", url: `/?v=exams&new=1&c=${cid}`, must: [/תקציב/, /איפה התשובות/], never: [/לאן|נשמר|לא יוצא|פרטיות/], min: 3 },
+              { key: "exam-upload", url: `/?v=exams&new=1&c=${cid}`, must: [/עד 3 מבחנים ביום|כמה עמודים וכמה זמן/, /איפה התשובות/], never: [/לאן|נשמר|לא יוצא|פרטיות|המחיר|\$/], min: 3 },
               {
                 key: "exam-review",
                 url: `/?v=exams&e=${exam.id}&c=${cid}`,

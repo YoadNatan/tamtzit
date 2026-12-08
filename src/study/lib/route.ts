@@ -98,6 +98,7 @@ const KEYED = [
   { prefix: "x.", re: new RegExp(`^x\\.${UUID}$`) },
   { prefix: "w.", re: new RegExp(`^w\\.${UUID}$`) },
   { prefix: "k.", re: new RegExp(`^k\\.${UUID}$`) },
+  { prefix: "km.", re: new RegExp(`^km\\.${UUID}$`) }, // a set's mistakes asked again
   { prefix: "u.", re: new RegExp(`^u\\.${UUID}$`) },
 ];
 
@@ -562,7 +563,7 @@ export function allowed(r: Route, f: Flags): { route: Route; notice?: string } {
       if (r.s.startsWith("q.")) return f.quiz ? ok : off(practiceOf(l));
       if (r.s.startsWith("p.")) return f.anchor ? ok : off(practiceOf(l));
       if (r.s.startsWith("b.")) return f.blankTable ? ok : off(practiceOf(l));
-      if (r.s.startsWith("k.")) return f.sets ? ok : off(practiceOf());
+      if (r.s.startsWith("k.") || r.s.startsWith("km.")) return f.sets ? ok : off(practiceOf());
       // A review step (slice 2): without review, the lecture's practice, with no notice (a stale link from Today).
       if (r.s.startsWith("u.")) return f.review ? ok : { route: practiceOf(l) };
       return ok;

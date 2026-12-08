@@ -320,12 +320,12 @@ export const freeWorthIt = (free: number | null): boolean => free !== null && fr
 /** A set above $1 asks first (OD17). */
 export const isBig = (usd: number): boolean => usd > BIG_USD;
 
-/* ── The one tap (practice first, slice 1): ״ליצור 5 שאלות · כ-$…״ on a card
- *  arms this screen for its lecture and price; the screen asks the plan again
- *  and creates at once only when nothing blocks, the set is not big, and the
- *  fresh price is at most the tapped one. Kept in this page's memory for 60 s;
- *  the first take consumes it (whatever its lecture), so a reload, a second
- *  mount or a later visit never creates. ── */
+/* ── The one tap (practice first, slice 1): ״ליצור 5 שאלות״ on a card arms
+ *  this screen for its lecture and its price (never shown); the screen asks
+ *  the plan again and creates at once only when nothing blocks, the set is
+ *  not big, and the fresh price is at most the tapped one. Kept in this
+ *  page's memory for 60 s; the first take consumes it (whatever its
+ *  lecture), so a reload, a second mount or a later visit never creates. ── */
 
 export const ONE_TAP_MS = 60_000;
 let armed: { lecture: string; usd: number; at: number } | null = null;
@@ -366,9 +366,8 @@ export function stepSize(size: number, dir: "smaller" | "bigger"): number {
   return [...SIZES].reverse().find((s) => s < size) ?? SIZES[0];
 }
 
-/* ── The generating screen ── */
+/* ── The generating screen: "מפת הסט", a place per question ── */
 
-export type TileState = "coming" | "ready" | "failed";
 export type TileBatch = { id: string; wanted: number; made: number; status: "pending" | "writing" | "ready" | "failed"; error?: string | null; attempts?: number };
 export type TileDraft = { id: string; batch_id: string | null; status: string; check_state: string; series?: string | null; step?: number | null };
 
@@ -377,26 +376,135 @@ export type TileDraft = { id: string; batch_id: string | null; status: string; c
 export const readyDraft = (d: TileDraft): boolean =>
   (d.status === "pending" || d.status === "kept") && (d.check_state === "ok" || d.check_state === "unchecked") && !(d.series && (d.step ?? 1) > 1);
 
-/** The set's tiles in batch order, one per wanted question: מוכנה, בדרך
- *  (waiting, written, checked or rewritten), לא יצאה (its batch failed, or
- *  ended with fewer). `unchecked`: ready ones the check could not run on. */
-export function tilesOf(batches: readonly TileBatch[], drafts: readonly TileDraft[]): { tiles: TileState[]; ready: number; coming: number; failed: number; unchecked: number } {
-  const tiles: TileState[] = [];
-  let unchecked = 0;
+/** A place on the set's map while the set is made:
+ *  - ready: the check solved it to the key, or it is in the set already;
+ *  - failed: the check answered otherwise and its batch is over (a decision waits);
+ *  - unchecked: the check never ran on it (a decision waits; "להתחיל לפתור" keeps it);
+ *  - rewriting: the server rewrites it (failed while its batch is open), or a
+ *    member's reword holds it;
+ *  - checking, writing (the batch's next one, its writer alive), queued;
+ *  - notwritten: its batch failed, the check rejected its question twice, or
+ *    the batch ended short;
+ *  - removed. */
+export type SlotState = "ready" | "failed" | "unchecked" | "rewriting" | "checking" | "writing" | "queued" | "notwritten" | "removed";
+export type TileState = SlotState;
+export type SlotBatch = TileBatch & { updated_at?: string | null };
+export type SlotDraft = TileDraft & { replaces?: string | null; lease_until?: string | null };
+export type Slot = {
+  /** Its number in the set, from 1, in batch order. */
+  n: number;
+  state: SlotState;
+  batch: string;
+  /** The draft in the place now (the newest wording of a rewritten one; a
+   *  staged case's first step), or null before one is written. */
+  draft: string | null;
+  /** The check solved it to the key (a kept draft may be in the set unchecked). */
+  checked: boolean;
+  /** Why a place was not written: its batch failed, the check rejected its question, the batch ended short. */
+  why: "failed" | "rejected" | "short" | null;
+};
+
+/** A writer that updated its batch within this long is still writing it (practice2.ts writable()). */
+const WRITER_MS = 6 * 60_000;
+const leasedAt = (d: SlotDraft, now: number) => Boolean(d.lease_until && Date.parse(d.lease_until) > now);
+
+/** A written place's state: its draft's status and check, a staged case's
+ *  steps together (a step failed, being checked or unchecked decides it). */
+function placeState(d: SlotDraft, steps: readonly SlotDraft[], open: boolean, now: number): SlotState {
+  if (d.status === "kept") return "ready";
+  if (d.status === "removed") return "removed";
+  // Its new wording is not read yet: it is being rewritten.
+  if (d.status === "replaced") return "rewriting";
+  const live = steps.filter((x) => x.status === "pending");
+  if (live.some((x) => leasedAt(x, now))) return "rewriting";
+  const checks = live.map((x) => x.check_state);
+  // A staged case is never rewritten: a failed step rejects it whole, right after its check.
+  if (checks.includes("failed")) return d.series ? (open ? "checking" : "failed") : open ? "rewriting" : "failed";
+  if (checks.includes("checking")) return "checking";
+  if (checks.includes("unchecked")) return "unchecked";
+  return "ready";
+}
+
+/** The set's places in batch order, one per question its batches want (more
+ *  when a batch made more): a rewrite takes its original's place (the drafts'
+ *  `replaces`), a staged case is one place, a rejected question leaves its
+ *  place to the batch (not written once the batch is over), and the places a
+ *  batch has not written yet are being written (the next one, while its
+ *  writer is alive) or wait their turn. */
+export function slotsOf(batches: readonly SlotBatch[], drafts: readonly SlotDraft[], now = Date.now()): Slot[] {
+  const out: Slot[] = [];
   for (const b of batches) {
-    const mine = drafts.filter((d) => d.batch_id === b.id && readyDraft(d));
-    unchecked += mine.filter((d) => d.check_state === "unchecked").length;
-    const ready = Math.min(b.wanted, mine.length);
-    const over = b.status === "ready" || b.status === "failed";
-    for (let i = 0; i < b.wanted; i++) tiles.push(i < ready ? "ready" : over ? "failed" : "coming");
+    const own = drafts.filter((d) => d.batch_id === b.id);
+    const open = b.status === "pending" || b.status === "writing";
+    const series = new Map<string, SlotDraft[]>();
+    for (const d of own) if (d.series) series.set(d.series, [...(series.get(d.series) ?? []), d]);
+    const heads = own.filter((d) => !(d.series && (d.step ?? 1) > 1));
+    const ids = new Set(heads.map((d) => d.id));
+    const newer = new Map<string, SlotDraft>();
+    for (const d of heads) if (d.replaces && ids.has(d.replaces)) newer.set(d.replaces, d);
+    const places: Array<Omit<Slot, "n">> = [];
+    let rejected = 0;
+    for (const root of heads.filter((d) => !(d.replaces && ids.has(d.replaces)))) {
+      let d = root;
+      for (let k = 0; newer.has(d.id) && k < 50; k++) d = newer.get(d.id)!;
+      if (d.status === "rejected") {
+        rejected += 1;
+        continue;
+      }
+      const steps = d.series ? (series.get(d.series) ?? [d]) : [d];
+      const checked = steps.every((x) => x.check_state === "ok");
+      places.push({ state: placeState(d, steps, open, now), batch: b.id, draft: d.id, checked, why: null });
+    }
+    const alive = b.status === "writing" && (!b.updated_at || now - Date.parse(b.updated_at) <= WRITER_MS);
+    for (let i = places.length, first = true; i < b.wanted; i++) {
+      const empty = { batch: b.id, draft: null, checked: false };
+      if (b.status === "failed") places.push({ ...empty, state: "notwritten", why: "failed" });
+      else if (b.status === "ready") {
+        places.push({ ...empty, state: "notwritten", why: rejected > 0 ? "rejected" : "short" });
+        rejected = Math.max(0, rejected - 1);
+      } else {
+        places.push({ ...empty, state: alive && first ? "writing" : "queued", why: null });
+        first = false;
+      }
+    }
+    for (const p of places) out.push({ ...p, n: out.length + 1 });
   }
+  return out;
+}
+
+export type SlotCounts = Record<SlotState, number> & {
+  /** Waiting for a decision: the check answered otherwise, or never ran. */
+  decide: number;
+  /** On the way: rewritten, checked, written or waiting their turn. */
+  coming: number;
+  /** "להתחיל לפתור (k)": what the keep-all takes (checked or unchecked) with what is in the set. */
+  solvable: number;
+  /** The set's size as the map counts it (removed ones are not in it). */
+  total: number;
+};
+
+export function slotCounts(slots: readonly Pick<Slot, "state">[]): SlotCounts {
+  const c = { ready: 0, failed: 0, unchecked: 0, rewriting: 0, checking: 0, writing: 0, queued: 0, notwritten: 0, removed: 0 } as Record<SlotState, number>;
+  for (const s of slots) c[s.state] += 1;
   return {
-    tiles,
-    ready: tiles.filter((t) => t === "ready").length,
-    coming: tiles.filter((t) => t === "coming").length,
-    failed: tiles.filter((t) => t === "failed").length,
-    unchecked,
+    ...c,
+    decide: c.failed + c.unchecked,
+    coming: c.rewriting + c.checking + c.writing + c.queued,
+    solvable: c.ready + c.unchecked,
+    total: slots.length - c.removed,
   };
+}
+
+/** The tiles in batch order with their counts (slotsOf's): `failed` counts
+ *  the places not written, `decide` the drafts waiting for a decision. */
+export function tilesOf(
+  batches: readonly SlotBatch[],
+  drafts: readonly SlotDraft[],
+  now = Date.now(),
+): { tiles: TileState[]; ready: number; coming: number; failed: number; unchecked: number; decide: number; removed: number } {
+  const slots = slotsOf(batches, drafts, now);
+  const c = slotCounts(slots);
+  return { tiles: slots.map((s) => s.state), ready: c.ready, coming: c.coming, failed: c.notwritten, unchecked: c.unchecked, decide: c.decide, removed: c.removed };
 }
 
 /** The live region's moments: the first ready question, each 25% step and

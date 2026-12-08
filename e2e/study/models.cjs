@@ -4,21 +4,21 @@
 // deterministic stand-ins (no real model, no paid call). In order
 // (design-models §12.3, scenarios 1-3, 7-8, 10-12):
 //   1. The owner, empty: "שלי"'s row; the tabs; C5 and the first card
-//      ("השוואה ראשונה מומלצת", the question check, Opus against Haiku, its
-//      price); "להתחיל" fills the new comparison (the kind chosen, Opus and
-//      Haiku ticked, "להריץ (עד $…)").
-//   2. The price: a past exam's read with Fable goes past the run's $1.50:
-//      C14 and the button disabled; a kind with no material says why (C55);
-//      offline: C57.
+//      ("השוואה ראשונה מומלצת", the question check, today's model against
+//      the kind's candidate, no price); "להתחיל" fills the new comparison
+//      (the kind chosen, both ticked, "להריץ" and no amount anywhere).
+//   2. Over the run's cap: a past exam's read with a dear model added:
+//      C14 in words and the button disabled; a kind with no material says
+//      why (C55); offline: C57.
 //   3. Running: one combined count and its bar; no label, no model's name,
 //      no time or cost on the page while it runs; leaving and opening it
-//      again shows it done (the server finished it); blind until "הצגת השמות
-//      והעלות" (the owner too), then the names, quality against price side
-//      by side, the link to the results; answers still waiting a minute
+//      again shows it done (the server finished it); blind until "הצגת
+//      השמות" (the owner too), then the names, quality against price side
+//      by side in words (never an amount), the link to the results; answers still waiting a minute
 //      later: the screen sends resume once; a timed-out answer: "לנסות שוב"
 //      once; "לעצור את ההשוואה" with its confirm.
-//   7. The results: a model per card, quality against the month's price,
-//      "בסיס קטן"; the recommendation at 20 checked items each (C34b),
+//   7. The results: a model per card, quality against the price in words
+//      ("בסיס להשוואה" on today's model), "בסיס קטן"; the recommendation at 20 checked items each (C34b),
 //      "להשתמש בו" → the route sheet's C36 → "מי כותב מה" shows "שונה ב-…";
 //      the sheet's "חזרה לברירת המחדל"; an expensive model asks again (C38b)
 //      and the summaries' line (C38).
@@ -86,6 +86,13 @@ const MODEL_NAMES = /Claude|Opus|Sonnet|Haiku|Fable/;
   };
   const shot = async (name, o = {}) => a11y.push(...(await snap(page, out, name, o)));
   const ops = (action) => L.calls.filter((c) => c.fn === `op lab ${action}`);
+  // The new comparison is ready once its material is read and nothing blocks: its button, "להריץ", turns on.
+  const ready = async (ms = 10000) => {
+    await page.waitForFunction(() => {
+      const b = document.querySelector(".ph-foot .a-btn.primary");
+      return b && !b.disabled && b.textContent.trim() === "להריץ";
+    }, null, { timeout: ms });
+  };
   const noSideScroll = async (name) => {
     const size = page.viewportSize();
     for (const scheme of ["light", "dark"]) {
@@ -118,17 +125,18 @@ const MODEL_NAMES = /Claude|Opus|Sonnet|Haiku|Fable/;
       /* ── 1. The owner, empty ── */
       await open("שוהם", "/?v=me");
       await page.getByRole("link", { name: /השוואת מודלים/ }).waitFor({ timeout: 10000 });
-      expect(true, "שלי: the owner's row השוואת מודלים · איזה מודל כותב כל דבר, ובכמה");
+      await has("איזה מודל כותב כל דבר");
+      expect(!(await body()).includes("ובכמה"), "שלי: the owner's row השוואת מודלים · איזה מודל כותב כל דבר (no ״ובכמה״)");
       await page.getByRole("link", { name: /השוואת מודלים/ }).click();
       await page.getByRole("tablist", { name: "השוואת מודלים" }).waitFor({ timeout: 10000 });
       for (const t of ["השוואות", "תוצאות", "מי כותב מה"]) expect((await page.getByRole("tab", { name: t }).count()) === 1, `the owner's tab ${t}`);
-      await has("השוואות החודש: $0 מתוך $3.30 · עוד 3 היום");
+      await has("השוואות החודש: 0% מהתקציב · עוד 3 היום");
       expect((await page.getByRole("progressbar").count()) >= 1, "the month's line with its bar (C4)");
       await has("עוד אין השוואות. השוואה שולחת את אותו חומר לכמה מודלים");
       await has("השוואה ראשונה מומלצת");
       await has("הבדיקה של השאלות · 10 שאלות מהבנק");
-      await has("Claude Opus 5.5 מול Claude Haiku 5.5 · עד $0.03");
-      expect(true, "C5 and the first card: the question check, Opus against Haiku, up to $0.03");
+      const first = norm(await page.locator(".md-first").innerText());
+      expect(first.includes(" מול ") && !/\$/.test(first), `C5 and the first card: the question check, today's model against the kind's candidate, no price (${first})`);
       await shot("models-home-empty");
       await page.getByRole("link", { name: "להתחיל" }).click();
       await page.getByRole("radio", { name: "הבדיקה של השאלות" }).waitFor({ timeout: 10000 });
@@ -137,9 +145,9 @@ const MODEL_NAMES = /Claude|Opus|Sonnet|Haiku|Fable/;
       expect(await page.getByRole("checkbox", { name: /Claude Opus 5\.5/ }).isChecked(), "Opus ticked (today's model)");
       expect(await page.getByRole("checkbox", { name: /Claude Haiku 5\.5/ }).isChecked(), "Haiku ticked (the kind's candidate, OD11)");
       expect(!(await page.getByRole("checkbox", { name: /Mythos/ }).count()), "Mythos is never offered");
-      await has("להריץ (עד $0.03)");
-      await has("עד $0.03");
-      expect(ops("price").length >= 2 && ops("run").length === 0, "the price is asked of the op, nothing run");
+      await ready();
+      expect(!/\$/.test(await body()), "the new comparison: ״להריץ״, and no amount anywhere (no worst case a model, none on the button)");
+      expect(ops("price").length >= 2 && ops("run").length === 0, "the material and its worst case are asked of the op, nothing run");
       await shot("models-new", { primary: ".ph-foot .a-btn.primary" });
       await noSideScroll("models-new");
 
@@ -149,16 +157,16 @@ const MODEL_NAMES = /Claude|Opus|Sonnet|Haiku|Fable/;
       await has("מועד א׳ בדוי · עמודים 1-4");
       expect(await page.getByRole("checkbox", { name: /Claude Sonnet 5\.5/ }).isChecked(), "a past exam's read: Sonnet is the candidate");
       await page.getByRole("checkbox", { name: /Claude Fable 5\.2/ }).check();
-      await has("ההשוואה הזו עלולה לעלות $1.75, יותר מ-$1.50. אפשר להוריד מודל או לבחור חומר קצר יותר.");
+      await has("ההשוואה הזו עלולה לעלות יותר מהמותר להשוואה אחת. אפשר להוריד מודל או לבחור חומר קצר יותר.");
       expect(await page.locator(".ph-foot .a-btn.primary").isDisabled(), "over the run's cap: C14 and the button disabled");
       await shot("models-new-cap", { primary: ".ph-foot .a-btn.primary" });
       await page.getByRole("checkbox", { name: /Claude Fable 5\.2/ }).uncheck();
-      await has("להריץ (עד $0.75)");
+      await ready();
       await page.getByRole("radio", { name: "קריאת דף תרגילים" }).click();
       await has("אין עדיין דף תרגילים שנבדק");
       expect(await page.locator(".ph-foot .a-btn.primary").isDisabled(), "a kind with no material says why (C55)");
       await page.getByRole("radio", { name: "הבדיקה של השאלות" }).click();
-      await has("להריץ (עד $0.03)");
+      await ready();
       await context.setOffline(true);
       await has("צריך חיבור כדי להריץ השוואה.");
       expect(await page.locator(".ph-foot .a-btn.primary").isDisabled(), "offline: C57 and the button disabled");
@@ -196,10 +204,12 @@ const MODEL_NAMES = /Claude|Opus|Sonnet|Haiku|Fable/;
       const cols = await page.locator(".md-answers").evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length);
       expect(cols === 2, "from 768 px the answers sit in 2 columns");
       await page.setViewportSize(PHONE);
-      await page.getByRole("button", { name: "הצגת השמות והעלות" }).click();
+      await page.getByRole("button", { name: "הצגת השמות", exact: true }).click();
       await has("Claude Haiku 5.5");
       await has("איכות מול מחיר בהשוואה הזו");
       await has("זול פי");
+      await has("בסיס להשוואה");
+      expect(!/\$\d/.test(await body()), "after the names: the price in words against today's model, never an amount");
       await has("לתוצאות של ״הבדיקה של השאלות״");
       expect(L.seen.some((s) => s.run_id === run1 && s.user_id === OWNER), "the reveal is the owner's own (study_lab_reveal)");
       await shot("models-revealed");
@@ -209,7 +219,7 @@ const MODEL_NAMES = /Claude|Opus|Sonnet|Haiku|Fable/;
       L.stall = true;
       L.backdate = 120000;
       await page.goto(mock.base + "/?v=models&x=new&k=solver");
-      await has("להריץ (עד $0.03)");
+      await ready();
       await page.locator(".ph-foot .a-btn.primary").click();
       await page.waitForURL(/[?&]r=/, { timeout: 10000 });
       const run2 = new URL(page.url()).searchParams.get("r");
@@ -240,13 +250,13 @@ const MODEL_NAMES = /Claude|Opus|Sonnet|Haiku|Fable/;
       L.runsToday = 0;
       L.pace = 20000;
       await page.goto(mock.base + "/?v=models&x=new&k=solver");
-      await has("להריץ (עד $0.03)");
+      await ready();
       await page.locator(".ph-foot .a-btn.primary").click();
       await page.waitForURL(/[?&]r=/, { timeout: 10000 });
       await page.getByRole("button", { name: "לעצור את ההשוואה" }).click();
       const dlg = page.getByRole("dialog", { name: "לעצור את ההשוואה" });
       await dlg.waitFor({ timeout: 5000 });
-      await has("תשובות שעוד נכתבות ייעצרו, והעלות עד עכשיו תיספר בתקציב.");
+      await has("תשובות שעוד נכתבות ייעצרו.");
       a11y.push(...(await snap(page, out, "models-cancel-sheet")));
       await dlg.getByRole("button", { name: "לעצור" }).click();
       await has("ההשוואה נעצרה.");
@@ -261,7 +271,8 @@ const MODEL_NAMES = /Claude|Opus|Sonnet|Haiku|Fable/;
       await page.locator(".md-model").first().waitFor({ timeout: 10000 });
       expect((await page.locator(".md-model").count()) === 2, "a card per model");
       await has("איכות");
-      await has("בחודש");
+      await has("בסיס להשוואה");
+      expect(!/\$\d|בחודש/.test(await body()), "the results: the price in words against today's model, no amount and no month");
       await has("Claude Haiku 5.5 זול פי");
       await has("והתאים למפתח ב-100% מתוך 30 שאלות (המודל הנוכחי: 100%).");
       await has("מדגם קטן");
@@ -271,8 +282,10 @@ const MODEL_NAMES = /Claude|Opus|Sonnet|Haiku|Fable/;
       await page.locator(".md-rec").getByRole("button", { name: "להשתמש בו ל״הבדיקה של השאלות״" }).click();
       const sheet = page.getByRole("dialog", { name: "מי כותב ״הבדיקה של השאלות״" });
       await sheet.waitFor({ timeout: 5000 });
-      await has("״הבדיקה של השאלות״: מעכשיו ב-Claude Haiku 5.5. לפי 30 הימים האחרונים: בערך");
-      await has("במקום $2.70. אפשר לחזור לברירת המחדל מכאן בכל רגע.");
+      await has("אפשר לחזור לברירת המחדל מכאן בכל רגע.");
+      const say = norm(await sheet.locator(".md-say").innerText());
+      expect(say.startsWith("״הבדיקה של השאלות״: מעכשיו ב-") && !/\$|בחודש|30 הימים/.test(say), `the route sheet: the new model, no price (${say})`);
+      expect(!/\$/.test(norm(await sheet.innerText())) && (await sheet.locator(".md-radio-rel", { hasText: "זול פי" }).count()) >= 1, "each choice in words against today's model, never an amount");
       a11y.push(...(await snap(page, out, "models-route-sheet")));
       await sheet.getByRole("button", { name: "להחליף", exact: true }).click();
       await has("המודל של ״הבדיקה של השאלות״ הוחלף.");

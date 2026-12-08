@@ -557,7 +557,7 @@ function ProposalView({
         ) : null}
         {p.state === "pending" && slides.length && !check ? (
           <button className="a-btn ghost" disabled={Boolean(busy)} onClick={() => void checkIt()}>
-            {busy === "check" ? "בודקים מול השקף…" : "לבדוק מול השקף · כ-$0.01"}
+            {busy === "check" ? "בודקים מול השקף…" : "לבדוק מול השקף"}
           </button>
         ) : null}
       </div>

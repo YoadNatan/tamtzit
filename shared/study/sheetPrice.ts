@@ -207,7 +207,7 @@ export function solveUnitWorstUsd(reader: "exam" | "sheet", model: string, promp
   return Math.ceil(usd * 100000) / 100000;
 }
 
-/** "להעתיק גם N שאלות פתוחות · כ-$…" (OD15): the pages of the read units that
+/** "להעתיק גם N שאלות פתוחות" (OD15, its price never shown): the pages of the read units that
  *  skipped them read again for their open questions, and those solved. The
  *  usual price and the worst case (the pages' units at all of max_tokens;
  *  every skipped question solved, at most 8 a page). */

@@ -26,7 +26,7 @@
 //      "צדקתי" (an open mark, never an answer row: OD8); the round's score
 //      leaves the open item out.
 //   6. Open-add on a past exam read by the exam reader: "להעתיק גם 2 שאלות
-//      פתוחות · כ-$…" (dry for the price), the exam stays ready while its open
+//      פתוחות" (a dry run first, no price shown), the exam stays ready while its open
 //      and numeric items are copied.
 //   7. The budget pause (D23): "נעצר: נגמר התקציב החודשי.", "להמשיך" refused
 //      while the line is spent, then "לסיים בלי תשובות מוצעות".
@@ -176,7 +176,7 @@ const DESK = { width: 1440, height: 900 };
       await page.locator('input[type=file][accept="application/pdf,.pdf,image/*"]').setInputFiles(files.answersPdf);
       await page.getByRole("list", { name: "קובץ התשובות, לפי הסדר" }).waitFor({ timeout: 60000 });
       const label = norm(await page.locator(".ph-foot .a-btn.primary").innerText());
-      expect(/^להעלות ולהעתיק · כ-\$\d+\.\d\d$/.test(label), `the sheet reader's price on the button: ${label}`);
+      expect(label === "להעלות ולהעתיק", `the sheet reader's button, no price: ${label}`);
       await page.locator(".ph-foot .a-btn.primary").click();
       await page.waitForURL(/v=exams&e=/, { timeout: 90000 });
       const EID = new URL(page.url()).searchParams.get("e");
@@ -405,7 +405,7 @@ const DESK = { width: 1440, height: 900 };
       const addBtn = page.locator(".ss-openadd");
       await addBtn.waitFor({ timeout: 15000 });
       const addText = norm(await addBtn.innerText());
-      expect(/^להעתיק גם 2 שאלות פתוחות · כ-\$\d+\.\d\d$/.test(addText) && calls("op exam_read").some((c) => c.body.action === "open_add" && c.body.dry === true), `the price first (dry): ${addText}`);
+      expect(addText === "להעתיק גם 2 שאלות פתוחות" && calls("op exam_read").some((c) => c.body.action === "open_add" && c.body.dry === true), `the dry run first, then the button without a price: ${addText}`);
       await shot("forms-openadd");
       await addBtn.click();
       await page.locator(".ss-extra").waitFor({ timeout: 10000 });

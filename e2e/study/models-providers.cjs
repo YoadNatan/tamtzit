@@ -190,7 +190,7 @@ const MODEL_NAMES = /Claude|Opus|Sonnet|Haiku|Fable|GPT|Gemini|DeepSeek|Qwen|Kim
     expect(!names.includes("Gemini"), "practice: Gemini not offered (scope text; practice sends pictures)");
     expect(norm(await group("GPT-6.2 Sol").locator("summary").innerText()).includes("מחיר לא נבדק"), "an unverified price is said once, on its provider's group: מחיר לא נבדק");
     expect(!norm(await page.locator(".md-new label", { hasText: "GPT-6.2 Sol" }).innerText()).includes("מחיר לא נבדק"), "not on every row");
-    expect(norm(await page.locator(".md-new label", { hasText: "GPT-6.2 Sol" }).innerText()).includes("עד $"), "a model's worst case reads עד $…");
+    expect(!/\$/.test(norm(await page.locator(".md-new label", { hasText: "GPT-6.2 Sol" }).innerText())), "a model's row shows no price (amounts are only in ״שלי״)");
     await page.goto(mock.base + "/?v=models&x=new&k=points");
     names = await offeredNames();
     expect(names.includes("Gemini 3.8 Flash") && names.includes("GPT-6.2 Sol"), "points: both providers offered (text kinds)");

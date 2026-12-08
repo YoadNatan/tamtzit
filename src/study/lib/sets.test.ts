@@ -15,8 +15,10 @@ let shelfGroups: typeof import("./sets").shelfGroups;
 let toRow: typeof import("./sets").toRow;
 let entriesOf: typeof import("./sets").entriesOf;
 let mostLecture: typeof import("./sets").mostLecture;
+let resultsOf: typeof import("./sets").resultsOf;
+let setMistakeIds: typeof import("./sets").setMistakeIds;
 before(async () => {
-  ({ avgOutOf, bandKey, entriesOf, isPaused, mostLecture, PAUSE_MS, setWhen, shelfGroups, toRow } = await import("./sets"));
+  ({ avgOutOf, bandKey, entriesOf, isPaused, mostLecture, PAUSE_MS, resultsOf, setMistakeIds, setWhen, shelfGroups, toRow } = await import("./sets"));
 });
 
 /* Practice sets, slice B (docs/study/sets.md): the pure rules of the set
@@ -161,3 +163,20 @@ test("the mistakes' lecture: the one holding most of the round, the first on a t
   assert.equal(mostLecture([]), null);
 });
 
+test("a ready set's results: the latest answer per question; its mistakes in the set's order", () => {
+  const latest = new Map([
+    ["q1", { correct: true }],
+    ["q2", { correct: false }],
+    ["q4", { correct: false }],
+  ]);
+  assert.deepEqual(resultsOf(["q1", "q2", "q3", "q4"], latest), { q1: "right", q2: "wrong", q3: "none", q4: "wrong" });
+  const items = [
+    { question_id: "q4", pos: 4 },
+    { question_id: "q1", pos: 1 },
+    { question_id: "q2", pos: 2 },
+    { question_id: "q3", pos: 3 },
+  ];
+  assert.deepEqual(setMistakeIds(items, latest), ["q2", "q4"]);
+  assert.deepEqual(setMistakeIds(items, new Map([["q2", { correct: true }]])), [], "answered right since: no longer a mistake");
+  assert.deepEqual(setMistakeIds([], latest), []);
+});

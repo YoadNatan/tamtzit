@@ -552,8 +552,8 @@ test("each new screen's mini-guide rings only its own screen, and a button it na
   // The words the members will see first.
   const words = (r: Route) => screenGuide(r, f)!.steps.map((s) => s.say).join(" ");
   assert.ok(/בחינם/.test(words({ v: "course", c: ID })) && /במכסה היומית/.test(words({ v: "course", c: ID })), "the course page: what is free, what counts");
-  assert.ok(/תקציב/.test(words({ v: "exams", isNew: true, c: ID })), "the exam upload: its cost");
-  assert.ok(/אחרי שבוחרים/.test(words({ v: "exams", isNew: true, c: ID })), "the price is on the button only once a file is picked");
+  assert.ok(!/מחיר|עולה|[$]/.test(words({ v: "exams", isNew: true, c: ID })), "the exam upload: no price (the group's amounts show only in ״שלי״)");
+  assert.ok(/״להעלות ולהעתיק את השאלות״/.test(words({ v: "exams", isNew: true, c: ID })), "the button it rings, by its words");
   assert.ok(/לכל מי שבקבוצה בנפרד/.test(words({ v: "exams", isNew: true, c: ID })), "3 exams a day is each member's own limit");
   assert.ok(/בתקציב החודשי/.test(words({ v: "course", c: ID })) && /בתקציב החודשי/.test(words({ v: "ask", c: ID })), "a course question counts in the budget too");
   const review = screenGuide({ v: "exams", e: ID, c: ID }, f)!.steps;
@@ -911,11 +911,9 @@ test("the after walk: the card, then the free round and its bets; or the one tap
   for (const s of walkOf("after", f, { ...FULL, afterFree: true })!.steps) assert.deepEqual(allowed(s.go, f), { route: s.go });
 });
 
-test("the one tap's STOP says what it creates, with the price on the button or without one", () => {
-  assert.equal(MAKE_STOP_LINE(0.2), "כאן נוצרות 5 שאלות חדשות, כ-$0.20 מהתקציב של הקבוצה, והן נשמרות לכולם.");
-  assert.equal(MAKE_STOP_LINE(1), "כאן נוצרות 5 שאלות חדשות, כ-$1 מהתקציב של הקבוצה, והן נשמרות לכולם.");
-  assert.equal(MAKE_STOP_LINE(null), "כאן נוצרות 5 שאלות חדשות מהתקציב של הקבוצה, והן נשמרות לכולם.");
-  assert.equal(MAKE_STOP_LINE(0), MAKE_STOP_LINE(null), "no price read from the button: none said");
+test("the one tap's STOP says what it creates, never its price", () => {
+  assert.equal(MAKE_STOP_LINE, "כאן נוצרות 5 שאלות חדשות מהתקציב של הקבוצה, והן נשמרות לכולם.");
+  assert.doesNotMatch(MAKE_STOP_LINE, /[$₪]/);
   assert.ok(STOP_SELECTORS.includes(".pf-after .pf-one" as never));
   for (const line of Object.values(STOP_LINE)) assert.ok(line.startsWith("לחיצה כאן"), line);
 });

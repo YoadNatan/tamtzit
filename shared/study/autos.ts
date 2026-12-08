@@ -2,7 +2,8 @@
  * docs/study/review.md) ──
  *
  * The screen under ״שלי״ lists, in three sections, everything the app does
- * by itself, with what it costs and its limit. Slice 2 fills ״אישי״: the
+ * by itself, with whose budget it uses (never an amount: the group's
+ * amounts show only in ״שלי״) and its limit. Slice 2 fills ״אישי״: the
  * review switch (the member's own, section D 2), the practice tips (kept on
  * the device, tipsStore) and the key facts of each summary (a switch only
  * the group's opener flips, in SQL; shown only). Later slices add rows here
@@ -72,7 +73,7 @@ export const AUTOS: readonly AutoRow[] = [
     on: () => true,
     name: "עובדות מרכזיות מכל סיכום",
     what: "מסמנים את העובדות המרכזיות בכל סיכום חדש, פעם אחת לכל הקבוצה.",
-    cost: "בערך רבע דולר להרצאה",
+    cost: "מהתקציב החודשי של הקבוצה",
     cap: "ממשיכים עד התקרה החודשית, יחד עם הסיכום.",
     note: "את זה מפעילים ומכבים רק מי שפתחו את הקבוצה.",
     control: "readonly",

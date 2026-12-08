@@ -143,16 +143,7 @@
   gap: var(--sp-3);
 }
 .u-cost .line {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--sp-4);
-}
-.u-cost .line b {
-  font-variant-numeric: tabular-nums;
-}
-.u-cost .total {
-  padding-top: var(--sp-3);
-  border-top: 1.5px solid var(--line);
+  margin: 0;
 }
 .u-cost .a-callout {
   margin: 0;

@@ -25,7 +25,6 @@ const LINES = [
   C.previewFree(1),
   C.previewDaily(1),
   C.previewDaily(2),
-  C.makeBig("$1.10"),
   C.makeOpen("שוהם", 6, 10),
   C.makeRecent("אתמול", 10, "נועה"),
   C.genTitle("משתנים"),
@@ -45,7 +44,32 @@ const LINES = [
   C.makeRecent("12.11", 1, ""),
   C.setFail("set not reading"),
   C.setFail("attempt finished"),
-  C.genTileLabel(4, "coming"),
+  C.genOfTotal(14, 3),
+  C.genOfTotal(1, 0),
+  C.mapOf(4, 14),
+  C.mapQueue(2, 3),
+  C.mapChip(C.SETS.map.chip.ready, 9),
+  C.mapHead(4, "מקרה קליני", "שקף 6"),
+  C.mapSlides(4, 6),
+  C.needsDecide(3),
+  C.needsDecide(1),
+  C.needsDecideWhy(2, 1),
+  C.needsDecideWhy(0, 3),
+  C.needsNotWritten(3),
+  C.needsPart("Thiazides"),
+  C.notWrittenRetry("Thiazides"),
+  C.basedOn(6, "Loop diuretics"),
+  C.mistakesHead(3),
+  C.mistakesHead(1),
+  C.checkAdvice(null),
+  C.checkAdvice({ unseen: true, ambiguous: false }),
+  C.checkAdvice({ unseen: false, ambiguous: true }),
+  C.checkAdvice({ unseen: false, ambiguous: false }),
+  C.rewordNote({ unseen: false, ambiguous: true, why: "גם ג׳ נכונה [ש' 3]." }),
+  C.resultLabel(3, "wrong", true),
+  C.resultLabel(1, "right", false),
+  C.resultLabel(2, "none", false),
+  C.askAbout({ vignette: "", question: "באיזה מקטע פועל פורוסמיד?", options: ["א", "ב"] }, "ב"),
   C.genAddReady(2),
   C.genAdded(1),
   C.genResumeMine("משתנים"),
@@ -58,8 +82,11 @@ const LINES = [
   C.statsNames(["נועה", "עומר"]),
   C.todayRow(2),
   C.lectureSets(3),
-  C.mistakesNew("$0.40"),
 ];
+
+test("no price in any of the sets' words: the group's amounts show only in ״שלי״", () => {
+  for (const line of LINES) assert.doesNotMatch(line, /[$₪]/, line);
+});
 
 test("no second person, no gendered verb, no model's name, never 'נקודות'", () => {
   assert.ok(LINES.length > 100);
@@ -90,10 +117,8 @@ test("the design's strings, pinned", () => {
   assert.equal(C.SETS.gen.styleFail, "הדוגמה לא נקראה, אז השאלות נכתבות בסגנון הרגיל.");
   assert.equal(C.SETS.gen.keepOpen, "הסט נכתב כל עוד האפליקציה פתוחה במכשיר הזה. אם סוגרים אותה, הכתיבה נעצרת, ואפשר להמשיך כשחוזרים.");
   assert.equal(C.SETS.gen.offline, "אין חיבור. מה שכבר נטען נשאר כאן.");
-  assert.equal(C.SETS.gen.resumeCost, "העלות נרשמת על מי שממשיכים");
   assert.equal(C.makeGo(10), "ליצור 10 שאלות");
   assert.equal(C.makeGo(1), "ליצור שאלה אחת");
-  assert.equal(C.about("$0.40"), "כ-$0.40");
   assert.equal(C.previewCover(89), "אחרי הסט: 89% מההרצאה מכוסה בבנק");
   assert.equal(C.previewDaily(1), "אפשר ליצור עוד סט אחד היום");
   assert.equal(C.previewDaily(2), "אפשר ליצור עוד 2 סטים היום");
@@ -106,7 +131,6 @@ test("the design's strings, pinned", () => {
   assert.equal(C.genStart(6), "להתחיל לפתור (6)");
   assert.equal(C.genFailed(3), "3 שאלות לא יצאו");
   assert.equal(C.genBudgetStop(4), "הסט נעצר כי התקציב נגמר · 4 שאלות מוכנות");
-  assert.equal(C.genTileLabel(4, "coming"), "שאלה 4: בדרך");
   assert.equal(C.slideWord(12), "שקף 12");
   assert.equal(C.setLinkText(10, "U"), "סט תרגול בתמצית · 10 שאלות U", "no title, no lecture");
   assert.equal(C.statsSolvers(1), "פותרים: 1");
@@ -125,6 +149,54 @@ test("the design's strings, pinned", () => {
   assert.equal(C.SETS.make.custom, "מספר אחר (עד 40)");
   assert.equal(C.setFail("set not found"), "הסט לא נמצא. אולי נמחק.");
   assert.equal(C.lectureSets(3), "סטים על ההרצאה (3)");
-  assert.equal(C.mistakesNew("$0.40"), "שאלות חדשות על הטעויות · כ-$0.40");
+  assert.equal(C.SETS.entryMistakesNew, "שאלות חדשות על הטעויות");
+  assert.equal(C.SETS.make.big, "זה סט גדול, והוא משתמש ביותר מהתקציב החודשי של הקבוצה.");
   assert.equal(C.SETS.me.names, C.SETS.stats.optin, "the same words in שלי as at the round's end");
+});
+
+test("the set's map and its sheet: counts, the queue, the needs card, the source line", () => {
+  assert.equal(C.genOfTotal(14, 3), "מתוך 14 שאלות בסט · 3 לא נכתבו");
+  assert.equal(C.genOfTotal(14, 1), "מתוך 14 שאלות בסט · אחת לא נכתבה");
+  assert.equal(C.genOfTotal(10, 0), "מתוך 10 שאלות בסט");
+  assert.equal(C.mapOf(4, 14), "שאלה 4 מתוך 14");
+  assert.equal(C.mapQueue(1, 3), "מחכה להחלטה · 1 מתוך 3");
+  assert.equal(C.mapChip("מוכנות", 9), "מוכנות 9");
+  assert.equal(C.mapHead(4, "מקרה קליני", null, "שקף 6"), "שאלה 4 · מקרה קליני · שקף 6");
+  assert.equal(C.mapSlides(4, 6), "שקפים 4-6");
+  assert.equal(C.mapSlides(4, 4), "שקף 4");
+  assert.equal(C.mapSlides(null, null), "");
+  assert.equal(C.needsDecide(3), "3 שאלות מחכות להחלטה");
+  assert.equal(C.needsDecideWhy(2, 1), "ב-2 הבדיקה ענתה אחרת, ואחת לא נבדקה.");
+  assert.equal(C.needsDecideWhy(1, 2), "באחת הבדיקה ענתה אחרת, ו-2 לא נבדקו.", "a hyphen between ו and a number");
+  assert.equal(C.needsDecideWhy(1, 0), "באחת הבדיקה ענתה אחרת.");
+  assert.equal(C.needsDecideWhy(0, 2), "2 לא נבדקו.");
+  assert.equal(C.needsNotWritten(3), "3 שאלות לא נכתבו");
+  assert.equal(C.needsPart("Thiazides"), "החלק ״Thiazides״. הכתיבה נעצרה באמצע.");
+  assert.equal(C.basedOn(6, "Loop diuretics"), "מבוסס על שקף 6 · Loop diuretics");
+  assert.equal(C.basedOn(6, ""), "מבוסס על שקף 6");
+  assert.equal(C.mistakesHead(3), "3 שאלות עם טעות");
+  assert.equal(C.SETS.map.chip.wrong, "טעויות", "never 'טעיתי' (second person)");
+  assert.equal(C.resultLabel(3, "wrong", true), "שאלה 3: טעות, קשה לקבוצה");
+});
+
+test("the reword note from what the check found: the fix, then its sentence without tags, at most 200", () => {
+  assert.equal(C.rewordNote(null), "");
+  assert.equal(C.rewordNote({ unseen: false, ambiguous: true, why: "גם ג׳ נכונה: **הזרוע העולה** היא חלק מהלולאה [ש' 3]." }), "שתהיה רק תשובה נכונה אחת. גם ג׳ נכונה: הזרוע העולה היא חלק מהלולאה.");
+  assert.equal(C.rewordNote({ unseen: true, ambiguous: false, why: "" }), "שהשאלה תעמוד בפני עצמה, בלי להפנות לשקף, לטבלה או לאיור.");
+  assert.equal(C.rewordNote({ unseen: false, ambiguous: false, why: "לפי [שקף 12] התשובה היא ב׳." }), "שהתשובה במפתח תהיה היחידה שנכונה לפי השקפים. לפי התשובה היא ב׳.");
+  const long = C.rewordNote({ unseen: false, ambiguous: false, why: "א".repeat(400) });
+  assert.equal(long.length, 200);
+  assert.ok(long.endsWith("…"));
+  assert.match(C.checkAdvice({ unseen: false, ambiguous: true }), /^מה כדאי: .*תשובה נכונה אחת\.$/);
+});
+
+test("the question as the first message of לשאול: at most 500 letters, the key only once answered", () => {
+  const q = { vignette: "מטופל בן 62.", question: "**איזה** שינוי צפוי?", options: ["היפרקלמיה", "היפוקלמיה"] };
+  assert.equal(C.askAbout(q, null), "אפשר להסביר את השאלה הזו? ״מטופל בן 62. איזה שינוי צפוי?״ א. היפרקלמיה ב. היפוקלמיה");
+  assert.equal(C.askAbout(q, "ב"), "אפשר להסביר את השאלה הזו? ״מטופל בן 62. איזה שינוי צפוי?״ א. היפרקלמיה ב. היפוקלמיה התשובה הנכונה: ב.");
+  const big = C.askAbout({ vignette: "ו".repeat(900), question: "?", options: ["x".repeat(60), "y".repeat(60)] }, "א");
+  assert.ok(big.length <= 500, String(big.length));
+  assert.ok(big.endsWith("התשובה הנכונה: א."));
+  const huge = C.askAbout({ vignette: "", question: "ש".repeat(100), options: Array.from({ length: 6 }, () => "z".repeat(100)) }, "א");
+  assert.ok(huge.length <= 500, String(huge.length));
 });

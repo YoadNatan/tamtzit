@@ -24,7 +24,7 @@ import "../styles/review.css";
  * The rows show at once; the review switch waits for its read, which goes
  * out with health's together. */
 
-const INTRO = "כאן כל מה שקורה בלי לחיצה: מה זה עושה, כמה זה עולה ומתי זה נעצר.";
+const INTRO = "כאן כל מה שקורה בלי לחיצה: מה זה עושה ומתי זה נעצר.";
 const STOPPED = "הרצאות שלא חוזרים עליהן";
 const SWITCH_ID = "rv-review-switch";
 const codeOf = (e: unknown) => (e instanceof Error ? e.message : String(e ?? ""));

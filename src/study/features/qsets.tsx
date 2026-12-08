@@ -10,7 +10,7 @@ import type { Ctx, ScreenProps } from "./types";
  * own chunk, and bring their words (lib/setsCopy.ts), their planning
  * (lib/make.ts) and their styles (styles/sets.css). Package Q's slot
  * (features/practice.tsx) routes to them while flags.make is on:
- *   ?v=practice&x=new[&l=…][&from=m]   "סט חדש": one screen, the price on its button
+ *   ?v=practice&x=new[&l=…][&from=m]   "סט חדש": one screen, no price on its button
  *   ?v=practice&l=…&x=bank&r=…         "סט בהכנה": the set being written, then "להתחיל לפתור"
  * Without the flag the same routes are practice 2.0's (PracticeCreate,
  * PracticeBank), kept one release (OD22). The lecture page's row after

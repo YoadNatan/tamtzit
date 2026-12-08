@@ -372,12 +372,12 @@ test("courses (sources.md, phase 1): help says what the course page does, with e
   assert.ok(!alone.includes("לתרגל") && !alone.includes("לשאול"), "without practice and ask, neither is promised");
 });
 
-test("past exams (sources.md, phase 2): help's row names where things are, what they cost and who sees a change", () => {
+test("past exams (sources.md, phase 2): help's row names where things are, the day's limit and who sees a change, never a price", () => {
   const row = (names: string[]) => helpRows(flagSet(names), W, ALL_ENDS).find((r) => r.title === "מבחנים קודמים")?.text ?? "";
   assert.equal(row(R12), "", "EXAMS without COURSES: no past exams (flags.ts), no row");
   const text = row(S2);
-  for (const words of ["״מבחנים קודמים״ ←", "״לבדיקה״", "״רק הטעויות״", "בתקציב החודשי", "לכל הקבוצה", "״סימולציה״"]) assert.ok(text.includes(words), words);
-  for (const bad of ["מישהו", "השרת"]) assert.ok(!text.includes(bad), bad);
+  for (const words of ["״מבחנים קודמים״ ←", "״לבדיקה״", "״רק הטעויות״", "עד 3 מבחנים ביום", "לכל הקבוצה", "״סימולציה״"]) assert.ok(text.includes(words), words);
+  for (const bad of ["מישהו", "השרת", "המחיר", "$"]) assert.ok(!text.includes(bad), bad);
 });
 
 test("the personal code's row: after the account's place, only when the server offers codes, in its words", () => {

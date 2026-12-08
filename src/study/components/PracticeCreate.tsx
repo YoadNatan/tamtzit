@@ -16,7 +16,6 @@ import {
   readPoints,
   readStyle,
   saveChoices,
-  usd,
   watchBank,
   writeRequest,
   type Choices,
@@ -80,8 +79,8 @@ function whyNot(style: Style, f: PartFacts): string {
  *
  * ?v=practice&l=<lecture>&x=example: an example question pasted or
  * photographed, read back ("ככה השאלות ייכתבו: …", action "style"), an
- * optional focus line, and the cost before anything is written ("24 שאלות
- * · כמו במבחן · כ-$0.60"). "ליצור N שאלות" makes the request (action
+ * optional focus line, and what will be written ("24 שאלות · כמו במבחן",
+ * no price). "ליצור N שאלות" makes the request (action
  * "create"), starts writing its batches from this phone (rounds.ts: the
  * writing goes on outside the screen) and opens הבנק נבנה.
  *
@@ -599,15 +598,13 @@ function SetupScreen({ route, ctx }: ScreenProps<"practice">) {
 
       <StickyActions>
         {never || stale || reading || stopped ? (
-          // The points come first: reading them is this screen's action (its cost on the button);
+          // The points come first: reading them is this screen's action;
           // when they are read the same screen opens on the counts.
           <button type="button" className="a-btn primary wide" disabled={reading || plan.points.stale.length === 0 || (writing && never)} onClick={() => void read()}>
             {reading ? (
               "קוראים את הנקודות…"
             ) : (
-              <span>
-                {stopped || failed.length ? "לנסות שוב" : never ? "לקרוא את הנקודות" : "לקרוא שוב את הנקודות"} · כ-<bdi dir="ltr">{usd(plan.estimate.readUsd)}</bdi>
-              </span>
+              <span>{stopped || failed.length ? "לנסות שוב" : never ? "לקרוא את הנקודות" : "לקרוא שוב את הנקודות"}</span>
             )}
           </button>
         ) : (
@@ -711,7 +708,6 @@ function ExampleScreen({ route, ctx }: ScreenProps<"practice">) {
     );
   }
   const n = plan.plan.total;
-  const total = plan.estimate.totalUsd || plan.estimate.questionsUsd;
   const spent = plan.spent;
   const stop = spent.groupUsd !== null && spent.groupUsd >= spent.capUsd * spent.share;
   const mineStop = spent.mineUsd !== null && spent.memberShare !== null && spent.mineUsd >= spent.capUsd * spent.memberShare;
@@ -767,13 +763,7 @@ function ExampleScreen({ route, ctx }: ScreenProps<"practice">) {
             {image ? "לצלם שוב" : "או לצלם"}
           </button>
           <button type="button" className="a-btn pc-read" disabled={!hasExample || styleBusy || Boolean(choices.style)} onClick={() => void readExample()}>
-            {styleBusy ? "קוראים…" : (
-              <>
-                <span>
-                  לקרוא את הסגנון · כ-<bdi dir="ltr">{usd(plan.estimate.styleUsd)}</bdi>
-                </span>
-              </>
-            )}
+            {styleBusy ? "קוראים…" : <span>לקרוא את הסגנון</span>}
           </button>
         </div>
         <input ref={file} type="file" accept="image/jpeg,image/png,image/webp,image/gif" capture="environment" hidden onChange={(e) => void pickImage(e.target.files?.[0])} />
@@ -812,21 +802,11 @@ function ExampleScreen({ route, ctx }: ScreenProps<"practice">) {
         }}
       />
 
-      <section className="a-card flat pc-cost" aria-label="מה זה עולה">
-        <div className="a-row between">
-          <b className="a-small">
-            {n} שאלות · {DIFFICULTY_HE[choices.difficulty]}
-          </b>
-          <span className="a-chip">
-            <span>כ-<bdi dir="ltr">{usd(total)}</bdi></span>
-          </span>
-        </div>
+      <section className="a-card flat pc-cost" aria-label="מה ייכתב">
+        <b className="a-small">
+          {n} שאלות · {DIFFICULTY_HE[choices.difficulty]}
+        </b>
         <p className="a-small a-muted">כל שאלה נפתרת שוב בלי המפתח לפני שהיא נכנסת לבנק. השאלות נשמרות לכל הקבוצה.</p>
-        {spent.groupUsd !== null ? (
-          <p className="a-small a-muted">
-            נוצלו החודש <bdi dir="ltr">{usd(spent.groupUsd)}</bdi> מתוך <bdi dir="ltr">{usd(spent.capUsd)}</bdi>.
-          </p>
-        ) : null}
       </section>
       {stop || mineStop || createError ? (
         <>

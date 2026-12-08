@@ -37,14 +37,14 @@ import {
 import { listQuestionsByIds, myMistakes, practiceOverview } from "../lib/practice";
 import { askPlanInputs, createRequest, markMade, openOnLecture, writeRequest, type OpenOnLecture } from "../lib/practice2";
 import { forgetPracticeStep, isPausedBlock, myPracticeStep, onePreview, pausedMark, previewMinutes } from "../lib/practiceFirst";
-import { sizeHead, sizeTime } from "../lib/practiceFirstCopy";
+import { sizeLine } from "../lib/practiceFirstCopy";
 import { setWhen } from "../lib/sets";
 import { readTips } from "../lib/tipsStore";
 import { makeGo, makeOpen, makeRecent, previewDaily, previewFree, setFail, SETS } from "../lib/setsCopy";
 import "../styles/sets.css";
 import FailCode from "./FailCode";
 import { Icon } from "./Icon";
-import { BigSetSheet, LectureSheet, PreviewCard, Price, SizeSeg, TypeChips } from "./MakeParts";
+import { BigSetSheet, LectureSheet, PreviewCard, SizeSeg, TypeChips } from "./MakeParts";
 import type { Job } from "./MakeProgress";
 import { BackLink, Head, Loading, RouteLink, StickyActions } from "./Shell";
 
@@ -53,8 +53,8 @@ import { BackLink, Head, Loading, RouteLink, StickyActions } from "./Shell";
  * ?v=practice&x=new[&l=<lecture>][&from=m]: two decisions before paying,
  * which lecture (the route's, else the last one the member read) and how
  * many (5 · 10 · 20, 10 by default, the device's last size), and the
- * preview: the types, the bank's coverage after the set, and the price on
- * the button. Everything else waits closed under "עוד אפשרויות". The preview
+ * preview: the types and the bank's coverage after the set; no price (amounts
+ * are only in "שלי"). Everything else waits closed under "עוד אפשרויות". The preview
  * is computed on the phone from one free "plan" with its inputs (asked on
  * open and when the lecture changes, D13), so a size or a type costs no call.
  * "ליצור" creates the request and opens "סט בהכנה" (x=bank&r=); when the
@@ -484,9 +484,7 @@ export default function MakeScreen({ route, ctx }: ScreenProps<"practice">) {
     ) : (
       <button type="button" className={`a-btn primary wide mk-go mk-go-${where}`} data-go="1" disabled={!ready} onClick={() => void create()}>
         {label ?? (
-          <span>
-            {makeGo(preview!.total)} · <Price dollars={preview!.usd.total} />
-          </span>
+          <span>{makeGo(preview!.total)}</span>
         )}
       </button>
     );
@@ -535,11 +533,9 @@ export default function MakeScreen({ route, ctx }: ScreenProps<"practice">) {
               {SETS.make.keys}
             </p>
             {flags.practiceFirst && preview ? (
-              // Practice first (slice 1): the size's price and its time to solve.
-              <p className="a-small a-muted mk-size-est">
-                {sizeHead(preview.total)}
-                <Price dollars={preview.usd.total} />
-                {sizeTime(previewMinutes(preview))}
+              // Practice first (slice 1): the size and its time to solve; the price only in data-usd, never shown (as on the card after reading).
+              <p className="a-small a-muted mk-size-est" data-usd={preview.usd.total}>
+                {sizeLine(preview.total, previewMinutes(preview))}
               </p>
             ) : null}
           </div>
@@ -740,7 +736,7 @@ export default function MakeScreen({ route, ctx }: ScreenProps<"practice">) {
           }}
         />
       ) : null}
-      {sheet === "big" && preview ? <BigSetSheet dollars={preview.usd.total} onClose={() => setSheet(null)} onGo={() => void create(true, forced === lectureId)} /> : null}
+      {sheet === "big" && preview ? <BigSetSheet onClose={() => setSheet(null)} onGo={() => void create(true, forced === lectureId)} /> : null}
     </main>
   );
 }

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { ALL_MODELS, DEFAULT_MODEL, MODELS, modelInfo, ROUTE_KEYS } from "../../../shared/study/models";
-import { keyedLines, KNOWN_KEYS, MC, ROUTE_NAMES, routeName, usd } from "./modelsCopy";
+import { keyedLines, KNOWN_KEYS, MC, ROUTE_NAMES, routeName } from "./modelsCopy";
 import { MODELS_HELP, providersLine } from "./helpCopy";
 import {
   PROVIDERS,
@@ -92,21 +92,21 @@ test("the screens' words: impersonal, the feature's one name, the owner as COPY.
   assert.equal(MC.todoRow(2), "השוואות לדירוג · 2 מחכות");
   assert.equal(MC.todoRow(1), "השוואות לדירוג · אחת מחכה");
   assert.equal(MC.ready(2, 3), "2 מתוך 3 תשובות מוכנות");
-  assert.equal(MC.runButton("$0.04"), "להריץ (עד $0.04)");
+  assert.equal(MC.runGo, "להריץ");
+  // No amount on the models screens: amounts are only in "שלי" (docs/study/COPY.md); the providers' key sheets keep OD18's prepaid limit.
+  const priced = lines.filter((l) => /[$₪]/.test(l));
+  assert.deepEqual(priced.sort(), [MC.keyLimit.openai, MC.keyLimit.openrouter].sort(), priced.join(" | "));
 });
 
-test("usd(): cents from 10 cents, tenths of a cent below, never a long fraction", () => {
-  assert.equal(usd(1.5), "$1.50");
-  assert.equal(usd(0.84), "$0.84");
-  assert.equal(usd(0.06), "$0.06");
-  assert.equal(usd(0.0071), "$0.007");
-  // Left to right in an isolate, so inside a bdi or a Hebrew line it never reads "≈$0.001-פחות מ".
-  assert.equal(usd(0.0004), "\u2066<$0.001\u2069");
-  assert.ok(!/[\u0590-\u05ff]/.test(usd(0.0004)), "no Hebrew inside the amount");
-  assert.equal(usd(0), "$0");
-  assert.equal(usd(null), "$0");
+test("times(): one decimal under 10, whole above; a price against the model in use is words, never an amount", () => {
   assert.equal(times(4.27), "4.3");
   assert.equal(times(38.6), "39");
+  assert.equal(MC.cheaper(times(3)), "זול פי 3");
+  assert.equal(MC.dearer(times(2.04)), "יקר פי 2");
+  assert.equal(MC.samePrice, "בערך אותו מחיר");
+  assert.equal(MC.expensive("X", "2"), "X יקר בערך פי 2 מהמודל הנוכחי. להחליף בכל זאת?");
+  assert.equal(MC.nextPrice("1.2.2027", "X", "1.5", true), "מ-1.2.2027 המחיר של X עולה פי 1.5.");
+  assert.equal(MC.routeSay("נקודות", "X"), "״נקודות״: מעכשיו ב-X. אפשר לחזור לברירת המחדל מכאן בכל רגע.");
 });
 
 test("a new comparison offers Claude's models but Mythos, the newest four first; today's model and the kind's candidate preselected", () => {
@@ -334,7 +334,8 @@ test("copy the reviews pinned: the route sheet points to help's last line; scope
   assert.equal(MC.otherProvider("נקודות", "OpenAI"), "החומר של ״נקודות״ יישלח ל-OpenAI במקום ל-Anthropic, והקבוצה תראה את זה ב״עזרה״, בשורה האחרונה.");
   assert.ok(!MC.otherProvider("x", "y").includes("פרטיות"), "help's section פרטיות is gone (19 Nov 2026)");
   assert.ok(MC.scopeTextSub.startsWith("טקסט מההרצאות בלבד") && !MC.scopeTextSub.includes("כרטיסיות"), "cards read members' corrections: not under text");
-  assert.equal(MC.budget("$0.84", "$3.30", 0), "השוואות החודש: $0.84 מתוך $3.30 · אין עוד היום");
-  assert.ok(MC.blind.endsWith("אחרי ״הצגת השמות והעלות״."));
-  assert.equal(MC.upTo("$0.06"), "עד $0.06");
+  assert.equal(MC.budget(25, 0), "השוואות החודש: 25% מהתקציב · אין עוד היום");
+  assert.equal(MC.budgetAria(25), "נוצלו 25% מהתקציב להשוואות החודש");
+  assert.ok(MC.blind.endsWith("אחרי ״הצגת השמות״.") && !MC.blind.includes("העלות"));
+  assert.equal(MC.reveal, "הצגת השמות");
 });

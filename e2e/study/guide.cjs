@@ -785,7 +785,7 @@ const SMALL = { width: 360, height: 640 };
         check("the batch's ?: never ״יצירת סיכום״, says what each file becomes", !/יצירת סיכום/.test(all("many") + all("manyLib")) && /בשם של הקובץ/.test(all("many")) && /הקורס שאליו/.test(all("manyLib")), `${all("many")} || ${all("manyLib")}`);
         if (flags.exams) {
           // ExamUpload's three steps, or (VITE_STUDY_SHEETS, a page picked) SheetUpload's five: the zone, the pages, the kind, the answers, the button.
-          check("the exam upload's ?: its cost, nothing about where the exam goes", /תקציב/.test(all("upload")) && !/לאן|נשמר|לא יוצא|פרטיות/.test(all("upload")) && said[COURSE_SCREENS.upload].length === (flags.sheets ? 5 : 3), all("upload"));
+          check("the exam upload's ?: its limit (or its pages and time), no price, nothing about where the exam goes", /עד 3 מבחנים ביום|כמה עמודים וכמה זמן/.test(all("upload")) && !/\$|המחיר/.test(all("upload")) && !/לאן|נשמר|לא יוצא|פרטיות/.test(all("upload")) && said[COURSE_SCREENS.upload].length === (flags.sheets ? 5 : 3), all("upload"));
           const rv = said[COURSE_SCREENS.review];
           // With the sheet reader's forms (VITE_STUDY_SHEETS_FORMS) two steps follow the mark's: ״לתקן טקסט״ (its change
           // is the whole group's too) and adding a question that was not copied.

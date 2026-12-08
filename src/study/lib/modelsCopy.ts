@@ -99,16 +99,6 @@ const OPUS = iso("Claude Opus 5.5");
 /** A kind's one name; the key itself for a key this build does not name. */
 export const routeName = (key: string): string => ROUTE_NAMES[key] ?? key;
 
-/** Dollars as the screens show them: cents from $0.10, a tenth of a cent below, "פחות מ-$0.001" below that. */
-export function usd(x: number | null | undefined): string {
-  const v = Number(x);
-  if (!Number.isFinite(v) || v <= 0) return "$0";
-  // Left to right inside any line, bdi or not: "<$0.001" in an isolate (never "≈$0.001-פחות מ").
-  if (v < 0.001) return "\u2066<$0.001\u2069";
-  if (v < 0.1) return `$${v.toFixed(v < 0.01 ? 3 : 2)}`;
-  return `$${v.toFixed(2)}`;
-}
-
 /** An answer-key kind's answer in words, one line an item (the run's
  *  "להציג את התשובה"): the question check's choice per question, a
  *  correction check's verdict and reason, a reader's numbered questions.
@@ -152,21 +142,21 @@ export function keyedLines(route: string, text: string): string[] {
 export const MC = {
   // שלי (C1, C2)
   ownerRow: "השוואת מודלים",
-  ownerSub: "איזה מודל כותב כל דבר, ובכמה",
+  ownerSub: "איזה מודל כותב כל דבר",
   todoRow: (n: number) => `השוואות לדירוג · ${n === 1 ? "אחת מחכה" : `${n} מחכות`}`,
   todoSub: "לדרג תשובות בלי לדעת מי כתב",
   // Tabs and the budget line (C3, C4)
   title: "השוואת מודלים",
   tabs: { runs: "השוואות", board: "תוצאות", routes: "מי כותב מה" },
   tabsLabel: "השוואת מודלים",
-  budget: (spent: string, line: string, left: number) => `השוואות החודש: ${spent} מתוך ${line} · ${left === 0 ? "אין עוד היום" : left === 1 ? "עוד אחת היום" : `עוד ${left} היום`}`,
-  budgetAria: (spent: string, line: string) => `נוצלו ${spent} מתוך ${line} להשוואות החודש`,
+  // A share of the month's line, never an amount: amounts are only in "שלי" (docs/study/COPY.md).
+  budget: (pct: number, left: number) => `השוואות החודש: ${pct}% מהתקציב · ${left === 0 ? "אין עוד היום" : left === 1 ? "עוד אחת היום" : `עוד ${left} היום`}`,
+  budgetAria: (pct: number) => `נוצלו ${pct}% מהתקציב להשוואות החודש`,
   // The owner's home (C5, C6, C50)
   empty: "עוד אין השוואות. השוואה שולחת את אותו חומר לכמה מודלים ומציגה את התשובות בלי שמות, כדי לדרג אותן בלי לדעת מי כתב.",
   newRun: "השוואה חדשה",
   firstTitle: "השוואה ראשונה מומלצת",
   vs: "מול",
-  firstUpTo: (x: string) => `עד ${x}`,
   start: "להתחיל",
   toResults: "לתוצאות",
   runModels: (n: number) => `${n} מודלים`,
@@ -197,12 +187,10 @@ export const MC = {
   otherProviders: "אפשר להוסיף ספקים נוספים ב״מי כותב מה״.",
   pickTwo: "צריך לבחור לפחות 2 מודלים.",
   pickMax: "אפשר לבחור עד 4 מודלים.",
-  runButton: (x: string) => `להריץ (עד ${x})`,
-  left: (x: string) => `נשארו ${x} להשוואות החודש`,
-  overCap: (x: string, y: string) => `ההשוואה הזו עלולה לעלות ${x}, יותר מ-${y}. אפשר להוריד מודל או לבחור חומר קצר יותר.`,
-  overLine: (x: string) => `נשארו ${x} להשוואות החודש, פחות ממה שההשוואה הזו עלולה לעלות. אפשר להוריד מודל.`,
+  runGo: "להריץ",
+  overLine: "מה שנשאר בתקציב ההשוואות של החודש לא מספיק להשוואה הזו. אפשר להוריד מודל.",
   dailyDone: (n: number) => `היום כבר היו ${n} השוואות. אפשר שוב מחר.`,
-  pricing: "בודקים את החומר והמחיר…",
+  pricing: "בודקים את החומר…",
   noMaterial: {
     solver: "אין עדיין שאלות בבנק עם מפתח",
     fix_check: "אין עדיין תיקון שהוחלט",
@@ -226,9 +214,6 @@ export const MC = {
   more: "עוד אפשרויות",
   aiTitle: "גם ציון של AI",
   aiText: "מודל נוסף בודק כל תשובה. הציון שלו מסומן ״ציון AI״ ונשמר בנפרד מהדירוג של הקבוצה.",
-  aiPrice: (x: string) => `עוד עד ${x}`,
-  priceNote: "״עד״ הוא המחיר הגבוה ביותר של כל מודל על החומר הזה. בפועל לרוב פחות.",
-  upTo: (x: string) => `עד ${x}`,
   starting: "מתחילים…",
   // A run (C20, C21, C22, C47, C48, C53)
   material: "החומר",
@@ -243,15 +228,15 @@ export const MC = {
   leave: "אפשר לצאת מהמסך: ההשוואה ממשיכה גם בלי הטלפון.",
   status: { done: "מוכנה", truncated: "נקטעה באמצע", refused: "המודל סירב", timeout: "לא הספיקה בזמן", error: "משהו השתבש", waiting: "לא התחילה", running: "נכתבת" } as Record<string, string>,
   notStarted: "לא התחילה",
-  blind: "התשובות בלי שמות. השמות, הזמן והעלות יופיעו אחרי ״הצגת השמות והעלות״.",
-  blindRated: "התשובות בלי שמות. השמות, הזמן והעלות יופיעו אחרי הדירוג.",
+  blind: "התשובות בלי שמות. השמות והזמן יופיעו אחרי ״הצגת השמות״.",
+  blindRated: "התשובות בלי שמות. השמות והזמן יופיעו אחרי הדירוג.",
   answer: (l: string) => `תשובה ${l}`,
   showText: "להציג את התשובה",
   hideText: "להסתיר את התשובה",
-  reveal: "הצגת השמות והעלות",
+  reveal: "הצגת השמות",
   revealNote: "אחרי שמציגים את השמות, התוצאות נכנסות ל״תוצאות״. בסוג הזה אין דירוג של הקבוצה, אז רק הבדיקה מול המפתח קובעת.",
   cancel: "לעצור את ההשוואה",
-  cancelConfirm: "תשובות שעוד נכתבות ייעצרו, והעלות עד עכשיו תיספר בתקציב.",
+  cancelConfirm: "תשובות שעוד נכתבות ייעצרו.",
   cancelYes: "לעצור",
   cancelNo: "ביטול",
   cancelled: "ההשוואה נעצרה.",
@@ -345,14 +330,16 @@ export const MC = {
   // After the reveal (C30, C30b, C31)
   seconds: (s: number) => `${s} שניות`,
   tokens: (n: number) => `${n.toLocaleString("en")} טוקנים`,
-  perMonth: (x: string) => `בחודש בקצב הנוכחי: בערך ${x}`,
   toBoard: (name: string) => `לתוצאות של ״${name}״`,
   rough: "הערכה גסה",
   side: "איכות מול מחיר בהשוואה הזו",
   quality: "איכות",
   price: "מחיר",
+  // Against the model in use, never an amount (docs/study/COPY.md: amounts only in "שלי").
   cheaper: (k: string) => `זול פי ${k}`,
   dearer: (k: string) => `יקר פי ${k}`,
+  samePrice: "בערך אותו מחיר",
+  priceBase: "בסיס להשוואה",
   // Results (C32, C33, C34, C34b, C35, C52)
   boardKinds: "של איזה סוג?",
   boardLabel: "התוצאות לפי מודל",
@@ -364,8 +351,6 @@ export const MC = {
     match: "תאימות למפתח",
     falseRejects: "נפסלו בטעות",
     refusals: "סירובים",
-    perCall: "לתשובה",
-    perMonth: "בחודש",
     runs: "השוואות",
     flags: "טעויות שסומנו",
     speed: "זמן",
@@ -381,29 +366,21 @@ export const MC = {
   boardEmpty: (name: string) => `עוד אין השוואות של ״${name}״.`,
   boardEmptyNew: (name: string) => `השוואה חדשה של ״${name}״`,
   boardHidden: "תוצאות של השוואה נכנסות לכאן אחרי שמציגים בה את השמות.",
- last30: (name: string, x: string) => `(״${name}״: ${x} ב-30 הימים האחרונים)`,
-  monthNote: "״בחודש״: כמה הסוג הזה היה עולה ב-30 הימים האחרונים אם כולו היה נכתב במודל הזה, כולל הרצות חוזרות אחרי סירוב.",
   // מי כותב מה (C36-C41, C59)
   routesLead: `כל סוג עבודה נכתב במודל אחד. מה שלא שונה נכתב ב-${OPUS}.`,
   inside: "בדיקות ופעולות פנימיות",
   chipDefault: "ברירת מחדל",
   chipChanged: (d: string) => `שונה ב-${d}`,
-  month: (x: string) => `${x} בחודש`,
-  perMonthShort: "בחודש",
   sheetTitle: (name: string) => `מי כותב ״${name}״`,
-  sheetLead: "המחיר לחודש לפי 30 הימים האחרונים.",
-  routeSay: (name: string, model: string, now: string, before: string) =>
-    `״${name}״: מעכשיו ב-${model}. לפי 30 הימים האחרונים: בערך ${now} בחודש במקום ${before}. אפשר לחזור לברירת המחדל מכאן בכל רגע.`,
-  routeNoUse: (name: string, model: string) => `״${name}״: מעכשיו ב-${model}. ב-30 הימים האחרונים לא נכתב כאן כלום, אז אין עדיין מחיר לחודש. אפשר לחזור לברירת המחדל מכאן בכל רגע.`,
-  nextPrice: (date: string, model: string, x: string) => `מ-${date} המחיר של ${model} עולה: בערך ${x} בחודש.`,
+  routeSay: (name: string, model: string) => `״${name}״: מעכשיו ב-${model}. אפשר לחזור לברירת המחדל מכאן בכל רגע.`,
+  nextPrice: (date: string, model: string, k: string, up: boolean) => `מ-${date} המחיר של ${model} ${up ? "עולה" : "יורד"} פי ${k}.`,
   summaries: "הרצאות שנכתבות עכשיו ימשיכו במודל הקודם עד שהכתיבה תסתיים.",
-  expensive: (model: string, k: string, x: string) => `${model} יקר בערך פי ${k} מהמודל הנוכחי: בערך ${x} בחודש. להחליף בכל זאת?`,
+  expensive: (model: string, k: string) => `${model} יקר בערך פי ${k} מהמודל הנוכחי. להחליף בכל זאת?`,
   change: "להחליף",
   changeAnyway: "להחליף בכל זאת",
   back: "לחזור לברירת המחדל",
   backSay: (name: string) => `״${name}״: שוב ב-${OPUS}.`,
   changed: (name: string) => `המודל של ״${name}״ הוחלף.`,
-  noBoard: "בלי השוואות של הסוג הזה המחיר הוא הערכה גסה, לפי מחירי המודלים בלבד.",
   sheetNo: "ביטול",
   otherProvider: (name: string, p: string) => `החומר של ״${name}״ יישלח ל-${p} במקום ל-Anthropic, והקבוצה תראה את זה ב״עזרה״, בשורה האחרונה.`,
   // Providers (C41, C42, C42b)

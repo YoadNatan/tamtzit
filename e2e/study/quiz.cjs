@@ -572,10 +572,10 @@ const ITEMS = [
       const aiC = aiBefore();
       const { page: shoham2 } = await phone("שוהם", `/?v=quiz&new=1&l=${L2}`);
       await see(shoham2, "ליצור שאלות ולפתוח את המבחן");
-      // The estimate comes with the month's spending (its own read), a moment after the button.
-      await see(shoham2, "נוצלו החודש", 8000).catch(() => undefined);
+      // What will be written comes a moment after the button (its own read); never a price or the month's spending.
+      await see(shoham2, "השאלות נשמרות לכל הקבוצה", 8000).catch(() => undefined);
       const cText = await textOf(shoham2);
-      check("UX-5 a lecture without questions offers \"ליצור שאלות ולפתוח את המבחן\" with practice's estimate", cText.includes("אין עדיין שאלות") && /עלות משוערת: כ-\$\d+\.\d\d מהתקציב החודשי של הקבוצה\./.test(cText) && cText.includes("נוצלו החודש $12.40 מתוך $33."), cText.slice(-500));
+      check("UX-5 a lecture without questions offers \"ליצור שאלות ולפתוח את המבחן\" with what will be written, no price", cText.includes("אין עדיין שאלות") && /כ-\d+ שאלות אמריקאיות ומקרים קליניים/.test(cText) && !/\$|עלות|נוצלו החודש/.test(cText), cText.slice(-500));
       a11y.push(...(await snap(shoham2, out, "quiz-12-write", { primary: PRIMARY })));
       await shoham2.locator(PRIMARY, { hasText: "ליצור שאלות ולפתוח את המבחן" }).click();
       await see(shoham2, "מחכים להתחלה");

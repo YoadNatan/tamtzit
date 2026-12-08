@@ -15,7 +15,7 @@
 //      a slide without one points to the lecture's first.
 //   4. A trap on ¶1.3 (?v=trap&l=&at=1.3): the paragraph quoted, the slide
 //      chips from its tags; a lead-in without "?" is caught before any call;
-//      "לבדוק מול השקפים · כ-$0.03" → "בודקים מול השקפים…" → "המלכודת נכנסה
+//      "לבדוק מול השקפים" (no price) → "בודקים מול השקפים…" → "המלכודת נכנסה
 //      לבנק של כולם…"; one reservation; in the bank with no author and no
 //      created_by; the meter "שאלה אחת שלך בבנק".
 //   5. A second trap the check rejects: the problem and "לתקן"; fixed, the
@@ -237,7 +237,7 @@ const norm = (s) => s.replace(/\s+/g, " ").trim();
       await s.getByLabel("מקרה (לא חובה)").fill("גבר בן 60 עם בצקת ריאות.");
       await s.evaluate(() => window.scrollTo(0, 0));
       await shot(s, "e-06-trap-form");
-      const check = s.getByRole("button", { name: /^לבדוק מול השקפים · כ-\s?\$0\.03$/ });
+      const check = s.getByRole("button", { name: "לבדוק מול השקפים", exact: true });
       await check.click();
       await s.getByText("צריך לכתוב שאלה שלמה, שמסתיימת בסימן שאלה.").waitFor({ timeout: 5000 });
       expect(E.drafts.length === 0 && E.reserved === 0, "a lead-in without \"?\" is caught before any call");

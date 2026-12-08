@@ -5,7 +5,7 @@
 // mocks/similar.cjs. In order:
 //   1. Help's "מבחנים ותרגילים" says how similar questions are made and checked.
 //   2. "לתרגל כמו בדף", a wrong answer to item 1: "עוד שאלות כמוה" opens the
-//      bottom sheet "שאלות כמו שאלה 1" with "ליצור 2 כמוה · כ-$…" (the op's
+//      bottom sheet "שאלות כמו שאלה 1" with "ליצור 2 כמוה" (no price; the op's
 //      plan, nothing reserved); the start says make: true; the run goes on
 //      while practising; one of the two is dropped by the check ("נוצרה שאלה
 //      אחת · אחת לא עברה בדיקה", the polite line); "לתרגל עכשיו" asks the
@@ -18,7 +18,7 @@
 //   4. Refusals in the row's words: the similar line (402 similar_cap), the
 //      daily taps (429), an item with 6 twins (no "עוד שאלות כמוה", only its
 //      twins), the switch off (no offer at all).
-//   5. The end of the sheet's round: "שאלות דומות לכל הדף · כ-$…", one for each
+//   5. The end of the sheet's round: "שאלות דומות לכל הדף" (no price), one for each
 //      question without one; started, then "נוצרו N שאלות דומות · לפתור" to
 //      the sheet's practice set (L's set page, kind sheet, its author line);
 //      on "סטים של הקבוצה"; the requester's similar_ready and the group's
@@ -192,7 +192,7 @@ const DESK = { width: 1440, height: 900 };
       const dialog = page.getByRole("dialog", { name: "שאלות כמו שאלה 1" });
       await dialog.waitFor({ timeout: 5000 });
       const make = norm(await dialog.locator(".sim-make").innerText());
-      expect(/^ליצור 2 כמוה · כ-\$0\.\d0$/.test(make) && norm(await dialog.innerText()).includes("אותו נושא ואותה רמה, מקרה חדש."), `the sheet: ${make}`);
+      expect(make === "ליצור 2 כמוה" && norm(await dialog.innerText()).includes("אותו נושא ואותה רמה, מקרה חדש.") && !/\$/.test(norm(await dialog.innerText())), `the sheet, no price: ${make}`);
       await shot("similar-sheet", { primary: ".sim-make" });
       await noSideScroll("similar-sheet");
       await dialog.locator(".sim-make").click();
@@ -291,7 +291,7 @@ const DESK = { width: 1440, height: 900 };
       await offer.waitFor({ timeout: 10000 });
       const planned = S.plan(EID, null, "sheet");
       const label = norm(await offer.innerText());
-      expect(/^שאלות דומות לכל הדף · כ-\$\d+\.\d\d$/.test(label), `the end of the round: ${label}`);
+      expect(label === "שאלות דומות לכל הדף", `the end of the round, no price: ${label}`);
       expect(
         norm(await page.locator(".sim-sheet-offer").innerText()).includes(
           planned.items.length === 1

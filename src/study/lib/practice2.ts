@@ -183,13 +183,28 @@ export type Request = {
   created_at: string;
 };
 export type DraftRow = Draft & { lease_until: string | null };
-export type RequestBatch = { id: string; request_id: string; part_idx: number; seq: number; heading: string; wanted: number; made: number; status: "pending" | "writing" | "ready" | "failed"; error: string | null; attempts: number; updated_at: string };
+export type RequestBatch = {
+  id: string;
+  request_id: string;
+  part_idx: number;
+  seq: number;
+  heading: string;
+  /** The part's slides ("מפת הסט": "שקפים 4-6"). */
+  slide_from?: number | null;
+  slide_to?: number | null;
+  wanted: number;
+  made: number;
+  status: "pending" | "writing" | "ready" | "failed";
+  error: string | null;
+  attempts: number;
+  updated_at: string;
+};
 export type PartProgress = { part_idx: number; title: string; points: number; covered: number; wanted: number; made: number; kept: number; pending: number; checking: number; failed: number; open: boolean };
 
 const REQUEST_COLUMNS = "id, lecture_id, round, level, count, parts, styles, difficulty, focus, created_by, created_at";
 const QDRAFT_COLUMNS =
   "id, request_id, batch_id, lecture_id, part_idx, style, points, kind, difficulty, vignette, question, options, slides, topic, aspect, anchor, teaser, figure, option_tags, status, check_state, rewrites, replaces, question_id, lease_until, created_at, updated_at";
-const RBATCH_COLUMNS = "id, request_id, part_idx, seq, heading, wanted, made, status, error, attempts, updated_at";
+const RBATCH_COLUMNS = "id, request_id, part_idx, seq, heading, slide_from, slide_to, wanted, made, status, error, attempts, updated_at";
 /** With the question types (section Q at 3): a draft's form, what it draws and its staged case. */
 const QDRAFT_TYPES_COLUMNS = `${QDRAFT_COLUMNS}, form, layout, series, step`;
 
@@ -486,8 +501,3 @@ export function takeMade(requestId: string): boolean {
   }
 }
 
-/** "$0.60", "$1", "$12.40". */
-export function usd(dollars: number): string {
-  const cents = Math.round(dollars * 100);
-  return cents % 100 === 0 ? `$${cents / 100}` : `$${(cents / 100).toFixed(2)}`;
-}

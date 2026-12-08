@@ -21,6 +21,7 @@ import {
   staleDate,
   times,
   todoCount,
+  typicalCall,
   tooFew,
   type Board,
   type BoardModel,
@@ -28,7 +29,7 @@ import {
   type ModelsState,
   type Recommendation,
 } from "../lib/models";
-import { iso, MC, modelsFail, routeName, usd } from "../lib/modelsCopy";
+import { iso, MC, modelsFail, routeName } from "../lib/modelsCopy";
 import "../styles/models.css";
 import { RouteLink, Sheet } from "./Shell";
 
@@ -37,7 +38,9 @@ import { RouteLink, Sheet } from "./Shell";
  * the side-by-side bars of quality and price, a model's results card, the
  * route sheet of "מי כותב מה" and the providers' block. A lazy module
  * (tools/study-bundle.mjs, package Y): Me and the screens load it. Model
- * names are never translated and sit in <bdi dir="ltr">. */
+ * names are never translated and sit in <bdi dir="ltr">. A price is never
+ * an amount here: a share of the month's line, or words against the model
+ * in use (relPrice); amounts are only in "שלי" (docs/study/COPY.md). */
 
 /** A model's name, left to right inside the Hebrew line. */
 export const ModelName = ({ id }: { id: string }) => (
@@ -108,15 +111,15 @@ export function ModelsRows({ ctx }: { ctx: Ctx }) {
 
 /* ── The month's line ── */
 
-/** "השוואות החודש: $0.84 מתוך $3.30 · עוד 2 היום", with its bar. */
+/** "השוואות החודש: 25% מהתקציב · עוד 2 היום", with its bar: a share, never an amount. */
 export function BudgetLine({ state }: { state: ModelsState }) {
   const { spent_usd: spent, line_usd: line, runs_today: today, daily_runs: daily } = state.lab;
   const left = Math.max(0, daily - today);
   const pct = line > 0 ? Math.min(100, Math.round((spent / line) * 100)) : 0;
   return (
     <div className="md-budget">
-      <p className="a-small">{MC.budget(usd(spent), usd(line), left)}</p>
-      <div className="a-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-valuetext={MC.budgetAria(usd(spent), usd(line))}>
+      <p className="a-small">{MC.budget(pct, left)}</p>
+      <div className="a-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct} aria-valuetext={MC.budgetAria(pct)}>
         <i style={{ width: `${pct}%` }} />
       </div>
     </div>
@@ -181,7 +184,16 @@ export function ChecksLine({ route, checks, checkStatus }: { route: string; chec
 
 /* ── Quality against price, side by side ── */
 
-/** Two bars on one row: quality (of 100) and price (against the dearest shown), each with its figure. */
+/** A price against the model in use, in words: "זול פי 3", "יקר פי 2",
+ *  "בערך אותו מחיר" (within 20%, the recommendation's line). Never an
+ *  amount; "" when either side is unknown. */
+export function relPrice(price: number, base: number): string {
+  if (!(price > 0) || !(base > 0)) return "";
+  const k = base / price;
+  return k >= 1.2 ? MC.cheaper(times(k)) : k <= 1 / 1.2 ? MC.dearer(times(1 / k)) : MC.samePrice;
+}
+
+/** Two bars on one row: quality (of 100) with its figure, and price (against the dearest shown) in words against the model in use (relPrice). */
 export function QualityPrice({ quality, qualityText, price, priceText, max, small }: { quality: number | null; qualityText: string; price: number; priceText: string; max: number; small?: boolean }) {
   const q = quality === null ? 0 : Math.round(quality * 100);
   const p = max > 0 ? Math.max(3, Math.round((price / max) * 100)) : 0;
@@ -217,6 +229,10 @@ export function ModelCard({ m, route, board, max, onUse, noUse }: { m: BoardMode
   const p = projection({ key: route, model: m.model, today: board.today, usage: board.usage30, board: board.models });
   const qText = q === null ? "—" : keyed ? `${Math.round(q * 100)}% · ${MC.items(n)}` : `${((m.score ?? 0) as number).toFixed(1)}/5 · ${MC.runsN(n)}`;
   const monthly = board.usage30 ? p.usd : (m.mean_usd ?? 0);
+  // In words against the model in use: the month's projection when the kind ran in the last 30 days, else a call's mean.
+  const isNow = m.model === board.today;
+  const byMonth = Boolean(board.usage30) && p.base > 0;
+  const rel = isNow ? MC.priceBase : byMonth ? relPrice(p.usd, p.base) : relPrice(m.mean_usd ?? 0, board.models.find((x) => x.model === board.today)?.mean_usd ?? 0);
   return (
     <article className={`a-card md-model${m.today ? " today" : ""}`} aria-label={labelOf(m.model)}>
       <header className="a-row between">
@@ -229,15 +245,11 @@ export function ModelCard({ m, route, board, max, onUse, noUse }: { m: BoardMode
         quality={q}
         qualityText={qText}
         price={monthly}
-        priceText={board.usage30 ? `${usd(p.usd)} ${MC.col.perMonth}${p.rough ? ` · ${MC.rough}` : ""}` : `${usd(m.mean_usd)} ${MC.col.perCall}`}
+        priceText={rel ? `${rel}${byMonth && !isNow && p.rough ? ` · ${MC.rough}` : ""}` : "—"}
         max={max}
         small={tooFew(route, m)}
       />
       <dl className="md-facts a-small">
-        <div>
-          <dt>{MC.col.perCall}</dt>
-          <dd>{usd(m.mean_usd)}</dd>
-        </div>
         <div>
           <dt>{MC.col.refusals}</dt>
           <dd>{m.answers ? `${m.refused}/${m.answers}` : "—"}</dd>
@@ -344,10 +356,18 @@ export function RouteSheet({
   const proj = (id: string) => projection({ key: routeKey, model: id, today: current, usage: board?.usage30 ?? null, board: board?.models });
   const now = proj(current);
   const chosen = proj(pick);
+  // Each choice in words against today's model: the month's projection when the kind ran in the last 30 days, else a typical call's price (rough).
+  const rel = (id: string): { text: string; rough: boolean } => {
+    if (id === current) return { text: MC.priceBase, rough: false };
+    const p = proj(id);
+    return now.usd > 0 ? { text: relPrice(p.usd, now.usd), rough: p.rough } : { text: relPrice(typicalCall(id), typicalCall(current)), rough: true };
+  };
   const info = modelInfo(pick);
   const expensive = Boolean(info?.expensive) && pick !== current;
   const ratio = now.usd > 0 ? chosen.usd / now.usd : 0;
   const next = nextPrice(pick);
+  const nextK = next ? priceFactor(pick, next) : 1;
+  const nextTimes = times(nextK >= 1 ? nextK : 1 / nextK);
   const apply = async (model: string | null, confirmExpensive = false) => {
     setBusy(true);
     setError("");
@@ -371,11 +391,10 @@ export function RouteSheet({
   };
   return (
     <Sheet label={MC.sheetTitle(name)} head={<h2 className="a-h2">{MC.sheetTitle(name)}</h2>} onClose={onClose} className="md-sheet">
-      <p className="a-small a-muted">{MC.sheetLead}</p>
       <fieldset className="md-radios">
         <legend className="a-small">{MC.sheetTitle(name)}</legend>
         {shown.map((id) => {
-          const p = proj(id);
+          const r = rel(id);
           return (
             <label key={id} className={`a-li md-radio${id === pick ? " on" : ""}`}>
               <input type="radio" name="md-route" value={id} checked={id === pick} onChange={() => setPick(id)} />
@@ -384,15 +403,9 @@ export function RouteSheet({
                 {id === current ? <span className="a-chip ok">{MC.tagToday}</span> : null}
                 {modelInfo(id)?.expensive ? <span className="a-chip warn">{MC.tagExpensive}</span> : null}
               </span>
-              <span className="md-radio-usd a-small">
-                {board ? (
-                  <>
-                    <bdi dir="ltr">≈{usd(p.usd)}</bdi> {MC.perMonthShort}
-                  </>
-                ) : (
-                  "…"
-                )}
-                {board && p.rough ? <span className="a-muted"> · {MC.rough}</span> : null}
+              <span className="md-radio-rel a-small">
+                {board ? r.text : "…"}
+                {board && r.text && r.rough ? <span className="a-muted"> · {MC.rough}</span> : null}
               </span>
             </label>
           );
@@ -403,14 +416,13 @@ export function RouteSheet({
           {more ? MC.fewerModels : MC.moreModels(choices.length - first.length)}
         </button>
       ) : null}
-      {board && !board.models.length ? <p className="a-small a-muted">{MC.noBoard}</p> : null}
       {pick !== current ? (
         <div className="a-callout md-say" role="status">
-          <p>{now.base > 0 ? MC.routeSay(name, iso(labelOf(pick)), usd(chosen.usd), usd(now.usd)) : MC.routeNoUse(name, iso(labelOf(pick)))}</p>
-          {next ? <p className="a-small">{MC.nextPrice(next.split("-").reverse().join("."), iso(labelOf(pick)), usd(chosen.usd * priceFactor(pick, next)))}</p> : null}
+          <p>{MC.routeSay(name, iso(labelOf(pick)))}</p>
+          {next && nextTimes !== "1" ? <p className="a-small">{MC.nextPrice(next.split("-").reverse().join("."), iso(labelOf(pick)), nextTimes, nextK > 1)}</p> : null}
           {routeKey === "part" || routeKey === "outline" ? <p className="a-small">{MC.summaries}</p> : null}
           {modelInfo(pick)?.provider !== "anthropic" ? <p className="a-small">{MC.otherProvider(name, PROVIDERS.find((x) => x.id === modelInfo(pick)?.provider)?.name ?? "")}</p> : null}
-          {expensive ? <p className="a-small">{MC.expensive(iso(labelOf(pick)), times(ratio || 2), usd(chosen.usd))}</p> : null}
+          {expensive ? <p className="a-small">{MC.expensive(iso(labelOf(pick)), times(ratio || 2))}</p> : null}
         </div>
       ) : null}
       {error ? (

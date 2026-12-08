@@ -1,5 +1,4 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { groupSpent, health } from "../lib/api";
 import { flags } from "../lib/flags";
 import { matches } from "../lib/guide";
 import { helpRows, providersLine } from "../lib/helpCopy";
@@ -9,14 +8,11 @@ import { writingHelp } from "../features/writing";
 import type { Ctx } from "../features/types";
 import { Head } from "./Shell";
 
-/** "$12.40", and a cap of "$33" without cents. */
-const dollars = (n: number) => "$" + (Number.isInteger(n) ? String(n) : n.toFixed(2));
-
-/** Help's footer for members: "השימוש של הקבוצה החודש: $12.40 מתוך $33";
- *  with VITE_STUDY_MODELS, the line on the companies the material is sent to
- *  (OD21, informational), from section Y's study_models (none without Y). */
-export function HelpSpend({ ctx }: { ctx: Ctx }) {
-  const [line, setLine] = useState("");
+/** Help's footer for members: with VITE_STUDY_MODELS, the line on the
+ *  companies the material is sent to (OD21, informational), from section
+ *  Y's study_models (none without Y). No amounts: the group's monthly use
+ *  shows only in ״שלי״ (Me.tsx, ״התקציב החודשי״). */
+export function HelpFooter({ ctx }: { ctx: Ctx }) {
   const [sent, setSent] = useState("");
   useEffect(() => {
     if (!flags.models) return;
@@ -35,26 +31,7 @@ export function HelpSpend({ ctx }: { ctx: Ctx }) {
       alive = false;
     };
   }, [ctx.group.id]);
-  useEffect(() => {
-    let alive = true;
-    Promise.all([groupSpent(ctx.group.id), health()])
-      .then(([spent, h]) => {
-        if (!alive) return;
-        const cap = h?.budgetUsd;
-        setLine("השימוש של הקבוצה החודש: " + "$" + spent.toFixed(2) + (cap ? " מתוך " + dollars(cap) : ""));
-      })
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, [ctx.group.id]);
-  return line || sent ? (
-    <>
-      {line}
-      {line && sent ? <br /> : null}
-      {sent}
-    </>
-  ) : null;
+  return sent ? <>{sent}</> : null;
 }
 
 /* ── Help (spec §6.2: F renders) ──
@@ -66,7 +43,7 @@ const t = (s: string, k: string) => isolateLatin(s, k);
 type HelpProps = {
   /** The top bar's back arrow (help opens only inside the app, for members). */
   back: ReactNode;
-  /** The spend line ("השימוש של הקבוצה החודש: …"). */
+  /** The footer line (the companies the material is sent to, with VITE_STUDY_MODELS). */
   footer?: ReactNode;
   /** The guide's "איך עושים…?" for members (VITE_STUDY_GUIDE): its search also
    *  filters the rows below, which then come under "כל ההסברים" (`rows`: how

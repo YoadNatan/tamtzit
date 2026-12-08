@@ -19,8 +19,7 @@ import {
   otherExam,
   PF,
   readLine,
-  sizeHead,
-  sizeTime,
+  sizeLine,
 } from "./practiceFirstCopy";
 import { parseTips } from "./tipsStore";
 
@@ -50,14 +49,15 @@ test("the builders, at their edges", () => {
   assert.equal(noneGo(3), "הרצאות בלי שאלות · 3 ‹");
   assert.equal(noneLink, "הרצאות בלי שאלות ‹");
   assert.equal(dailyLine(5), "יצרת היום 5 סטים. אפשר ליצור עוד מחר.");
-  // ״סט חדש״'s line: the price (MakeParts' <Price>, ״כ-$0.20״) goes between the two.
-  assert.equal(`${sizeHead(5)}כ-$0.20${sizeTime(6)}`, "5 שאלות · כ-$0.20 · כ-6 דק׳");
+  // ״סט חדש״'s line: how many and about how long, never a price (amounts show only in ״שלי״).
+  assert.equal(sizeLine(5, 6), "5 שאלות · כ-6 דק׳");
+  assert.equal(sizeLine(1, 2), "שאלה אחת · כ-2 דק׳");
   assert.equal(PF.sheetWhy, BANK_WHY, "the sheet's why is help's sentence");
 });
 
 test("the voice: no ״!״, no ASCII quotes, no emoji, nothing gendered for the reader, buttons of 1 to 3 words", () => {
   const built = [
-    ...[1, 2, 7].flatMap((n) => [inDays(n), ago(n), free(n), doneToday(n), againGo(n), noneGo(n), dailyLine(n), sizeHead(n), sizeTime(n), cover(n)]),
+    ...[1, 2, 7].flatMap((n) => [inDays(n), ago(n), free(n), doneToday(n), againGo(n), noneGo(n), dailyLine(n), sizeLine(n, n + 1), cover(n)]),
     readLine("משתנים", 0),
     readLine("משתנים", 2),
     bankLine(0, 3),

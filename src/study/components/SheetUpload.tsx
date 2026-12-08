@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { courseKey } from "../../../shared/study/courseKey";
-import { examPriceUsd, priceText } from "../../../shared/study/examPrice";
+import { examPriceUsd } from "../../../shared/study/examPrice";
 import { SHEET_CONFIRM_USD, SHEET_KEY_MAX_PAGES, SHEET_MAX_PAGES, sheetMinutes, sheetReaderPriceUsd } from "../../../shared/study/sheetPrice";
 import { listLectures, type LectureRow } from "../lib/api";
 import { courseOverview, type CourseOverview } from "../lib/courses";
@@ -49,8 +49,9 @@ import { radioProps } from "../lib/radios";
  * The pages are tiles in order (moved, turned, removed); a photo too blurred
  * or too dark says so under them with "לצלם שוב"; a PDF whose page 1 looks
  * like a cover (a name or an ID to fill in) offers to leave it out. The
- * button carries the usual price, and under it the pages and the minutes; a
- * sheet above $3 asks once more. From 760 px wide the pages and the details
+ * button carries no price (amounts are only in "שלי"), and under it the
+ * pages and the minutes; a sheet above $3 at the usual price asks once more,
+ * in pages. From 760 px wide the pages and the details
  * are two columns. Then the pages are drawn (1,500 px), uploaded, signed and
  * handed over as a past exam's are, and the upload's own screen follows. */
 
@@ -952,7 +953,7 @@ export default function SheetUpload({ route, ctx }: ScreenProps<"exams">) {
       </fieldset>
       {confirm ? (
         <div className="a-callout warn sx-big" role="alertdialog" aria-label="הדף ארוך">
-          <span>{`הדף ארוך: ${pages} עמודים, ${priceText(price)}. להמשיך?`}</span>
+          <span>{`הדף ארוך: ${pages} עמודים. להמשיך?`}</span>
           <span className="a-row">
             <button ref={confirmRef} type="button" className="a-btn primary small" onClick={() => void upload(true)}>
               להמשיך
@@ -969,7 +970,7 @@ export default function SheetUpload({ route, ctx }: ScreenProps<"exams">) {
         </p>
       ) : null}
       <p className="a-small a-muted x-cost-note">
-        {`${sizeLine(pages + keyPages, span)}. המחיר נספר בתקציב החודשי של הקבוצה. אפשר להתחיל עד 3 העלאות ביום, לכל מי שבקבוצה בנפרד${writingHelp().serverWrites ? ", ואפשר לסגור את הטלפון אחרי שכל הדפים עלו." : "."}`}
+        {`${sizeLine(pages + keyPages, span)}. אפשר להתחיל עד 3 העלאות ביום, לכל מי שבקבוצה בנפרד${writingHelp().serverWrites ? ", ואפשר לסגור את הטלפון אחרי שכל הדפים עלו." : "."}`}
       </p>
     </section>
   ) : null;
@@ -1009,7 +1010,6 @@ export default function SheetUpload({ route, ctx }: ScreenProps<"exams">) {
             ) : (
               <>
                 <span>להעלות ולהעתיק</span>
-                {pages ? ` · ${priceText(price)}` : null}
               </>
             )}
           </button>

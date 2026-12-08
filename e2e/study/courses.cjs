@@ -272,8 +272,8 @@ const israelDay = (plus) => {
       expect(names.map((n) => Number(/\d+/.exec(n)[0])).join(",") === "1,2,3,4,5,6,7,8,9,10,11,12", `by name, numbers in order: ${names.map(norm).join(" | ")}`);
       expect(norm(await page.locator(".a-sec h2", { hasText: "נבחרו" }).innerText()) === "נבחרו 12 קבצים", "נבחרו 12 קבצים");
       const costText = norm(await page.locator(".u-cost").innerText());
-      expect(costText.includes("סיכומים ל-12 הרצאות") && costText.includes("נשארו החודש $1.50"), `the price card: ${costText}`);
-      expect(costText.includes("12 סיכומים יחכו לחודש הבא. ההרצאות עצמן עולות עכשיו, והסיכומים יתחילו מה-1 בחודש, כשפותחים את הספרייה בטלפון הזה."), "$1.50 is under what 3 parts reserve: every summary waits for next month (from the 1st, when the library opens on this phone)");
+      expect(costText.includes("לפני ההעלאה") && costText.includes("סיכומים ל-12 הרצאות, לכל הקבוצה") && !/\$/.test(costText), `the card before the upload, no price: ${costText}`);
+      expect(costText.includes("12 סיכומים יחכו לחודש הבא. ההרצאות עצמן עולות עכשיו, והסיכומים יתחילו מה-1 בחודש, כשפותחים את הספרייה בטלפון הזה."), "what is left of the month is under what 3 parts reserve: every summary waits for next month (from the 1st, when the library opens on this phone)");
       expect((await page.locator(".u-row", { hasText: "הסיכום יחכה לחודש הבא" }).count()) === 12, "their rows say so");
       expect(!norm(await page.locator(".u-row").first().innerText()).includes("PowerPoint"), "a row says its slides, not its format (PDF only)");
       const queued0 = queues();

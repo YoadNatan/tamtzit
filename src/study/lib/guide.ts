@@ -454,7 +454,7 @@ export type WalkStep = {
   select?: string;
   /** A control seen by the whole group, or one that spends the budget: rung,
    *  explained, and the walk ends there. "make": practice first's 5 new
-   *  questions, with their price (MAKE_STOP_LINE, from the button). */
+   *  questions (MAKE_STOP_LINE; never their price). */
   stop?: "group" | "cost" | "make";
   /** What the bubble says when the target is not there. */
   empty?: string;
@@ -468,19 +468,9 @@ export const STOP_LINE = {
 } as const;
 export const MISSING_LINE = "זה לא מופיע כרגע במסך. ננסה בפעם אחרת.";
 
-/** A price as the screens print it ("$0.20", "$1"; practice2.ts's usd, kept here so the guide loads none of the practice client). */
-const dollars = (d: number): string => {
-  const c = Math.round(d * 100);
-  return c % 100 === 0 ? `$${c / 100}` : `$${(c / 100).toFixed(2)}`;
-};
-
-/** Practice first (slice 1): what the button that creates 5 questions does,
- *  with its price as the button shows it (its data-usd), or without one. */
-export function MAKE_STOP_LINE(usd: number | null): string {
-  return usd !== null && usd > 0
-    ? `כאן נוצרות 5 שאלות חדשות, כ-${dollars(usd)} מהתקציב של הקבוצה, והן נשמרות לכולם.`
-    : "כאן נוצרות 5 שאלות חדשות מהתקציב של הקבוצה, והן נשמרות לכולם.";
-}
+/** Practice first (slice 1): what the button that creates 5 questions does
+ *  (no price: the group's amounts show only in ״שלי״). */
+export const MAKE_STOP_LINE = "כאן נוצרות 5 שאלות חדשות מהתקציב של הקבוצה, והן נשמרות לכולם.";
 
 /** The controls the guide never takes a member past: seen live by the whole
  *  group, or paid from the group's budget (docs/study/guide.md, "STOP"). */
@@ -1048,7 +1038,7 @@ export function screenGuide(r: Route, f: Flags): MiniGuide | null {
             m(T.batchResume, "ההעלאה נעצרה? בוחרים שוב את אותם קבצים, ומה שכבר עלה מדלגים עליו."),
             m(T.batchCourse, "הקורס שאליו נכנסים כל הקבצים."),
             m(T.drop, "בוחרים עד 30 מצגות או PDF. כל קובץ נהיה הרצאה, בשם של הקובץ."),
-            m(T.batchCost, "המחיר מראש: כמה יעלו הסיכומים ומה נשאר החודש. מה שלא נכנס מחכה לחודש הבא."),
+            m(T.batchCost, "לפני ההעלאה: כמה סיכומים ייכתבו. מה שלא נכנס בתקציב של החודש מחכה לחודש הבא."),
             m(T.uploadStart, "לחיצה על ״העלאה״ מעלה את כל הקבצים לקבוצה. כדאי להשאיר את המסך פתוח עד שכולם עולים. הסיכומים נכתבים מהתקציב החודשי."),
             // While the files go up, and once they are up: the progress card (the steps above are gone then).
             m(T.batchProgress, "כאן רואים כמה קבצים כבר עלו. עד שכולם עולים, כדאי להשאיר את המסך פתוח. הסיכומים נכתבים לכל הקבוצה."),
@@ -1058,7 +1048,7 @@ export function screenGuide(r: Route, f: Flags): MiniGuide | null {
         screen: "העלאה",
         steps: [
           m(T.drop, "בוחרים pptx או PDF."),
-          ...(f.courses ? [m(T.uploadMany, "יש כמה מצגות של אותו קורס? ב״העלאה של כמה קבצים״ מעלים עד 30 יחד, עם המחיר מראש.")] : []),
+          ...(f.courses ? [m(T.uploadMany, "יש כמה מצגות של אותו קורס? ב״העלאה של כמה קבצים״ מעלים עד 30 יחד.")] : []),
           m(T.uploadForm, "השם, המרצה והקורס הם מה שהקבוצה תראה בספרייה."),
           m(T.uploadStart, "״יצירת סיכום״: הסיכום נכתב לכל הקבוצה, מהתקציב החודשי."),
         ],
@@ -1069,7 +1059,7 @@ export function screenGuide(r: Route, f: Flags): MiniGuide | null {
         return {
           screen: "סט חדש",
           steps: [
-            m(T.makeSize, "כמה שאלות: מתחת לבחירה רואים בערך כמה זה עולה וכמה זמן לוקח לפתור."),
+            m(T.makeSize, "כמה שאלות: מתחת לבחירה רואים בערך כמה זמן לוקח לפתור."),
             m(T.makePreview, "כאן רואים אילו סוגי שאלות ייכתבו, וכמה מההרצאה יהיה מכוסה בבנק אחרי הסט."),
             m(T.makeGo, "יצירת הסט נספרת בתקציב החודשי של הקבוצה, והשאלות נשמרות בבנק לכולם."),
           ],
@@ -1151,7 +1141,7 @@ export function screenGuide(r: Route, f: Flags): MiniGuide | null {
             : []),
           ...(f.ask ? [m(T.courseAsk, "״לשאול על כל הקורס״: תשובה מהסיכומים של כל ההרצאות, עם הרצאה ושקף. כל שאלה נספרת במכסה היומית ובתקציב החודשי של הקבוצה.")] : []),
           ...(f.exams ? [m(T.courseSeg, "בלשונית המבחנים מעלים מבחן משנים קודמות, והשאלות שלו נכנסות לתרגול ולסימולציה של כל הקבוצה.")] : []),
-          m(T.courseMany, "״העלאה של כמה קבצים״: עד 30 מצגות לקורס בבת אחת, עם המחיר מראש."),
+          m(T.courseMany, "״העלאה של כמה קבצים״: עד 30 מצגות לקורס בבת אחת."),
           m(T.courseMenu, "״הגדרות הקורס״ (⋯): משנים את השם, או מאחדים שני קורסים שהם אותו קורס. השינוי הוא לכל הקבוצה."),
         ],
       };
@@ -1165,8 +1155,8 @@ export function screenGuide(r: Route, f: Flags): MiniGuide | null {
             m(T.sheetZone, "קובץ PDF, או צילום של הדפים: עמוד אחד בכל תמונה, ישר ובאור טוב. במחשב אפשר גם לגרור לכאן קבצים, או להדביק. קובץ Word צריך קודם לשמור כ-PDF."),
             m(T.sheetPages, "הדפים לפי הסדר: מזיזים, מסובבים או מסירים. דף מטושטש או חשוך מסומן, ואפשר להחליף אותו ב״לצלם שוב״."),
             m(T.sheetKinds, "מבחן קודם (עם שנה ומועד, גם לסימולציה), או דף תרגילים (עם שם והרצאה, לא חובה). מאגר שאלות הוא דף תרגילים בלי הרצאה."),
-            m(T.examKeys, "איפה התשובות: מסומנות על הדף, בקובץ נפרד, או אין. בלי תשובות, האפליקציה מציעה תשובה לרוב השאלות, והקבוצה בודקת אותן. זה עולה קצת יותר."),
-            m(T.examGo, "המחיר על הכפתור, והוא נספר בתקציב החודשי של הקבוצה. מתחתיו: כמה עמודים וכמה זמן זה לוקח. מעלים רק חומר מצוות הקורס או חומר של הקבוצה."),
+            m(T.examKeys, "איפה התשובות: מסומנות על הדף, בקובץ נפרד, או אין. בלי תשובות, האפליקציה מציעה תשובה לרוב השאלות, והקבוצה בודקת אותן."),
+            m(T.examGo, "מתחת לכפתור: כמה עמודים וכמה זמן זה לוקח. מעלים רק חומר מצוות הקורס או חומר של הקבוצה."),
           ],
         };
       if (r.isNew && r.c && !r.e)
@@ -1174,8 +1164,8 @@ export function screenGuide(r: Route, f: Flags): MiniGuide | null {
           screen: "העלאת מבחן קודם",
           steps: [
             m(T.examMode, "קובץ PDF, או צילום של הדפים: עמוד אחד בכל תמונה, ישר ובאור טוב."),
-            m(T.examKeys, "איפה התשובות: מסומנות על הדפים, בקובץ נפרד, או אין. בלי תשובות, האפליקציה מציעה תשובה לרוב השאלות, והקבוצה בודקת אותן. זה עולה קצת יותר."),
-            m(T.examGo, "אחרי שבוחרים קובץ או דפים, המחיר מופיע על הכפתור, ונספר בתקציב החודשי של הקבוצה. עד 3 מבחנים ביום, לכל מי שבקבוצה בנפרד."),
+            m(T.examKeys, "איפה התשובות: מסומנות על הדפים, בקובץ נפרד, או אין. בלי תשובות, האפליקציה מציעה תשובה לרוב השאלות, והקבוצה בודקת אותן."),
+            m(T.examGo, "״להעלות ולהעתיק את השאלות״ מעלה את המבחן לקבוצה. עד 3 מבחנים ביום, לכל מי שבקבוצה בנפרד."),
           ],
         };
       // One exam: an upload that stopped, an error, its reading, then its review.
@@ -1337,7 +1327,7 @@ export function howTos(f: Flags, x: { codes?: boolean } = {}): HowTo[] {
       on: f.courses,
       key: "uploadmany",
       title: "להעלות כמה הרצאות יחד",
-      answer: "בעמוד הקורס ← ״העלאה של כמה קבצים״. עד 30 קבצים, וכל קובץ נהיה הרצאה בשם של הקובץ. המחיר מופיע לפני ההעלאה.",
+      answer: "בעמוד הקורס ← ״העלאה של כמה קבצים״. עד 30 קבצים, וכל קובץ נהיה הרצאה בשם של הקובץ.",
       words: "העלאה להעלות כמה קבצים הרבה מצגות יחד קורס שלם מחיר עולה כמה עולה תקציב",
     },
     {
@@ -1374,7 +1364,7 @@ export function howTos(f: Flags, x: { codes?: boolean } = {}): HowTo[] {
       on: f.exams,
       key: "examupload",
       title: "להעלות מבחן קודם",
-      answer: "בספרייה לוחצים על שם הקורס, ובלשונית המבחנים מעלים מבחן קודם: PDF או צילום של הדפים. המחיר על הכפתור, מהתקציב החודשי.",
+      answer: "בספרייה לוחצים על שם הקורס, ובלשונית המבחנים מעלים מבחן קודם: PDF או צילום של הדפים.",
       words: "להעלות העלאה מעלים מעלה מבחן מבחנים קודמים קודם ישנים שנים קודמות שנה שעברה מועד pdf צילום לצלם דפים סריקה תשובות דף תשובות",
       walk: "course",
     },
@@ -1419,7 +1409,7 @@ export function howTos(f: Flags, x: { codes?: boolean } = {}): HowTo[] {
       on: true,
       key: "cost",
       title: "מה יורד מהתקציב",
-      answer: `מהתקציב החודשי של הקבוצה: ${andList(["סיכום של הרצאה", f.questions && (f.practiceFirst ? "סט חדש" : "שאלות חדשות"), f.exams && "העלאת מבחן קודם", f.ask && "״לשאול״"])}. בחינם: ${andList(["קריאה", f.ask && "חיפוש", f.questions && "תרגול", f.exams && "סימולציה"])}. בהעלאה, המחיר מופיע לפני שמתחילים.`,
+      answer: `מהתקציב החודשי של הקבוצה: ${andList(["סיכום של הרצאה", f.questions && (f.practiceFirst ? "סט חדש" : "שאלות חדשות"), f.exams && "העלאת מבחן קודם", f.ask && "״לשאול״"])}. בחינם: ${andList(["קריאה", f.ask && "חיפוש", f.questions && "תרגול", f.exams && "סימולציה"])}. השימוש של החודש מופיע ב״שלי״.`,
       words: "כמה עולה מחיר כסף תקציב חינם בחינם עלות דולר",
     },
     { on: f.progress, key: "progress", title: "לראות את ההתקדמות שלי", answer: "״שלי״ ← ״ההתקדמות שלי״. גלוי רק לך.", words: "התקדמות ציונים טעויות" },

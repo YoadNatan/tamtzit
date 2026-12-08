@@ -12,13 +12,13 @@
 //    n שאלות · מאת שוהם"); שוהם's set_solved once נועה finished ("הסט ״…״
 //    נפתר פעם אחת");
 //  - the mistakes (step 10): the set's end and "הטעויות שלי"'s end offer
-//    "שאלות חדשות על הטעויות · כ-$0.40" beside the free "לחזור על הטעויות",
+//    "שאלות חדשות על הטעויות" (no price) beside "לחזור על הטעויות",
 //    which opens the create screen from the mistakes ("…בלי לציין שהוא על
 //    טעויות");
 //  - the hub's "סטים של הקבוצה" and "לכל הסטים", the lecture page's "סטים על
 //    ההרצאה (n)" and D6's line while שוהם makes another set;
 //  - a paused set (step 9): שוהם's Today "הסט … נעצר באמצע · להמשיך ליצור",
-//    נועה's "להמשיך ליצור" with "העלות נרשמת על מי שממשיך";
+//    נועה's "להמשיך ליצור" (nothing about who pays);
 //  - "שלי"'s names row (OD7);
 //  - the caps (step 11): the 80% line, the 40% share, the sets line, the
 //    day's sets;
@@ -106,7 +106,7 @@ const CODE = "ABCD-EFGH-JKLM-NPQR";
     await shoham.locator(".mk-after-new").waitFor({ timeout: 15000 });
     check("lecture page: no 'סטים על ההרצאה' before the group has a set on it", (await shoham.locator(".mk-after-sets").count()) === 0, "");
     await tap(shoham.locator(".mk-after-new"));
-    await until(async () => /ליצור 10 שאלות · כ-\$/.test(norm(await shoham.locator(FOOT_GO).innerText())), 15000, "the price on the button");
+    await until(async () => norm(await shoham.locator(FOOT_GO).innerText()) === "ליצור 10 שאלות" && (await shoham.locator(FOOT_GO).isEnabled()), 15000, "the button, ready (no price)");
     await tap(shoham.locator(FOOT_GO));
     await until(async () => /v=sets&k=/.test(search(shoham)), 30000, "the set's page");
     const setId = new URL(shoham.url()).searchParams.get("k");
@@ -120,7 +120,7 @@ const CODE = "ABCD-EFGH-JKLM-NPQR";
     check("§4 the lecture page with no questions → the first question on screen: 3 taps (סט חדש → ליצור → לפתור, the set kept by the author's device)", taps === 3 && search(shoham).includes(`s=k.${setId}`), `${taps} · ${third}`);
     await answerAll(shoham);
     const shohamEnd = { mistakesNew: norm(await shoham.locator(".pq-mistakes-new").first().innerText()) };
-    check("set's end: 'שאלות חדשות על הטעויות · כ-$0.40', the price in the label", shohamEnd.mistakesNew === "שאלות חדשות על הטעויות · כ-$0.40 ‹", JSON.stringify(shohamEnd));
+    check("set's end: 'שאלות חדשות על הטעויות', no price in the label", shohamEnd.mistakesNew === "שאלות חדשות על הטעויות ‹", JSON.stringify(shohamEnd));
     await until(async () => Q.sets.find((s) => s.id === setId)?.notified_at, 15000, "the set announced");
 
     /* ── made → visible to the group: 0 taps. נועה's Today (step 6) ── */
@@ -159,7 +159,7 @@ const CODE = "ABCD-EFGH-JKLM-NPQR";
     check("§4 another member: Today's row → solving the new set: 3 taps (the row → the set → לפתור)", taps === 3 && search(noa).includes(`s=k.${setId}`), String(taps));
     await answerAll(noa);
     const noaEnd = { primary: norm(await noa.locator(".practice-session > .ph-foot .a-btn.primary").innerText()), link: norm(await noa.locator(".pq-mistakes-new").first().innerText()) };
-    check("set's end for נועה: 'לחזור על הטעויות' free, the paid way with its price", noaEnd.primary === "לחזור על הטעויות" && noaEnd.link === "שאלות חדשות על הטעויות · כ-$0.40 ‹", JSON.stringify(noaEnd));
+    check("set's end for נועה: 'לחזור על הטעויות' first, the new questions without a price", noaEnd.primary === "לחזור על הטעויות" && noaEnd.link === "שאלות חדשות על הטעויות ‹", JSON.stringify(noaEnd));
     const marked = Q.marks.find((m) => m.set_id === setId && m.user_id === noaId)?.seen_at;
     await noa.goto(`${mock.base}/`);
     await noa.locator(".t-practice").waitFor({ timeout: 15000 });
@@ -180,7 +180,7 @@ const CODE = "ABCD-EFGH-JKLM-NPQR";
     await noa.locator(".pq-lead").first().waitFor({ timeout: 15000 });
     await answerAll(noa);
     const mEnd = { primary: norm(await noa.locator(".practice-session > .ph-foot .a-btn.primary").innerText()), link: (await noa.locator(".pq-mistakes-new").count()) ? norm(await noa.locator(".pq-mistakes-new").first().innerText()) : "" };
-    check("step 10 the mistakes' end: 'לחזור על הטעויות' as the free primary, 'שאלות חדשות על הטעויות · כ-$0.40' secondary", mEnd.primary === "לחזור על הטעויות" && mEnd.link === "שאלות חדשות על הטעויות · כ-$0.40 ‹", JSON.stringify(mEnd));
+    check("step 10 the mistakes' end: 'לחזור על הטעויות' as the primary, 'שאלות חדשות על הטעויות' (no price) secondary", mEnd.primary === "לחזור על הטעויות" && mEnd.link === "שאלות חדשות על הטעויות ‹", JSON.stringify(mEnd));
     await shot(noa, "setsc-04-mistakes-end");
     await noa.locator(".pq-mistakes-new").first().click();
     await until(async () => search(noa).includes("x=new") && search(noa).includes("from=m") && search(noa).includes(`l=${L}`), 15000, "the create screen from the mistakes");
@@ -231,7 +231,7 @@ const CODE = "ABCD-EFGH-JKLM-NPQR";
     await noa.goto(`${mock.base}/?v=sets&k=${open.id}`);
     await noa.locator(".mk-paused").waitFor({ timeout: 20000 });
     const paused = norm(await noa.locator(".mk-paused").innerText());
-    check("step 9 another member: 'היצירה נעצרה באמצע', 'להמשיך ליצור' and 'העלות נרשמת על מי שממשיכים' (OD16)", /היצירה נעצרה באמצע/.test(paused) && /להמשיך ליצור/.test(paused) && /העלות נרשמת על מי שממשיכים/.test(paused), paused);
+    check("step 9 another member: 'היצירה נעצרה באמצע' and 'להמשיך ליצור' (OD16), nothing about who pays", /היצירה נעצרה באמצע/.test(paused) && /להמשיך ליצור/.test(paused) && !/העלות|\$/.test(paused), paused);
     await shot(noa, "setsc-08-paused");
     batch.status = "ready";
     batch.updated_at = new Date().toISOString();
@@ -252,7 +252,7 @@ const CODE = "ABCD-EFGH-JKLM-NPQR";
     await noa.locator(".t-practice .t-make").waitFor({ timeout: 15000 });
     taps = 0;
     await tap(noa.locator(".t-practice .t-make"));
-    await until(async () => /ליצור \d+ שאלות · כ-\$/.test(norm(await noa.locator(FOOT_GO).innerText())) && (await noa.locator(FOOT_GO).isEnabled()), 15000, "the price from Today");
+    await until(async () => /^ליצור \d+ שאלות$/.test(norm(await noa.locator(FOOT_GO).innerText())) && (await noa.locator(FOOT_GO).isEnabled()), 15000, "the button from Today, ready (no price)");
     await tap(noa.locator(FOOT_GO));
     await until(async () => /v=sets&k=/.test(search(noa)), 30000, "the new set");
     check("§4 Today → a new set (the lecture prefilled): 2 taps (סט חדש → ליצור)", taps === 2 && Q.sets.length === setsBefore + 1 && Q.sets[Q.sets.length - 1].created_by === noaId, String(taps));

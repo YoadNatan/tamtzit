@@ -35,7 +35,7 @@ import { myDangerDue, myRewordings } from "../lib/progress";
 import { BACK_LABEL, type Route } from "../lib/route";
 import { examKindsOf, groupExams, keyOrigins, listExamQuestions, listQuestionsAll, mockGet, notCounted, type KeyOrigin } from "../lib/exams";
 import { PageCrop } from "./ExamParts";
-import { keepAll, usd } from "../lib/practice2";
+import { keepAll } from "../lib/practice2";
 import { answerValue, answerValueInSet } from "../lib/sheetForms";
 import {
   attemptFinish,
@@ -47,14 +47,13 @@ import {
   setNamesPref,
   setProgress,
   setRequests,
+  setMistakeIds,
   setStats,
   shareSet,
   type Finish,
   type Stats,
 } from "../lib/sets";
-import { genAddReady, genAdded, mistakesNew, setFail, SETS } from "../lib/setsCopy";
-import { DEFAULT_SIZE } from "../lib/make";
-import { expectedQuestionUsd } from "../../../shared/study/practice2";
+import { genAddReady, genAdded, setFail, SETS } from "../lib/setsCopy";
 import SetStats from "./SetStats";
 import FlagSheet from "./FlagSheet";
 import PracticeQuestion from "./PracticeQuestion";
@@ -189,6 +188,14 @@ async function scopeQuestions(scope: S.Scope, groupId: string, review?: ReviewRo
       const qs = d.items.length ? sheetSafe(await listQuestionsByIds(d.items.map((i) => i.question_id))) : [];
       return qs.sort((a, b) => (at.get(a.id) ?? 0) - (at.get(b.id) ?? 0));
     }
+    case "setMistakes": {
+      // "לתרגל אותן שוב" (km.<set>): the set's questions whose latest answer was wrong, in the set's order.
+      const [d, latest] = await Promise.all([openSet(scope.set), myLatest(groupId)]);
+      const ids = setMistakeIds(d.items, latest);
+      const at = new Map(ids.map((x, i) => [x, i]));
+      const qs = ids.length ? sheetSafe(await listQuestionsByIds(ids)) : [];
+      return qs.sort((a, b) => (at.get(a.id) ?? 0) - (at.get(b.id) ?? 0));
+    }
     case "review": {
       // A lecture's review step (slice 2): its key questions in the row's order, as many as today's
       // minutes ask, the hidden left out before the cut (pickQueue would drop them after it, leaving
@@ -272,7 +279,7 @@ function parentOf(scope: S.Scope | null): Route {
   if (scope?.kind === "mistakes" && scope.lecture) return { v: "practice", l: scope.lecture };
   if (scope?.kind === "paragraph") return { v: "lecture", l: scope.lecture, at: { part: scope.part, anchor: scope.anchor } };
   if (scope?.kind === "again") return { v: "progress" };
-  if (scope?.kind === "set") return { v: "sets", k: scope.set };
+  if (scope?.kind === "set" || scope?.kind === "setMistakes") return { v: "sets", k: scope.set };
   // A review step opens from ״החזרה של היום״ (slice 2) and goes back there.
   if (scope?.kind === "review") return { v: "today" };
   return { v: "practice" };
@@ -309,6 +316,8 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
   const [endStats, setEndStats] = useState<Stats | null>(null);
   const [askName, setAskName] = useState(false);
   const setId = scope?.kind === "set" ? scope.set : null;
+  /** "הטעויות שלי" or a set's mistakes (km.): a new round of it asks what is still wrong. */
+  const mistakesRound = scope?.kind === "mistakes" || scope?.kind === "setMistakes";
   /** A review step's row as this screen started it (slice 2): its end line compares the row after with it. */
   const reviewBefore = useRef<ReviewRow | null>(null);
   const timedOut = useRef<string | null>(null);
@@ -830,6 +839,9 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
       ) : (
         "חזרה על הרצאה"
       )
+    ) : scope?.kind === "setMistakes" ? (
+      // Short, as "הטעויות שלי": beside the position the set's name would not fit on a phone (back goes to the set).
+      SETS.map.roundTitle
     ) : scope?.kind === "set" ? (
       // The set's own name (a sheet's set is long: "שאלות דומות · תרגיל 3 · …"), whole on a phone; "תרגול" without one.
       setInfo?.title ? (
@@ -863,6 +875,8 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
               ? "היום אין שאלות שחוזרות. טעות חוזרת ביום שאחרי, בניסוח אחר."
               : scope?.kind === "set"
                 ? SETS.gen.readyNone
+                : scope?.kind === "setMistakes"
+                  ? SETS.map.roundEmpty
               : scope?.kind === "mistakes" && flags.mistakes
                 ? "אין טעויות פתוחות. שאלה שטועים בה נכנסת לכאן, וחוזרת למחרת בניסוח אחר."
                 : "אין כאן שאלות לתרגל כרגע."}
@@ -1110,11 +1124,10 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
       window.scrollTo({ top: 0 });
     };
     // The paid way on from the mistakes (design §5.1, §5.10; flags.sets): a new
-    // set on the lecture that holds most of them, its price in the label (a
-    // set of the default size at the planning rate). The free redo stays the
-    // primary. The set is an ordinary shared one: only the lecture's parts
-    // that hold the mistakes are prefilled (from=m), never the member's points.
-    const mistakesUsd = usd(DEFAULT_SIZE * expectedQuestionUsd());
+    // set on the lecture that holds most of them (no price on it: the group's
+    // amounts show only in ״שלי״). The free redo stays the primary. The set is
+    // an ordinary shared one: only the lecture's parts that hold the mistakes
+    // are prefilled (from=m), never the member's points.
     const mistakesLecture = !flags.sets
       ? null
       : setId
@@ -1221,7 +1234,7 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
               <p className="pq-set-links">
                 {wrong.length && mistakesLecture ? (
                   <button type="button" className="a-link pq-mistakes-new" onClick={() => ctx.go({ v: "practice", l: mistakesLecture, x: "new", from: "m" })}>
-                    {mistakesNew(mistakesUsd)} ‹
+                    {SETS.entryMistakesNew} ‹
                   </button>
                 ) : null}
                 <button
@@ -1242,7 +1255,7 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
             // The paid secondary right under the score (design §5.10), as at a set's end.
             <p className="pq-set-links">
               <button type="button" className="a-link pq-mistakes-new" onClick={() => ctx.go({ v: "practice", l: mistakesLecture, x: "new", from: "m" })}>
-                {mistakesNew(mistakesUsd)} ‹
+                {SETS.entryMistakesNew} ‹
               </button>
             </p>
           ) : null}
@@ -1306,11 +1319,11 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
         ) : (
           <StickyActions>
             <button type="button" className="a-btn primary wide" onClick={() => void again()}>
-              {/* "הטעויות שלי" again is going over the mistakes (the free primary, §5.1). */}
-              {flags.sets && scope?.kind === "mistakes" ? SETS.gen.again : "סבב נוסף"}
+              {/* "הטעויות שלי" (or a set's, km.) again is going over the mistakes (the free primary, §5.1). */}
+              {flags.sets && mistakesRound ? SETS.gen.again : "סבב נוסף"}
             </button>
             {/* "הטעויות שלי" again is these mistakes: one button says it (with practice sets). */}
-            {wrongAgain.length && !(flags.sets && scope?.kind === "mistakes") ? (
+            {wrongAgain.length && !(flags.sets && mistakesRound) ? (
               <button type="button" className="a-btn" onClick={onlyWrong}>
                 רק הטעויות מהסבב
               </button>

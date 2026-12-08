@@ -91,7 +91,7 @@ const W = {
   stop: "לא לחזור על ההרצאה הזו",
   stopped: "ההרצאה לא תחזור ב״החזרה של היום״. אפשר להחזיר אותה ב״שלי״ ← ״אוטומציות״.",
   undo: "ביטול",
-  intro: "כאן כל מה שקורה בלי לחיצה: מה זה עושה, כמה זה עולה ומתי זה נעצר.",
+  intro: "כאן כל מה שקורה בלי לחיצה: מה זה עושה ומתי זה נעצר.",
   stoppedH: "הרצאות שלא חוזרים עליהן",
   recallOn: "הפסקאות מוסתרות. מנסים להיזכר, ולוחצים כדי לפתוח.",
   nudge: "לחזור על ההרצאה מהזיכרון ‹",
@@ -105,7 +105,7 @@ const AUTOS = [
   { name: "טיפים לתרגול", about: "טיפ או תזכורת קצרה, כשזה מתאים. בחינם · אחד ביום לכל היותר. נשמר במכשיר הזה." },
   {
     name: "עובדות מרכזיות מכל סיכום",
-    about: "מסמנים את העובדות המרכזיות בכל סיכום חדש, פעם אחת לכל הקבוצה. בערך רבע דולר להרצאה · ממשיכים עד התקרה החודשית, יחד עם הסיכום. את זה מפעילים ומכבים רק מי שפתחו את הקבוצה.",
+    about: "מסמנים את העובדות המרכזיות בכל סיכום חדש, פעם אחת לכל הקבוצה. מהתקציב החודשי של הקבוצה · ממשיכים עד התקרה החודשית, יחד עם הסיכום. את זה מפעילים ומכבים רק מי שפתחו את הקבוצה.",
   },
 ];
 /** src/study/lib/veil.ts's firstWords (k = 3): what a shut block shows before its "…". */
@@ -516,7 +516,7 @@ const firstWords = (t) => {
     check("9 autos: the heading ״אוטומציות״ and the intro word for word", s.h1 === "אוטומציות" && norm(s.intro) === W.intro, JSON.stringify({ h1: s.h1, intro: s.intro }));
     check("9 autos: one section, ״אישי״ (no ״לכל הקבוצה״, no ״מה קרה לאחרונה״)", JSON.stringify(s.secs) === JSON.stringify(["אישי"]) && !s.heads.some((h) => h.includes("לכל הקבוצה") || h.includes("מה קרה לאחרונה")) && !s.main.includes("מה קרה לאחרונה"), JSON.stringify(s.heads));
     check(
-      "9 autos: ״חזרה על הרצאות״, ״טיפים לתרגול״, ״עובדות מרכזיות מכל סיכום״ in order, each with what it does, its cost and its cap",
+      "9 autos: ״חזרה על הרצאות״, ״טיפים לתרגול״, ״עובדות מרכזיות מכל סיכום״ in order, each with what it does, whose budget (never an amount) and its cap",
       s.rows.length === 3 && s.rows.every((r, i) => norm(r.name) === AUTOS[i].name && norm(r.about) === AUTOS[i].about),
       JSON.stringify(s.rows),
     );

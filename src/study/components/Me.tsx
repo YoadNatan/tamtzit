@@ -56,7 +56,9 @@ const dropPushes = () => (flags.notify ? import("../lib/notify").then((m) => m.d
 export const usd = (n: number) => `$${n.toFixed(2)}`;
 
 /** The month's spend line, with "(≈ ₪45)" at ILS_PER_USD. "≈" is read as
- *  "בערך": a screen reader gets the word, the screen keeps the sign. */
+ *  "בערך": a screen reader gets the word, the screen keeps the sign. With
+ *  "השימוש שלך החודש" under it, the app's one place with amounts
+ *  (docs/study/COPY.md: no amount on any other screen). */
 export function spendLine(spent: number, cap: number | undefined): ReactNode {
   const head = "השימוש של הקבוצה החודש: " + usd(spent);
   if (!cap) return head;

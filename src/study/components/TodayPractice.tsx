@@ -6,7 +6,6 @@ import { DAILY_SETS, onePlan, readAction, type AgainStep, type OnePlan, type Pra
 import { againGo, againLine, dailyLine, free, mixedLine, PF, readLine } from "../lib/practiceFirstCopy";
 import { requestStart } from "../lib/practiceSession";
 import { isolateLatin } from "../lib/rich";
-import { Price } from "./MakeParts";
 import { RouteLink } from "./Shell";
 import TipLine from "./TipLine";
 import "../styles/practiceFirst.css";
@@ -132,7 +131,7 @@ export default function TodayPractice({
               ctx.go({ v: "practice", l: read.lecture_id, x: "new" });
             }}
           >
-            {PF.one} · <Price dollars={plan.usd} />
+            {PF.one}
           </button>
           {n > 0 ? freeBtn("a-link pf-free") : null}
         </>

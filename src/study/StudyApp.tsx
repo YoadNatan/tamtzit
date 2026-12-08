@@ -78,7 +78,7 @@ const GroupScreen = lazy(retryImport(() => import("./components/Group")));
 const MeScreen = lazy(retryImport(() => import("./components/Me")));
 const UploadScreen = lazy(retryImport(() => import("./components/Upload")));
 const HelpScreen = lazy(retryImport(() => import("./components/Help")));
-const HelpFooter = lazy(retryImport(() => import("./components/Help").then((m) => ({ default: m.HelpSpend }))));
+const HelpFooter = lazy(retryImport(() => import("./components/Help").then((m) => ({ default: m.HelpFooter }))));
 
 /** Back restores the place: the same card at the same height once it is on
  *  the page, held there for a moment while the screen's data arrives (read

@@ -2,26 +2,15 @@ import { useMemo, useState, type ReactNode } from "react";
 import { STYLE_HE, type Style } from "../../../shared/study/practice2";
 import { hueOf } from "../lib/hue";
 import { lectureGroups, type LectureLite, type Preview } from "../lib/make";
-import { usd } from "../lib/practice2";
-import { about, makeBig, previewCover, previewHead, questionsWord, SETS } from "../lib/setsCopy";
+import { previewCover, previewHead, questionsWord, SETS } from "../lib/setsCopy";
 import { Icon } from "./Icon";
 import { Sheet } from "./Shell";
 
 /* ── The parts of "סט חדש" (practice sets, design §5.3-5.4) ──
  * The preview card (what the set will be, computed on the phone), the
  * lecture sheet ("איזו הרצאה"), the type chips of "עוד אפשרויות" and the
- * confirmation of a set above $1 (OD17). Kit classes and tokens only; the
- * placement is styles/sets.css. */
-
-/** A price as the screens print it, in its own LTR run: "כ-$0.40". */
-export function Price({ dollars }: { dollars: number }) {
-  return (
-    <span className="mk-price">
-      {about("")}
-      <bdi dir="ltr">{usd(dollars)}</bdi>
-    </span>
-  );
-}
+ * confirmation of a big set (OD17; in words, never a price). Kit classes and
+ * tokens only; the placement is styles/sets.css. */
 
 /** One small tile per question, coloured by its type group, then the legend
  *  ("6 אמריקאית · 3 מקרה"). Decorative tiles; the legend says it in words. */
@@ -239,18 +228,13 @@ export function LectureSheet({
   );
 }
 
-/** A set above $1 (OD17): "סט גדול · כ-$1.10 מתקציב הקבוצה", create or not now. */
-export function BigSetSheet({ dollars, onGo, onClose }: { dollars: number; onGo: () => void; onClose: () => void }) {
-  const [before, after] = makeBig("\u0000").split("\u0000");
+/** A big set (OD17, make.ts isBig): "זה סט גדול…", create or not now. */
+export function BigSetSheet({ onGo, onClose }: { onGo: () => void; onClose: () => void }) {
   return (
     <Sheet label={SETS.make.bigGo} className="mk-big" onClose={onClose} head={<h2>{SETS.entry}</h2>}>
       {(sheet) => (
         <>
-          <p className="mk-big-line">
-            {before}
-            <bdi dir="ltr">{usd(dollars)}</bdi>
-            {after}
-          </p>
+          <p className="mk-big-line">{SETS.make.big}</p>
           <div className="a-row sheet-actions">
             <button type="button" className="a-btn primary" onClick={() => sheet.closeThen(onGo)}>
               {SETS.make.bigGo}
