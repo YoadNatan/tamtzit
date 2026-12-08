@@ -1688,6 +1688,15 @@ grant update (title, lecturer, course, lecture_date, updated_at) on public.study
 revoke insert on public.study_lectures from authenticated;
 grant insert (id, group_id, title, lecturer, course, lecture_date, source_name, source_kind, slides)
   on public.study_lectures to authenticated;
+-- And the kind of its title (section TL, later in the file, which adds the
+-- column and grants it on its first run): a later run of this part keeps it.
+do $$
+begin
+  if exists (select 1 from pg_attribute where attrelid = 'public.study_lectures'::regclass
+                and attname = 'title_source' and not attisdropped) then
+    grant insert (title_source) on public.study_lectures to authenticated;
+  end if;
+end $$;
 
 insert into study_private.schema_sections (section, version) values ('W', 2)
 on conflict (section) do update set version = excluded.version, loaded_at = now();
@@ -25994,3 +26003,313 @@ grant execute on function public.study_draft_check_note(uuid, text, boolean, tex
 insert into study_private.schema_sections (section, version) values ('D', 3)
 on conflict (section) do update set version = excluded.version, loaded_at = now();
 -- ════ END SECTION D ════
+
+-- ════ BEGIN SECTION TL · a lecture's title and its Hebrew line (titles) ════
+-- ════════════════════════════════════════════════════════════════════════
+--  SECTION TL · A LECTURE'S TITLE AND ITS HEBREW LINE   (docs/study/titles.md)
+--  A lecture was named at upload after its file ("CKD 26", "PANCREATITIS
+--  שנה ג", "Glycated Hemoglobin (HbA1c) _250314_093012"). From TL 1 the
+--  outline's call names it from its content too: the topic's established
+--  name in the deck's language ("Chronic Kidney Disease (CKD)") and a
+--  short Hebrew line under it ("שלבים, סיבות וטיפול"). A name a member
+--  typed or saved is never replaced.
+--
+--  TL 1:
+--    study_lectures.title_source  'file' (the name the upload filled in from
+--                            the file or its first slide), 'content' (the
+--                            server's, from the content) or 'member' (typed
+--                            at upload, or saved with "לשנות שם"). The
+--                            upload sends it; an app from before TL leaves
+--                            it out, and the lecture's own data tells (the
+--                            file's name or the first slide's title is
+--                            'file', anything else 'member'). The lectures
+--                            already there are told the same way, once.
+--    study_lectures.subtitle      the Hebrew line; null until the server gives one.
+--    the trigger study_lecture_title: a title changed by anyone but the
+--                            server's own function becomes a member's, and
+--                            a member may change it only on a lecture she
+--                            uploaded or in a group she opened ('forbidden').
+--    study_lecture_rename    "לשנות שם", for the uploader and the group's creator.
+--    study_lecture_auto_title the server's names, with the key: the title only
+--                            while it is the file's, the line only while
+--                            there is none; never updated_at.
+--    the backfill            content titles for the lectures already there,
+--                            once, behind the switch titles_backfill
+--                            (inserted off): the owner turns it on and runs
+--                            study_private.titles_kick(); the worker's
+--                            {titles} branch reads a batch at a time through
+--                            study_titles_claim (what is stored: the title,
+--                            the file's name, the parts' headings, the first
+--                            slides' text; never the file again), names it
+--                            in one call through the budget (kind 'titles'),
+--                            and kicks itself again (study_titles_next) until
+--                            none is left; the claim then turns the switch
+--                            off. Each lecture is claimed at most once.
+--
+--  Order: last in this file; part 14 of supabase/parts starts here, safe to
+--  run again. It needs F 1 and W 1 (the lectures, the switches, may_write,
+--  server_on); the check below stops when they are not there. W2's "revoke
+--  insert" in part 1 gives title_source back once the column is there, so
+--  running part 1 again keeps the upload working.
+-- ════════════════════════════════════════════════════════════════════════
+
+do $$
+declare v_missing text;
+begin
+  if to_regclass('study_private.schema_sections') is null then
+    raise exception 'section TL needs F 1 first (run parts 1 to 13, then part 14)';
+  end if;
+  select string_agg(n.section || ' ' || n.version, ', ' order by n.ord) into v_missing
+    from (values (1, 'F', 1), (2, 'W', 1)) n(ord, section, version)
+   where coalesce((select s.version from study_private.schema_sections s where s.section = n.section), 0) < n.version;
+  if v_missing is not null then
+    raise exception 'section TL needs % first (run parts 1 to 13, then part 14)', v_missing;
+  end if;
+end $$;
+
+-- TL1-1. The columns. title_source is told for every lecture already there
+-- (below) before it becomes not null.
+alter table public.study_lectures add column if not exists title_source text
+  check (title_source in ('file', 'content', 'member'));
+alter table public.study_lectures add column if not exists subtitle text
+  check (subtitle is null or char_length(subtitle) between 1 and 120);
+
+-- TL1-2. Whether a title is the one the upload filled in: the file's name
+-- without .pptx or .pdf, the name itself, or the first slide's title (the
+-- upload's three since F0) is 'file'; anything else a member typed.
+create or replace function study_private.title_guess(p_title text, p_source_name text, p_slides jsonb)
+returns text language sql immutable set search_path = public as $$
+  select case when btrim(coalesce(p_title, '')) <> ''
+               and btrim(coalesce(p_title, '')) in (
+                     btrim(regexp_replace(coalesce(p_source_name, ''), '\.(pptx|pdf)$', '', 'i')),
+                     btrim(coalesce(p_source_name, '')),
+                     btrim(coalesce(case when jsonb_typeof(p_slides) = 'array' then p_slides -> 0 ->> 'title' end, '')))
+              then 'file' else 'member' end
+$$;
+
+update public.study_lectures l set title_source = study_private.title_guess(l.title, l.source_name, l.slides)
+ where l.title_source is null;
+alter table public.study_lectures alter column title_source set not null;
+
+-- TL1-3. Who may rename a lecture: a member of its group who uploaded it or
+-- opened the group.
+create or replace function study_private.may_rename(p_group uuid, p_created_by uuid)
+returns boolean language sql stable security definer set search_path = public as $$
+  select auth.uid() is not null
+     and coalesce(public.study_is_member(p_group), false)
+     and (p_created_by = auth.uid()
+          or exists (select 1 from public.study_groups g where g.id = p_group and g.created_by = auth.uid()))
+$$;
+
+-- TL1-4. A title's kind as it is written. An insert keeps the kind the
+-- upload names ('file' or 'member'; 'content' is the server's alone), or the
+-- lecture's own data tells it (title_guess). A title changed later by anyone
+-- but the server's own function (study_lecture_auto_title, which marks its
+-- change for this transaction) becomes a member's: "לשנות שם", a member's
+-- own update of the row (her lecture, or her group: else 'forbidden'), or
+-- the owner in the SQL editor.
+create or replace function study_private.lecture_title()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if tg_op = 'INSERT' then
+    if new.title_source is null or new.title_source not in ('file', 'member') then
+      new.title_source := study_private.title_guess(new.title, new.source_name, new.slides);
+    end if;
+    return new;
+  end if;
+  if new.title is not distinct from old.title then return new; end if;
+  if coalesce(current_setting('study.title_auto', true), '') = 'on' then return new; end if;
+  if auth.uid() is not null and not study_private.may_rename(old.group_id, old.created_by) then
+    raise exception 'forbidden';
+  end if;
+  new.title_source := 'member';
+  return new;
+end;
+$$;
+drop trigger if exists study_lecture_title on public.study_lectures;
+create trigger study_lecture_title before insert or update of title on public.study_lectures
+  for each row execute function study_private.lecture_title();
+
+-- TL1-5. "לשנות שם": the lecture's uploader or the group's creator names it,
+-- and the name is a member's from then on. Returns the name as saved (its
+-- spaces tidied). Errors: 'not signed in', 'lecture not found' (not her
+-- group's, or deleted), 'forbidden', 'bad title' (empty, or over 200
+-- characters).
+create or replace function public.study_lecture_rename(p_lecture uuid, p_title text)
+returns text language plpgsql volatile security definer set search_path = public as $$
+declare
+  l public.study_lectures;
+  t text := btrim(regexp_replace(coalesce(p_title, ''), '\s+', ' ', 'g'));
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  select * into l from public.study_lectures x where x.id = p_lecture for update;
+  if not found or l.deleted_at is not null or not coalesce(public.study_is_member(l.group_id), false) then
+    raise exception 'lecture not found';
+  end if;
+  if not study_private.may_rename(l.group_id, l.created_by) then raise exception 'forbidden'; end if;
+  if char_length(t) not between 1 and 200 then raise exception 'bad title'; end if;
+  update public.study_lectures x set title = t, title_source = 'member', updated_at = now() where x.id = l.id;
+  return t;
+end;
+$$;
+
+-- TL1-6. The server's names (the outline's call, or the backfill), with the
+-- key (may_write: the worker alone, or the device path with the member's
+-- token). p_title of kind p_source ('content': from the content; 'file': the
+-- file's own, cleaned) replaces the title only while it is the file's; a
+-- member's, or a content title given earlier, stays. p_subtitle is saved
+-- only while the lecture has none. updated_at stays. Returns {title,
+-- title_source, subtitle} as they are now; null for a lecture that is gone.
+-- Errors: 'forbidden', 'bad title'.
+create or replace function public.study_lecture_auto_title(p_lecture uuid, p_title text, p_source text,
+  p_subtitle text, p_key text default null)
+returns jsonb language plpgsql volatile security definer set search_path = public as $$
+declare
+  l public.study_lectures;
+  t text := nullif(btrim(regexp_replace(coalesce(p_title, ''), '\s+', ' ', 'g')), '');
+  s text := nullif(btrim(regexp_replace(coalesce(p_subtitle, ''), '\s+', ' ', 'g')), '');
+begin
+  if not study_private.may_write(p_lecture, p_key) then raise exception 'forbidden'; end if;
+  if coalesce(p_source, '') not in ('content', 'file') or coalesce(char_length(t), 0) > 200 or coalesce(char_length(s), 0) > 120 then
+    raise exception 'bad title';
+  end if;
+  select * into l from public.study_lectures x where x.id = p_lecture for update;
+  if not found or l.deleted_at is not null then return null; end if;
+  if t is not null and l.title_source = 'file' and (t is distinct from l.title or p_source = 'content') then
+    perform set_config('study.title_auto', 'on', true);
+    update public.study_lectures x set title = t, title_source = p_source where x.id = l.id;
+    perform set_config('study.title_auto', '', true);
+  end if;
+  if s is not null and l.subtitle is null then
+    update public.study_lectures x set subtitle = s where x.id = l.id;
+  end if;
+  return (select jsonb_build_object('title', x.title, 'title_source', x.title_source, 'subtitle', x.subtitle)
+            from public.study_lectures x where x.id = p_lecture);
+end;
+$$;
+
+-- TL1-7. The backfill, behind its switch (docs/study/RELEASE-TL1.md):
+--   update study_private.features set enabled = true, changed_at = now() where name = 'titles_backfill';
+--   select study_private.titles_kick();
+insert into study_private.features (name, enabled) values ('titles_backfill', false) on conflict (name) do nothing;
+
+-- The lectures the backfill claimed, each once, also when its call failed.
+create table if not exists study_private.title_tries (
+  lecture_id uuid        primary key references public.study_lectures (id) on delete cascade,
+  claimed_at timestamptz not null default now()
+);
+
+-- A lecture the backfill names: not deleted, its title still the file's or
+-- no Hebrew line yet, never claimed.
+create or replace function study_private.titles_due(p_group uuid default null)
+returns setof uuid language sql stable security definer set search_path = public as $$
+  select l.id from public.study_lectures l
+   where l.deleted_at is null and (l.title_source = 'file' or l.subtitle is null)
+     and (p_group is null or l.group_id = p_group)
+     and not exists (select 1 from study_private.title_tries t where t.lecture_id = l.id)
+   order by l.created_at, l.id
+$$;
+
+-- Kick the worker for the backfill's next batch (pg_net sends it after the
+-- commit, as section W's kicks). False: server writing is not set up, or the
+-- switch is off.
+create or replace function study_private.titles_kick()
+returns boolean language plpgsql volatile security definer set search_path = public as $$
+begin
+  if not study_private.server_on() or not study_private.feature_on('titles_backfill') then return false; end if;
+  perform net.http_post(
+    url := rtrim(study_private.secret('study_site_url'), '/') || '/api/study/work',
+    body := jsonb_build_object('titles', true),
+    headers := jsonb_build_object('Content-Type', 'application/json', 'Authorization', 'Bearer ' || study_private.secret('study_worker_key')),
+    timeout_milliseconds := 10000);
+  return true;
+end;
+$$;
+
+-- The worker's claim (the key alone, no member): up to p_limit (1 to 12)
+-- lectures of one group, oldest first, each claimed for good, with what is
+-- stored of them. Null when there is nothing to name: the switch is off, or
+-- none is left, and then the switch turns off.
+--   { group_id, more, lectures: [{ id, title, title_source, source_name, course,
+--                                  headings: [text…], slides: [the first three] }] }
+create or replace function public.study_titles_claim(p_limit int default 8, p_key text default null)
+returns jsonb language plpgsql volatile security definer set search_path = public as $$
+declare
+  g   uuid;
+  ids uuid[];
+begin
+  if not study_private.is_worker(p_key) or auth.uid() is not null then raise exception 'forbidden'; end if;
+  if not study_private.feature_on('titles_backfill') then return null; end if;
+  perform pg_advisory_xact_lock(hashtext('study_titles_backfill'));
+  select l.group_id into g from public.study_lectures l where l.id = (select d from study_private.titles_due() d limit 1);
+  if g is null then
+    update study_private.features set enabled = false, changed_at = now() where name = 'titles_backfill' and enabled;
+    return null;
+  end if;
+  select array_agg(d) into ids from (select d from study_private.titles_due(g) d limit least(greatest(coalesce(p_limit, 8), 1), 12)) x;
+  insert into study_private.title_tries (lecture_id) select unnest(ids) on conflict do nothing;
+  return (
+    select jsonb_build_object(
+      'group_id', g,
+      'more', exists (select 1 from study_private.titles_due()),
+      'lectures', jsonb_agg(jsonb_build_object(
+        'id', l.id, 'title', l.title, 'title_source', l.title_source, 'source_name', l.source_name, 'course', l.course,
+        'headings', coalesce(
+          (select jsonb_agg(s.title order by s.idx) from public.study_sections s where s.lecture_id = l.id and s.title <> ''),
+          (select jsonb_agg(p.v ->> 'heading' order by p.i)
+             from jsonb_array_elements(case when jsonb_typeof(l.outline) = 'array' then l.outline else '[]'::jsonb end) with ordinality p(v, i)
+            where coalesce(p.v ->> 'heading', '') <> ''),
+          '[]'::jsonb),
+        'slides', coalesce(
+          (select jsonb_agg(e.v order by e.i)
+             from jsonb_array_elements(case when jsonb_typeof(l.slides) = 'array' then l.slides else '[]'::jsonb end) with ordinality e(v, i)
+            where e.i <= 3),
+          '[]'::jsonb))
+        order by l.created_at, l.id))
+      from public.study_lectures l where l.id = any(ids));
+end;
+$$;
+
+-- The worker, before its call: a batch the budget refused goes back, so a
+-- later kick names it (nothing was asked of the model).
+create or replace function public.study_titles_release(p_ids uuid[], p_key text default null)
+returns int language plpgsql volatile security definer set search_path = public as $$
+declare n int;
+begin
+  if not study_private.is_worker(p_key) or auth.uid() is not null then raise exception 'forbidden'; end if;
+  delete from study_private.title_tries t where t.lecture_id = any(coalesce(p_ids, '{}'));
+  get diagnostics n = row_count;
+  return n;
+end;
+$$;
+
+-- The worker, when a batch is done and more are left: the next kick.
+create or replace function public.study_titles_next(p_key text default null)
+returns boolean language plpgsql volatile security definer set search_path = public as $$
+begin
+  if not study_private.is_worker(p_key) or auth.uid() is not null then raise exception 'forbidden'; end if;
+  return study_private.titles_kick();
+end;
+$$;
+
+-- TL1-8. Grants. The upload names its title's kind: W2's column list
+-- (section W) and title_source.
+grant insert (title_source) on public.study_lectures to authenticated;
+revoke all on function study_private.title_guess(text, text, jsonb), study_private.may_rename(uuid, uuid),
+  study_private.lecture_title(), study_private.titles_due(uuid), study_private.titles_kick() from public;
+revoke all on table study_private.title_tries from public;
+revoke all on function public.study_lecture_rename(uuid, text) from public, anon;
+grant execute on function public.study_lecture_rename(uuid, text) to authenticated;
+-- They need the key inside; the grants only let the server's calls reach them
+-- (the device path's outline carries the member's token, the worker none,
+-- and the backfill is the worker's alone).
+revoke all on function public.study_lecture_auto_title(uuid, text, text, text, text) from public;
+revoke all on function public.study_titles_claim(int, text), public.study_titles_release(uuid[], text),
+  public.study_titles_next(text) from public, authenticated;
+grant execute on function public.study_lecture_auto_title(uuid, text, text, text, text) to anon, authenticated;
+grant execute on function public.study_titles_claim(int, text), public.study_titles_release(uuid[], text),
+  public.study_titles_next(text) to anon;
+
+insert into study_private.schema_sections (section, version) values ('TL', 1)
+on conflict (section) do update set version = excluded.version, loaded_at = now();
+-- ════ END SECTION TL ════
