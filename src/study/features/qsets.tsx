@@ -50,12 +50,13 @@ export function SetsRoute(p: ScreenProps<"sets">) {
   );
 }
 
-/** Above Join when the address is a set's link; nothing otherwise. */
-export function SetJoinNote({ passkey = "" }: { passkey?: string }) {
+/** Above Join when the address is a set's link; nothing otherwise
+ *  (`names`: the way in is the names', docs/study/names.md). */
+export function SetJoinNote({ names = false }: { names?: boolean }) {
   return flags.sets && /[?&]v=sets\b/.test(location.search) && /[?&]k=/.test(location.search) ? (
     <ErrorBoundary reset="set-join" fallback="none">
       <Suspense fallback={null}>
-        <JoinNote passkey={passkey} />
+        <JoinNote names={names} />
       </Suspense>
     </ErrorBoundary>
   ) : null;

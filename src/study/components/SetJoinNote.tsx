@@ -4,11 +4,11 @@ import { SETS } from "../lib/setsCopy";
  * A WhatsApp link on an iPhone opens Safari, whose storage is not the
  * home-screen app's: above Join, how a member reaches the set. The address
  * keeps the set (k), and the personal code's sign-in lands on it, as a
- * passkey's does (`passkey`: how this device signs in with one, "" without). */
-export default function SetJoinNote({ passkey = "" }: { passkey?: string }) {
+ * name's does (`names`: names are on, docs/study/names.md). */
+export default function SetJoinNote({ names = false }: { names?: boolean }) {
   return (
     <p className="a-callout quiet join-set" role="note">
-      {passkey ? SETS.set.signedOutPasskey(passkey) : SETS.set.signedOut}
+      {names ? SETS.set.signedOutNames : SETS.set.signedOut}
     </p>
   );
 }

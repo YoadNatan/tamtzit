@@ -8,7 +8,7 @@ import { markRestored } from "./lib/guideMark";
 import { retryImport } from "./lib/staleChunk";
 import { allowed, APP_PATH, parseRoute, routeUrl, screenKey, type Route } from "./lib/route";
 import { AccountLayer, accountStartup, openAccount, type PendingLink } from "./features/account";
-import type { PasskeyIn } from "./features/passkey";
+import type { NamesIn } from "./features/names";
 import { BossScreen } from "./features/boss";
 import { CardsScreen } from "./features/cards";
 import { CourseScreen } from "./features/courses";
@@ -47,9 +47,9 @@ import Shell, { applySize, BackLink, ConnectionGate, Loading, placeNow, storedSi
  *              this device it signs in as that member, with one it asks first
  *              (the code this device already holds: one line). A sign-in
  *              with the code ends with a fresh page, so nothing of the
- *              member before keeps running as the new one; so does one with
- *              a passkey (VITE_STUDY_PASSKEYS, docs/study/passkey.md: the
- *              join screen's "כבר בקבוצה? כניסה עם Face ID").
+ *              member before keeps running as the new one; so does one by
+ *              name (VITE_STUDY_NAMES, docs/study/names.md: the join
+ *              screen's "כבר בקבוצה? בוחרים את השם שלך").
  *
  * Order of checks (spec §5.1): ?join= → Join; no session or no group → Join;
  * else the route, inside the shell. A route whose feature is off is replaced
@@ -192,10 +192,10 @@ export default function StudyApp() {
     toastTimer.current = setTimeout(() => setToast(null), action ? 6000 : 3500);
   }, []);
 
-  /** The member a sign-in brought (the personal code's, or a passkey's:
-   *  features/passkey.tsx): the same one already here, one line; anyone
+  /** The member a sign-in brought (the personal code's, or a name's:
+   *  features/names.tsx): the same one already here, one line; anyone
    *  else, a fresh page as that member. Never settles after a switch. */
-  const arrived: PasskeyIn = useCallback(
+  const arrived: NamesIn = useCallback(
     async (r) => {
       if (r.same) {
         say(ALREADY_IN);
@@ -382,7 +382,7 @@ export default function StudyApp() {
           signedIn={Boolean(session)}
           codePanel={codePanel}
           restore={restore}
-          onPasskey={arrived}
+          onName={arrived}
           onJoined={(g) => {
             rememberGroup(g.id);
             // Join keeps the route: a quiz or marathon link opened before joining lands where it pointed.

@@ -5,7 +5,7 @@
 // database before part 9, so no other script ever sees the code's screens.
 // e2e/study/code.cjs turns it on:
 //   /api/study/health    the base answer, with section I in the schema (at
-//                        least 1: this branch's SQL has it at 2, passkeys)
+//                        least 1: this branch's SQL has it at 2, names)
 //                        and "codes": true
 //   /api/study/code      the code in, a new session for the code's own user out
 //                        (the mock's auth.issue, as the server's sign-in does);

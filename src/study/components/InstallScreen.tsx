@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useCodesOn } from "../features/account";
 import { useInstall } from "../features/install";
-import { PasskeyInstallStep, usePasskeys } from "../features/passkey";
+import { NamesInstallStep, useNamesOn } from "../features/names";
 import type { ScreenProps } from "../features/types";
 import { newPersonalCode, personalCodeStatus, type CodeStatus } from "../lib/api";
 import { failText } from "../lib/failText";
@@ -28,10 +28,10 @@ import "../styles/install.css";
  *  - a computer: "התקנה" when the browser offers it, else one line;
  *  - the home-screen app itself: one line.
  * "הוספתי" is the member's word that it was added (iOS cannot tell).
- * With passkeys (VITE_STUDY_PASSKEYS, docs/study/passkey.md) where the
- * iPhone can save one, its first step saves "כניסה עם Face ID" instead of
- * copying the code, and the icon's way back is "כבר בקבוצה? כניסה עם Face
- * ID". */
+ * With names (VITE_STUDY_NAMES, docs/study/names.md) the iPhone's first step
+ * copies the group's link instead of the code: the icon opens on the
+ * group's names (the step points the manifest's start_url and the address
+ * at the invite code), or takes the link pasted there. */
 
 /** A line that replaces the button just pressed ("הוספתי", "התקנה"): it takes
  *  the focus, so a screen reader does not fall back to the page's top. */
@@ -229,9 +229,9 @@ function Pointer({ at }: { at: "top" | "bottom" }) {
   );
 }
 
-function IosSteps({ env, userId, say }: { env: Extract<Env, { kind: "ios-safari" | "ios-browser" }>; userId: string; say: (t: string) => void }) {
+function IosSteps({ env, userId, groupId, say }: { env: Extract<Env, { kind: "ios-safari" | "ios-browser" }>; userId: string; groupId: string; say: (t: string) => void }) {
   const codes = useCodesOn();
-  const pk = usePasskeys();
+  const names = useNamesOn();
   const [said, setSaid] = useState(false);
   if (said) return <DoneLine>{INSTALL.saidDone}</DoneLine>;
   const safari26 = env.kind === "ios-safari" && (env.safari ?? 0) >= 26;
@@ -240,7 +240,7 @@ function IosSteps({ env, userId, say }: { env: Extract<Env, { kind: "ios-safari"
   const other = env.kind === "ios-browser";
   return (
     <>
-      {pk === null ? null : pk.save ? <PasskeyInstallStep userId={userId} say={say} /> : <CodeStep userId={userId} say={say} />}
+      {names === null ? null : names ? <NamesInstallStep groupId={groupId} icon /> : <CodeStep userId={userId} say={say} />}
       <Step title={INSTALL.shareTitle}>
         {env.kind === "ios-browser" ? (
           <p>{INSTALL.shareOther}</p>
@@ -272,7 +272,7 @@ function IosSteps({ env, userId, say }: { env: Extract<Env, { kind: "ios-safari"
       </Step>
       <Step title={INSTALL.addTitle}>
         {maySwitch ? <p>{INSTALL.addSwitch}</p> : null}
-        <p>{pk?.save ? INSTALL.addLinePasskey(pk.label) : codes ? INSTALL.addLine : INSTALL.addLineOff}</p>
+        <p>{names ? INSTALL.addLineNames : codes ? INSTALL.addLine : INSTALL.addLineOff}</p>
         <Said onSaid={() => setSaid(true)} />
       </Step>
       {other ? null : <Pointer at={env.ipad ? "top" : "bottom"} />}
@@ -280,16 +280,22 @@ function IosSteps({ env, userId, say }: { env: Extract<Env, { kind: "ios-safari"
   );
 }
 
-function InAppSteps({ env, userId, say }: { env: Extract<Env, { kind: "ios-inapp" | "android-inapp" }>; userId: string; say: (t: string) => void }) {
+function InAppSteps({ env, userId, groupId, say }: { env: Extract<Env, { kind: "ios-inapp" | "android-inapp" }>; userId: string; groupId: string; say: (t: string) => void }) {
   const codes = useCodesOn();
+  const names = useNamesOn();
   const browser = browserOf(env);
-  // The code first: this sign-in lives only inside the other app's browser.
+  // The code (with names, the group's link) first: this sign-in lives only inside the other app's browser.
+  const first = names === true || (names === false && codes);
   return (
     <>
-      {codes ? <CodeStep userId={userId} say={say} /> : null}
-      <Step title={`${codes ? "2. " : ""}${INSTALL.inAppTitle(browser)}`} className="inst-inapp">
+      {names ? <NamesInstallStep groupId={groupId} /> : names === false && codes ? <CodeStep userId={userId} say={say} /> : null}
+      <Step title={`${first ? "2. " : ""}${INSTALL.inAppTitle(browser)}`} className="inst-inapp">
         <p>{INSTALL.inAppLine}</p>
-        {codes ? <p className="a-small a-muted">{INSTALL.inAppMember(browser)}</p> : null}
+        {names ? (
+          <p className="a-small a-muted">{INSTALL.inAppMemberNames(browser)}</p>
+        ) : first ? (
+          <p className="a-small a-muted">{INSTALL.inAppMember(browser)}</p>
+        ) : null}
         <EscapeButtons env={env} />
       </Step>
     </>
@@ -299,7 +305,7 @@ function InAppSteps({ env, userId, say }: { env: Extract<Env, { kind: "ios-inapp
 /** Android and computers: the browser's own "התקנה", or its menu. */
 function PromptSteps({ env, prompt }: { env: Env; prompt: boolean }) {
   const codes = useCodesOn();
-  const pk = usePasskeys();
+  const names = useNamesOn();
   const [result, setResult] = useState<"" | "accepted" | "dismissed">("");
   const [said, setSaid] = useState(false);
   const desktop = env.kind === "desktop";
@@ -333,9 +339,9 @@ function PromptSteps({ env, prompt }: { env: Env; prompt: boolean }) {
           {INSTALL.dismissed}
         </p>
       ) : null}
-      {!desktop && pk?.signIn ? (
-        <p className="a-small a-muted inst-safety">{INSTALL.androidSafetyPasskey(pk.label)}</p>
-      ) : !desktop && codes && pk !== null ? (
+      {!desktop && names ? (
+        <p className="a-small a-muted inst-safety">{INSTALL.androidSafetyNames}</p>
+      ) : !desktop && codes && names === false ? (
         <p className="a-small a-muted inst-safety">{INSTALL.androidSafety}</p>
       ) : null}
     </>
@@ -346,8 +352,8 @@ export default function InstallScreen({ ctx }: ScreenProps<"install">) {
   const { env, prompt } = useInstall();
   let body: ReactNode;
   if (env.kind === "standalone") body = <p className="a-card inst-done" role="status">{INSTALL.standalone}</p>;
-  else if (env.kind === "ios-safari" || env.kind === "ios-browser") body = <IosSteps env={env} userId={ctx.userId} say={ctx.say} />;
-  else if (env.kind === "ios-inapp" || env.kind === "android-inapp") body = <InAppSteps env={env} userId={ctx.userId} say={ctx.say} />;
+  else if (env.kind === "ios-safari" || env.kind === "ios-browser") body = <IosSteps env={env} userId={ctx.userId} groupId={ctx.group.id} say={ctx.say} />;
+  else if (env.kind === "ios-inapp" || env.kind === "android-inapp") body = <InAppSteps env={env} userId={ctx.userId} groupId={ctx.group.id} say={ctx.say} />;
   else body = <PromptSteps env={env} prompt={prompt} />;
   return (
     <main className="install-screen" data-env={env.kind}>

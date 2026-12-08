@@ -308,7 +308,7 @@ function memoryStorage(entries: Record<string, string>): Storage {
   };
 }
 
-test("another user's entries leave the device: also the wall's drafts, Today's queue and the passkey prompt's memory (§5.9, §12.2.5)", () => {
+test("another user's entries leave the device: also the wall's drafts, Today's queue and the names' answered notices (§5.9, §12.2.5)", () => {
   const ME = "11111111-0000-4000-8000-000000000001";
   const OTHER = "22222222-0000-4000-8000-000000000002";
   const local = memoryStorage({
@@ -318,9 +318,9 @@ test("another user's entries leave the device: also the wall's drafts, Today's q
     [`study-wall-tab:${OTHER}`]: "top", // a tab, not the person's material
     "study-today-minutes": "20", // the device's, not a person's
     "study-font-size": "17",
-    [`study-passkey-saved:${OTHER}`]: "2026-12-08T10:00:00.000Z", // passkeys (docs/study/passkey.md): this device's memory, a person's
-    [`study-passkey-later:${OTHER}`]: "1765000000000",
-    [`study-passkey-saved:${ME}`]: "2026-12-08T10:00:00.000Z",
+    [`study-names-seen:${OTHER}`]: "41", // names (docs/study/names.md): the notices this device answered, a person's
+    [`study-names-seen:${ME}`]: "42",
+    "study-device-id": "dev-0123456789abcdef0123", // the device's own id: stays, whoever is signed in
   });
   const session = memoryStorage({
     [`study-today:${OTHER}:2026-11-15`]: "[1,2,3]",
@@ -334,11 +334,11 @@ test("another user's entries leave the device: also the wall's drafts, Today's q
   try {
     api.forgetOtherUsers(ME);
     const keys = (s: Storage) => Array.from({ length: s.length }, (_, i) => s.key(i)).sort();
-    assert.deepEqual(keys(local), [`study-wall-draft:${ME}:lecture-1`, `study-passkey-saved:${ME}`, `study-wall-tab:${OTHER}`, "study-device-user", "study-font-size", "study-today-minutes"].sort());
+    assert.deepEqual(keys(local), [`study-wall-draft:${ME}:lecture-1`, `study-names-seen:${ME}`, `study-wall-tab:${OTHER}`, "study-device-id", "study-device-user", "study-font-size", "study-today-minutes"].sort());
     assert.deepEqual(keys(session), [`study-today:${ME}:2026-11-15`]);
     assert.equal(local.getItem("study-device-user"), ME);
     api.forgetOtherUsers(null); // signing out: every person's entries go
-    assert.deepEqual(keys(local), [`study-wall-tab:${OTHER}`, "study-font-size", "study-today-minutes"].sort());
+    assert.deepEqual(keys(local), [`study-wall-tab:${OTHER}`, "study-device-id", "study-font-size", "study-today-minutes"].sort());
     assert.deepEqual(keys(session), []);
   } finally {
     g.localStorage = before.local;

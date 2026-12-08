@@ -85,16 +85,19 @@ and where the version is not known (Chrome, Edge, Firefox), the line says
 "אם בחלון יש מתג, משאירים אותו דלוק."; on iOS 16-18, which has no switch,
 nothing.
 
-**With passkeys** ([`passkey.md`](passkey.md); `VITE_STUDY_PASSKEYS` and
-health's `"passkeys"`), where the device can save one, nothing is copied: an
-iPhone's step 1 is "1. שומרים כניסה עם Face ID" (one tap and Face ID, then
-"הכניסה עם Face ID שמורה ✓"), the add step's line is "באייקון בוחרים ״כבר
-בקבוצה? כניסה עם Face ID״.", and the home-screen app's join screen opens with
-that button first. Android's line for the icon's join screen names it too
-("נפתח מסך הצטרפות באייקון? בוחרים ״כבר בקבוצה? כניסה עם טביעת אצבע״."), and
-so do help's row, the guide's how-to and its step's line ("באייפון ההסבר
-מתחיל משמירת הכניסה עם Face ID."). A device that cannot save one (another
-app's browser) keeps the code's step.
+**With names** ([`names.md`](names.md); `VITE_STUDY_NAMES` and health's
+`"names"`), an iPhone's step 1 is "1. מעתיקים את קישור הקבוצה" ("העתקה",
+then "הקישור הועתק ✓") instead of the code: while it shows, the page's
+manifest link points at `/api/study/names?manifest=<invite code>` (the app's
+manifest with `start_url` "/?join=<code>", the same `id`) and the address is
+`/?join=<code>`, so the icon added next should open on the group's names.
+The add step's line is "באייקון בוחרים את השם שלך. אין שמות? לוחצים
+״להדביק את קישור הקבוצה״." (the link is already on the clipboard). Another
+app's browser gets the same first step, and its line names the join
+screen's "כבר בקבוצה? בוחרים את השם שלך"; Android's line for the icon's
+screen is "נפתח באייקון מסך כניסה? בוחרים שם את השם שלך."; help's row, the
+guide's how-to and its step's line ("באייפון ההסבר מתחיל מהעתקת קישור
+הקבוצה.") say the same.
 
 On the home, the install card waits while the personal code's prompt is up
 (`main:has(.pc-prompt)`): one card at a time, and the iPhone's steps start
@@ -141,9 +144,9 @@ card (Today's "החזרה של היום"); "קוד חדש" moves it to the confi
 
 - iPhone on iOS 26, Hebrew: the labels above; which side "⋯" is on in the
   compact bar under RTL (the arrow stays centred until then); that the switch
-  is on by default; paste in the icon's "כניסה עם הקוד האישי". With passkeys:
-  the icon's "כבר בקבוצה? כניסה עם Face ID" finds the passkey saved in Safari
-  ([`RELEASE-I2.md`](RELEASE-I2.md), step 6).
+  is on by default; paste in the icon's "כניסה עם הקוד האישי". With names:
+  whether the icon opens on the group's names or on "להדביק את קישור
+  הקבוצה" ([`RELEASE-I2.md`](RELEASE-I2.md), step 6).
 - WhatsApp on iOS: links still open in Safari. Instagram on iOS: whether
   "פתיחה בספארי" (`x-safari-https://…`) opens Safari.
 - Android Chrome: that `beforeinstallprompt` comes for a member without the

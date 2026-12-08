@@ -229,9 +229,9 @@ switch routes off"), and also for a key with no route row. On 8 December
 2026 production's `study_private.features` had no `routes` row, so `routes`
 is on there (no row: on), and step 4 checks the solver's route.
 
-1. **Merge** `feat/smart-practice` into `main` (Vercel deploys
-   Production). It holds `dev` at e3ce359, passkeys included; they stay off
-   until [`RELEASE-I2.md`](RELEASE-I2.md)'s steps.
+1. **Merge** into `main` (Vercel deploys Production). It went out with
+   the titles, the set screen and names together (branch `rel/all`); names
+   took the passkeys out, so none of their code ships.
 2. **Supabase → SQL Editor: run `supabase/parts/5.sql`** whole (safe to
    run again).
 3. **Check** (read only):

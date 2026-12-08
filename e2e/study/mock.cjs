@@ -57,7 +57,7 @@ const SCHEMA_SQL = sqlSchema();
  *  "j" (wave 4's J: the SQL's J 1), "m" (wave 4's M: the SQL's M 1) and "w4"
  *  (all of wave 4), every section for the sets that turn on what is not
  *  built yet. */
-const SQL_SETS = ["off", "rel1", "rel2", "k", "v", "j", "m", "w4", "a5", "u", "t", "w5", "h5", "g", "e5", "w5x", "guide", "guide1", "prod", "s1", "s2", "i", "notify", "pm", "ps", "o0", "o", "os", "y", "pf", "rv", "rvr", "tl", "pk", "sm", "sm0"];
+const SQL_SETS = ["off", "rel1", "rel2", "k", "v", "j", "m", "w4", "a5", "u", "t", "w5", "h5", "g", "e5", "w5x", "guide", "guide1", "prod", "s1", "s2", "i", "notify", "pm", "ps", "o0", "o", "os", "y", "pf", "rv", "rvr", "tl", "nm", "sm", "sm0"];
 const schemaFor = (set) => ({ ...(SQL_SETS.includes(set) ? SCHEMA_SQL : SCHEMA_ALL) });
 /** The flag set a build was made with, as the e2e scripts name it: "off", "rel1"
  *  (release 1: VITE_STUDY_QUESTIONS, VITE_STUDY_PRACTICE and VITE_STUDY_CARDS;
@@ -141,8 +141,8 @@ const schemaFor = (set) => ({ ...(SQL_SETS.includes(set) ? SCHEMA_SQL : SCHEMA_A
  *  "tl" ("rv" with VITE_STUDY_TITLES: a lecture's title and its Hebrew line,
  *  the cleaned name at upload, the file's name and "לשנות שם", section TL 1;
  *  e2e/study/titles.cjs and mocks/titles.cjs);
- *  "pk" ("rv" with VITE_STUDY_PASSKEYS: "כניסה עם Face ID", section I 2,
- *  docs/study/passkey.md; e2e/study/passkey.cjs and mocks/passkey.cjs);
+ *  "nm" ("rv" with VITE_STUDY_NAMES: "בוחרים את השם", section I 2,
+ *  docs/study/names.md; e2e/study/names.cjs and mocks/names.cjs);
  *  "sm" ("rv" with VITE_STUDY_SMART: ״תרגול חכם״, its card on ״היום״, its
  *  session and ״הנושאים שלך״, section P 3; docs/study/smart.md;
  *  e2e/study/smart.cjs and mocks/smart.cjs) and "sm0" ("ps" with
@@ -153,8 +153,8 @@ const schemaFor = (set) => ({ ...(SQL_SETS.includes(set) ? SCHEMA_SQL : SCHEMA_A
  *  (questions or cards); the others name the features the scripts look for. */
 function flagSetOf(name) {
   const set = name || process.env.E2E_FLAGS || "off";
-  if (!["off", "rel1", "rel2", "all", "notoday", "k", "v", "j", "m", "w4", "a5", "u", "t", "w5", "h5", "g", "e5", "w5x", "guide", "guide1", "prod", "s1", "s2", "i", "notify", "pm", "ps", "o0", "o", "os", "y", "pf", "rv", "rvr", "tl", "pk", "sm", "sm0"].includes(set))
-    throw new Error(`unknown flag set ${set}: off, rel1, rel2, all, notoday, k, v, j, m, w4, a5, u, t, w5, h5, g, e5, w5x, guide, guide1, prod, s1, s2, i, notify, pm, ps, o0, o, os, y, pf, rv, rvr, tl, pk, sm or sm0`);
+  if (!["off", "rel1", "rel2", "all", "notoday", "k", "v", "j", "m", "w4", "a5", "u", "t", "w5", "h5", "g", "e5", "w5x", "guide", "guide1", "prod", "s1", "s2", "i", "notify", "pm", "ps", "o0", "o", "os", "y", "pf", "rv", "rvr", "tl", "nm", "sm", "sm0"].includes(set))
+    throw new Error(`unknown flag set ${set}: off, rel1, rel2, all, notoday, k, v, j, m, w4, a5, u, t, w5, h5, g, e5, w5x, guide, guide1, prod, s1, s2, i, notify, pm, ps, o0, o, os, y, pf, rv, rvr, tl, nm, sm or sm0`);
   if (set === "guide1") return { ...flagSetOf("rel1"), set, guide: true };
   if (set === "s1") return { ...flagSetOf("prod"), set, courses: true };
   if (set === "s2") return { ...flagSetOf("s1"), set, exams: true };
@@ -180,8 +180,8 @@ function flagSetOf(name) {
   if (set === "rvr") return { ...flagSetOf("rv"), set, recordings: true };
   // tl is a lecture's names (docs/study/titles.md): rv with VITE_STUDY_TITLES (section TL 1).
   if (set === "tl") return { ...flagSetOf("rv"), set, titles: true };
-  // pk is passkeys (docs/study/passkey.md): rv with VITE_STUDY_PASSKEYS (section I 2).
-  if (set === "pk") return { ...flagSetOf("rv"), set, passkeys: true };
+  // nm is names (docs/study/names.md): rv with VITE_STUDY_NAMES (section I 2).
+  if (set === "nm") return { ...flagSetOf("rv"), set, names: true };
   // sm is ״תרגול חכם״ (docs/study/smart.md): rv with VITE_STUDY_SMART (section P 3); sm0 is ps with it.
   if (set === "sm") return { ...flagSetOf("rv"), set, smart: true };
   if (set === "sm0") return { ...flagSetOf("ps"), set, smart: true };

@@ -1,6 +1,7 @@
-import { lazy, useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { DEFAULT_MODEL, modelInfo } from "../../../shared/study/models";
 import type { Ctx, ScreenProps } from "../features/types";
+import { flags } from "../lib/flags";
 import type { Route } from "../lib/route";
 import { retryImport } from "../lib/staleChunk";
 import {
@@ -32,14 +33,35 @@ import { BackLink, Head, Loading, OFFLINE_LINE, RouteLink, StickyActions, useOnl
  * quality against price, model by model) and מי כותב מה (each kind's model,
  * the route sheet, the providers). A member gets the runs that wait for
  * ratings, then the rated ones; never the tabs. No amount on any of them:
- * a price is words against the model in use (docs/study/COPY.md). */
+ * a price is words against the model in use (docs/study/COPY.md). With
+ * names (VITE_STUDY_NAMES, docs/study/names.md) an owner's tabs and a new
+ * comparison wait for the owner's lock of 4 digits (NamesParts' LabGate;
+ * the server refuses "lock needed" alike). */
 
 const RunScreen = lazy(retryImport(() => import("./ModelsRunScreen")));
 const NewScreen = lazy(retryImport(() => import("./ModelsNewScreen")));
+const LabGate = lazy(retryImport(() => import("./NamesParts").then((m) => ({ default: m.LabGate }))));
+
+/** An owner's screen, behind the lock with names on. */
+function Gated({ ctx, children }: { ctx: Ctx; children: React.ReactNode }) {
+  if (!flags.names) return <>{children}</>;
+  return (
+    <Suspense fallback={<Loading />}>
+      <LabGate ctx={ctx} head={<Head back={<BackLink go={ctx.go} fallback={{ v: "me" }} />} title={MC.title} />}>
+        {children}
+      </LabGate>
+    </Suspense>
+  );
+}
 
 export default function ModelsScreen({ route, ctx }: ScreenProps<"models">) {
   if (route.r) return <RunScreen route={route} ctx={ctx} />;
-  if (route.x === "new") return <NewScreen route={route} ctx={ctx} />;
+  if (route.x === "new")
+    return (
+      <Gated ctx={ctx}>
+        <NewScreen route={route} ctx={ctx} />
+      </Gated>
+    );
   return <Home route={route} ctx={ctx} />;
 }
 
@@ -66,7 +88,11 @@ function Home({ route, ctx }: ScreenProps<"models">) {
     );
   }
   if (!owner) return route.x === "board" && route.k ? <MemberBoard ctx={ctx} back={back} routeKey={route.k} /> : <MemberList ctx={ctx} back={back} />;
-  return <OwnerHome route={route} ctx={ctx} back={back} />;
+  return (
+    <Gated ctx={ctx}>
+      <OwnerHome route={route} ctx={ctx} back={back} />
+    </Gated>
+  );
 }
 
 /* ── A member: the runs to rate ── */

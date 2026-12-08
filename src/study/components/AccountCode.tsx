@@ -552,9 +552,8 @@ function Notice({ status, onMe = false, onSeen }: { status: CodeStatus; onMe?: b
 }
 
 /** On the home (Today) and above the library: the opener's notice, or the
- *  prompt for a member without a code ("אחר כך" hides it for 3 days; none
- *  with `prompt` false: passkeys ask instead). */
-export function CodeBanners({ ctx, prompt = true }: { ctx: Ctx; prompt?: boolean }) {
+ *  prompt for a member without a code ("אחר כך" hides it for 3 days). */
+export function CodeBanners({ ctx }: { ctx: Ctx }) {
   const [status, refresh] = useCodeStatus();
   const [later, setLater] = useState(() => laterActive(ctx.userId));
   const [sheet, setSheet] = useState<string | null>(null);
@@ -563,7 +562,7 @@ export function CodeBanners({ ctx, prompt = true }: { ctx: Ctx; prompt?: boolean
   if (status.notice) return <Notice status={status} onSeen={refresh} />;
   return (
     <>
-      {prompt && !status.has_code && !later ? (
+      {!status.has_code && !later ? (
         <div className="a-callout pc-prompt" role="status">
           <span>חדש: קוד אישי. איתו נכנסים מכל טלפון או דפדפן, עם אותו שם ואותה התקדמות.</span>
           <div className="a-row">

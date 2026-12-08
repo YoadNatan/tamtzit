@@ -38,10 +38,14 @@ export type HelpRow = {
 /** What W has shipped: the server writes the summary; "שיתוף" opens W1's sheet.
  *  And the runtime's own facts Help passes: `codes`, the server offers the
  *  personal code (/api/study/health "codes"; docs/study/personal-code.md);
- *  `passkey`, how this device saves a passkey ("Face ID", …) where passkeys
- *  are on (VITE_STUDY_PASSKEYS and health's "passkeys"; docs/study/passkey.md):
- *  their row then takes the code's place. */
-export type WritingHelp = { serverWrites: boolean; devicePrint: boolean; codes?: boolean; passkey?: string };
+ *  `names`, names are on (health's "names"; docs/study/names.md). */
+export type WritingHelp = { serverWrites: boolean; devicePrint: boolean; codes?: boolean; names?: boolean };
+
+/** Names' row (docs/study/names.md): the way in, the lock, the notices, the opener's reset. */
+export const NAMES_HELP = {
+  title: "בוחרים את השם",
+  text: "בטלפון חדש, וגם באייקון שעל מסך הבית, בוחרים את השם שלך מהשמות של הקבוצה, ונכנסים עם אותו שם ואותה התקדמות. ב״שלי״ אפשר להוסיף נעילה של 4 ספרות, כדי שרק מי שיודעים אותה ייכנסו בשם שלך. כשנכנסים בשם שלך ממכשיר חדש, במכשירים האחרים שלך מופיעה הודעה עם ״זה אני״ ו״לנתק״. מי שפתחו את הקבוצה חייבים נעילה, ויכולים לאפס נעילה שנשכחה: ״לאפס נעילה ולנתק״ ב״שלי״.",
+} as const;
 
 /** "PDF ושיתוף": §6.2's row with the PDF (W3); with W1's share sheet and no
  *  PDF yet, its link and device printing; before W, today's link share. */
@@ -386,10 +390,11 @@ export function helpRows(f: Flags, w: WritingHelp, ends: Ends = ENDS): HelpRow[]
       ),
     },
     {
-      // Adding the app to the home screen (docs/study/install.md); the iPhone's way names the personal code once the server offers it.
+      // Adding the app to the home screen (docs/study/install.md); the iPhone's way names the personal code once the server offers it,
+      // and the group's link with names (docs/study/names.md).
       title: INSTALL.title,
       on: f.install,
-      text: installHelp(w.codes === true, Boolean(w.passkey)),
+      text: installHelp(w.codes === true, w.names === true),
     },
     {
       // Notifications (docs/study/notify.md): what is sent, how to turn it on, and why an iPhone needs the icon.
@@ -403,16 +408,16 @@ export function helpRows(f: Flags, w: WritingHelp, ends: Ends = ENDS): HelpRow[]
       text: "ב״שלי״: ״שמירת החשבון עם מייל״, ואז הקוד מהמייל. בטלפון אחר או במחשב: ״כבר שמרתי חשבון במקום אחר״, והכול עובר יחד: התגובות, הסימונים וההתקדמות. במכשיר שאינו שלך כדאי להיכנס בחלון פרטי, כדי שחשבון לא שמור שפתוח בו לא יצורף לחשבון שלך.",
     },
     {
-      // Decision 1 amended (25 Nov 2026): the personal code, shown once the server offers it.
-      title: "הקוד האישי",
-      on: w.codes === true && !w.passkey,
-      text: "כל מי שבקבוצה יכולים ליצור קוד אישי ב״שלי״. איתו נכנסים מכל טלפון או דפדפן, וגם מהאפליקציה שעל מסך הבית, עם אותו שם ואותה התקדמות, כולל התשובות והכרטיסיות. בכניסה: ״כניסה עם הקוד האישי״, או לוחצים על הקישור השמור. ב״שלי״: הצגת הקוד, קוד חדש (הקודם מפסיק לעבוד) וניתוק מכשירים אחרים. קוד שאבד: מי שפתחו את הקבוצה יוצרים קוד חדש.",
+      // Names (docs/study/names.md), shown once they are on.
+      title: NAMES_HELP.title,
+      on: w.names === true,
+      text: NAMES_HELP.text,
     },
     {
-      // Passkeys (docs/study/passkey.md), in the code's place where this device can save one.
-      title: `כניסה עם ${w.passkey}`,
-      on: Boolean(w.passkey),
-      text: `שומרים פעם אחת כניסה עם ${w.passkey}: בהצעה ${f.today ? "שב״היום״" : "שמעל הספרייה"}, או ב״שלי״. אחר כך, בטלפון חדש או באייקון שבמסך הבית, לוחצים ״כבר בקבוצה? כניסה עם ${w.passkey}״ ונכנסים עם אותו שם ואותה התקדמות. הכניסה שמורה במכשיר, ועוברת לבד למכשירים של אותו חשבון אפל או גוגל. ב״שלי״ אפשר להסיר אותה מכל המכשירים. אין כניסה שמורה במכשיר החדש? מי שפתחו את הקבוצה יכולים לעזור.`,
+      // Decision 1 amended (25 Nov 2026): the personal code, shown once the server offers it.
+      title: "הקוד האישי",
+      on: w.codes === true,
+      text: "כל מי שבקבוצה יכולים ליצור קוד אישי ב״שלי״. איתו נכנסים מכל טלפון או דפדפן, וגם מהאפליקציה שעל מסך הבית, עם אותו שם ואותה התקדמות, כולל התשובות והכרטיסיות. בכניסה: ״כניסה עם הקוד האישי״, או לוחצים על הקישור השמור. ב״שלי״: הצגת הקוד, קוד חדש (הקודם מפסיק לעבוד) וניתוק מכשירים אחרים. קוד שאבד: מי שפתחו את הקבוצה יוצרים קוד חדש.",
     },
     {
       title: "הקלטות",

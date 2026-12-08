@@ -9,9 +9,9 @@ import "../styles/sheets.css";
  * cannot open the home-screen app from Safari: two lines say how to get to
  * the upload there), or signing in here with the personal code, after which
  * the address's upload opens (StudyApp's restore keeps ?v=exams&e=). Never
- * an empty list. With passkeys (`passkey`: how this device signs in with
- * one), the join screen's first button is the way in here, and the card says so. */
-export default function DeepLinkCard({ onCode, passkey = "" }: { onCode?: () => void; passkey?: string }) {
+ * an empty list. With names (`onNames`, docs/study/names.md), the way in
+ * here is picking one's name, and the card says so. */
+export default function DeepLinkCard({ onCode, onNames }: { onCode?: () => void; onNames?: () => void }) {
   const [how, setHow] = useState(false);
   return (
     <div className="a-callout join-deep" role="note">
@@ -25,16 +25,16 @@ export default function DeepLinkCard({ onCode, passkey = "" }: { onCode?: () => 
           <li>בעמוד הקורס, ב״מבחנים ותרגילים״, לבחור את המבחן או הדף.</li>
         </ol>
       ) : null}
-      {onCode ? (
+      {onNames ? (
+        <button type="button" className="a-btn small" onClick={onNames}>
+          להמשיך כאן: בוחרים את השם שלך
+        </button>
+      ) : onCode ? (
         <button type="button" className="a-btn small" onClick={onCode}>
           להמשיך כאן: כניסה עם הקוד האישי
         </button>
       ) : null}
-      {passkey ? (
-        <span className="a-small a-muted">להמשיך כאן: ״כבר בקבוצה? כניסה עם {passkey}״, והקישור נפתח אחרי הכניסה.</span>
-      ) : (
-        <span className="a-small a-muted">אין קוד אישי? הקישור הוא לחברי הקבוצה.</span>
-      )}
+      <span className="a-small a-muted">{onNames ? "הקישור נפתח אחרי הכניסה. הוא לחברי הקבוצה." : "אין קוד אישי? הקישור הוא לחברי הקבוצה."}</span>
     </div>
   );
 }

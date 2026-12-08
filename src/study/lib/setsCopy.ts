@@ -161,8 +161,8 @@ export const SETS = {
     deleteConfirm: "למחוק את הסט? השאלות נשארות בבנק של הקבוצה.",
     notFound: "הסט לא נמצא. אולי נמחק.",
     signedOut: "הסט נמצא בקבוצה. מי שכבר בקבוצה נכנסים כאן עם הקוד האישי, או פותחים את תמצית מהאייקון ועוברים ל״סטים של הקבוצה״.",
-    /** With passkeys (docs/study/passkey.md): their way in, named as the join screen shows it. */
-    signedOutPasskey: (m: string) => `הסט נמצא בקבוצה. מי שכבר בקבוצה נכנסים כאן עם ״כבר בקבוצה? כניסה עם ${m}״, או פותחים את תמצית מהאייקון ועוברים ל״סטים של הקבוצה״.`,
+    /** With names (docs/study/names.md): their way in, on the join screen. */
+    signedOutNames: "הסט נמצא בקבוצה. מי שכבר בקבוצה בוחרים כאן את השם שלהם, והסט נפתח אחרי הכניסה. אפשר גם לפתוח את תמצית מהאייקון ולעבור ל״סטים של הקבוצה״.",
   },
 
   /** "מפת הסט": a numbered square per question, grouped by part; the list
