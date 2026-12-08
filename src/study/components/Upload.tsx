@@ -11,6 +11,7 @@ import { ReadError } from "../lib/pdf";
 import { baseName, figuresOf, fileProblem, readDeck, type Parsed } from "../lib/readDeck";
 import type { Route } from "../lib/route";
 import { pickerDir } from "../lib/bidi";
+import { cleanTitle } from "../../../shared/study/titles";
 
 /* ── Adding a lecture ──
  * The deck is read right here in the browser (nothing big leaves the phone
@@ -19,7 +20,11 @@ import { pickerDir } from "../lib/bidi";
  * server writer once the slides are saved; then B's slot opens the lecture
  * (§12.2.3). It asks nothing: Yoad's decision 2 of 17 Nov 2026 removed
  * "להכין גם שאלות וכרטיסיות?" (no question or card is written automatically;
- * the points to know are read after the summary, on the server). */
+ * the points to know are read after the summary, on the server).
+ * With VITE_STUDY_TITLES the name it fills in is cleaned of the file's
+ * leftovers (docs/study/titles.md), and the lecture says whether it was
+ * typed: a name left as filled in is the server's to replace with the
+ * topic's name once the outline is planned; a typed one stays. */
 
 type Props = {
   group: Group;
@@ -53,6 +58,8 @@ function UploadOne({ group, courses, ctx }: Props) {
   const [parsed, setParsed] = useState<Parsed | null>(null);
   const [reading, setReading] = useState(false);
   const [title, setTitle] = useState("");
+  /** The name the upload filled in: a title still equal to it is the file's, not typed. */
+  const [filled, setFilled] = useState("");
   const [lecturer, setLecturer] = useState("");
   const [course, setCourse] = useState(courses[0] ?? "");
   const [date, setDate] = useState(today);
@@ -73,7 +80,10 @@ function UploadOne({ group, courses, ctx }: Props) {
     try {
       const deck = await readDeck(file);
       setParsed(deck);
-      setTitle((deck.kind === "pptx" && deck.slides[0]?.title) || baseName(file.name));
+      const named = (deck.kind === "pptx" && deck.slides[0]?.title) || baseName(file.name);
+      const name = flags.titles ? cleanTitle(named) || named : named;
+      setTitle(name);
+      setFilled(name);
     } catch (e) {
       setError("לא הצלחנו לקרוא את הקובץ. אם הוא נפתח כרגיל במחשב, אפשר לייצא אותו ל-PDF ולנסות שוב.");
       setDetail(readDetail(e, file));
@@ -100,6 +110,7 @@ function UploadOne({ group, courses, ctx }: Props) {
           kind: parsed.kind,
           slides: parsed.slides,
           figures,
+          titleSource: title.trim() === filled.trim() ? "file" : "member",
         },
         (done, total) => setProgress({ done, total }),
       );
@@ -162,7 +173,19 @@ function UploadOne({ group, courses, ctx }: Props) {
         <div className="a-stack upload-form">
           <label className="a-field">
             <span>שם ההרצאה</span>
-            <input className="a-input" value={title} onChange={(e) => setTitle(e.target.value)} dir="auto" maxLength={200} />
+            <input
+              className="a-input"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              dir="auto"
+              maxLength={200}
+              aria-describedby={flags.titles ? "up-title-hint" : undefined}
+            />
+            {flags.titles ? (
+              <small id="up-title-hint">
+                {title.trim() === filled.trim() ? "כשהסיכום יהיה מוכן, השם יתעדכן לפי התוכן של ההרצאה." : "השם שכתבת יישאר כמו שהוא."}
+              </small>
+            ) : null}
           </label>
           <label className="a-field">
             <span>מרצה</span>

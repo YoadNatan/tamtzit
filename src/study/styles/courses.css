@@ -57,6 +57,11 @@
 .ca-src b {
   overflow-wrap: anywhere;
 }
+/* The Hebrew line under a lecture's title (section TL). */
+.a-li.c-row .c-sub {
+  font-size: var(--text-small);
+  line-height: 1.45;
+}
 .c-h3 {
   margin: 0;
   font: 800 var(--text-body) / 1.3 var(--font-display);
