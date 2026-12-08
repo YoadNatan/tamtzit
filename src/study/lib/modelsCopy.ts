@@ -39,6 +39,8 @@ export const MODELS_FAIL: Readonly<Record<string, string>> = {
   pictures: "התמונות של החומר לא נטענו. אפשר לנסות שוב.",
   // "לשאול": the owner's typed question is missing or longer than 500 characters.
   "no question": "צריך לכתוב שאלה, עד 500 תווים.",
+  // With names (docs/study/names.md): the lab waits for the owner's 4-digit lock.
+  "lock needed": "השוואות נפתחות רק אחרי שמגדירים נעילה של 4 ספרות, ב״שלי״.",
 };
 
 export const MODELS_FAIL_CODES: readonly string[] = Object.keys(MODELS_FAIL);

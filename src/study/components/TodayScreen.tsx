@@ -17,7 +17,7 @@ import { MeetingBand } from "../features/meeting";
 import { QuizBannerLine } from "../features/quiz";
 import { GuideHome, guideOfferFirst } from "../features/guide";
 import { AccountBanners } from "../features/account";
-import { PasskeyBanner } from "../features/passkey";
+import { NamesBanner } from "../features/names";
 import { InstallHomeCard } from "../features/install";
 import { EveCard } from "../features/plan";
 import { NeedsMeCard } from "../features/today";
@@ -293,8 +293,8 @@ function TodayHome({ ctx }: { ctx: Ctx }) {
       {flags.guide && !offerBelow ? <GuideHome ctx={ctx} home="today" queue={ready ? cut.items.length : null} /> : null}
       {/* The personal code: the opener's notice, or the prompt for a member without one (the home is where everyone looks). */}
       <AccountBanners ctx={ctx} />
-      {/* Passkeys (VITE_STUDY_PASSKEYS): "לשמור כניסה עם Face ID?" until saved on this device. */}
-      <PasskeyBanner ctx={ctx} />
+      {/* Names (VITE_STUDY_NAMES): an owner's prompt for a lock, or a sign-in from another device. */}
+      <NamesBanner ctx={ctx} />
       {/* Adding the app to the home screen (VITE_STUDY_INSTALL): once, while the guide's card is not here. */}
       <InstallHomeCard ctx={ctx} />
       {/* Notifications: opened from the icon for the first time, once (the guide's card says it itself when it holds the home). */}

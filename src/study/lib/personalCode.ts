@@ -181,10 +181,10 @@ export function laterActive(userId: string, now = Date.now()): boolean {
 }
 
 /* ── Whether the server offers codes (/api/study/health "codes") ──
- * And passkeys (health's "passkeys", docs/study/passkey.md): one ask of
- * health serves both (features/passkey.tsx reads it too). */
+ * And names (health's "names", docs/study/names.md): one ask of health
+ * serves both (features/names.tsx reads it too). */
 const ON_KEY = "study-codes-on";
-const PASSKEY_KEY = "study-passkeys-on";
+const NAMES_KEY = "study-names-on";
 type Ask = import("./api").Health | null | undefined;
 let asked: Promise<Ask> | null = null;
 
@@ -228,19 +228,18 @@ export function codesOn(): Promise<boolean> {
   return healthOnce().then((h) => (h === undefined ? false : h ? h.codes === true : codesKnownOn()));
 }
 
-/** The way this device signs in with a passkey ("Face ID", …), once this
- *  session learned that it can (features/passkey.tsx), else "". */
-export function passkeyKnown(): string {
+/** Whether this session heard that names work (features/names.tsx). */
+export function namesKnownOn(): boolean {
   try {
-    return sessionStorage.getItem(PASSKEY_KEY) ?? "";
+    return sessionStorage.getItem(NAMES_KEY) === "1";
   } catch {
-    return "";
+    return false;
   }
 }
 
-export function rememberPasskey(label: string): void {
+export function rememberNames(on: boolean): void {
   try {
-    sessionStorage.setItem(PASSKEY_KEY, label);
+    sessionStorage.setItem(NAMES_KEY, on ? "1" : "0");
   } catch {
     /* private mode */
   }

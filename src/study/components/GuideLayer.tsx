@@ -1,8 +1,7 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { Ctx } from "../features/types";
 import { flags } from "../lib/flags";
-import { codesKnownOn } from "../lib/personalCode";
-import { usePasskeys } from "../features/passkey";
+import { codesKnownOn, namesKnownOn } from "../lib/personalCode";
 import {
   appTour,
   COPY,
@@ -181,10 +180,6 @@ export default function GuideLayer({ route, ctx }: { route: Route; ctx: Ctx }) {
   routeRef.current = route;
   const ctxRef = useRef(ctx);
   ctxRef.current = ctx;
-  // Passkeys where this device can save one: "שלי" shows them, so the tour names them.
-  const pk = usePasskeys();
-  const passkeyRef = useRef("");
-  passkeyRef.current = pk?.save ? pk.label : "";
   const ring = useRef<HTMLDivElement>(null);
   const bubble = useRef<HTMLElement>(null);
   const focusNext = useRef(false);
@@ -257,7 +252,7 @@ export default function GuideLayer({ route, ctx }: { route: Route; ctx: Ctx }) {
   /** A mini-guide's run: a screen's "?" or the app tour (`tour`). */
   const startScreen = useCallback((opener: HTMLElement | null, tour = false) => {
     const r = routeRef.current;
-    const g = tour ? appTour(flags, { codes: codesKnownOn(), passkey: passkeyRef.current }) : screenGuide(r, flags);
+    const g = tour ? appTour(flags, { codes: codesKnownOn(), names: flags.names && namesKnownOn() }) : screenGuide(r, flags);
     // While the reader is live the page is never scrolled: only what is on screen.
     const live = roomLive();
     const steps = (g?.steps ?? []).filter((s) => {

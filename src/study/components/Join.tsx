@@ -5,7 +5,7 @@ import { flags } from "../lib/flags";
 import { markFresh } from "../lib/guideMark";
 import { CodeEntry, openAccount, useCodesOn } from "../features/account";
 import { JoinInstallNote } from "../features/install";
-import { PasskeyJoin, usePasskeys, type PasskeyIn } from "../features/passkey";
+import { NamesPanel, useNamesOn, type NamesIn } from "../features/names";
 import { SetJoinNote } from "../features/qsets";
 import { SheetJoinNote } from "../features/sheets";
 import { formatCode, parseCode, standalone } from "../lib/personalCode";
@@ -15,11 +15,12 @@ import { formatCode, parseCode, standalone } from "../lib/personalCode";
  * (or straight from the invite link, which carries it). No email, no password.
  * A member coming back on another phone or browser uses their personal code
  * (docs/study/personal-code.md): "כניסה עם הקוד האישי" turns the card into
- * the code's panel, once the server offers codes. Where passkeys work
- * (VITE_STUDY_PASSKEYS, docs/study/passkey.md), "כבר בקבוצה? כניסה עם Face
- * ID" comes first instead, and the code stays a fallback that is not shown
- * (a code or its link pasted into the group's code field still opens its
- * panel, and so does a #k= link that failed). */
+ * the code's panel, once the server offers codes. With names on
+ * (VITE_STUDY_NAMES and health's "names", docs/study/names.md) a member
+ * picks their name instead: "כבר בקבוצה? בוחרים את השם שלך" above the form,
+ * and in the home-screen app (whose storage is its own) the names first,
+ * with "עוד לא בקבוצה? הצטרפות" under them. The code's link steps aside
+ * there; a pasted code or a failed #k= link still opens its panel. */
 
 type Props = {
   initialCode: string;
@@ -30,8 +31,8 @@ type Props = {
   codePanel?: { code: string; error: string } | null;
   /** Signs in as the personal code's member (StudyApp's restore). */
   restore?: (code: string) => Promise<void>;
-  /** Takes in the member a passkey brought (StudyApp's). */
-  onPasskey?: PasskeyIn;
+  /** Takes in the member a name brought (StudyApp's). */
+  onName?: NamesIn;
 };
 
 const NAME_KEY = "study-my-name";
@@ -40,6 +41,10 @@ const JOIN_NOT_READY = "ההצטרפות לא זמינה כרגע. אפשר לנ
 /** "name taken" once the personal code is offered: a returning member is
  *  pointed at their code before a second "דנה 2" is made. */
 const NAME_TAKEN_CODE = "השם הזה כבר בשימוש בקבוצה. זה השם שלך? נכנסים עם הקוד האישי. אחרת אפשר להוסיף אות או שם משפחה.";
+/** Names (lib/namesPure.ts quotes the first alike): the way in for a member,
+ *  and the way back to joining. */
+const JOIN_NAMES = "כבר בקבוצה? בוחרים את השם שלך";
+const JOIN_NEW = "עוד לא בקבוצה? הצטרפות";
 
 function savedName(): string {
   try {
@@ -49,16 +54,19 @@ function savedName(): string {
   }
 }
 
-export default function Join({ initialCode, onJoined, signedIn = false, codePanel = null, restore, onPasskey }: Props) {
+export default function Join({ initialCode, onJoined, signedIn = false, codePanel = null, restore, onName }: Props) {
   const [mode, setMode] = useState<"join" | "create">("join");
-  // Passkeys where this device can sign in with one; until that is known (with
-  // the flag) the code's ways wait too, so neither flashes in for the other.
-  const pk = usePasskeys();
-  const pkIn = Boolean(onPasskey) && pk?.signIn === true;
+  // Names where the server offers them; until that is known (with the flag)
+  // the code's ways wait too, so neither flashes in for the other.
+  const nm = useNamesOn();
+  const names = nm === true && Boolean(onName);
+  // The names' panel ("names") or the form; at first, the names in the home-screen app.
+  const [view, setView] = useState<"form" | "names" | null>(null);
+  const [pick, setPick] = useState("");
   // The code works (its panel, a code pasted into the group's field) …
   const codeEntry = useCodesOn() && Boolean(restore);
-  // … and is shown (its link, the home-screen callout, the name-taken line) where passkeys are not.
-  const codes = codeEntry && pk !== null && !pkIn;
+  // … and is shown (its link, the home-screen callout, the name-taken line) where names are not.
+  const codes = codeEntry && nm !== null && !names;
   const [panel, setPanel] = useState(Boolean(codePanel));
   // A personal code pasted into the group's code field: the code's panel, with it.
   const [panelCode, setPanelCode] = useState("");
@@ -141,6 +149,13 @@ export default function Join({ initialCode, onJoined, signedIn = false, codePane
     setCode((invite ? invite[1] : raw).toUpperCase().slice(0, 8));
   };
 
+  const toNames = (who = "") => {
+    setError("");
+    setBad(null);
+    setPick(who);
+    setView("names");
+  };
+
   if (panel && restore && (codeEntry || codePanel)) {
     return (
       <main className="join">
@@ -165,11 +180,51 @@ export default function Join({ initialCode, onJoined, signedIn = false, codePane
     );
   }
 
+  const home = !signedIn && standalone();
+  if (flags.names && nm === null && home)
+    return (
+      <main className="join">
+        <div className="join-card">
+          <p className="join-kicker">סיכום מלא לכל הרצאה</p>
+          <h1 className="join-name">תמצית</h1>
+          <p className="a-muted">טוען…</p>
+        </div>
+      </main>
+    );
+  if (names && onName && (view ?? (home ? "names" : "form")) === "names")
+    return (
+      <main className="join">
+        <div className="join-card">
+          {/* Another app's built-in browser: the way out to the real one first (VITE_STUDY_INSTALL). */}
+          <JoinInstallNote place="top" />
+          <p className="join-kicker">סיכום מלא לכל הרצאה</p>
+          <h1 className="join-name">תמצית</h1>
+          <div className="a-card join-form">
+            <NamesPanel code={code} pick={pick} onIn={onName} onCode={setCode} />
+          </div>
+          <button
+            type="button"
+            className="a-link join-signin"
+            onClick={() => {
+              setPick("");
+              setView("form");
+            }}
+          >
+            {JOIN_NEW}
+          </button>
+        </div>
+      </main>
+    );
+
   return (
     <main className="join">
       <div className="join-card">
-        {/* Passkeys: the way back first, on the join screen and in the home-screen app. */}
-        {pkIn && onPasskey ? <PasskeyJoin onIn={onPasskey} primary={!signedIn && standalone()} /> : null}
+        {/* Names: a member's way in, first on the card. */}
+        {names ? (
+          <button type="button" className="a-link join-signin join-names" onClick={() => toNames()}>
+            {JOIN_NAMES}
+          </button>
+        ) : null}
         {codes && !signedIn && standalone() ? (
           <div className="a-callout join-home">
             <span>מי שכבר בקבוצה נכנסים כאן עם הקוד האישי.</span>
@@ -179,9 +234,9 @@ export default function Join({ initialCode, onJoined, signedIn = false, codePane
           </div>
         ) : null}
         {/* A practice set's link opened signed out (VITE_STUDY_SETS): how a member reaches it. */}
-        <SetJoinNote passkey={pkIn && pk ? pk.label : ""} />
+        <SetJoinNote names={names} />
         {/* An uploaded exam's or sheet's link opened signed out (VITE_STUDY_SHEETS): the landing card. */}
-        <SheetJoinNote onCode={codes ? toCode : undefined} passkey={pkIn && pk ? pk.label : ""} />
+        <SheetJoinNote onCode={codes ? toCode : undefined} onNames={names ? () => toNames() : undefined} />
         {/* Another app's built-in browser: the way out to the real one first (VITE_STUDY_INSTALL). */}
         <JoinInstallNote place="top" />
         <p className="join-kicker">סיכום מלא לכל הרצאה</p>
@@ -268,11 +323,15 @@ export default function Join({ initialCode, onJoined, signedIn = false, codePane
             )}
             {error ? (
               <p className="a-error" role="alert" id="join-error">
-                {/* With passkeys, named as this device unlocks ("Face ID", …) in the code's place. */}
-                {taken && pkIn && pk ? NAME_TAKEN_CODE.replace("הקוד האישי", pk.label) : taken && codes ? NAME_TAKEN_CODE : error}
+                {taken && codes ? NAME_TAKEN_CODE : error}
               </p>
             ) : null}
-            {error && taken && pkIn && onPasskey ? <PasskeyJoin onIn={onPasskey} compact /> : null}
+            {/* "name taken" with names: a returning member signs in by that name instead of making a second one. */}
+            {error && taken && names && name.trim() ? (
+              <button type="button" className="a-link" onClick={() => toNames(name.trim())}>
+                זה השם שלך? להיכנס בתור <bdi>{name.trim()}</bdi>
+              </button>
+            ) : null}
             {error && taken && flags.account ? (
               <button type="button" className="a-link" onClick={() => openAccount("signin")}>
                 כבר שמרת חשבון? כניסה עם מייל

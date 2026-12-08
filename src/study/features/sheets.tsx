@@ -31,11 +31,11 @@ export function SheetsLectureRow(p: { ctx: Ctx; lectureId: string; course: strin
 const Card = lazy(() => import("../components/DeepLinkCard"));
 
 /** Above Join when the address is an upload's link; nothing otherwise. */
-export function SheetJoinNote({ onCode, passkey = "" }: { onCode?: () => void; passkey?: string }) {
+export function SheetJoinNote({ onCode, onNames }: { onCode?: () => void; onNames?: () => void }) {
   return flags.sheets && /[?&]v=exams\b/.test(location.search) && /[?&]e=/.test(location.search) ? (
     <ErrorBoundary reset="sheet-join" fallback="none">
       <Suspense fallback={null}>
-        <Card onCode={onCode} passkey={passkey} />
+        <Card onCode={onCode} onNames={onNames} />
       </Suspense>
     </ErrorBoundary>
   ) : null;

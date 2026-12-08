@@ -1,5 +1,5 @@
 import { flags } from "./flags";
-import { codesKnownOn, passkeyKnown } from "./personalCode";
+import { codesKnownOn, namesKnownOn } from "./personalCode";
 
 /* ── Error codes → Hebrew (spec §6.3; §12.7.4) ──
  * One map for every feature (replacing LectureView's FAIL_TEXT). A wrapper
@@ -51,10 +51,11 @@ const SIGNED_OUT = flags.account
   : "הכניסה במכשיר הזה פגה. צריך להצטרף מחדש עם קוד הקבוצה.";
 const SIGNED_OUT_CODE = "הכניסה במכשיר הזה פגה. נכנסים שוב עם הקוד האישי, או מצטרפים מחדש עם קוד הקבוצה.";
 const SIGNED_OUT_KEYS = new Set(["not signed in", "session expired"]);
-// With passkeys (VITE_STUDY_PASSKEYS, docs/study/passkey.md), once this
-// session heard that this device signs in with one (passkeyKnown: "Face ID", …),
-// the way back is the join screen's "כבר בקבוצה? כניסה עם …" in the code's place.
-const CODE_WAY = "הקוד האישי";
+// With names (section I 2, docs/study/names.md; health's "names", known this
+// session: namesKnownOn), the way back is the member's own name: the join
+// screen's words (lib/namesPure.ts JOIN_NAMES).
+const SIGNED_OUT_NAMES = "הכניסה במכשיר הזה פגה. נכנסים שוב עם ״כבר בקבוצה? בוחרים את השם שלך״.";
+const ENDED_NAMES = "הכניסה במכשיר הזה נותקה. נכנסים שוב עם ״כבר בקבוצה? בוחרים את השם שלך״.";
 
 /** `code` for any area, `area:code` for one area. */
 const TEXT: Record<string, string> = {
@@ -98,6 +99,8 @@ const TEXT: Record<string, string> = {
   // A token of a session that "ניתוק המכשירים האחרים" ended (section I's session check).
   "session ended": "הכניסה במכשיר הזה נותקה. נכנסים שוב עם הקוד האישי.",
   "sign-in failed": "הכניסה לא הושלמה. אפשר לנסות שוב.",
+  // The opener's reset of a member's lock (section I 2's study_name_reset): a member of another group.
+  "not here": "אי אפשר לאפס את הנעילה של השם הזה.",
   "no code here": "אי אפשר ליצור כאן קוד אישי.",
   "groups closed": "כבר נפתחה קבוצה. כדי להצטרף צריך את קוד ההזמנה של הקבוצה.",
   "link host": "אפשר לקשר רק להקלטה באתר של האוניברסיטה.",
@@ -579,8 +582,9 @@ const keyOf = (code: string) => (/^api_\d+$/.test(code) ? "api_<status>" : code)
 /** The Hebrew line for a code: `area:code`, then `code`, then the area's fallback. */
 export function failText(code: string, area: Area = "writing"): string {
   const k = keyOf(code.trim());
-  const pk = flags.passkeys && !flags.account && (SIGNED_OUT_KEYS.has(k) || k === "session ended") ? passkeyKnown() : "";
-  if (pk) return (k === "session ended" ? TEXT[k] : SIGNED_OUT_CODE).replace(CODE_WAY, `״כבר בקבוצה? כניסה עם ${pk}״`);
+  if (!flags.account && flags.names && (SIGNED_OUT_KEYS.has(k) || k === "session ended") && namesKnownOn()) {
+    return k === "session ended" ? ENDED_NAMES : SIGNED_OUT_NAMES;
+  }
   if (!flags.account && SIGNED_OUT_KEYS.has(k) && codesKnownOn()) return SIGNED_OUT_CODE;
   return TEXT[`${area}:${k}`] ?? TEXT[k] ?? FALLBACK[area] ?? OTHER_FALLBACK;
 }

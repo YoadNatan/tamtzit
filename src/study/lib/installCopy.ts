@@ -46,9 +46,10 @@ export const OS = {
 
 /** The app's own entry on the join screen (components/Join.tsx). */
 export const CODE_ENTRY = "כניסה עם הקוד האישי";
-/** With passkeys (docs/study/passkey.md), as the join screen shows it; `m`
- *  is how the device unlocks ("Face ID" on an iPhone). */
-export const passkeyEntry = (m: string) => `כבר בקבוצה? כניסה עם ${m}`;
+/** With names (docs/study/names.md): the join screen's way in, and the
+ *  paste button of the home-screen app's names (lib/namesPure.ts, alike). */
+export const NAMES_ENTRY = "כבר בקבוצה? בוחרים את השם שלך";
+export const NAMES_PASTE = "להדביק את קישור הקבוצה";
 
 const q = (s: string) => `״${s}״`;
 
@@ -90,7 +91,7 @@ export const INSTALL = {
   addSwitch: "אם בחלון יש מתג, משאירים אותו דלוק.",
   addLine: `באייקון בוחרים ${q(CODE_ENTRY)} ומדביקים את הקוד.`,
   addLineOff: `לוחצים על ${q(OS.iosAdd)} ופותחים מהאייקון.`,
-  addLinePasskey: (m: string) => `באייקון בוחרים ${q(passkeyEntry(m))}.`,
+  addLineNames: `באייקון בוחרים את השם שלך. אין שמות? לוחצים ${q(NAMES_PASTE)}.`,
   said: "הוספתי",
   saidDone: `מעכשיו נכנסים מהאייקון. אפשר לסגור את הלשונית ב${OS.safari}.`,
   saidDoneAndroid: "מעכשיו נכנסים מהאייקון.",
@@ -99,6 +100,7 @@ export const INSTALL = {
   inAppTitle: (browser: string) => `פותחים ב${browser}`,
   inAppLine: "כאן, בתוך אפליקציה אחרת, אי אפשר להוסיף למסך הבית.",
   inAppMember: (browser: string) => `ב${browser} בוחרים ${q(CODE_ENTRY)}, מדביקים את הקוד שהועתק, ומשם מוסיפים למסך הבית.`,
+  inAppMemberNames: (browser: string) => `ב${browser} בוחרים ${q(NAMES_ENTRY)}, מדביקים את הקישור שהועתק, ומשם מוסיפים למסך הבית.`,
   openIn: (browser: string) => `פתיחה ב${browser}`,
   copyLink: "העתקת הקישור",
   linkCopied: (browser: string) => `הקישור הועתק. מדביקים אותו ב${browser}.`,
@@ -118,7 +120,7 @@ export const INSTALL = {
   samsungMenu: `בתפריט ${OS.samsungMenu} בוחרים ${q(OS.samsungAddPageTo)} ← ${q(OS.samsungHome)}. או לוחצים על סמל ההתקנה שבשורת הכתובת.`,
   otherMenu: `בתפריט של הדפדפן בוחרים ${q(OS.androidAddToHome)} או ${q("התקנה")}.`,
   androidSafety: `נפתח מסך הצטרפות באייקון? בוחרים ${q(CODE_ENTRY)}. הקוד נמצא ב״שלי״, כאן בדפדפן.`,
-  androidSafetyPasskey: (m: string) => `נפתח מסך הצטרפות באייקון? בוחרים ${q(passkeyEntry(m))}.`,
+  androidSafetyNames: "נפתח באייקון מסך כניסה? בוחרים שם את השם שלך.",
   desktopTitle: "התקנה במחשב",
   desktopLine: "תמצית נפתחת בחלון משלה.",
   desktopNone: "במחשב אפשר פשוט להמשיך בדפדפן.",
@@ -151,13 +153,12 @@ export const INSTALL = {
   ariaAddToHome: `${OS.iosAddToHome}`,
 } as const;
 
-/** Help's row: where it is, and the iPhone's steps (with passkeys on,
- *  `passkeys`: saving Face ID first, not copying the code). */
-export function installHelp(codes: boolean, passkeys = false): string {
+/** Help's row: where it is, and the iPhone's steps (`names`: by name, docs/study/names.md). */
+export function installHelp(codes: boolean, names = false): string {
   return [
     `״שלי״ ← ${q(INSTALL.rowTitle)}: ההסבר מותאם לטלפון.`,
-    passkeys
-      ? `באייפון: שומרים כניסה עם Face ID, ״${OS.iosShare}״ ← ״${OS.iosAddToHome}״, ובאייקון בוחרים ${q(passkeyEntry("Face ID"))}.`
+    names
+      ? `באייפון: מעתיקים את קישור הקבוצה, ״${OS.iosShare}״ ← ״${OS.iosAddToHome}״, ובאייקון בוחרים את השם שלך (אין שמות? ${q(NAMES_PASTE)}).`
       : codes
         ? `באייפון: מעתיקים את הקוד האישי, ״${OS.iosShare}״ ← ״${OS.iosAddToHome}״, ובאייקון בוחרים ${q(CODE_ENTRY)} ומדביקים את הקוד.`
         : `באייפון: ״${OS.iosShare}״ ← ״${OS.iosAddToHome}״.`,
@@ -166,9 +167,9 @@ export function installHelp(codes: boolean, passkeys = false): string {
   ].join(" ");
 }
 
-/** The guide's how-to answer (`passkeys`: as installHelp's). */
-export function installHowTo(passkeys = false): string {
-  return passkeys
-    ? `״שלי״ ← ${q(INSTALL.rowTitle)}. באייפון: שומרים כניסה עם Face ID, ״${OS.iosShare}״ ← ״${OS.iosAddToHome}״, ובאייקון בוחרים ${q(passkeyEntry("Face ID"))}.`
+/** The guide's how-to answer (`names`: by name, docs/study/names.md). */
+export function installHowTo(names = false): string {
+  return names
+    ? `״שלי״ ← ${q(INSTALL.rowTitle)}. באייפון: מעתיקים את קישור הקבוצה, ״${OS.iosShare}״ ← ״${OS.iosAddToHome}״, ובאייקון בוחרים את השם שלך.`
     : `״שלי״ ← ${q(INSTALL.rowTitle)}. באייפון: מעתיקים את הקוד האישי, ״${OS.iosShare}״ ← ״${OS.iosAddToHome}״, ובאייקון מדביקים את הקוד.`;
 }

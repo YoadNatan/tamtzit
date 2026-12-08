@@ -1,0 +1,179 @@
+/* ═════════════ names, "בוחרים את השם" (docs/study/names.md) ═════════════
+   Loaded with components/NamesParts.tsx only. */
+
+/* The join screen's panel: the names, the group's link, the pad. */
+.nm-panel {
+  display: grid;
+  gap: var(--sp-6);
+  min-width: 0;
+}
+.nm-panel > .a-h2:focus {
+  outline: none;
+}
+.nm-names {
+  display: grid;
+  gap: var(--sp-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nm-names > li {
+  display: grid;
+  gap: var(--sp-2);
+}
+/* A name: a wide tile, its lock at the end. */
+.nm-name {
+  width: 100%;
+  min-height: 52px;
+  justify-content: space-between;
+  padding-inline: var(--sp-8);
+  border-radius: var(--r-lg);
+  font-size: 1.0625rem;
+  font-weight: 800;
+}
+.nm-name-t {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.nm-lock-icon {
+  flex: none;
+  color: var(--muted);
+}
+.nm-own {
+  padding-inline: var(--sp-4);
+}
+.nm-field {
+  gap: var(--sp-4);
+}
+.nm-field > .a-btn {
+  justify-self: start;
+}
+.nm-back {
+  justify-self: start;
+}
+
+/* The pad: four dots, then a phone's keypad (left to right, as on every phone). */
+.nm-pad {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-5);
+}
+.nm-pad-title {
+  text-align: center;
+}
+.nm-pad-title:focus {
+  outline: none;
+}
+.nm-dots {
+  display: flex;
+  gap: var(--sp-8);
+  padding: var(--sp-4) 0;
+  direction: ltr;
+}
+.nm-dots > span {
+  width: 16px;
+  height: 16px;
+  border: var(--b) solid var(--field-line);
+  border-radius: 50%;
+  background: transparent;
+}
+.nm-dots > span.on {
+  border-color: var(--accent-fill);
+  background: var(--accent-fill);
+}
+.nm-dots.shake {
+  animation: nm-shake 0.32s ease;
+}
+@keyframes nm-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-8px);
+  }
+  50% {
+    transform: translateX(7px);
+  }
+  75% {
+    transform: translateX(-4px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nm-dots.shake {
+    animation: none;
+  }
+}
+.nm-pad-line {
+  min-height: 1.5em;
+  margin: 0;
+  text-align: center;
+}
+.nm-keys {
+  display: grid;
+  grid-template-columns: repeat(3, 72px);
+  gap: var(--sp-5) var(--sp-8);
+  justify-content: center;
+}
+.nm-key {
+  min-height: 56px;
+  padding: 0;
+  border-radius: var(--r-lg);
+  font-size: 1.375rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+.nm-del {
+  font-size: 1.25rem;
+}
+.nm-forgot {
+  margin: 0;
+  text-align: center;
+}
+
+/* The lock's sheet. */
+.nm-sheet-body {
+  gap: var(--sp-6);
+  padding-bottom: var(--sp-6);
+}
+
+/* "היום": an owner's prompt, and a notice from another device. */
+.nm-owner,
+.nm-notice {
+  display: grid;
+  gap: var(--sp-3);
+}
+.nm-owner .a-row,
+.nm-notice .a-row {
+  margin-top: var(--sp-2);
+  flex-wrap: wrap;
+}
+
+/* "שלי". */
+.nm-on {
+  font-weight: 700;
+}
+.nm-acts {
+  flex-wrap: wrap;
+}
+.nm-cut-all {
+  justify-self: start;
+}
+.nm-held {
+  color: var(--bad);
+}
+
+/* The lab's gate, and the install step's link. */
+.nm-lab > .a-btn {
+  justify-self: start;
+}
+.nm-link {
+  font-size: var(--text-small);
+}
+
+/* One thing at a time on the home: while an owner's prompt or a notice is
+   up, the install card waits. */
+main:has(.nm-owner, .nm-notice) .inst-card {
+  display: none;
+}

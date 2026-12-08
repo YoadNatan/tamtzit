@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useCodesOn } from "../features/account";
-import { usePasskeys } from "../features/passkey";
+import { useNamesOn } from "../features/names";
 import type { Ctx } from "../features/types";
 import { flags } from "../lib/flags";
 import { COPY, hitsLine, howTos, readMemory, searchHowTos, walkOf, writeMemory, type Facts } from "../lib/guide";
@@ -17,9 +17,8 @@ import "../styles/guide.css";
 
 export default function HowTo({ ctx, query, onQuery, rows = 0 }: { ctx: Ctx; query: string; onQuery: (q: string) => void; rows?: number }) {
   const codes = useCodesOn();
-  const pk = usePasskeys();
-  const passkey = pk?.save ? pk.label : "";
-  const list = useMemo(() => howTos(flags, { codes, passkey }), [codes, passkey]);
+  const names = useNamesOn() === true;
+  const list = useMemo(() => howTos(flags, { codes, names }), [codes, names]);
   const hits = useMemo(() => searchHowTos(query, list), [query, list]);
   const [open, setOpen] = useState<string | null>(null);
   const [facts, setFacts] = useState<Facts | null>(null);

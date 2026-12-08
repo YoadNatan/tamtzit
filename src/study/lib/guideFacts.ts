@@ -62,13 +62,12 @@ export function guideFacts(ctx: Ctx, fresh = false): Promise<Facts> {
           .then(async (m) => ((await m.available(false)).ok ? m.readState(true) : ("off" as const)))
           .catch(() => "off" as const)
       : ("off" as const);
-    // Passkeys (only with their flag): how this device saves one, "" where it cannot.
-    const passkey = flags.passkeys
-      ? await import("../features/passkey")
-          .then((m) => m.passkeyCan())
-          .then((c) => (c.save ? c.label : ""))
-          .catch(() => "")
-      : "";
+    // Names (only with their flag): whether they are on (health's "names", asked once a session).
+    const names = flags.names
+      ? await import("../features/names")
+          .then((m) => m.namesOn())
+          .catch(() => false)
+      : false;
     return {
       lectures: lectures.length,
       ready,
@@ -84,7 +83,7 @@ export function guideFacts(ctx: Ctx, fresh = false): Promise<Facts> {
       afterLecture,
       afterFree,
       paused: flags.practiceFirst && pausedToday(ctx.group.id),
-      passkey,
+      names,
     };
   })();
   cache = { group: ctx.group.id, at: Date.now(), facts };
