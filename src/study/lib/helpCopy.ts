@@ -37,8 +37,11 @@ export type HelpRow = {
 
 /** What W has shipped: the server writes the summary; "שיתוף" opens W1's sheet.
  *  And the runtime's own facts Help passes: `codes`, the server offers the
- *  personal code (/api/study/health "codes"; docs/study/personal-code.md). */
-export type WritingHelp = { serverWrites: boolean; devicePrint: boolean; codes?: boolean };
+ *  personal code (/api/study/health "codes"; docs/study/personal-code.md);
+ *  `passkey`, how this device saves a passkey ("Face ID", …) where passkeys
+ *  are on (VITE_STUDY_PASSKEYS and health's "passkeys"; docs/study/passkey.md):
+ *  their row then takes the code's place. */
+export type WritingHelp = { serverWrites: boolean; devicePrint: boolean; codes?: boolean; passkey?: string };
 
 /** "PDF ושיתוף": §6.2's row with the PDF (W3); with W1's share sheet and no
  *  PDF yet, its link and device printing; before W, today's link share. */
@@ -380,7 +383,7 @@ export function helpRows(f: Flags, w: WritingHelp, ends: Ends = ENDS): HelpRow[]
       // Adding the app to the home screen (docs/study/install.md); the iPhone's way names the personal code once the server offers it.
       title: INSTALL.title,
       on: f.install,
-      text: installHelp(w.codes === true),
+      text: installHelp(w.codes === true, Boolean(w.passkey)),
     },
     {
       // Notifications (docs/study/notify.md): what is sent, how to turn it on, and why an iPhone needs the icon.
@@ -396,8 +399,14 @@ export function helpRows(f: Flags, w: WritingHelp, ends: Ends = ENDS): HelpRow[]
     {
       // Decision 1 amended (25 Nov 2026): the personal code, shown once the server offers it.
       title: "הקוד האישי",
-      on: w.codes === true,
+      on: w.codes === true && !w.passkey,
       text: "כל מי שבקבוצה יכולים ליצור קוד אישי ב״שלי״. איתו נכנסים מכל טלפון או דפדפן, וגם מהאפליקציה שעל מסך הבית, עם אותו שם ואותה התקדמות, כולל התשובות והכרטיסיות. בכניסה: ״כניסה עם הקוד האישי״, או לוחצים על הקישור השמור. ב״שלי״: הצגת הקוד, קוד חדש (הקודם מפסיק לעבוד) וניתוק מכשירים אחרים. קוד שאבד: מי שפתחו את הקבוצה יוצרים קוד חדש.",
+    },
+    {
+      // Passkeys (docs/study/passkey.md), in the code's place where this device can save one.
+      title: `כניסה עם ${w.passkey}`,
+      on: Boolean(w.passkey),
+      text: `שומרים פעם אחת כניסה עם ${w.passkey}: בהצעה שבמסך הבית של תמצית, או ב״שלי״. אחר כך, בטלפון חדש או באייקון שבמסך הבית, לוחצים ״כבר בקבוצה? כניסה עם ${w.passkey}״ ונכנסים עם אותו שם ואותה התקדמות. הכניסה שמורה במכשיר, ועוברת לבד למכשירים של אותו חשבון אפל או גוגל. ב״שלי״ אפשר להסיר אותה מכל המכשירים. אין כניסה שמורה במכשיר החדש? מי שפתחו את הקבוצה יכולים לעזור.`,
     },
     {
       title: "הקלטות",
