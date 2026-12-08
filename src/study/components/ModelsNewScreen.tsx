@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { DEFAULT_MODEL, modelInfo } from "../../../shared/study/models";
 import type { ScreenProps } from "../features/types";
 import { FIRST_MODELS, KEYED_KINDS, LAB_KINDS, offered, preselect, price, PROVIDERS, RATED_KINDS, readState, savedPick, savePick, startRun, totalOf, type ModelsState, type Price } from "../lib/models";
-import { MC, modelsFail, ROUTE_SUBLINE, routeName, usd } from "../lib/modelsCopy";
+import { MC, modelsFail, ROUTE_SUBLINE, routeName } from "../lib/modelsCopy";
 import "../styles/models.css";
 import { BudgetLine, ModelName, useKeys } from "./ModelsParts";
 import { BackLink, Head, Loading, StickyActions, useOnline } from "./Shell";
@@ -12,13 +12,14 @@ import { BackLink, Head, Loading, StickyActions, useOnline } from "./Shell";
  * its material (read on the server as the run will read it, with each
  * model's worst case on it: the op's "price", nothing reserved), and 2 to 4
  * models (today's model and the kind's candidate picked; the newest four
- * first, the older ones folded). The button says the run's worst case; a
- * run over the cap, over what is left of the month's line, past today's
- * runs, offline or with the switch off cannot start, and says why.
+ * first, the older ones folded). No amount anywhere (only "שלי" has them,
+ * docs/study/COPY.md): a run over the cap, over what is left of the month's
+ * line, past today's runs, offline or with the switch off cannot start, and
+ * says why in words.
  * The kinds rated by people (WP8) are a second group of chips; "לשאול" asks
  * for the owner's question (at most 500 characters); "עוד אפשרויות" holds
  * the AI score (C11, off by default, OD12), whose worst case joins the
- * button's, as does practice's paid check. */
+ * run's, as does practice's paid check. */
 
 export default function ModelsNewScreen({ route, ctx }: ScreenProps<"models">) {
   const kind = route.k && (LAB_KINDS as readonly string[]).includes(route.k) ? route.k : "solver";
@@ -114,12 +115,11 @@ export default function ModelsNewScreen({ route, ctx }: ScreenProps<"models">) {
           : picked.length > 4
             ? MC.pickMax
             : quote && total > cap
-              ? MC.overCap(usd(total), usd(cap))
+              ? modelsFail("run_cap")
               : quote && total > left
-                ? MC.overLine(usd(left))
+                ? MC.overLine
                 : "";
   const row = (m: (typeof usable)[number]) => {
-    const est = quote?.models[m.id]?.usd;
     const on = picked.includes(m.id);
     return (
       <li key={m.id}>
@@ -131,7 +131,6 @@ export default function ModelsNewScreen({ route, ctx }: ScreenProps<"models">) {
             {m.expensive ? <span className="a-chip warn">{MC.tagExpensive}</span> : null}
             {m.china && m.host ? <span className="md-check-note a-small a-muted">{MC.chinaLine(m.host)}</span> : null}
           </span>
-          <span className="md-check-usd a-small">{est !== undefined ? MC.upTo(usd(est)) : quote ? "" : "…"}</span>
         </label>
       </li>
     );
@@ -263,7 +262,6 @@ export default function ModelsNewScreen({ route, ctx }: ScreenProps<"models">) {
           })}
         </fieldset>
         {models.every((m) => modelInfo(m.id)?.provider === "anthropic") ? <p className="a-small a-muted">{MC.otherProviders}</p> : null}
-        {quote ? <p className="a-small a-muted">{MC.priceNote}</p> : null}
         {rated ? (
           <details className="md-fold md-more">
             <summary>{MC.more}</summary>
@@ -273,7 +271,6 @@ export default function ModelsNewScreen({ route, ctx }: ScreenProps<"models">) {
                 <b>{MC.aiTitle}</b>
                 <span className="a-small a-muted">{MC.aiText}</span>
               </span>
-              <span className="md-check-usd a-small">{quote?.steps ? MC.aiPrice(usd(quote.steps.judge[Math.min(4, Math.max(2, picked.length))] ?? 0)) : ""}</span>
             </label>
           </details>
         ) : null}
@@ -287,10 +284,10 @@ export default function ModelsNewScreen({ route, ctx }: ScreenProps<"models">) {
       <StickyActions>
         <div className="md-run-foot-bar">
           <button type="button" className="a-btn primary wide" disabled={!quote || Boolean(why) || busy || Boolean(noMaterial)} onClick={() => void go()}>
-            {busy ? MC.starting : MC.runButton(usd(total))}
+            {busy ? MC.starting : MC.runGo}
           </button>
           <p className="a-small md-why" role="status">
-            {why && !noMaterial ? why : MC.left(usd(left))}
+            {why && !noMaterial ? why : ""}
           </p>
         </div>
       </StickyActions>

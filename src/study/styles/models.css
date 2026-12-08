@@ -150,8 +150,7 @@
 .md-check-note {
   flex-basis: 100%;
 }
-.md-check-usd,
-.md-radio-usd {
+.md-radio-rel {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }

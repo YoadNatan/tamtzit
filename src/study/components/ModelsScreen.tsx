@@ -9,7 +9,6 @@ import {
   KEYED_KINDS,
   LAB_KINDS,
   listRuns,
-  month,
   preselect,
   price,
   projection,
@@ -17,12 +16,11 @@ import {
   readState,
   recommend,
   routable,
-  totalOf,
   type Board,
   type ModelsState,
   type RunRow,
 } from "../lib/models";
-import { KNOWN_KEYS, MC, ROUTE_NAMES, ROUTE_SUBLINE, routeName, usd } from "../lib/modelsCopy";
+import { KNOWN_KEYS, MC, ROUTE_NAMES, ROUTE_SUBLINE, routeName } from "../lib/modelsCopy";
 import "../styles/models.css";
 import { BudgetLine, ModelCard, ModelName, ProvidersBlock, RecCallout, RouteSheet, useKeys } from "./ModelsParts";
 import { BackLink, Head, Loading, OFFLINE_LINE, RouteLink, StickyActions, useOnline } from "./Shell";
@@ -32,8 +30,9 @@ import { BackLink, Head, Loading, OFFLINE_LINE, RouteLink, StickyActions, useOnl
  * owner (the group's creator, or a lab admin; the server decides) gets three
  * tabs: השוואות (the month's line and the runs), תוצאות (a kind's results,
  * quality against price, model by model) and מי כותב מה (each kind's model,
- * its month, the route sheet, the providers). A member gets the runs that
- * wait for ratings, then the rated ones; never the tabs. */
+ * the route sheet, the providers). A member gets the runs that wait for
+ * ratings, then the rated ones; never the tabs. No amount on any of them:
+ * a price is words against the model in use (docs/study/COPY.md). */
 
 const RunScreen = lazy(retryImport(() => import("./ModelsRunScreen")));
 const NewScreen = lazy(retryImport(() => import("./ModelsNewScreen")));
@@ -128,7 +127,7 @@ function MemberList({ ctx, back }: { ctx: Ctx; back: React.ReactNode }) {
 }
 
 /* ── A member: one kind's results, read only (design-models §5.6: quality,
- *    checks, cost a call; no monthly projection, no route) ── */
+ *    checks, a call's price against the model in use; no route) ── */
 
 function MemberBoard({ ctx, back, routeKey }: { ctx: Ctx; back: React.ReactNode; routeKey: string }) {
   const [board, setBoard] = useState<Board | null>(null);
@@ -247,7 +246,7 @@ function RunsTab({ ctx, state }: { ctx: Ctx; state: ModelsState }) {
                 </span>
                 <span className="a-row between md-run-foot">
                   <span className={`a-chip${r.status === "running" ? " busy" : r.status === "cancelled" ? " warn" : ""}`}>{r.status === "running" ? MC.ready(r.ready, r.total) : (MC.runStatus[r.status] ?? r.status)}</span>
-                  <span className="a-small">{r.cost_usd !== null ? usd(r.cost_usd) : r.status === "done" ? MC.notSeen : ""}</span>
+                  <span className="a-small">{r.cost_usd !== null ? MC.seen : r.status === "done" ? MC.notSeen : ""}</span>
                 </span>
               </RouteLink>
             </li>
@@ -267,7 +266,7 @@ function RunsTab({ ctx, state }: { ctx: Ctx; state: ModelsState }) {
 
 /** C50: the first comparison, one tap from empty: the question check on 10 bank questions, Opus against Haiku (else a decided correction). */
 function FirstCard({ ctx }: { ctx: Ctx }) {
-  const [offer, setOffer] = useState<{ route: string; title: string; total: number; models: string[] } | null>(null);
+  const [offer, setOffer] = useState<{ route: string; title: string; models: string[] } | null>(null);
   useEffect(() => {
     let alive = true;
     void (async () => {
@@ -275,7 +274,7 @@ function FirstCard({ ctx }: { ctx: Ctx }) {
         const models = preselect(route, DEFAULT_MODEL);
         try {
           const p = await price(ctx.group.id, route, models);
-          if (alive) setOffer({ route, title: p.title, total: totalOf(models, p.models), models });
+          if (alive) setOffer({ route, title: p.title, models });
           return;
         } catch {
           /* no material for this kind: the next */
@@ -292,7 +291,7 @@ function FirstCard({ ctx }: { ctx: Ctx }) {
       <h2 className="a-h2">{MC.firstTitle}</h2>
       <p>{offer.title}</p>
       <p className="a-small">
-        <ModelName id={offer.models[0]} /> {MC.vs} <ModelName id={offer.models[1]} /> · {MC.firstUpTo(usd(offer.total))}
+        <ModelName id={offer.models[0]} /> {MC.vs} <ModelName id={offer.models[1]} />
       </p>
       <RouteLink to={{ v: "models", x: "new", k: offer.route }} go={ctx.go} className="a-btn primary">
         {MC.start}
@@ -359,26 +358,19 @@ function BoardTab({ ctx, state, routeKey, onState }: { ctx: Ctx; state: ModelsSt
       ) : null}
       {board && rec ? <RecCallout rec={rec} route={kind} onUse={() => setSheet(rec.model)} /> : null}
       {board?.models.length ? (
-        <>
-          <div className="md-cards" aria-label={MC.boardLabel}>
-            {models.map((m) => (
-              <ModelCard
-                key={m.model}
-                m={m}
-                route={kind}
-                board={board}
-                max={max}
-                onUse={() => setSheet(m.model)}
-                noUse={canUse(m.model) ? undefined : modelInfo(m.model)?.verified === false ? MC.noRoute : MC.noRouteOther}
-              />
-            ))}
-          </div>
-          {board.usage30 ? (
-            <p className="a-small a-muted">
-              {MC.monthNote} {month(board.usage30, kind).usd > 0 ? MC.last30(routeName(kind), usd(month(board.usage30, kind).usd)) : ""}
-            </p>
-          ) : null}
-        </>
+        <div className="md-cards" aria-label={MC.boardLabel}>
+          {models.map((m) => (
+            <ModelCard
+              key={m.model}
+              m={m}
+              route={kind}
+              board={board}
+              max={max}
+              onUse={() => setSheet(m.model)}
+              noUse={canUse(m.model) ? undefined : modelInfo(m.model)?.verified === false ? MC.noRoute : MC.noRouteOther}
+            />
+          ))}
+        </div>
       ) : null}
       {sheet ? (
         <RouteSheet
@@ -403,33 +395,18 @@ function BoardTab({ ctx, state, routeKey, onState }: { ctx: Ctx; state: ModelsSt
 /* ── מי כותב מה ── */
 
 function RoutesTab({ ctx, state, onState }: { ctx: Ctx; state: ModelsState; onState: () => void }) {
-  const [usage, setUsage] = useState<Board["usage30"]>(null);
   const [sheet, setSheet] = useState<string | null>(null);
   const keys = useKeys();
-  useEffect(() => {
-    let alive = true;
-    void readBoard(ctx.group.id, "part")
-      .then((b) => alive && setUsage(b.usage30))
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, [ctx.group.id, state]);
   const known = KNOWN_KEYS as readonly string[];
   const inside = Object.keys(ROUTE_NAMES).filter((k) => !known.includes(k));
   const row = (k: string) => {
     const r = state.routes[k];
     const model = state.switches.routes ? (r?.model ?? DEFAULT_MODEL) : DEFAULT_MODEL;
-    const p = projection({ key: k, model, today: model, usage });
     return (
       <li key={k}>
         <button type="button" className="a-li row-link md-route-row" onClick={() => setSheet(k)} aria-haspopup="dialog">
           <span className="md-route-name">
             <b>{routeName(k)}</b>
-            <span className="a-small a-muted">
-              {usage ? p.usd > 0 ? <><bdi dir="ltr">≈{usd(p.usd)}</bdi> {MC.perMonthShort}</> : "$0" : ""}
-              {usage && p.rough && p.usd > 0 ? ` · ${MC.rough}` : ""}
-            </span>
           </span>
           <span className="md-route-model">
             <ModelName id={model} />

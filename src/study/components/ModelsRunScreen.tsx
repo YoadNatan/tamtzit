@@ -12,18 +12,14 @@ import {
   mergeDraft,
   missingScore,
   onLive,
-  projection,
   rate,
   RATED_KINDS,
-  readBoard,
   readRun,
   readSource,
   reveal,
   runSteps,
   saveDraft,
   shownOf,
-  times,
-  type Board,
   type Output,
   type RateDraft,
   type Rating,
@@ -32,9 +28,9 @@ import {
 } from "../lib/models";
 import { waLink } from "../lib/personalCode";
 import { shareUrl } from "../lib/route";
-import { keyedLines, MC, modelsFail, routeName, usd } from "../lib/modelsCopy";
+import { keyedLines, MC, modelsFail, routeName } from "../lib/modelsCopy";
 import "../styles/models.css";
-import { ChecksLine, Confirm, LabelDot, ModelName, QualityPrice } from "./ModelsParts";
+import { ChecksLine, Confirm, LabelDot, ModelName, QualityPrice, relPrice } from "./ModelsParts";
 import { BackLink, Head, Loading, RouteLink, Sheet, StickyActions, useOnline } from "./Shell";
 
 /* ── ?v=models&r=<run>: one comparison (design-models §5.4, §5.6) ──
@@ -45,10 +41,10 @@ import { BackLink, Head, Loading, RouteLink, Sheet, StickyActions, useOnline } f
  * screen asks the server once to start them ("resume"). Once it is done:
  * every answer under its label (א-ד), its status and its automatic checks,
  * the answer itself folded; a failed answer can be tried once more. For a
- * kind members do not rate (the answer-key kinds), "הצגת השמות והעלות"
- * reveals the names, times and costs to the caller (the owner too is blind
- * until then), with quality against price side by side, and each model's
- * month at this run's rate.
+ * kind members do not rate (the answer-key kinds), "הצגת השמות" reveals
+ * the names and times to the caller (the owner too is blind until then),
+ * with quality against price side by side: the price in words against
+ * today's model, never an amount (amounts are only in "שלי").
  *
  * The kinds rated by people (practice, a set's batch, points, cards, "לשאול",
  * a summary part; WP8, design-models §5.5): once it is done, anyone who may
@@ -58,8 +54,8 @@ import { BackLink, Head, Loading, RouteLink, Sheet, StickyActions, useOnline } f
  * saved at once (study_lab_rate) and kept on the device (a draft that
  * survives a reload, and taps made offline are sent when the connection
  * returns, C56); at the end the best pick, then "שמירה והצגת השמות"
- * (study_lab_reveal), or a skip (C28). Only then the names, times, costs,
- * the group's score and the AI score show (C30). The owner sends the run to
+ * (study_lab_reveal), or a skip (C28). Only then the names, times, the
+ * group's score and the AI score show (C30). The owner sends the run to
  * the group's WhatsApp (C49) and runs the paid checks left pending. */
 
 const POLL_MS = 3000;
@@ -74,7 +70,6 @@ export default function ModelsRunScreen({ route, ctx }: ScreenProps<"models">) {
   const [material, setMaterial] = useState<Source | null | "open">(null);
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [board, setBoard] = useState<Board | null>(null);
   const resumed = useRef(false);
   const online = useOnline();
 
@@ -117,14 +112,7 @@ export default function ModelsRunScreen({ route, ctx }: ScreenProps<"models">) {
       .catch(() => undefined)
       .then(() => load());
   }, [run, id, load]);
-  // Seen: the kind's results, for each model's month at this run's rate.
   const seen = Boolean(run?.mine);
-  useEffect(() => {
-    if (!seen || !run?.owner) return;
-    void readBoard(ctx.group.id, run.route)
-      .then(setBoard)
-      .catch(() => undefined);
-  }, [seen, run?.owner, run?.route, ctx.group.id]);
 
   const back = <BackLink go={ctx.go} fallback={{ v: "models" }} />;
   if (!run) {
@@ -256,7 +244,7 @@ export default function ModelsRunScreen({ route, ctx }: ScreenProps<"models">) {
           ) : (
             <div className="md-answers">
               {run.outputs.map((o) => (
-                <AnswerCard key={o.label} o={o} run={run} board={board} groupBusy={busy} onRetry={() => void retry(o.label)} />
+                <AnswerCard key={o.label} o={o} run={run} groupBusy={busy} onRetry={() => void retry(o.label)} />
               ))}
             </div>
           )}
@@ -296,7 +284,7 @@ function qualityOfOutput(o: Output, keyed: boolean): number | null {
   return items > 0 ? (Number(o.checks?.match) || 0) / items : null;
 }
 
-/** After the reveal: each answer's quality against its price, side by side, and how much cheaper than today's model. */
+/** After the reveal: each answer's quality against its price, side by side; the price in words against today's model (relPrice), never an amount. */
 function SideBySide({ run, keyed, maxCost }: { run: Run; keyed: boolean; maxCost: number }) {
   const outs = run.outputs.filter((o) => o.model);
   const ref = outs.find((o) => o.model === "claude-opus-5-5") ?? outs[0];
@@ -310,16 +298,13 @@ function SideBySide({ run, keyed, maxCost }: { run: Run; keyed: boolean; maxCost
         const items = Number(o.checks?.items) || 0;
         const cost = Number(o.cost_usd) || 0;
         const refCost = Number(ref?.cost_usd) || 0;
-        const k = cost > 0 && refCost > 0 && o !== ref ? refCost / cost : 0;
+        const rel = o === ref ? MC.priceBase : relPrice(cost, refCost);
         return (
           <div key={o.label} className="md-side-row">
-            <div className="a-row between">
-              <b>
-                <LabelDot label={o.label} /> <ModelName id={o.model!} />
-              </b>
-              {k >= 1.2 ? <span className="a-chip ok">{MC.cheaper(times(k))}</span> : k > 0 && k <= 1 / 1.2 ? <span className="a-chip warn">{MC.dearer(times(1 / k))}</span> : null}
-            </div>
-            <QualityPrice quality={q} qualityText={q === null ? (MC.status[o.status ?? ""] ?? "—") : keyed ? `${Math.round(q * 100)}% · ${MC.items(items)}` : `${(q * 5).toFixed(1)}/5`} price={cost} priceText={usd(cost)} max={maxCost} />
+            <b>
+              <LabelDot label={o.label} /> <ModelName id={o.model!} />
+            </b>
+            <QualityPrice quality={q} qualityText={q === null ? (MC.status[o.status ?? ""] ?? "—") : keyed ? `${Math.round(q * 100)}% · ${MC.items(items)}` : `${(q * 5).toFixed(1)}/5`} price={cost} priceText={rel || "—"} max={maxCost} />
           </div>
         );
       })}
@@ -327,14 +312,19 @@ function SideBySide({ run, keyed, maxCost }: { run: Run; keyed: boolean; maxCost
   );
 }
 
-function AnswerCard({ o, run, board, groupBusy, onRetry }: { o: Output; run: Run; board: Board | null; groupBusy: boolean; onRetry: () => void }) {
+function AnswerCard({ o, run, groupBusy, onRetry }: { o: Output; run: Run; groupBusy: boolean; onRetry: () => void }) {
   const [open, setOpen] = useState(false);
   const status = o.status ?? "waiting";
   const shown = status === "error" && o.reason === "not started" ? MC.notStarted : (MC.status[status] ?? status);
   const tone = status === "done" ? "ok" : status === "truncated" || status === "timeout" ? "warn" : status === "refused" || status === "error" ? "bad" : "";
   const canRetry = run.owner && (status === "timeout" || status === "error") && (o.tries ?? 0) < 1 && o.reason !== "cancelled";
   const tokens = o.usage ? Number((o.usage as Record<string, unknown>).input_tokens ?? 0) + Number((o.usage as Record<string, unknown>).output_tokens ?? 0) : 0;
-  const p = o.model && board?.usage30 ? projection({ key: run.route, model: o.model, today: board.today, usage: board.usage30, board: board.models }) : null;
+  // The time, the owner's tokens, an unchecked price: never an amount (only "שלי" has them).
+  const facts = [
+    o.latency_ms ? MC.seconds(Math.round(o.latency_ms / 1000)) : "",
+    run.owner && tokens ? MC.tokens(tokens) : "",
+    o.model && modelInfo(o.model)?.verified === false ? MC.tagUnverified : "",
+  ].filter(Boolean);
   return (
     <article className="a-card md-answer" aria-label={MC.answer(o.label)}>
       <header className="a-row between md-answer-head">
@@ -346,15 +336,7 @@ function AnswerCard({ o, run, board, groupBusy, onRetry }: { o: Output; run: Run
       </header>
       <ChecksLine route={run.route} checks={o.checks} checkStatus={o.check_status} />
       {o.model && RATED_KINDS.has(run.route) ? <RatedFacts o={o} /> : null}
-      {o.model ? (
-        <p className="a-small md-answer-facts">
-          {o.latency_ms ? `${MC.seconds(Math.round(o.latency_ms / 1000))} · ` : ""}
-          {usd(o.cost_usd)}
-          {run.owner && tokens ? ` · ${MC.tokens(tokens)}` : ""}
-          {run.owner && p && p.base > 0 ? ` · ${MC.perMonth(usd(p.usd))}${p.rough ? ` (${MC.rough})` : ""}` : ""}
-          {modelInfo(o.model)?.verified === false ? ` · ${MC.tagUnverified}` : ""}
-        </p>
-      ) : null}
+      {o.model && facts.length ? <p className="a-small md-answer-facts">{facts.join(" · ")}</p> : null}
       {o.text ? (
         <>
           <button type="button" className="a-link" aria-expanded={open} onClick={() => setOpen(!open)}>
