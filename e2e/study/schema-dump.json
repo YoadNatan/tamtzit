@@ -1051,6 +1051,15 @@
     "required": 1
    }
   ],
+  "study_exam_heat": [
+   {
+    "args": [
+     "p_group",
+     "p_lectures"
+    ],
+    "required": 2
+   }
+  ],
   "study_exam_hide": [
    {
     "args": [
@@ -1216,6 +1225,15 @@
      "p_exam"
     ],
     "required": 1
+   }
+  ],
+  "study_exam_weight_set": [
+   {
+    "args": [
+     "p_exam",
+     "p_weight"
+    ],
+    "required": 2
    }
   ],
   "study_feature_on": [
@@ -1652,6 +1670,14 @@
      "p_geo"
     ],
     "required": 2
+   }
+  ],
+  "study_lecture_sources": [
+   {
+    "args": [
+     "p_lecture"
+    ],
+    "required": 1
    }
   ],
   "study_loot_done": [
@@ -2151,6 +2177,14 @@
    {
     "args": [
      "p_review"
+    ],
+    "required": 1
+   }
+  ],
+  "study_my_choices": [
+   {
+    "args": [
+     "p_questions"
     ],
     "required": 1
    }
@@ -3043,6 +3077,14 @@
     "required": 1
    }
   ],
+  "study_qset_sources": [
+   {
+    "args": [
+     "p_set"
+    ],
+    "required": 1
+   }
+  ],
   "study_qset_stats": [
    {
     "args": [
@@ -3579,6 +3621,24 @@
    }
   ],
   "study_request_progress": [
+   {
+    "args": [
+     "p_request"
+    ],
+    "required": 1
+   }
+  ],
+  "study_request_sources_set": [
+   {
+    "args": [
+     "p_request",
+     "p_sources",
+     "p_key"
+    ],
+    "required": 2
+   }
+  ],
+  "study_request_style_items": [
    {
     "args": [
      "p_request"
@@ -4510,7 +4570,8 @@
    "retries",
    "retry_day",
    "kind",
-   "lecture_id"
+   "lecture_id",
+   "weight"
   ],
   "study_group_plans": [
    "id",
@@ -5172,7 +5233,8 @@
    "points",
    "created_by",
    "created_at",
-   "plan_id"
+   "plan_id",
+   "sources"
   ],
   "study_questions": [
    "id",
