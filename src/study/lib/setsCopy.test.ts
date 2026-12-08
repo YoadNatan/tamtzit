@@ -117,7 +117,6 @@ test("the design's strings, pinned", () => {
   assert.equal(C.SETS.gen.styleFail, "הדוגמה לא נקראה, אז השאלות נכתבות בסגנון הרגיל.");
   assert.equal(C.SETS.gen.keepOpen, "הסט נכתב כל עוד האפליקציה פתוחה במכשיר הזה. אם סוגרים אותה, הכתיבה נעצרת, ואפשר להמשיך כשחוזרים.");
   assert.equal(C.SETS.gen.offline, "אין חיבור. מה שכבר נטען נשאר כאן.");
-  assert.equal(C.SETS.gen.resumeCost, "העלות נרשמת על מי שממשיכים");
   assert.equal(C.makeGo(10), "ליצור 10 שאלות");
   assert.equal(C.makeGo(1), "ליצור שאלה אחת");
   assert.equal(C.previewCover(89), "אחרי הסט: 89% מההרצאה מכוסה בבנק");

@@ -16,7 +16,7 @@ import "../styles/extras.css";
  * ?v=trap&l=<lecture>&at=<part>.<anchor> (from N's "תרגול" tab or a
  * lecture's practice), d=<draft> to fix one. The paragraph quoted; "מקרה (לא
  * חובה)", "השאלה", 4-5 options with "הנכונה", "מה מבלבל בה? (לא חובה)", the
- * slide chips (the paragraph's own tags first); "לבדוק מול השקפים · כ-$0.03"
+ * slide chips (the paragraph's own tags first); "לבדוק מול השקפים" (no price)
  * → "בודקים מול השקפים…" → "השאלה נכנסה לבנק של כולם. השם שלך יופיע
  * אחרי שתישאל במבחן קבוצתי." or the problem and "לתקן". Without a paragraph
  * the member picks the part. The meter (decision 3) is the author's own:
@@ -359,13 +359,7 @@ export default function TrapScreen({ route, ctx }: ScreenProps<"trap">) {
       {phase.k !== "ok" ? (
         <StickyActions>
           <button type="button" className="a-btn primary wide" disabled={phase.k === "checking" || (meter.leftToday === 0 && !draft)} onClick={() => void send()}>
-            {phase.k === "checking" ? (
-              "בודקים מול השקפים…"
-            ) : (
-              <>
-                {phase.k === "rejected" ? "לתקן ולבדוק שוב" : "לבדוק מול השקפים"} · כ-<bdi dir="ltr">${TRAPS.CHECK_USD.toFixed(2)}</bdi>
-              </>
-            )}
+            {phase.k === "checking" ? "בודקים מול השקפים…" : phase.k === "rejected" ? "לתקן ולבדוק שוב" : "לבדוק מול השקפים"}
           </button>
         </StickyActions>
       ) : null}

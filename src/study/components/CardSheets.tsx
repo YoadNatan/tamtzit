@@ -8,7 +8,7 @@ import { addCard, editCard, listCardEdits, listCards, listCardsByIds, revertCard
 import {
   type MyCard,
 } from "../lib/cardsDeck";
-import { estimateRound, estimateUsd } from "../lib/cardsGenerate";
+import { estimateRound } from "../lib/cardsGenerate";
 import { failText } from "../lib/failText";
 import { flags } from "../lib/flags";
 import { isolateLatin } from "../lib/rich";
@@ -21,8 +21,6 @@ import { Sheet } from "./Shell";
  * its own history entry (Back, ✕, Escape and the backdrop close it). */
 
 const errText = (e: unknown) => failText(e instanceof Error ? e.message : String(e ?? ""), "cards");
-const usd = (n: number) => `$${n.toFixed(2)}`;
-const cap$ = (n: number) => "$" + (Number.isInteger(n) ? String(n) : n.toFixed(2));
 
 /** "לפני שעה", "אתמול", "12.11" (K7). */
 export function whenText(iso: string, now = Date.now()): string {
@@ -85,12 +83,7 @@ export function CardsGenerateSheet({
             <p className="a-error" role="alert">
               הקבוצה הגיעה לתקרת התקציב של החודש.
             </p>
-          ) : (
-            <p className="a-small a-muted">
-              עלות משוערת: כ-{usd(estimateUsd(plan.wanted))} מהתקציב החודשי של הקבוצה.
-              {money && money.cap > 0 ? ` נוצלו החודש ${usd(money.spent)} מתוך ${cap$(money.cap)}.` : ""}
-            </p>
-          )}
+          ) : null}
           <div className="a-row sheet-actions">
             <button className="a-btn primary" disabled={atCap || plan.wanted < 1} onClick={() => sheet.closeThen(onStart)}>
               ליצור

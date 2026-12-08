@@ -32,7 +32,6 @@ import {
   type Review,
   type ReviewItem,
 } from "../lib/exams";
-import { priceText } from "../../../shared/study/examPrice";
 import { failText } from "../lib/failText";
 import { flags } from "../lib/flags";
 import { richText } from "../lib/rich";
@@ -493,14 +492,15 @@ function ExamReviewBody(p: {
   const retiredItems = flags.sheetForms ? review.items.filter((q) => q.retired) : [];
   const skipped = review.skipped_open ?? status.skipped_open;
   const canOpenAdd = flags.sheetForms && status.status === "ready" && skipped > 0 && review.reader !== "sheet" && !review.extra;
-  const [openPrice, setOpenPrice] = useState<number | null>(null);
+  /** The dry run answered: the open questions can be copied (its price is never shown). */
+  const [openReady, setOpenReady] = useState(false);
   const [openBusy, setOpenBusy] = useState(false);
   useEffect(() => {
     if (!canOpenAdd) return;
     let alive = true;
     openAdd(p.examId, { dry: true })
-      .then((r) => alive && setOpenPrice(r.priceUsd))
-      .catch(() => undefined); // no button without its price
+      .then(() => alive && setOpenReady(true))
+      .catch(() => undefined); // no button until the dry run answers
     return () => {
       alive = false;
     };
@@ -627,9 +627,9 @@ function ExamReviewBody(p: {
         </div>
         <p className="sr-only">{foundLine(counts)}</p>
         {skippedLine(skipped) ? <p className="a-small a-muted">{skippedLine(skipped)}</p> : null}
-        {canOpenAdd && openPrice !== null ? (
+        {canOpenAdd && openReady ? (
           <button type="button" className="a-btn wide ss-openadd" disabled={openBusy} onClick={() => void runOpenAdd()}>
-            {`להעתיק גם ${skipped === 1 ? "שאלה פתוחה אחת" : `${skipped} שאלות פתוחות`} · ${priceText(openPrice)}`}
+            {`להעתיק גם ${skipped === 1 ? "שאלה פתוחה אחת" : `${skipped} שאלות פתוחות`}`}
           </button>
         ) : null}
         {flags.sheetForms && review.extra ? (

@@ -2,7 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import type { ScreenProps } from "../features/types";
 import { getLecture, groupSpent, health, listLectures, type LectureRow } from "../lib/api";
 import { failText } from "../lib/failText";
-import { estimateCents, generateRound, roundSize, usd } from "../lib/practiceGenerate";
+import { generateRound, roundSize } from "../lib/practiceGenerate";
 import { createQuiz, MODE_NAME, openQuiz, quizCounts, quizErrorText, quizPool, quizRecord, type Kinds, type Mode, type PoolRow } from "../lib/quiz";
 import { isolateLatin } from "../lib/rich";
 import type { Route } from "../lib/route";
@@ -330,14 +330,7 @@ export default function QuizSetup({ route, ctx }: ScreenProps<"quiz">) {
             </p>
           ) : gen && gen.count ? (
             <p className="a-small" dir="rtl">
-              כ-{gen.count} שאלות אמריקאיות ומקרים קליניים, רק ממה שכתוב בשקפים, עם הסבר לכל תשובה, גם לשגויות. השאלות נשמרות לכל הקבוצה. עלות משוערת: כ-
-              <bdi dir="ltr">{usd(estimateCents(gen.count) / 100)}</bdi> מהתקציב החודשי של הקבוצה.
-              {gen.spent !== null && gen.budget !== null ? (
-                <>
-                  {" "}
-                  נוצלו החודש <bdi dir="ltr">{usd(gen.spent)}</bdi> מתוך <bdi dir="ltr">{usd(gen.budget)}</bdi>.
-                </>
-              ) : null}
+              כ-{gen.count} שאלות אמריקאיות ומקרים קליניים, רק ממה שכתוב בשקפים, עם הסבר לכל תשובה, גם לשגויות. השאלות נשמרות לכל הקבוצה.
             </p>
           ) : null
         ) : (

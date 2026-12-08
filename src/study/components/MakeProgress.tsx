@@ -621,7 +621,6 @@ export default function MakeProgress({ route, ctx, set }: ScreenProps<"practice"
             <button type="button" className="a-btn" onClick={resume} disabled={!online}>
               {SETS.gen.resume}
             </button>
-            {mine ? null : <span className="a-small a-muted">{SETS.gen.resumeCost}</span>}
           </div>
         </div>
       ) : null}

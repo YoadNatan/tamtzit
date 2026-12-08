@@ -1,5 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { batchCost, cardUsd, type DeckSize } from "../../../shared/study/batch";
+import { batchCost, type DeckSize } from "../../../shared/study/batch";
 import { createLecture, getLecture, groupSpent, health, listLectures } from "../lib/api";
 import {
   BATCH_MAX,
@@ -36,8 +36,8 @@ const NotifyOffer = lazy(() => import("./NotifyParts").then((m) => ({ default: m
  * ?v=upload&many=1 (&c=<course id> from the course page): many lectures at
  * once, each a row with its slides (every file is a lecture; its type shows
  * once phase 2 adds past exams).
- * Every file is read here first, so the price is on the screen before
- * anything goes: "סיכומים ל-8 הרצאות: כ-$7 · נשארו החודש $24", and the
+ * Every file is read here first, so the screen says before anything goes
+ * what will be written ("לפני ההעלאה: סיכומים ל-8 הרצאות", no price), and the
  * summaries that do not fit this month's budget wait for the next one: the
  * lectures upload now, but their summaries are handed to the writer only
  * from the 1st (lib/later.ts). The files are listed by name, numbers in
@@ -86,9 +86,6 @@ async function holdScreen(on: boolean): Promise<void> {
     wakeLock = null; // not allowed here: the batch runs anyway
   }
 }
-
-/** "$24" (from $5 down: "$3.40"), never more than what is left. */
-const leftUsd = (usd: number) => (usd >= 5 ? `$${Math.floor(usd)}` : `$${(Math.floor(usd * 100) / 100).toFixed(2)}`);
 
 export default function UploadMany({ ctx, courses, courseId }: { ctx: Ctx; courses: string[]; courseId: string | null }) {
   const groupId = ctx.group.id;
@@ -475,20 +472,11 @@ export default function UploadMany({ ctx, courses, courseId }: { ctx: Ctx; cours
       ) : null}
 
       {phase === "pick" && toUpload.length ? (
-        <section className="a-card u-cost" aria-label="המחיר מראש">
+        <section className="a-card u-cost" aria-label="לפני ההעלאה">
           <div className="a-sec">
-            <h2>המחיר מראש</h2>
+            <h2>לפני ההעלאה</h2>
           </div>
-          <div className="line">
-            <span>{toUpload.length === 1 ? "סיכום להרצאה אחת" : `סיכומים ל-${toUpload.length} הרצאות`}</span>
-            <b>{`כ-${cardUsd(cost?.summariesUsd ?? 0)}`}</b>
-          </div>
-          {money ? (
-            <div className="line total">
-              <span>נשארו החודש</span>
-              <b>{leftUsd(cost?.leftUsd ?? 0)}</b>
-            </div>
-          ) : null}
+          <p className="line">{toUpload.length === 1 ? "סיכום להרצאה אחת, לכל הקבוצה" : `סיכומים ל-${toUpload.length} הרצאות, לכל הקבוצה`}</p>
           {cost && money && cost.waiting ? (
             <p className="a-callout warn">
               {cost.waiting === 1

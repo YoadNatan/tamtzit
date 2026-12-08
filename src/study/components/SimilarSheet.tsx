@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ScreenProps } from "../features/types";
 import { listQuestionsByIds, type PublicQuestion } from "../lib/practice";
 import { driveRun, lastSheetRun, rememberedRun, rememberRun, runOf, sheetSet, sheetTitle, similarOf, similarPlan, similarStart, type Plan, type Run } from "../lib/similar";
-import { sheetButton, sheetMade, sheetOne, SIM, similarFail, simButton, simHave, simResult, simRunning, simTitle, twinOf } from "../lib/similarCopy";
+import { sheetMade, sheetOne, SIM, similarFail, simButton, simHave, simResult, simRunning, simTitle, twinOf } from "../lib/similarCopy";
 import { Loading, Sheet, type SheetControl } from "./Shell";
 import "../styles/similar.css";
 
@@ -12,7 +12,7 @@ import "../styles/similar.css";
  * SimilarOffer (the default): after a wrong answer to a sheet's item, or to
  * one of its similar questions (a "twin"), in the session: the twins it has
  * already, free ("2 שאלות דומות · לתרגל"), and "עוד שאלות כמוה", a bottom
- * sheet with the price on its button ("ליצור 2 כמוה · כ-$0.10"). A run
+ * sheet whose button says what it makes ("ליצור 2 כמוה", no price). A run
  * goes on while the member practises; its result is the one line said
  * aloud (a polite live region), and its twins are asked right after the
  * question on screen. A run joined (another tap on the same question) says
@@ -67,7 +67,7 @@ export default function SimilarOffer(p: {
   /** "לתרגל עכשיו": on to the next question (the first twin). */
   onNext: () => void;
 }) {
-  const [state, setState] = useState<{ examId: string; plan: Plan; price: number } | null>(null);
+  const [state, setState] = useState<{ examId: string; plan: Plan } | null>(null);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [runId, setRunId] = useState<string | null>(null);
@@ -83,14 +83,14 @@ export default function SimilarOffer(p: {
     [],
   );
 
-  // What a tap would make: the root's label, its twins, the room under its 6, the price. Nothing shows when it may not have any.
+  // What a tap would make: the root's label, its twins, the room under its 6. Nothing shows when it may not have any.
   useEffect(() => {
     let live = true;
     (async () => {
       const examId = p.examId ?? (await similarOf(p.questionId)).exam_id;
       const r = await similarPlan(examId, "item", p.questionId);
       if (!live) return;
-      setState({ examId, plan: r.plan, price: r.priceUsd });
+      setState({ examId, plan: r.plan });
       const back = r.plan.joined ?? (r.plan.root ? rememberedRun(r.plan.root) : null);
       if (back) {
         setJoined(Boolean(r.plan.joined));
@@ -197,7 +197,7 @@ export default function SimilarOffer(p: {
               <p className="a-para">{SIM.rule}</p>
               {room > 0 ? (
                 <button type="button" className="a-btn primary wide sim-make" disabled={busy} onClick={() => void start(sheet)}>
-                  {simButton(per, state.price)}
+                  {simButton(per)}
                 </button>
               ) : (
                 <p className="a-para a-muted">{SIM.max}</p>
@@ -212,7 +212,7 @@ export default function SimilarOffer(p: {
 
 /** "שאלות דומות לכל הדף" (the end of a sheet's round, the review's "⋯"). Quiet: nothing when it cannot be offered. */
 export function SheetSimilar({ ctx, examId, quiet }: { ctx: Ctx; examId: string; quiet?: boolean }) {
-  const [state, setState] = useState<{ plan: Plan; price: number; setId: string | null } | null>(null);
+  const [state, setState] = useState<{ plan: Plan; setId: string | null } | null>(null);
   const [failed, setFailed] = useState("");
   const [busy, setBusy] = useState(false);
   const [runId, setRunId] = useState<string | null>(null);
@@ -230,7 +230,7 @@ export function SheetSimilar({ ctx, examId, quiet }: { ctx: Ctx; examId: string;
       const [r, last] = await Promise.all([similarPlan(examId, "sheet"), lastSheetRun(examId).catch(() => null)]);
       const set = last?.set_id ?? (await sheetSet(examId));
       if (!live) return;
-      setState({ plan: r.plan, price: r.priceUsd, setId: set });
+      setState({ plan: r.plan, setId: set });
       setSetId(set);
       if (r.plan.joined) setRunId(r.plan.joined);
     })().catch((e) => live && setFailed(codeOf(e)));
@@ -286,7 +286,7 @@ export function SheetSimilar({ ctx, examId, quiet }: { ctx: Ctx; examId: string;
       ) : items.length ? (
         <>
           <button type="button" className="a-btn wide sim-sheet-go" disabled={busy} onClick={() => void begin()}>
-            {sheetButton(state.price)}
+            {SIM.sheetGo}
           </button>
           <p className="a-small a-muted">{sheetOne(items.length, state.plan.more ?? 0)}</p>
           <p className="a-small a-muted">{SIM.sheetHint}</p>

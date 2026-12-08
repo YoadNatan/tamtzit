@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { examPriceUsd, priceText } from "../../../shared/study/examPrice";
+import { useEffect, useRef, useState } from "react";
 import { courseOverview, type CourseOverview } from "../lib/courses";
 import { MAX_EXAM_PAGES, MAX_PHOTOS, openExamPdf, photoPage, type ExamPageFile, type ExamPdf } from "../lib/examPages";
 import { examCreate, examReadStart, pageRows, signPages, uploadExamPages, type KeySource } from "../lib/exams";
@@ -17,9 +16,9 @@ import "../styles/exams.css";
  * each moved earlier or later, turned or removed), the year (needed: two
  * exams of one מועד must be told apart) and the מועד, where the answers are ("מסומנות במבחן", "בקובץ
  * נפרד" with its own file, "אין תשובות") and, if known, the exam's minutes
- * (the simulation's clock). The button carries the usual price before
- * anything is sent ("להעלות ולהעתיק את השאלות · כ-$1.40"); no sentence about
- * where the exam goes (decision 1). Then the pages are drawn (1,500 px),
+ * (the simulation's clock). The button says what it does ("להעלות ולהעתיק
+ * את השאלות", no price); no sentence about where the exam goes (decision
+ * 1). Then the pages are drawn (1,500 px),
  * uploaded 3 at a time with the screen held on, handed to the server, and the
  * exam's own screen follows the reading: the phone may close. An upload that
  * stopped keeps its exam: "לנסות שוב" sends the same pages to it. */
@@ -83,7 +82,6 @@ export default function ExamUpload({ route, ctx }: ScreenProps<"exams">) {
 
   const pages = mode === "pdf" ? (pdf?.count ?? 0) : photos.length;
   const keyPages = keySource === "separate" && keyFile ? (keyFile.kind === "pdf" ? keyFile.pdf.count : keyFile.photos.length) : 0;
-  const price = useMemo(() => examPriceUsd({ pages, keyPages, keySource }), [pages, keyPages, keySource]);
 
   const pickPdf = async (file: File | undefined, forKey = false) => {
     if (!file) return;
@@ -425,7 +423,7 @@ export default function ExamUpload({ route, ctx }: ScreenProps<"exams">) {
             {err("key")}
           </div>
         ) : keySource === "none" ? (
-          <p className="a-small a-muted x-keynote">האפליקציה תציע תשובות, ויהיה כתוב לידן ״תשובה מוצעת · לא נבדקה״. לכן זה עולה קצת יותר.</p>
+          <p className="a-small a-muted x-keynote">האפליקציה תציע תשובות, ויהיה כתוב לידן ״תשובה מוצעת · לא נבדקה״.</p>
         ) : null}
       </fieldset>
 
@@ -450,10 +448,9 @@ export default function ExamUpload({ route, ctx }: ScreenProps<"exams">) {
           {error}
         </p>
       ) : null}
-      {/* The price and the timing only (decision 1: nothing about where the exam goes). */}
-      {/* Before a file is picked the button has no price yet: the line says when it comes. The limit is each member's own. */}
+      {/* The limit and the timing only (decision 1: nothing about where the exam goes; no price). The limit is each member's own. */}
       <p className="a-small a-muted x-cost-note">
-        {`${pages ? "המחיר נספר בתקציב החודשי של הקבוצה." : "המחיר יופיע על הכפתור אחרי שבוחרים קובץ, ונספר בתקציב החודשי של הקבוצה."} אפשר להתחיל עד 3 מבחנים ביום, לכל מי שבקבוצה בנפרד. ההעתקה לוקחת לרוב 10–20 דקות${writingHelp().serverWrites ? ", ואפשר לסגור את הטלפון אחרי שכל הדפים עלו." : "."}`}
+        {`אפשר להתחיל עד 3 מבחנים ביום, לכל מי שבקבוצה בנפרד. ההעתקה לוקחת לרוב 10–20 דקות${writingHelp().serverWrites ? ", ואפשר לסגור את הטלפון אחרי שכל הדפים עלו." : "."}`}
       </p>
       <StickyActions>
         <button type="button" className="a-btn primary wide" disabled={sending || reading} onClick={() => void upload()}>
@@ -461,10 +458,9 @@ export default function ExamUpload({ route, ctx }: ScreenProps<"exams">) {
             "מעלים…"
           ) : (
             <>
-              {/* The approved words; on a narrow phone the short ones, so the price stays on the button's one line. */}
+              {/* The approved words; on a narrow phone the short ones, on the button's one line. */}
               <span className="x-go-long">להעלות ולהעתיק את השאלות</span>
               <span className="x-go-short">להעלות ולהעתיק</span>
-              {pages ? ` · ${priceText(price)}` : null}
             </>
           )}
         </button>

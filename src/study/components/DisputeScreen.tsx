@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { tidy } from "../../../shared/study/blocks";
 import { blockSources, citedSlides } from "../../../shared/study/edits";
 import type { ScreenProps } from "../features/types";
-import { getLecture, getSections, groupSpent, health } from "../lib/api";
+import { getLecture, getSections } from "../lib/api";
 import { failText } from "../lib/failText";
 import { barLabel } from "../lib/rich";
 import {
@@ -30,7 +30,7 @@ import "../styles/var.css";
  * "מחכים לצד השני" until another member writes side b ("לכתוב את הצד
  * השני"); "עם מי הצדק? גיבוי בלי שמות": the others back a side, and while
  * backing is open only the total shows ("{n} גיבו · הגיבוי יוצג אחרי ה-VAR,
- * מ-3"); "VAR" with its cost and the group's spend; "בודקים מול השקפים…";
+ * מ-3"); "VAR" (no price on it: amounts show only in ״שלי״); "בודקים מול השקפים…";
  * the verdict ("הכרעה מול השקפים"); then "לקבל" (the box is pinned and the trap
  * card joins everyone's deck) or "בהרצאה נאמר אחרת" with a line. Once VAR
  * is asked, backing closes and the bars show from three others (review
@@ -48,16 +48,12 @@ function words(e: unknown): string {
 /** Where a card stands, for a refusal's lifetime. */
 const phaseOf = (s: Pick<DisputeState, "state" | "backing_open">) => `${s.state}:${s.backing_open}`;
 
-/** "$12.40", and a cap of "$33" without cents. */
-const dollars = (n: number) => "$" + (Number.isInteger(n) ? String(n) : n.toFixed(2));
-
 export default function DisputeScreen({ route, ctx }: ScreenProps<"dispute">) {
   const [data, setData] = useState<Loaded | null>(null);
   // A refusal belongs to the card as it was when it came ("busy", "not
   // open"): once the card moves on (a verdict, a decision), its words go.
   const [failure, setFailure] = useState<{ text: string; phase: string } | null>(null);
   const [busy, setBusy] = useState("");
-  const [spend, setSpend] = useState("");
 
   const load = useCallback(async (): Promise<DisputeState> => {
     const state = await disputeState(route.d);
@@ -87,16 +83,6 @@ export default function DisputeScreen({ route, ctx }: ScreenProps<"dispute">) {
       stop?.();
     };
   }, [route.d, load]);
-
-  useEffect(() => {
-    let alive = true;
-    Promise.all([groupSpent(ctx.group.id), health()])
-      .then(([spent, h]) => alive && setSpend("השימוש של הקבוצה החודש: " + "$" + spent.toFixed(2) + (h?.budgetUsd ? " מתוך " + dollars(h.budgetUsd) : "")))
-      .catch(() => undefined);
-    return () => {
-      alive = false;
-    };
-  }, [ctx.group.id, data?.state.state]);
 
   const act = async (name: string, f: () => Promise<unknown>, after?: () => void) => {
     setBusy(name);
@@ -206,10 +192,6 @@ export default function DisputeScreen({ route, ctx }: ScreenProps<"dispute">) {
               <p className="a-small">
                 הבדיקה משווה את שתי הטענות לשקפים, בלי השמות, ומפרידה בין מה שכתוב בשקף לבין פרשנות.
                 {s.backing_open ? " הגיבוי נסגר כשמבקשים בדיקה." : ""}
-              </p>
-              <p className="a-small a-muted">
-                <span aria-hidden="true">≈</span>
-                <span className="sr-only">בערך</span> $0.08{spend ? ` · ${spend}` : ""}
               </p>
             </>
           )}
