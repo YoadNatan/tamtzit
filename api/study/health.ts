@@ -15,6 +15,11 @@
  *             section I is loaded, the server key matches, the switch
  *             "codes" is not off, and Auth's email sign-in is on (its
  *             public settings). The app shows the code only when it is true.
+ *   passkeys  passkeys work end to end (docs/study/passkey.md): section I is
+ *             at 2 or later, the server key matches, the switch "passkeys"
+ *             is not off, and Auth's email sign-in is on (a passkey's
+ *             sign-in is the code's). The app shows "כניסה עם Face ID" only
+ *             when it is true (and the build has VITE_STUDY_PASSKEYS).
  *   notify    pushes can go out (notifications, docs/study/DECISIONS-2026-11-26.md):
  *             section R is loaded, the VAPID keys are set on Vercel and are a
  *             pair, the server key matches, and the database can kick the
@@ -101,12 +106,17 @@ async function emailSignInOn(): Promise<boolean> {
 }
 
 /** The personal code's readiness (section I at 1 or later, the server key,
- *  the switch, Auth's email sign-in); Auth is asked only when the rest holds. */
-async function codesOn(schema: unknown, features: unknown, workerOk: boolean): Promise<boolean> {
+ *  the switch "codes", Auth's email sign-in) and the passkeys' (I at 2 or
+ *  later, the server key, the switch "passkeys", the same sign-in). Auth is
+ *  asked once, and only when the rest holds for one of them. */
+async function signInsOn(schema: unknown, features: unknown, workerOk: boolean): Promise<{ codes: boolean; passkeys: boolean }> {
   const i = schema && typeof schema === "object" ? (schema as Record<string, unknown>).I : undefined;
-  if (typeof i !== "number" || i < 1 || !workerOk) return false;
-  if (features && typeof features === "object" && (features as Record<string, unknown>).codes === false) return false;
-  return emailSignInOn();
+  const off = (name: string) => Boolean(features && typeof features === "object" && (features as Record<string, unknown>)[name] === false);
+  const codes = typeof i === "number" && i >= 1 && workerOk && !off("codes");
+  const passkeys = typeof i === "number" && i >= 2 && workerOk && !off("passkeys");
+  if (!codes && !passkeys) return { codes: false, passkeys: false };
+  const email = await emailSignInOn();
+  return { codes: codes && email, passkeys: passkeys && email };
 }
 
 /** The VAPID public key when the three keys are set and the private one is
@@ -137,8 +147,8 @@ async function handler(): Promise<Response> {
   const [schema, features, workerOk] = supabase
     ? await Promise.all([read("study_schema"), read("study_features"), workerMatches()])
     : [null, null, false];
-  const [codes, vapid, rOk, stale] = await Promise.all([
-    supabase ? codesOn(schema, features, workerOk) : false,
+  const [signIns, vapid, rOk, stale] = await Promise.all([
+    supabase ? signInsOn(schema, features, workerOk) : { codes: false, passkeys: false },
     vapidPublic(),
     supabase ? notifyOk(schema) : null,
     supabase ? routedStale(schema, workerOk) : [],
@@ -154,7 +164,8 @@ async function handler(): Promise<Response> {
     schema,
     schemaOk: schemaOk(schema, healthSchema(process.env)),
     features,
-    codes,
+    codes: signIns.codes,
+    passkeys: signIns.passkeys,
     notify: Boolean(vapid && workerOk && rOk?.wired === true),
     vapid,
     notifyOn: rOk?.on === true,

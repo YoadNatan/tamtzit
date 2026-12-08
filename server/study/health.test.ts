@@ -99,6 +99,7 @@ test("wired: the key is set on Vercel and is Vault's, the schema has F and the m
     schemaOk: true,
     features: { exams: false, recordings: false },
     codes: false,
+    passkeys: false,
     notify: false,
     vapid: null,
     notifyOn: false,
@@ -198,6 +199,37 @@ test('"codes": section I, the server key, the switch not off, and Auth\'s email 
   assert.equal((await check()).codes, false, "section I not loaded");
   schema = { status: 200, body: { ...CURRENT, I: 2 } };
   assert.equal((await check()).codes, true, "a later version of I");
+});
+
+test('"passkeys": section I at 2, the server key, the switch "passkeys" not off, and Auth\'s email sign-in on', async () => {
+  schema = { status: 200, body: { ...CURRENT, I: 1 } };
+  assert.deepEqual([(await check()).codes, (await check()).passkeys], [true, false], "section I at 1: the code only");
+  schema = { status: 200, body: { ...CURRENT, I: 2 } };
+  features = { exams: false, passkeys: true };
+  calls = [];
+  let h = await check();
+  assert.deepEqual([h.codes, h.passkeys], [true, true], "I 2 with the switch on");
+  assert.equal(calls.filter((c) => c.path === "/auth/v1/settings").length, 1, "Auth is asked once for both");
+  features = { exams: false };
+  assert.equal((await check()).passkeys, true, "no row: on");
+  features = { exams: false, passkeys: false };
+  h = await check();
+  assert.deepEqual([h.codes, h.passkeys], [true, false], "the switch off (the code stays)");
+  features = { exams: false, codes: false, passkeys: true };
+  h = await check();
+  assert.deepEqual([h.codes, h.passkeys], [false, true], "the code's switch off: passkeys stay");
+  features = { exams: false, passkeys: true };
+  authSettings = { status: 200, body: { external: { email: false } } };
+  assert.equal((await check()).passkeys, false, "Auth's email sign-in off");
+  authSettings = { status: 200, body: { external: { email: true } } };
+  vaultKey = "another-key-0123456789abcdef0123456789";
+  assert.equal((await check()).passkeys, false, "the server key not Vault's");
+  vaultKey = KEY;
+  features = { exams: false, codes: false, passkeys: false };
+  calls = [];
+  h = await check();
+  assert.deepEqual([h.codes, h.passkeys], [false, false]);
+  assert.equal(calls.filter((c) => c.path === "/auth/v1/settings").length, 0, "Auth is not asked when both are off");
 });
 
 /* ── Notifications (section R): notify, vapid, notifyOn, notifyStuck ── */
