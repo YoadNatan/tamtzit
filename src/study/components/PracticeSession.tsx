@@ -310,13 +310,12 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
   const [, setTick] = useState(0);
   const sRef = useRef(s);
   sRef.current = s;
-  /** A practice set (s=k.<set>; its mistakes, s=km.<set>, for the title only): its title and lecture, whether it is still being made, the round's end. */
+  /** A practice set (s=k.<set>): its title and lecture, whether it is still being made, the round's end. */
   const [setInfo, setSetInfo] = useState<{ title: string; lecture: string | null; making: boolean; size: number; kind?: string } | null>(null);
   const [finish, setFinish] = useState<Finish | null>(null);
   const [endStats, setEndStats] = useState<Stats | null>(null);
   const [askName, setAskName] = useState(false);
   const setId = scope?.kind === "set" ? scope.set : null;
-  const infoSet = setId ?? (scope?.kind === "setMistakes" ? scope.set : null);
   /** "הטעויות שלי" or a set's mistakes (km.): a new round of it asks what is still wrong. */
   const mistakesRound = scope?.kind === "mistakes" || scope?.kind === "setMistakes";
   /** A review step's row as this screen started it (slice 2): its end line compares the row after with it. */
@@ -486,15 +485,15 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
 
   // A practice set: its title and lecture for the top bar, and whether it is still being made.
   useEffect(() => {
-    if (!infoSet) return;
+    if (!setId) return;
     let alive = true;
-    openSet(infoSet)
+    openSet(setId)
       .then((d) => alive && setSetInfo({ title: d.set.title, lecture: d.set.lecture_id, making: d.set.state !== "ready", size: d.set.size, kind: d.set.kind }))
       .catch(() => undefined);
     return () => {
       alive = false;
     };
-  }, [infoSet]);
+  }, [setId]);
 
   // While the set is being made (slice B, design §5.5): questions kept since
   // join the end of the round ("נוספו n שאלות לסט"); checked ones not yet in
@@ -841,13 +840,8 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
         "חזרה על הרצאה"
       )
     ) : scope?.kind === "setMistakes" ? (
-      setInfo?.title ? (
-        <>
-          {SETS.map.roundTitle} · <bdi>{setInfo.title}</bdi>
-        </>
-      ) : (
-        SETS.map.roundTitle
-      )
+      // Short, as "הטעויות שלי": beside the position the set's name would not fit on a phone (back goes to the set).
+      SETS.map.roundTitle
     ) : scope?.kind === "set" ? (
       // The set's own name (a sheet's set is long: "שאלות דומות · תרגיל 3 · …"), whole on a phone; "תרגול" without one.
       setInfo?.title ? (
