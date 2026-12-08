@@ -552,8 +552,8 @@ test("each new screen's mini-guide rings only its own screen, and a button it na
   // The words the members will see first.
   const words = (r: Route) => screenGuide(r, f)!.steps.map((s) => s.say).join(" ");
   assert.ok(/בחינם/.test(words({ v: "course", c: ID })) && /במכסה היומית/.test(words({ v: "course", c: ID })), "the course page: what is free, what counts");
-  assert.ok(/תקציב/.test(words({ v: "exams", isNew: true, c: ID })), "the exam upload: its cost");
-  assert.ok(/אחרי שבוחרים/.test(words({ v: "exams", isNew: true, c: ID })), "the price is on the button only once a file is picked");
+  assert.ok(!/מחיר|עולה|[$]/.test(words({ v: "exams", isNew: true, c: ID })), "the exam upload: no price (the group's amounts show only in ״שלי״)");
+  assert.ok(/״להעלות ולהעתיק את השאלות״/.test(words({ v: "exams", isNew: true, c: ID })), "the button it rings, by its words");
   assert.ok(/לכל מי שבקבוצה בנפרד/.test(words({ v: "exams", isNew: true, c: ID })), "3 exams a day is each member's own limit");
   assert.ok(/בתקציב החודשי/.test(words({ v: "course", c: ID })) && /בתקציב החודשי/.test(words({ v: "ask", c: ID })), "a course question counts in the budget too");
   const review = screenGuide({ v: "exams", e: ID, c: ID }, f)!.steps;

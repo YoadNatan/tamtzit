@@ -176,6 +176,6 @@ test("help: the wall's row shows with the flag", () => {
   const on = flagsFrom({ VITE_STUDY_WALL: "1" });
   const W = { serverWrites: true, devicePrint: true };
   const row = helpRows(on, W).find((r) => r.title === "קיר האסוציאציות");
-  assert.ok(row && row.text.includes("נשארו היום") && row.text.includes("בלי עלות"), "the drafts' daily 5, and a saved paragraph's free");
+  assert.ok(row && row.text.includes("נשארו היום") && row.text.includes("נפתחת בחינם"), "the drafts' daily 5, and a saved paragraph's free");
   assert.ok(!helpRows(flagsFrom({}), W).some((r) => r.title === "קיר האסוציאציות"));
 });
