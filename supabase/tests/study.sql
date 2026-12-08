@@ -13341,7 +13341,11 @@ select pg_temp.dok('D1-15', (public.study_schema() ->> 'D')::int >= 1
 -- late, r9 all five steps, r10 the skips, r11 the switch and the stops,
 -- r12 answers after the moment, r13 a member of another group only, r14 a
 -- step fixed over three days and r15 the same step left for two, r16 a step
--- tried once and left, r17 questions hidden on her device. On fixtures of
+-- tried once and left, r17 questions hidden on the device, r18 a step done
+-- and then hidden, r19 a step begun and left, r20 an answer today to a
+-- question hidden since, r21 an answer on the due day, r22 an answer to a
+-- question that is not a key question, r23 hidden right and wrong answers,
+-- r24 a stop on a day sat, r25 the plan's lecture sat today. On fixtures of
 -- their own, removed at the end; every title is invented.
 \set rnow '2026-03-10 12:00:00+02'
 \set r1 'd2000000-0000-4000-8000-000000000001'
@@ -13361,6 +13365,14 @@ select pg_temp.dok('D1-15', (public.study_schema() ->> 'D')::int >= 1
 \set r15 'd2000000-0000-4000-8000-000000000015'
 \set r16 'd2000000-0000-4000-8000-000000000016'
 \set r17 'd2000000-0000-4000-8000-000000000017'
+\set r18 'd2000000-0000-4000-8000-000000000018'
+\set r19 'd2000000-0000-4000-8000-000000000019'
+\set r20 'd2000000-0000-4000-8000-000000000020'
+\set r21 'd2000000-0000-4000-8000-000000000021'
+\set r22 'd2000000-0000-4000-8000-000000000022'
+\set r23 'd2000000-0000-4000-8000-000000000023'
+\set r24 'd2000000-0000-4000-8000-000000000024'
+\set r25 'd2000000-0000-4000-8000-000000000025'
 \set rg 'd2000000-0000-4000-8001-000000000001'
 \set rgx 'd2000000-0000-4000-8001-000000000002'
 \set rl1 'd2000000-0000-4000-8002-000000000001'
@@ -13377,12 +13389,12 @@ reset role;
 set request.jwt.claim.sub = '';
 insert into auth.users (id, raw_user_meta_data)
 select ('d2000000-0000-4000-8000-0000000000' || lpad(i::text, 2, '0'))::uuid, jsonb_build_object('app', 'study', 'full_name', 'חבר בדוי ' || i)
-  from generate_series(1, 17) i;
+  from generate_series(1, 25) i;
 insert into public.study_groups (id, name, join_code, created_by) values
  (:'rg', 'קבוצת החזרה', 'DRV001', :'r1'), (:'rgx', 'קבוצה זרה לחזרה', 'DRV002', :'r13');
 insert into public.study_members (group_id, user_id, name)
 select :'rg'::uuid, ('d2000000-0000-4000-8000-0000000000' || lpad(i::text, 2, '0'))::uuid, 'חבר בדוי ' || i
-  from generate_series(1, 17) i where i <> 13
+  from generate_series(1, 25) i where i <> 13
 union all select :'rgx'::uuid, :'r13'::uuid, 'חבר בדוי 13';
 -- R1 six key questions (one per paragraph), R2 two, R3 thirteen paragraphs
 -- (twelve key questions; the third a case), R4 in the group's active plan,
@@ -13415,6 +13427,10 @@ select ('d2000000-0000-4000-8004-0000000' || l.n || '00' || lpad(a::text, 2, '0'
                (4, :'rl4'::uuid, :'rg'::uuid, 3), (5, :'rl5'::uuid, :'rg'::uuid, 3), (6, :'rl6'::uuid, :'rg'::uuid, 3),
                (7, :'rl7'::uuid, :'rg'::uuid, 3), (8, :'rl8'::uuid, :'rg'::uuid, 3), (9, :'rlx'::uuid, :'rgx'::uuid, 3)) l(n, id, g, k),
        generate_series(0, l.k - 1) a;
+-- R1's first paragraph has a second question, newer than the paragraph's key question, so not one itself (D2-13e).
+\set rqn 'd2000000-0000-4000-8004-000000019900'
+insert into public.study_questions (id, group_id, lecture_id, part_idx, anchor, kind, question, options, slides, created_by, created_at)
+values (:'rqn', :'rg', :'rl1', 0, 0, 'mcq', 'שאלה בדויה נוספת לחזרה 1-0?', '{א,ב,ג,ד}', '{1}', :'r1', timestamptz '2026-01-02 10:00:00+02');
 -- A question id (lecture n, paragraph a), and a list of them.
 create or replace function pg_temp.rq(n int, a int) returns uuid language sql immutable as $$
   select ('d2000000-0000-4000-8004-0000000' || n || '00' || lpad(a::text, 2, '0'))::uuid $$;
@@ -13455,13 +13471,14 @@ end $$;
 -- Her steps of a lecture, as one json array (oldest first).
 create or replace function pg_temp.rsteps(p_user uuid, p_lecture uuid, p_now timestamptz default '2026-03-10 12:00:00+02') returns jsonb language sql as $$
   select coalesce(jsonb_agg(to_jsonb(s)), '[]'::jsonb) from study_private.review_steps(p_user, p_lecture, p_now) s $$;
--- A study_my_review row's expected shape, from its parts (sat_today false unless given).
+-- A study_my_review row's expected shape, from its parts (sat_today and gone false unless given).
 create or replace function pg_temp.rexp(p_lecture uuid, p_title text, p_step int, p_due date, p_state text, p_total int, p_left int,
-                                       p_asked int, p_ids uuid[], p_cases boolean[], p_read date, p_sat boolean default false)
+                                       p_asked int, p_ids uuid[], p_cases boolean[], p_read date, p_sat boolean default false,
+                                       p_gone boolean default false)
 returns jsonb language sql immutable as $$
   select jsonb_build_object('lecture_id', p_lecture, 'title', p_title, 'step', p_step, 'due_day', p_due, 'state', p_state,
                             'key_total', p_total, 'key_left', p_left, 'asked', p_asked, 'question_ids', to_jsonb(p_ids),
-                            'cases', to_jsonb(p_cases), 'read_day', p_read, 'sat_today', p_sat) $$;
+                            'cases', to_jsonb(p_cases), 'read_day', p_read, 'sat_today', p_sat, 'gone', p_gone) $$;
 
 -- ── The table ──
 select pg_temp.dok('D2-1', (select column_default = 'true' and is_nullable = 'NO' from information_schema.columns
@@ -13508,11 +13525,13 @@ select pg_temp.dok('D2-3', pg_temp.rrev(:'r1', :'rg') = jsonb_build_array(pg_tem
 select pg_temp.dok('D2-4', pg_temp.rrow(:'r2', :'rl1') = pg_temp.rexp(:'rl1', 'הרצאה בדויה לחזרה 1', 1, pg_temp.rd(1), 'later', 6, 4, 0,
          pg_temp.rqs(1, 0, 1, 2, 3, 4, 5), array[false, false, false, false, false, false], pg_temp.rd()),
   'read today: later, due tomorrow');
--- r3 read two days ago and answered four right that day: they do not count for the step, and go last.
+-- r3 read two days ago and answered four right that day and the last one wrong: they do not count for the step;
+-- the wrong one goes first, the right ones last.
 select pg_temp.rans(:'r3'::uuid, pg_temp.rqs(1, 0, 1, 2, 3), true, pg_temp.rday(2, 10));
+select pg_temp.rans(:'r3'::uuid, pg_temp.rqs(1, 5), false, pg_temp.rday(2, 11));
 select pg_temp.dok('D2-5', pg_temp.rrow(:'r3', :'rl1') = pg_temp.rexp(:'rl1', 'הרצאה בדויה לחזרה 1', 1, pg_temp.rd(-1), 'due', 6, 4, 0,
-         pg_temp.rqs(1, 4, 5, 0, 1, 2, 3), array[false, false, false, false, false, false], pg_temp.rd(-2)),
-  'the reading day''s answers do not do step 1 (due yesterday, one day late: still step 1), and what was answered right since the reading comes last');
+         pg_temp.rqs(1, 5, 4, 0, 1, 2, 3), array[false, false, false, false, false, false], pg_temp.rd(-2)),
+  'the reading day''s answers do not do step 1 (due yesterday, one day late: still step 1); what was wrong since the reading comes first, what was right since then last');
 select pg_temp.dok('D2-6', pg_temp.rsteps(:'r4', :'rl1') = jsonb_build_array(
          jsonb_build_object('step', 1, 'due_day', public.study_day(pg_temp.rday(0)), 'done_day', public.study_day(pg_temp.rday(0)), 'state', 'done',
                             'key_total', 6, 'key_left', 0, 'asked', 0, 'question_ids', '[]'::jsonb, 'cases', '[]'::jsonb, 'read_day', public.study_day(pg_temp.rday(1)),
@@ -13549,6 +13568,14 @@ select pg_temp.dok('D2-9b', (pg_temp.rrow(:'r4', :'rl1') ->> 'sat_today')::boole
   and pg_temp.rrow(:'r2', :'rl1') = pg_temp.rexp(:'rl1', 'הרצאה בדויה לחזרה 1', 1, pg_temp.rd(1), 'later', 6, 4, 0,
          pg_temp.rqs(1, 4, 5, 0, 1, 2, 3), array[false, false, false, false, false, false], pg_temp.rd()),
   'sat today: a step done today (r4) or answered today from its due day on (r5, and the next day once done); not the next morning before answering, not a row due and not answered (r1, r3), and not the practice on a lecture read today (r2: due tomorrow, those answers last)');
+-- r20 read R1 yesterday; today one wrong answer, to a question the device hides since.
+insert into public.study_reads (lecture_id, user_id, read_at) values (:'rl1', :'r20', pg_temp.rday(1));
+select pg_temp.rans(:'r20'::uuid, pg_temp.rqs(1, 0), false, pg_temp.rday(0, 10));
+select pg_temp.dok('D2-9c', pg_temp.rrow(:'r20', :'rl1', :'rnow', pg_temp.rqs(1, 0)) = pg_temp.rexp(:'rl1', 'הרצאה בדויה לחזרה 1', 1, pg_temp.rd(1), 'later', 5, 4, 0,
+         pg_temp.rqs(1, 1, 2, 3, 4, 5), array[false, false, false, false, false], pg_temp.rd(-1), true)
+  and pg_temp.rrow(:'r20', :'rl1') = pg_temp.rexp(:'rl1', 'הרצאה בדויה לחזרה 1', 1, pg_temp.rd(1), 'later', 6, 4, 1,
+         pg_temp.rqs(1, 0, 1, 2, 3, 4, 5), array[false, false, false, false, false, false], pg_temp.rd(-1), true),
+  'an answer today to a question hidden since still makes the day sat (due tomorrow); the hidden one is not asked, and 4 of the 5 visible are left');
 
 -- ── Lateness: a step overdue by more than its own gap counts as the next ──
 insert into public.study_reads (lecture_id, user_id, read_at) values
@@ -13570,6 +13597,17 @@ select pg_temp.dok('D2-12', pg_temp.rrow(:'r7', :'rl3') -> 'question_ids' = to_j
   and pg_temp.rrow(:'r7', :'rl3') -> 'cases' = '[false, false, true, false, false, false, false, false]'::jsonb
   and pg_temp.rrow(:'r7', :'rl3') ->> 'key_total' = '12' and pg_temp.rrow(:'r7', :'rl3') ->> 'key_left' = '4',
   'thirteen paragraphs: twelve key questions, eight of them listed in reading order, the case marked');
+-- r19 read R1 two days ago and answered three right that day (the 4th to 6th); yesterday, the due day, three
+-- others right (the 1st to 3rd), and left it; today one more right.
+insert into public.study_reads (lecture_id, user_id, read_at) values (:'rl1', :'r19', pg_temp.rday(2));
+select pg_temp.rans(:'r19'::uuid, pg_temp.rqs(1, 3, 4, 5), true, pg_temp.rday(2, 13));
+select pg_temp.rans(:'r19'::uuid, pg_temp.rqs(1, 0, 1, 2), true, pg_temp.rday(1, 10));
+select pg_temp.rans(:'r19'::uuid, pg_temp.rqs(1, 3), true, pg_temp.rday(0, 10));
+select pg_temp.dok('D2-12b', pg_temp.rrow(:'r19', :'rl1', pg_temp.rday(0, 9)) = pg_temp.rexp(:'rl1', 'הרצאה בדויה לחזרה 1', 1, pg_temp.rd(-1), 'due', 6, 1, 3,
+         pg_temp.rqs(1, 3, 4, 5, 0, 1, 2), array[false, false, false, false, false, false], pg_temp.rd(-2))
+  and pg_temp.rrow(:'r19', :'rl1') = pg_temp.rexp(:'rl1', 'הרצאה בדויה לחזרה 1', 2, pg_temp.rd(3), 'later', 6, 4, 0,
+         pg_temp.rqs(1, 0, 1, 2, 4, 5, 3), array[false, false, false, false, false, false], pg_temp.rd(-2), true),
+  'a step begun and left: the next morning one is left, asked first among those not yet right since the due day (answered on the reading day), those right in the step last; one right answer finishes it');
 -- r8: read 12 days ago, step 1 (due 11 days ago) done 3 days ago: 8 days late, so it counted as step 4.
 insert into public.study_reads (lecture_id, user_id, read_at) values (:'rl1', :'r8', pg_temp.rday(12));
 select pg_temp.rans(:'r8'::uuid, pg_temp.rqs(1, 2, 3, 4, 5), true, pg_temp.rday(3));
@@ -13606,6 +13644,27 @@ select pg_temp.dok('D2-13c', pg_temp.rsteps(:'r16', :'rl1') = '[]'::jsonb and pg
   and pg_temp.rrow(:'r16', :'rl3') ->> 'step' = '2' and pg_temp.rrow(:'r16', :'rl3') ->> 'state' = 'due'
   and pg_temp.rrow(:'r16', :'rl3') ->> 'due_day' = pg_temp.rd(-3)::text and not (pg_temp.rrow(:'r16', :'rl3') ->> 'sat_today')::boolean,
   'one try and then nothing: the days after it are late (2 days: step 2, due since its first day; 43 days: the review has ended)');
+-- r21 read R1 four days ago (step 1 due three days ago): one wrong answer on the due day itself, and the next day
+-- one to the first question, which the device hides since.
+insert into public.study_reads (lecture_id, user_id, read_at) values (:'rl1', :'r21', pg_temp.rday(4));
+select pg_temp.rans(:'r21'::uuid, pg_temp.rqs(1, 1), false, pg_temp.rday(3));
+select pg_temp.rans(:'r21'::uuid, pg_temp.rqs(1, 0), false, pg_temp.rday(2));
+select pg_temp.dok('D2-13d', pg_temp.rrow(:'r21', :'rl1') = pg_temp.rexp(:'rl1', 'הרצאה בדויה לחזרה 1', 1, pg_temp.rd(-3), 'due', 6, 4, 2,
+         pg_temp.rqs(1, 0, 1, 2, 3, 4, 5), array[false, false, false, false, false, false], pg_temp.rd(-4))
+  and pg_temp.rrow(:'r21', :'rl1', :'rnow', pg_temp.rqs(1, 0)) = pg_temp.rexp(:'rl1', 'הרצאה בדויה לחזרה 1', 1, pg_temp.rd(-3), 'due', 5, 4, 1,
+         pg_temp.rqs(1, 1, 2, 3, 4, 5), array[false, false, false, false, false], pg_temp.rd(-4)),
+  'a day with an answer on the due day itself is not late, nor one whose only answer is to a question hidden since: one late day of three, still step 1');
+-- r22 read R1 five days ago (step 1 due four days ago): the first question right on the due day (hidden since),
+-- the other question of its paragraph (not a key question) two days ago, and the second wrong yesterday.
+insert into public.study_reads (lecture_id, user_id, read_at) values (:'rl1', :'r22', pg_temp.rday(5));
+select pg_temp.rans(:'r22'::uuid, pg_temp.rqs(1, 0), true, pg_temp.rday(4));
+select pg_temp.rans(:'r22'::uuid, array[:'rqn']::uuid[], true, pg_temp.rday(2));
+select pg_temp.rans(:'r22'::uuid, pg_temp.rqs(1, 1), false, pg_temp.rday(1));
+select pg_temp.dok('D2-13e', pg_temp.rrow(:'r22', :'rl1') = pg_temp.rexp(:'rl1', 'הרצאה בדויה לחזרה 1', 2, pg_temp.rd(-4), 'due', 6, 3, 2,
+         pg_temp.rqs(1, 1, 2, 3, 4, 5, 0), array[false, false, false, false, false, false], pg_temp.rd(-5))
+  and pg_temp.rrow(:'r22', :'rl1', :'rnow', pg_temp.rqs(1, 0)) = pg_temp.rexp(:'rl1', 'הרצאה בדויה לחזרה 1', 2, pg_temp.rd(-4), 'due', 5, 3, 1,
+         pg_temp.rqs(1, 1, 2, 3, 4, 5), array[false, false, false, false, false], pg_temp.rd(-5)),
+  'only answers to key questions make a day worked (a day with only another question''s answer is late: two late days, step 2); a right answer to a question hidden since still counts, so 3 are left');
 -- r9: all five steps on time (read 60 days ago; reviews 59, 56, 49, 35 and 5 days ago).
 insert into public.study_reads (lecture_id, user_id, read_at) values (:'rl1', :'r9', pg_temp.rday(60));
 select pg_temp.rans(:'r9'::uuid, pg_temp.rqs(1, 0, 1, 2, 3), true, pg_temp.rday(k)) from unnest(array[59, 56, 49, 35]) k;
@@ -13623,13 +13682,20 @@ select l, :'r10', pg_temp.rday(1) from unnest(array[:'rl2', :'rl4', :'rl5', :'rl
 select pg_temp.dok('D2-15', (select jsonb_agg(r ->> 'lecture_id') from jsonb_array_elements(pg_temp.rrev(:'r10', :'rg')) r) = jsonb_build_array(:'rl6')
   and pg_temp.rsteps(:'r10', :'rl2') = '[]'::jsonb and pg_temp.rsteps(:'r10', :'rl4') <> '[]'::jsonb,
   'only R6 (its exam is today): not R2 (2 key questions), R4 (the active plan''s), R5 (its exam was yesterday), R7 (deleted), R8 (not ready) or another group''s');
+-- r25 read R4 (the active plan's) yesterday and answered one of its questions today.
+insert into public.study_reads (lecture_id, user_id, read_at) values (:'rl4', :'r25', pg_temp.rday(1));
+select pg_temp.rans(:'r25'::uuid, pg_temp.rqs(4, 0), true, pg_temp.rday(0, 10));
+select pg_temp.dok('D2-15b', pg_temp.rrev(:'r25', :'rg') = jsonb_build_array(pg_temp.rexp(:'rl4', 'הרצאה בדויה בתוכנית', 1, pg_temp.rd(1), 'later', 3, 2, 1,
+         pg_temp.rqs(4, 1, 2, 0), array[false, false, false], pg_temp.rd(-1), true, true))
+  and pg_temp.rrev(:'r25', :'rg', pg_temp.rday(0, 9)) = '[]'::jsonb,
+  'the active plan''s lecture, sat today, still comes, as gone (the work on it today counts toward the day''s rows); before that work it does not come');
 update public.study_group_plans set state = 'archived' where id = :'rgp';
 update public.study_lectures set status = 'ready' where id = :'rl8';
 select pg_temp.dok('D2-16', (select jsonb_agg(r ->> 'lecture_id' order by r ->> 'lecture_id') from jsonb_array_elements(pg_temp.rrev(:'r10', :'rg')) r)
     = jsonb_build_array(:'rl4', :'rl6', :'rl8'),
   'an archived plan no longer holds R4 back; R8 once ready comes back');
 update public.study_group_plans set state = 'active' where id = :'rgp';
--- Hidden on her device ("להסתיר ממני"): r17 read R1 yesterday; today three right and one wrong (the first).
+-- Hidden on the device ("להסתיר ממני"): r17 read R1 yesterday; today three right and one wrong (the first).
 insert into public.study_reads (lecture_id, user_id, read_at) values (:'rl1', :'r17', pg_temp.rday(1));
 select pg_temp.rans(:'r17'::uuid, pg_temp.rqs(1, 1, 2, 3), true, pg_temp.rday(0, 10));
 select pg_temp.rans(:'r17'::uuid, pg_temp.rqs(1, 0), false, pg_temp.rday(0, 11));
@@ -13641,7 +13707,35 @@ select pg_temp.dok('D2-16b', pg_temp.rrow(:'r17', :'rl1') = pg_temp.rexp(:'rl1',
          pg_temp.rqs(1, 1, 2, 3), array[false, false, false], pg_temp.rd(-1), true)
   and pg_temp.rrow(:'r17', :'rl1', :'rnow', pg_temp.rqs(1, 0, 1, 4, 5)) = 'null'::jsonb
   and pg_temp.rsteps(:'r17', :'rl1') = (select coalesce(jsonb_agg(to_jsonb(s)), '[]'::jsonb) from study_private.review_steps(:'r17', :'rl1', :'rnow', null) s),
-  'hidden questions are not key questions: never asked, never counted (the wrong one hidden: 5 key questions, one more right needed; three left: step 1 done with them; two left: no review)');
+  'hidden questions are never asked and their wrong answers never block (the wrong one hidden: 5 visible, one more right needed; three visible: step 1 done with them; two: no review)');
+-- Hiding works forward. r18 read R1 five days ago and did step 1 with four right: the 3rd and 4th on its due day,
+-- the 1st and 2nd the next day (done then); the device hides those two since.
+insert into public.study_reads (lecture_id, user_id, read_at) values (:'rl1', :'r18', pg_temp.rday(5));
+select pg_temp.rans(:'r18'::uuid, pg_temp.rqs(1, 2, 3), true, pg_temp.rday(4));
+select pg_temp.rans(:'r18'::uuid, pg_temp.rqs(1, 0, 1), true, pg_temp.rday(3));
+select pg_temp.dok('D2-16c', pg_temp.rrow(:'r18', :'rl1') = pg_temp.rexp(:'rl1', 'הרצאה בדויה לחזרה 1', 2, pg_temp.rd(), 'due', 6, 4, 0,
+         pg_temp.rqs(1, 2, 3, 4, 5, 0, 1), array[false, false, false, false, false, false], pg_temp.rd(-5))
+  and pg_temp.rrow(:'r18', :'rl1', :'rnow', pg_temp.rqs(1, 0, 1)) = pg_temp.rexp(:'rl1', 'הרצאה בדויה לחזרה 1', 2, pg_temp.rd(), 'due', 4, 4, 0,
+         pg_temp.rqs(1, 2, 3, 4, 5), array[false, false, false, false], pg_temp.rd(-5)),
+  'a step done with four right stays done on its day when two of them are hidden since, even the two answered that day: step 2 due today either way');
+select pg_temp.dok('D2-16d', pg_temp.rrow(:'r9', :'rl1', :'rnow', pg_temp.rqs(1, 2, 3)) = pg_temp.rexp(:'rl1', 'הרצאה בדויה לחזרה 1', 5, pg_temp.rd(-5), 'done', 4, 0, 0,
+         '{}'::uuid[], '{}'::boolean[], pg_temp.rd(-60))
+  and (select jsonb_agg(jsonb_build_object('step', s.step, 'due', s.due_day, 'done', s.done_day, 'state', s.state) order by s.step)
+         from study_private.review_steps(:'r9', :'rl1', :'rnow', pg_temp.rqs(1, 2, 3)) s)
+    = (select jsonb_agg(jsonb_build_object('step', s.step, 'due', s.due_day, 'done', s.done_day, 'state', s.state) order by s.step)
+         from study_private.review_steps(:'r9', :'rl1', :'rnow') s),
+  'a finished lecture stays finished when two questions answered right in every step are hidden (four still visible): the same five steps on the same days');
+-- r23 read R1 yesterday; today the 2nd to 4th right, the 1st and the 6th wrong.
+insert into public.study_reads (lecture_id, user_id, read_at) values (:'rl1', :'r23', pg_temp.rday(1));
+select pg_temp.rans(:'r23'::uuid, pg_temp.rqs(1, 1, 2, 3), true, pg_temp.rday(0, 10));
+select pg_temp.rans(:'r23'::uuid, pg_temp.rqs(1, 0, 5), false, pg_temp.rday(0, 11));
+select pg_temp.dok('D2-16e', pg_temp.rrow(:'r23', :'rl1') = pg_temp.rexp(:'rl1', 'הרצאה בדויה לחזרה 1', 1, pg_temp.rd(1), 'later', 6, 2, 5,
+         pg_temp.rqs(1, 0, 5, 4, 1, 2, 3), array[false, false, false, false, false, false], pg_temp.rd(-1), true)
+  and pg_temp.rrow(:'r23', :'rl1', :'rnow', pg_temp.rqs(1, 0, 5)) = pg_temp.rexp(:'rl1', 'הרצאה בדויה לחזרה 1', 1, pg_temp.rd(1), 'later', 4, 1, 3,
+         pg_temp.rqs(1, 4, 1, 2, 3), array[false, false, false, false], pg_temp.rd(-1), true)
+  and pg_temp.rrow(:'r23', :'rl1', :'rnow', pg_temp.rqs(1, 0, 1, 5)) = pg_temp.rexp(:'rl1', 'הרצאה בדויה לחזרה 1', 2, pg_temp.rd(3), 'later', 3, 3, 0,
+         pg_temp.rqs(1, 4, 2, 3), array[false, false, false], pg_temp.rd(-1), true),
+  'hidden wrong answers never block nor count as left (the two wrong ones hidden: one left of 4 visible); a hidden right one still counts (the 2nd hidden too: 3 right of 3 visible, step 1 done today)');
 
 -- ── The switch and the stops ──
 insert into public.study_reads (lecture_id, user_id, read_at) values (:'rl1', :'r11', pg_temp.rday(1)), (:'rl3', :'r11', pg_temp.rday(2));
@@ -13676,6 +13770,20 @@ select pg_temp.dok('D2-19', :'r11_back'::jsonb -> 'skip' = jsonb_build_array(jso
   and (select review_skip = '{}' from public.study_member_prefs where user_id = :'r11' and group_id = :'rg'),
   'let back, R1 returns; a stopped lecture deleted since is left out of the list and can still be let back');
 update public.study_lectures set deleted_at = null where id = :'rl3';
+-- r24 read R1 and R3 yesterday, answered three of R1 right today, then stopped both; then let R1 back (״ביטול״).
+insert into public.study_reads (lecture_id, user_id, read_at) values (:'rl1', :'r24', pg_temp.rday(1)), (:'rl3', :'r24', pg_temp.rday(1));
+select pg_temp.rans(:'r24'::uuid, pg_temp.rqs(1, 0, 1, 2), true, pg_temp.rday(0, 10));
+select pg_temp.rpref(:'r24', :'rg', null, :'rl1', true) is not null as x \gset
+select pg_temp.rpref(:'r24', :'rg', null, :'rl3', true) is not null as x \gset
+select pg_temp.rrev(:'r24', :'rg')::text as r24_stopped \gset
+select pg_temp.rrev(:'r24', :'rg', pg_temp.rday(0, 9))::text as r24_stopped_early \gset
+select pg_temp.rpref(:'r24', :'rg', null, :'rl1', false) is not null as x \gset
+select pg_temp.dok('D2-19b', :'r24_stopped'::jsonb = jsonb_build_array(pg_temp.rexp(:'rl1', 'הרצאה בדויה לחזרה 1', 1, pg_temp.rd(1), 'later', 6, 1, 3,
+         pg_temp.rqs(1, 3, 4, 5, 0, 1, 2), array[false, false, false, false, false, false], pg_temp.rd(-1), true, true))
+  and :'r24_stopped_early'::jsonb = '[]'::jsonb
+  and pg_temp.rrev(:'r24', :'rg') = jsonb_build_array(pg_temp.rexp(:'rl1', 'הרצאה בדויה לחזרה 1', 1, pg_temp.rd(1), 'later', 6, 1, 3,
+         pg_temp.rqs(1, 3, 4, 5, 0, 1, 2), array[false, false, false, false, false, false], pg_temp.rd(-1), true)),
+  'a stopped lecture sat today still comes, as gone (R1: the work on it today counts toward the day''s rows); one not sat does not (R3, and R1 before that work); let back, R1''s row is as before');
 -- 201 stops: the oldest drops.
 insert into public.study_lectures (id, group_id, course, title, source_kind, slides, status, created_by)
 select ('d2000000-0000-4000-8009-' || lpad(i::text, 12, '0'))::uuid, :'rg', '', 'הרצאה בדויה לעצירה ' || i, 'pptx', '[]', 'ready', :'r11'

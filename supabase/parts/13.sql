@@ -10,7 +10,8 @@
 --  owner runs part 13 again for each slice, so every statement here can run
 --  again, with data. A later version that changes a function's arguments
 --  or its result drops the old one first (none in D 1; in D 2,
---  study_my_review and review_steps, whose first form took no p_hidden).
+--  study_my_review and review_steps, whose first form took no p_hidden,
+--  and study_my_review again for its column gone).
 --
 --  D 1 is read-only: no table, no switch. Two functions for members,
 --  executable by authenticated only:
@@ -348,8 +349,9 @@ grant execute on function public.study_my_practice_step(uuid, uuid), public.stud
 -- study_my_relearning counts a plan's rounds. A row asks the lecture's key
 -- questions (study_private.key_questions). A step is done on the first study
 -- day, from its due day on, by which at least min(4, n) of the n key
--- questions have a right latest answer and none a wrong one; until then
--- what was wrong comes back the next day with what is left. A step overdue
+-- questions have a right latest answer and none a wrong one (D2-4 says how
+-- the questions a member hid on their device count); until then what was
+-- wrong comes back the next day with what is left. A step overdue
 -- by more than its own gap counts as the next one (the fifth, overdue by
 -- more than 30 days, ends). Nothing is stored per step: the steps are read
 -- from the member's own answers each time, so a lecture whose key questions
@@ -391,37 +393,54 @@ revoke all on function study_private.review_window(uuid, uuid[], int, int, times
 -- each step done ('done', with the study day it was done on), then the open
 -- one ('due' from its due day, 'later' before it), or nothing open once the
 -- fifth is done or has ended. Days are study days (public.study_day). None
--- without the member's own read (up to p_now) or with fewer than 3 key
--- questions. p_hidden: the questions she hid from her own practice on the
--- device asking ("להסתיר ממני", kept on the device only); they are not key
--- questions here, so a step never waits for a question she is never asked
--- (fewer than 3 left: no review). The rule:
+-- without the member's own read (up to p_now). The key questions are
+-- study_private.key_questions' (reading order). p_hidden: those the member
+-- hid from their own practice on the device asking ("להסתיר ממני", kept on
+-- that device only); they are never asked. The others are the visible ones,
+-- n of them. Fewer than 3 visible: no review. A step needs min(4, n) right.
+-- Hiding works forward: a right answer given before the question was
+-- hidden still counts, so hiding questions whose answers were right, with
+-- at least 4 still visible, changes no step (a finished lecture stays
+-- finished). A hidden question's wrong answer no longer blocks (the
+-- database cannot tell when it was hidden), and with fewer than 4 visible a
+-- step needs fewer right: a past step may then count as done sooner, and
+-- the steps after it come due sooner with it.
+-- The rule:
 --   step 1 is due the day after the reading; each next step is due its gap
 --   after the day the one before it was done.
 --   A step is done on the first study day x, from its due day on, on which
---   she answered a key question and by which her latest answers since the
---   due day are right for at least min(4, n) key questions and wrong for
---   none.
+--   the member answered a key question (any, hidden or not) and by which
+--   their latest answers since the due day are right for at least min(4, n)
+--   key questions (any: right before it was hidden counts) and wrong for
+--   none of the visible ones (a hidden one is never asked again, so its
+--   wrong answer never blocks).
 --   Lateness moves it on: the days from its due day to the day it was done
---   (or today) on which she answered none of the key questions. The days
---   she spent on it, fixing what was wrong, are not late. Overdue by more
---   than its own gap, it counts as the next step, again and again; the
---   fifth overdue by more than 30 days ends the lecture's review (so a
---   backlog never piles up: a lecture never reviewed comes back only from a
---   reading in about the last month).
---   The open step: when she answered a key question today and it is still
---   open, it is due tomorrow (what is left comes back the next day), else
---   on its due day. key_left = how many answers would finish it: those
---   whose latest answer since the due day is wrong, again, and as many more
---   as the step still needs right after them; asked = how many key
---   questions she answered since the due day; question_ids (at most 8, cases
---   beside them) in the order to ask them: latest answer since the last
---   review (the reading for step 1) wrong, then not answered since it, then
---   right, each in reading order. So a 10-minute day's 4 questions move on
---   through the lecture from one step to the next.
---   sat_today: she worked on the lecture's review today (a step done today,
---   or the open step, due by today, answered today). ״החזרה של היום״ counts
---   these toward its 1 or 2 rows a day (shared/study/today.ts's cutQueue).
+--   (or today) on which the member answered none of the key questions (any,
+--   hidden or not). The days spent on it, fixing what was wrong, are not
+--   late. Overdue by more than its own gap, it counts as the next step,
+--   again and again; the fifth overdue by more than 30 days ends the
+--   lecture's review (so a backlog never piles up: a lecture never reviewed
+--   comes back only from a reading in about the last month).
+--   The open step: due by today and with an answer today to a key question
+--   (any), it is due tomorrow (what is left comes back the next day), else
+--   on its due day. Since the due day: right = the key questions (any) whose
+--   latest answer is right, wrong = the visible ones whose latest answer is
+--   wrong; key_left = how many answers would finish it, wrong + max(0,
+--   min(4, n) - right - wrong); asked = how many visible ones were answered.
+--   question_ids: the visible ones (at most 8, cases beside them) in the
+--   order to ask them, in four tiers, each in reading order: 1. latest
+--   answer since the last review (the day the step before was done, the
+--   reading for step 1) wrong; 2. not answered since then; 3. answered since
+--   then, not since the due day; 4. latest answer since the due day right
+--   (asking it again can never finish the step). Tier 2 before 3 moves a
+--   10-minute day's 4 questions on through the lecture from step to step;
+--   tier 4 last makes a step begun and left ask, the next day, only
+--   questions that count: key_left never reaches into tier 4.
+--   sat_today: the member worked on the lecture's review today: a step done
+--   today, or the open step, due by today, with an answer today to a key
+--   question (any: work done today counts if it was hidden since).
+--   ״החזרה של היום״ counts these toward its 1 or 2 rows a day
+--   (shared/study/today.ts's cutQueue).
 -- D 2's first form took no p_hidden and had no sat_today: dropped first.
 drop function if exists study_private.review_steps(uuid, uuid, timestamptz);
 create or replace function study_private.review_steps(p_user uuid, p_lecture uuid, p_now timestamptz, p_hidden uuid[] default '{}')
@@ -432,6 +451,7 @@ language plpgsql stable set search_path = public as $$
 declare
   v_today int := public.study_day(p_now);
   v_read  int;
+  v_all   uuid[];
   v_keys  uuid[];
   v_n     int;
   v_need  int;
@@ -452,7 +472,9 @@ begin
     from public.study_reads r
    where r.lecture_id = p_lecture and r.user_id = p_user and r.read_at <= p_now;
   if v_read is null then return; end if;
-  v_keys := array(select k.id from study_private.key_questions(p_lecture) with ordinality k(id, o)
+  -- Every key question (v_all), and the visible ones (v_keys), in reading order.
+  v_all := array(select k.id from study_private.key_questions(p_lecture) with ordinality k(id, o) order by k.o);
+  v_keys := array(select k.id from unnest(v_all) with ordinality k(id, o)
                    where not (k.id = any (coalesce(p_hidden, '{}'))) order by k.o);
   v_n := coalesce(cardinality(v_keys), 0);
   if v_n < 3 then return; end if;
@@ -464,10 +486,11 @@ begin
     select x.day into v_t
       from (select distinct public.study_day(a.answered_at) as day
               from public.study_answers a
-             where a.user_id = p_user and a.question_id = any (v_keys) and a.answered_at <= p_now
+             where a.user_id = p_user and a.question_id = any (v_all) and a.answered_at <= p_now
                and public.study_day(a.answered_at) between v_d and v_today) x
-     where (select count(*) filter (where w.ok) >= v_need and count(*) filter (where not w.ok) = 0
-              from study_private.review_window(p_user, v_keys, v_d, x.day, p_now) w)
+     where (select count(*) filter (where w.ok) >= v_need
+                   and count(*) filter (where not w.ok and w.question_id = any (v_keys)) = 0
+              from study_private.review_window(p_user, v_all, v_d, x.day, p_now) w)
      order by x.day
      limit 1;
     -- Late: the days from the due day up to the day it was done (or today)
@@ -475,7 +498,7 @@ begin
     v_late := coalesce(v_t, v_today) - v_d - (
       select count(distinct public.study_day(a.answered_at))::int
         from public.study_answers a
-       where a.user_id = p_user and a.question_id = any (v_keys) and a.answered_at <= p_now
+       where a.user_id = p_user and a.question_id = any (v_all) and a.answered_at <= p_now
          and public.study_day(a.answered_at) >= v_d and public.study_day(a.answered_at) < coalesce(v_t, v_today));
     loop
       exit when v_late <= study_private.review_gap(v_s);
@@ -491,20 +514,24 @@ begin
       v_d := v_t + study_private.review_gap(v_s);
       continue;
     end if;
-    select (count(*) filter (where w.ok))::int, (count(*) filter (where not w.ok))::int, count(*)::int
+    select (count(*) filter (where w.ok))::int, (count(*) filter (where not w.ok and w.question_id = any (v_keys)))::int,
+           (count(*) filter (where w.question_id = any (v_keys)))::int
       into v_right, v_wrong, v_asked
-      from study_private.review_window(p_user, v_keys, v_d, v_today, p_now) w;
+      from study_private.review_window(p_user, v_all, v_d, v_today, p_now) w;
     v_sat := v_sat or (v_d <= v_today and exists (
                          select 1 from public.study_answers a
-                          where a.user_id = p_user and a.question_id = any (v_keys) and a.answered_at <= p_now
+                          where a.user_id = p_user and a.question_id = any (v_all) and a.answered_at <= p_now
                             and public.study_day(a.answered_at) = v_today));
     v_due := case when v_d <= v_today and v_sat then v_today + 1 else v_d end;
+    -- The four tiers: p, the latest answer since the last review; w, since the due day.
     select coalesce(array_agg(z.id order by z.b, z.o), '{}'), coalesce(array_agg(z.kind = 'case' order by z.b, z.o), '{}')
       into v_ids, v_cases
-      from (select k.id, k.o, q.kind, case when w.ok is null then 2 when w.ok then 3 else 1 end as b
+      from (select k.id, k.o, q.kind,
+                   case when p.ok is null then 2 when not p.ok then 1 when w.ok is null then 3 else 4 end as b
               from unnest(v_keys) with ordinality k(id, o)
               join public.study_questions q on q.id = k.id
-              left join study_private.review_window(p_user, v_keys, v_prev, v_today, p_now) w on w.question_id = k.id
+              left join study_private.review_window(p_user, v_keys, v_prev, v_today, p_now) p on p.question_id = k.id
+              left join study_private.review_window(p_user, v_keys, v_d, v_today, p_now) w on w.question_id = k.id
              order by b, k.o
              limit 8) z;
     return query select v_s, v_due, null::int, case when v_due <= v_today then 'due' else 'later' end,
@@ -517,22 +544,31 @@ revoke all on function study_private.review_steps(uuid, uuid, timestamptz, uuid[
 
 -- D2-5. study_my_review: the caller's review rows in a group ("החזרה של
 -- היום", F5; the session's end line; the after-reading line), one per
--- lecture she read: its open step, or 'done' once the fifth is done. None
--- while her switch is off; none for a lecture she stopped, one in the
+-- lecture they read: its open step, or 'done' once the fifth is done. None
+-- while their switch is off; none for a lecture they stopped, one in the
 -- group's active plan (its rounds bring it back), one whose course's exam
 -- date has passed (before Israel's calendar day, as the course page counts:
 -- the exam day itself still reviews), one deleted or not ready, or with
--- fewer than 3 key questions, or whose review ended. Oldest due first.
+-- fewer than 3 key questions (visible on the device asking), or whose
+-- review ended. Oldest due first. gone: a lecture left out only because it
+-- is stopped or in the active plan still comes while sat today, with gone
+-- true (false on every other row): the app only counts it toward the day's
+-- 1 or 2 rows (cutQueue), so work done on it today still counts after a
+-- stop, and shows it nowhere.
 -- p_now moves only the caller's own clock (as study_my_relearning's).
--- p_hidden: the questions she hid on the device asking (its "להסתיר ממני"
--- list, lib/practiceSession.ts), which review_steps leaves out of the key
--- questions. sat_today: she worked on the lecture's review today (D2-4).
--- Errors: 'not signed in', 'group not found'.
--- D 2's first form took no p_hidden and had no sat_today: dropped first.
+-- p_hidden: the questions the caller hid on the device asking (its
+-- "להסתיר ממני" list, lib/practiceSession.ts), which review_steps never
+-- asks (D2-4). sat_today: the caller worked on the lecture's review today
+-- (D2-4). Errors: 'not signed in', 'group not found'.
+-- D 2's first form took no p_hidden and had no sat_today; its second took
+-- this one's arguments and had no gone. A function's result cannot change
+-- in place, so both are dropped first (this one too, on a rerun); the
+-- grants at the end of section D come back each time.
 drop function if exists public.study_my_review(uuid, timestamptz);
+drop function if exists public.study_my_review(uuid, timestamptz, uuid[]);
 create or replace function public.study_my_review(p_group uuid, p_now timestamptz default now(), p_hidden uuid[] default null)
 returns table (lecture_id uuid, title text, step int, due_day date, state text, key_total int, key_left int,
-               asked int, question_ids uuid[], cases boolean[], read_day date, sat_today boolean)
+               asked int, question_ids uuid[], cases boolean[], read_day date, sat_today boolean, gone boolean)
 language plpgsql stable security definer set search_path = public as $$
 #variable_conflict use_column
 declare
@@ -548,17 +584,18 @@ begin
   if not coalesce(v_on, true) then return; end if;
   return query
     select lx.id, lx.title, z.step, date '1970-01-01' + z.due_day, z.state, z.key_total, z.key_left, z.asked,
-           z.question_ids, z.cases, date '1970-01-01' + z.read_day, z.sat_today
+           z.question_ids, z.cases, date '1970-01-01' + z.read_day, z.sat_today, g.gone
       from public.study_reads r
       join public.study_lectures lx on lx.id = r.lecture_id and lx.group_id = p_group
                                    and lx.deleted_at is null and lx.status = 'ready'
       cross join lateral (select st.* from study_private.review_steps(me, lx.id, coalesce(p_now, now()), coalesce(p_hidden, '{}')) st
                            order by st.step desc limit 1) z
+      cross join lateral (select lx.id = any (coalesce(v_skip, '{}'))
+                                 or exists (select 1 from public.study_group_plans gp
+                                             where gp.group_id = p_group and gp.state = 'active' and lx.id = any (gp.lecture_ids)) as gone) g
      where r.user_id = me
        and (z.state <> 'done' or z.step = 5)
-       and not (lx.id = any (coalesce(v_skip, '{}')))
-       and not exists (select 1 from public.study_group_plans gp
-                        where gp.group_id = p_group and gp.state = 'active' and lx.id = any (gp.lecture_ids))
+       and (not g.gone or z.sat_today)
        and not exists (select 1 from public.study_courses co
                         where co.group_id = p_group and co.deleted_at is null and co.exam_date is not null
                           and co.name_key = study_private.course_key(lx.course) and co.exam_date < v_date)
