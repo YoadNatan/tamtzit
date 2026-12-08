@@ -168,4 +168,13 @@ test("route keys: every key has its rules, and section Y accepts exactly these k
   const y = sql.slice(sql.indexOf("-- ════ BEGIN SECTION Y "));
   const list = /create or replace function study_private\.route_key_ok\(p_route text\)[\s\S]*?array\[([^\]]+)\]/.exec(y)?.[1] ?? "";
   assert.deepEqual([...list.matchAll(/'([a-z_]+)'/g)].map((m) => m[1]), [...ROUTE_KEYS], "section Y's list of route keys");
+  // Section DR (הדוקטור) defines it again with the key chat, so a database
+  // that ran part 12 before it learns the key from part 15: every definition
+  // in the file is the same list.
+  const all = [...sql.matchAll(/create or replace function study_private\.route_key_ok\(p_route text\)[\s\S]*?array\[([^\]]+)\]/g)].map((m) =>
+    [...m[1].matchAll(/'([a-z_]+)'/g)].map((x) => x[1]),
+  );
+  assert.equal(all.length, 2, "section Y's and section DR's");
+  for (const l of all) assert.deepEqual(l, [...ROUTE_KEYS]);
+  assert.deepEqual(ROUTE_RULES.chat, { memberText: true, exam: true });
 });

@@ -24,9 +24,11 @@ import {
   type MockScoreItem,
 } from "../lib/exams";
 import { failText } from "../lib/failText";
+import { flags } from "../lib/flags";
 import type { PublicQuestion } from "../lib/practice";
 import { richText } from "../lib/rich";
 import type { ScreenProps } from "../features/types";
+import { DoctorButton } from "../features/doctor";
 import { PageCrop } from "./ExamParts";
 import { BackLink, Head, Loading, RouteLink, Sheet, StickyActions } from "./Shell";
 import "../styles/exams.css";
@@ -442,6 +444,12 @@ function MockResult({ ctx, a, score, qs, title }: { ctx: ScreenProps<"practice">
               </ol>
             ) : null}
             {it.origin === "solved" ? <span className="a-chip warn">תשובה מוצעת · לא נבדקה</span> : null}
+            {/* הדוקטור (docs/study/doctor.md): a wrong pick, talked over in הסבר (its answer is stored). */}
+            {flags.doctor && it.counted && !it.correct && !blank(it) ? (
+              <div className="a-row">
+                <DoctorButton open={{ mode: "explain", act: { k: "talk", q: it.id }, chips: [{ k: "question", id: it.id }] }}>לדבר על זה</DoctorButton>
+              </div>
+            ) : null}
           </div>
         ) : null}
       </li>

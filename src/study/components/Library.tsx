@@ -24,6 +24,7 @@ import { BatchResumeLine, CourseHeading, useCourseLinks } from "../features/cour
 import { GuideHome } from "../features/guide";
 import { InstallHomeCard } from "../features/install";
 import { useAsksLeft, useEditsChip } from "../features/collab";
+import { openDoctor } from "../features/doctor";
 import { usePracticeChip } from "../features/practice";
 import type { Ctx } from "../features/types";
 import { Head, RouteLink, shareInvite } from "./Shell";
@@ -110,10 +111,11 @@ export default function Library({ ctx }: { ctx: Ctx }) {
     };
   }, [group.id, tries]);
 
-  // The search bar's part headings (with לשאול on).
+  // The search bar's part headings (with לשאול or הדוקטור on).
+  const askBar = flags.ask || flags.doctor;
   const ids = (lectures ?? []).map((l) => l.id).join(",");
   useEffect(() => {
-    if (!flags.ask || !ids) return;
+    if (!askBar || !ids) return;
     let alive = true;
     partTitles(ids.split(",")).then((p) => alive && setParts(p)).catch(() => undefined);
     return () => {
@@ -190,7 +192,7 @@ export default function Library({ ctx }: { ctx: Ctx }) {
       {/* Adding the app to the home screen, when the library is the home (before Today). */}
       {flags.install && !flags.today ? <InstallHomeCard ctx={ctx} /> : null}
 
-      {flags.ask ? (
+      {askBar ? (
         <div className="ask-bar" role="search">
           <input
             type="search"
@@ -228,9 +230,17 @@ export default function Library({ ctx }: { ctx: Ctx }) {
                 </li>
               ))}
               <li>
-                <RouteLink to={{ v: "ask", first: query.trim() }} go={ctx.go} className="a-li ask-hit ask-row">
-                  לשאול: ״<bdi>{query.trim()}</bdi>״{asksLeft !== null ? ` · נשארו היום ${asksLeft}` : ""}
-                </RouteLink>
+                {flags.doctor ? (
+                  // הדוקטור in place of "לשאול" (docs/study/doctor.md): the question is its first message.
+                  // One text, so the row's flex keeps it on one line (״ is a right-to-left letter on both sides).
+                  <button type="button" className="a-li ask-hit ask-row" onClick={() => openDoctor({ text: query.trim() })}>
+                    {`הדוקטור: ״${query.trim()}״`}
+                  </button>
+                ) : (
+                  <RouteLink to={{ v: "ask", first: query.trim() }} go={ctx.go} className="a-li ask-hit ask-row">
+                    לשאול: ״<bdi>{query.trim()}</bdi>״{asksLeft !== null ? ` · נשארו היום ${asksLeft}` : ""}
+                  </RouteLink>
+                )}
               </li>
             </ul>
           ) : null}

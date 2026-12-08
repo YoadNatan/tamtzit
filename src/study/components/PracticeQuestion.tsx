@@ -7,6 +7,7 @@ import { autopsyOrder, betLabel, BETS, keepPrinted, printedOrder, type Bet } fro
 import { reveal } from "../lib/reveal";
 import { richText, slideTag } from "../lib/rich";
 import { flagLine, LETTERS, pinNames } from "../lib/questionText";
+import { Icon } from "./Icon";
 
 /* The question types' pieces load with the first question that needs them. */
 const QuestionFigure = lazy(() => import("./QuestionTypes").then((m) => ({ default: m.QuestionFigure })));
@@ -81,6 +82,8 @@ export type PracticeQuestionProps = {
   /** The screen takes 1-6 and Enter (a practice session): one line says so,
    *  shown only with a mouse (practice.css .pq-keys, P2). */
   keys?: boolean;
+  /** After an answer that was not right: "לדבר על זה", הדוקטור in הסבר on this question (VITE_STUDY_DOCTOR). */
+  onTalk?: () => void;
 };
 
 const styleName = (q: PracticeQuestionProps["q"]): string =>
@@ -324,6 +327,15 @@ export default function PracticeQuestion(p: PracticeQuestionProps) {
 
   const chosen = p.chosen;
   const v = verdictOf(chosen, fb, p.answeredBet);
+  const talk =
+    p.onTalk && v.tone !== "ok" ? (
+      <div className="a-row pq-talk">
+        <button type="button" className="a-btn small" onClick={p.onTalk}>
+          <Icon name="spark" size={14} />
+          לדבר על זה
+        </button>
+      </div>
+    ) : null;
   if (set) {
     return (
       <article className="pq is-answered" onClick={onClick} aria-label={p.position ? `שאלה ${p.position.index} מתוך ${p.position.total}` : undefined}>
@@ -348,6 +360,7 @@ export default function PracticeQuestion(p: PracticeQuestionProps) {
           </aside>
         ) : null}
         {flagList(others)}
+        {talk}
       </article>
     );
   }
@@ -415,6 +428,7 @@ export default function PracticeQuestion(p: PracticeQuestionProps) {
         </aside>
       ) : null}
       {flagList(others)}
+      {talk}
     </article>
   );
 }

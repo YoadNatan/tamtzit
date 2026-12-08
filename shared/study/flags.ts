@@ -142,6 +142,12 @@ export function flagsFrom(e: Record<string, unknown>) {
     // server (the switch `names`, the server key, Auth's email sign-in:
     // health's "names").
     names: on(e.VITE_STUDY_NAMES),
+    // הדוקטור (docs/study/doctor.md): the floating button on every screen,
+    // the personal chat with its three modes, the picker, "לדבר על זה", the
+    // chats and the memory; it takes the place of "לשאול" wherever that
+    // opens. Sections DR 1 and K 2 (the grounding it shares with "לשאול");
+    // whether it answers is decided on the server (the switch `doctor`).
+    doctor: on(e.VITE_STUDY_DOCTOR),
   } as const;
 }
 
@@ -247,5 +253,8 @@ export function requiredSchema(f: Flags, ends: Ends = ENDS): Record<string, numb
     ...(f.review ? { D: 2 } : f.practiceFirst ? { D: 1 } : {}),
     // A lecture's names: the kind of its title, the Hebrew line and the rename (section TL 1).
     ...(f.titles ? { TL: 1 } : {}),
+    // הדוקטור: its chats, messages and memory (section DR 1), and K's end,
+    // the ledger's uses of the day that "נשארו היום" reads.
+    ...(f.doctor ? { K: 2, DR: 1 } : {}),
   };
 }

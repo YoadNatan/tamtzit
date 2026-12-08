@@ -125,6 +125,10 @@ export const POLICY: Record<string, Policy> = {
   exam: { share: 0.8, memberShare: null, daily: 3, dailyRef: "read" },
   transcribe: { share: 0.8, memberShare: 0.4, daily: null },
   ask: { share: 0.8, memberShare: 0.4, daily: 20, dailyRef: "answer" },
+  // הדוקטור (docs/study/doctor.md, Yoad's decision 5): 40 messages a day per
+  // person, each a call of ref "answer" (a hint, a quick question and an
+  // answer alike); its own monthly line, chatMonthlyCap(), on top of these.
+  chat: { share: 0.8, memberShare: 0.4, daily: 40, dailyRef: "answer" },
   mnemonic: { share: 0.8, memberShare: 0.4, daily: 5 }, // J's drafts: 5 paid requests a day (review F-19)
   pdf: { share: 1, memberShare: null, daily: 10, noCap: true },
   bank: { share: 0.8, memberShare: null, daily: null }, // B: the worker's write batch, half price, no member
@@ -176,6 +180,14 @@ export const monthlyCap = (): number => Number(process.env.STUDY_MONTHLY_USD || 
 export const setsMonthlyCap = (): number => {
   const v = Number(process.env.STUDY_SETS_MONTHLY_USD || 12);
   return Number.isFinite(v) && v >= 0 ? v : 12;
+};
+/** STUDY_CHAT_MONTHLY_USD: הדוקטור's monthly line in USD, the group's spend
+ *  of kind chat this calendar month (UTC, as the cap's); 20 when it is not set
+ *  (Yoad's decision 5 of 8 Dec 2026: $20 of the $80 month). Checked before
+ *  every chat call (op chat: 402 "chat_line"; docs/study/doctor.md). */
+export const chatMonthlyCap = (): number => {
+  const v = Number(process.env.STUDY_CHAT_MONTHLY_USD || 20);
+  return Number.isFinite(v) && v >= 0 ? v : 20;
 };
 /** STUDY_SHEETS_MONTHLY_USD: the monthly line for uploaded sheets in USD
  *  (their read, key and solve units, study_sheet_room); 6 when it is not set

@@ -13,6 +13,9 @@
 //      then "עדיין לא ברור? לשאול את הקבוצה": the question reaches שוהם's
 //      thread with Claude's attempt folded (ask.html s2).
 //   6. The ask screen, "יחד"'s "תיקונים אחרונים" and the library's chip.
+// With VITE_STUDY_DOCTOR (set "dr") the paragraph's action is "הדוקטור" in
+// place of "לשאול" (step 5 opens the chat with the paragraph's chip); the ask
+// screen still opens from old links.
 //   W2: in the whole run no phone wrote a part (study_sections) and the
 //      grants refused nothing: corrections reach the text only through
 //      section K's functions, against W2's hardened grants.
@@ -207,7 +210,19 @@ const PLACE_MS = 40_000;
       await shoham.getByRole("button", { name: "לסיים", exact: true }).click();
 
       /* ── 5. "לשאול" over the reader, then the group ── */
-      if (flags.ask) {
+      if (flags.ask && flags.doctor) {
+        // הדוקטור replaces "לשאול" on a paragraph (docs/study/doctor.md): its action
+        // opens the chat with the paragraph's chip (e2e/study/doctor.cjs follows the chat).
+        await act(noa, MECH, "הדוקטור");
+        const chat = noa.locator("section.dr-layer");
+        await chat.locator(".dr-chip").first().waitFor({ timeout: 10000 });
+        await chat.locator(".dr-chip", { hasText: "פסקה" }).first().waitFor({ timeout: 10000 });
+        steps.doctorChip = (await chat.locator(".dr-chip").first().innerText()).trim();
+        a11y.push(...(await snap(noa, out, "k-4-doctor")));
+        await noa.keyboard.press("Escape");
+        await chat.waitFor({ state: "detached", timeout: 5000 });
+      }
+      if (flags.ask && !flags.doctor) {
         await act(noa, MECH, "לשאול");
         await noa.locator(".k-ask-sheet").waitFor({ timeout: 10000 });
         await noa.getByLabel("השאלה").fill("למה ה-loop הכי חזקים?");
@@ -237,8 +252,9 @@ const PLACE_MS = 40_000;
         a11y.push(...(await snap(shoham, out, "k-5-thread")));
         steps.thread = { attempt: await shoham.locator(".k-attempt").count(), answered: (await shoham.locator(".thread .a-chip.ok").first().innerText()).trim() };
         await shoham.keyboard.press("Escape");
-
-        /* ── 6a. the ask screen ── */
+      }
+      if (flags.ask) {
+        /* ── 6a. the ask screen (with הדוקטור, old links still open it) ── */
         const ask = await open("נועה", `/?v=ask&l=${L}`);
         await ask.locator(".k-ask-screen").waitFor({ timeout: 15000 });
         await ask.getByLabel("השאלה").fill("למה אף פעם לא נותנים Furosemide פומית בבצקת ריאות?");

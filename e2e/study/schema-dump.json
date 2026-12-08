@@ -763,6 +763,120 @@
     "required": 3
    }
   ],
+  "study_doctor_add": [
+   {
+    "args": [
+     "p_chat",
+     "p_role",
+     "p_mode",
+     "p_level",
+     "p_body",
+     "p_context",
+     "p_question",
+     "p_meta",
+     "p_key"
+    ],
+    "required": 9
+   }
+  ],
+  "study_doctor_forget": [
+   {
+    "args": [
+     "p_group",
+     "p_item"
+    ],
+    "required": 2
+   }
+  ],
+  "study_doctor_memory": [
+   {
+    "args": [
+     "p_group"
+    ],
+    "required": 1
+   }
+  ],
+  "study_doctor_open": [
+   {
+    "args": [
+     "p_group",
+     "p_chat",
+     "p_mode",
+     "p_level",
+     "p_context",
+     "p_key"
+    ],
+    "required": 6
+   }
+  ],
+  "study_doctor_pin": [
+   {
+    "args": [
+     "p_chat",
+     "p_pinned"
+    ],
+    "required": 2
+   }
+  ],
+  "study_doctor_prefs_set": [
+   {
+    "args": [
+     "p_group",
+     "p_mode",
+     "p_level",
+     "p_memory"
+    ],
+    "required": 1
+   }
+  ],
+  "study_doctor_question": [
+   {
+    "args": [
+     "p_group",
+     "p_lectures",
+     "p_skip"
+    ],
+    "required": 2
+   }
+  ],
+  "study_doctor_questions": [
+   {
+    "args": [
+     "p_group",
+     "p_ids"
+    ],
+    "required": 2
+   }
+  ],
+  "study_doctor_quick_answer": [
+   {
+    "args": [
+     "p_message",
+     "p_choice"
+    ],
+    "required": 2
+   }
+  ],
+  "study_doctor_quick_key": [
+   {
+    "args": [
+     "p_message",
+     "p_answer",
+     "p_why",
+     "p_key"
+    ],
+    "required": 4
+   }
+  ],
+  "study_doctor_room": [
+   {
+    "args": [
+     "p_group",
+     "p_key"
+    ],
+    "required": 2
+   }
+  ],
   "study_draft_check": [
    {
     "args": [
@@ -4246,6 +4360,43 @@
    "created_at",
    "updated_at"
   ],
+  "study_doctor_chats": [
+   "id",
+   "user_id",
+   "group_id",
+   "kind",
+   "title",
+   "mode",
+   "level",
+   "context",
+   "pinned",
+   "created_at",
+   "updated_at"
+  ],
+  "study_doctor_messages": [
+   "id",
+   "chat_id",
+   "user_id",
+   "role",
+   "agent",
+   "mode",
+   "level",
+   "body",
+   "context",
+   "question_id",
+   "meta",
+   "thread",
+   "created_at"
+  ],
+  "study_doctor_prefs": [
+   "user_id",
+   "group_id",
+   "mode",
+   "level",
+   "memory_on",
+   "hidden",
+   "updated_at"
+  ],
   "study_edit_proposals": [
    "id",
    "lecture_id",
@@ -5453,6 +5604,21 @@
    "delete": false
   },
   "study_disputes": {
+   "insert": [],
+   "update": [],
+   "delete": false
+  },
+  "study_doctor_chats": {
+   "insert": [],
+   "update": [],
+   "delete": true
+  },
+  "study_doctor_messages": {
+   "insert": [],
+   "update": [],
+   "delete": false
+  },
+  "study_doctor_prefs": {
    "insert": [],
    "update": [],
    "delete": false

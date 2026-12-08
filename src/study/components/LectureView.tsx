@@ -719,7 +719,7 @@ function Reader({ route, ctx, lecture, sections, refresh, patchSection, together
     "comment",
     ...(flags.corrections ? (["edit"] as const) : []),
     ...(flags.wall ? (["mnemonic"] as const) : []),
-    ...(flags.ask ? (["ask"] as const) : []),
+    ...(flags.ask || flags.doctor ? (["ask"] as const) : []),
   ];
 
   /* ── read marks ── */

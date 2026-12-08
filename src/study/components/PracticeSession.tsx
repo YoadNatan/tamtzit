@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { DoctorButton, openDoctor } from "../features/doctor";
 import { TrapChip } from "../features/extras";
 import { ASPECTS } from "../../../shared/study/aspects";
 import { studyDay } from "../../../shared/study/day";
@@ -1086,6 +1087,8 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
         dangerList={flags.progress}
         autoFocus={!read}
         keys={!read}
+        // הדוקטור (docs/study/doctor.md): "לדבר על זה" after an answer that was not right, in הסבר.
+        onTalk={flags.doctor && fb ? () => openDoctor({ mode: "explain", act: { k: "talk", q: qq.id }, chips: [{ k: "question", id: qq.id }] }) : undefined}
       />
     );
   };
@@ -1330,6 +1333,14 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
             <>
               <div className="a-sec">
                 <h3>הטעויות בסבב</h3>
+                {flags.doctor ? (
+                  // הדוקטור in תרגול: "הטעויות שלי" itself, or this round's mistakes (at most 10).
+                  <DoctorButton
+                    open={{ mode: "practice", act: { k: "next" }, chips: [scope?.kind === "mistakes" ? { k: "mistakes" } : { k: "questions", ids: wrong.slice(0, 10).map((r) => r.id) }] }}
+                  >
+                    לעבור עליהן עם הדוקטור
+                  </DoctorButton>
+                ) : null}
               </div>
               <ul className="a-list pq-review-list">{wrong.map(reviewRow)}</ul>
             </>

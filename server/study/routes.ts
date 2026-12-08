@@ -312,6 +312,7 @@ export function routeKeyFor(kind: string, ref?: string | null): RouteKey | null 
     case "var":
     case "trap_check":
     case "similar":
+    case "chat":
       return kind;
     case "ask":
       return ref === "route" ? "ask_route" : "ask";

@@ -54,14 +54,21 @@ further down disagrees with it, this section wins.
     or as a short question before an instruction: ״עברתם את האתגר!״, ״לא
     הצלחתם?״, ״מצאתם טעות?״.
 - **First person** only where the reader is the one speaking: ״שלי״,
-  ״לתוכנית שלי״, the filters ״שלא עניתי · שטעיתי״, and ״(אני)״ beside one's
-  own name in a list.
+  ״לתוכנית שלי״, the filters ״שלא עניתי · שטעיתי״, ״(אני)״ beside one's
+  own name in a list, and what the member says in הדוקטור's chat
+  (״נראה לי שזה לא נכון״). The one other voice that says ״אני״ is
+  הדוקטור, in its own answers inside its chat (decision 3 of 8 Dec 2026,
+  `doctor.md`); everything around the chat stays impersonal.
 - **Other people:** ״מישהו מהקבוצה״, the plural (״מי שפתחו את הקבוצה״, ״מי
   קראו״, ״מי שיוצאים מהספירה״), or a form that is not marked. People are
   they/them; never ״חבר או חברה״.
 - **The app** never says "I" and is never a masculine subject. Its work is
   in the impersonal plural (״קוראים את המצגת…״, ״שומרים…״) or a state
   (״בתכנון״, ״בכתיבה״); a noun may carry its own passive (״הבנק נבנה״).
+  הדוקטור is not the app but a named character: masculine, as Yoad named
+  it (״הדוקטור חוזר מחר״), it may be the subject of a fact about itself
+  (״הדוקטור כותב…״, ״הדוקטור לא זמין כרגע.״), and only its answers, written
+  in the chat, speak in the first person.
   ״טוען…״ is the one loading word. A button is never the subject of a
   sentence: ״אפשר ליצור שאלות…״, rather than the button ״שאלות חדשות״ being
   the one that writes them.
@@ -930,6 +937,48 @@ draft's own tag does with practice sets (`richText`'s `tagWord`).
   (to the lecture, where the button is).
 - A picture in the summary is a button: its name **״הגדלה: שקף N״** (it
   opens the slide's sheet).
+
+### הדוקטור (docs/study/doctor.md; `VITE_STUDY_DOCTOR`, section DR)
+
+One name, **הדוקטור** (masculine, as in Yoad's ״הדוקטור חוזר מחר״), with the
+sparkle drawn in `Icon` (never an emoji). Its modes are **תרגול**, **הסבר**
+and **העמקה**, its levels **בסיס**, **רגיל** and **מעמיק**. Inside the chat
+only its own answers say ״אני״ (written by the model, with ״לא מהשקפים״ on
+whatever goes beyond the slides); every button, chip, line, sheet and
+refusal around them is impersonal, as everywhere. No price anywhere: the
+day's line counts messages, and the budget's refusals only say when the
+doctor is back. The words live in `src/study/lib/doctorCopy.ts` (lazy, never
+in the entry chunk), pinned by `src/study/lib/doctor.test.ts`, which also
+checks that each one is on this page.
+
+| Where | Now |
+|---|---|
+| The button on every screen, and in place of ״לשאול״ (the lecture's chip, the paragraph's action, the summary's action list) | הדוקטור |
+| The library's ask bar, its last row | הדוקטור: ״{the text}״ |
+| The course page | הדוקטור על כל הקורס (disabled until there is a summary, under it the line the ask button had: אפשר לשאול כשיהיה סיכום ראשון.) |
+| After an answer that was not right (a practice session, a set, היום's session) and on a simulation's result | לדבר על זה |
+| The round's mistakes (״הטעויות בסבב״, also ״הטעויות שלי״) | לעבור עליהן עם הדוקטור |
+| ״יחד״ | השיחות שלי עם הדוקטור · גלויות רק לך |
+| The chat's header | ״הדוקטור״, or the chat's title (its first message) · עוד פעולות (״⋯״: שיחה חדשה · השיחות שלי עם הדוקטור · מה הדוקטור זוכר) |
+| The mode and the level | מצב השיחה: תרגול · הסבר · העמקה · רמה: בסיס · רגיל · מעמיק |
+| What the chat is about | מתוך: · בלי חומר מסוים · להוסיף חומר · להסיר: {chip} (the ✕'s label) |
+| Before the first message | שאלה אחת בכל פעם, מהבנק של הקבוצה או חדשה מהחומר. אפשר לבקש רמז לפני שעונים. (תרגול) · שואלים כל דבר על החומר. התשובות מפנות לשקפים, ומה שלא מהשקפים מסומן. (הסבר) · מעבר לשקפים: מנגנונים, קשרים בין נושאים ומשמעות קלינית. כל מה שלא מהשקפים מסומן. (העמקה) · השיחה גלויה רק לך. היא נשמרת 30 יום מההודעה האחרונה, אלא אם מצמידים אותה. · שאלה ראשונה |
+| The composer | הודעה לדוקטור (its label) · placeholders: לענות, לבקש רמז או לשאול (תרגול) · לשאול את הדוקטור (הסבר) · לשאול לעומק (העמקה) · לשלוח · לעצור · אין חיבור. ההודעה לא נשלחה. |
+| While it writes | הדוקטור כותב… · טוען… |
+| The day's line (never money) | נשארו היום {n} הודעות · נשארה היום הודעה אחת · ההודעות של היום נגמרו. הדוקטור חוזר מחר. |
+| An answer | מקורות (an answer about several lectures: הרצאה {n} · ש׳ {slide}) · העתקה · התשובה הועתקה. · התשובה נעצרה כאן. (after לעצור, the part written stays) · התשובה נעצרה באמצע. אפשר לשאול שוב. · התשובה ארוכה מדי ונקטעה. אפשר לבקש אותה בקצרה. |
+| Under the last answer | 2-3 follow-ups the doctor suggests (their group: להמשיך) · שאלה הבאה (תרגול) · נראה לי שזה לא נכון (on a bank question it opens ״מה לא בסדר בשאלה?״, with its toasts: נשלח לקבוצה. · השאלה הוסתרה אצלך.) |
+| A question in תרגול | התשובות (the options' group) · לבדוק · רמז · ✓ נכון · ✗ טעות · התשובה הנכונה: {letter} · הבחירה שלי · לדבר על זה · שאלה חדשה מהחומר · לא נשמרת בבנק (a quick one, never saved to the bank) |
+| What the member's side says for an act | שאלה הבאה · רמז · לדבר על השאלה: {stem} (at most 120 characters, else ״…״) · לדבר על השאלה · נראה לי שזה לא נכון |
+| The chats | השיחות שלי עם הדוקטור · גלויות רק לך · עוד אין שיחות. שיחה חדשה נפתחת מכל מסך, בכפתור ״הדוקטור״. · שיחה שלא מצמידים נמחקת 30 יום אחרי ההודעה האחרונה. · השיחות לא נטענו. כדאי לבדוק את החיבור ולנסות שוב. · שיחה בלי כותרת · להצמיד · לבטל הצמדה · מוצמדת · למחוק · למחוק את השיחה? אי אפשר לשחזר אותה. · למחוק את השיחה · לא למחוק · השיחה נמחקה. · שיחה חדשה |
+| The memory | מה הדוקטור זוכר · מה שהדוקטור לוקח בחשבון בשיחות שלך, ומאיפה. גלוי רק לך. · זיכרון פעיל · הזיכרון כבוי: הדוקטור לא מקבל שום דבר מהרשימה הזו. · עוד אין כאן כלום. · הרשימה לא נטענה. כדאי לבדוק את החיבור ולנסות שוב. · its items: מצב: {mode} · רמה: {level} · נושא שכדאי לחזק: {topic} · המבחן: {d}.{m}.{yyyy} · their sources: נבחר בשיחה · מהתרגול · מהתוכנית · למחוק · למחוק הכול · הרשימה נמחקה. |
+| The picker (״+״, or ״#״ in an empty composer) | על מה לדבר? · לחפש הרצאה, נושא או שאלה · הכול · הרצאות · נושאים · שאלות · קבצים · אין כאן עדיין מה לבחור. · אפשר עד 4 בבת אחת. כדי להוסיף, מסירים אחד. · הרשימה לא נטענה. כדאי לבדוק את החיבור ולנסות שוב. · its rows: הטעויות שלי (under it: שאלה אחת / {n} שאלות) · a lecture (its course under it) · נושא בקורס: {course} (under it: עד 12 פסקאות מהסיכומים, לפי השאלה) · a question's first words (טעית בה / ענית עליה) · a set (סט) · an exam or a sheet (מבחן / דף תרגול) |
+| A chip, until the first answer names it | {lecture} (or ההרצאה) · פסקה · {lecture} · {lecture} · שקף {n} · הקורס: {course} · נושא: {question} · שאלה: {first words} · שאלה אחת / {n} שאלות · {set} (or סט) · {exam} (or מבחן), {exam} · שאלה {no} · הטעויות שלי |
+| A chip, as the server names it (the stream's ctx line) | {lecture} · פסקה: {heading} · {lecture} · שקף {n} · נושא: {question} · שאלה: {first words} · שאלה אחת / {n} שאלות · {set} · {exam} · שאלה {no} · הטעויות שלי · {n} שאלות |
+| Refusals (`DOCTOR_FAIL`; the rest as ״לשאול״'s) | הדוקטור חוזר מחר. (40 a day) · הדוקטור חוזר בחודש הבא. (the chat's monthly line, or the budget) · הדוקטור לא זמין כרגע. · משהו ממה שנבחר לשיחה כבר לא נמצא. אפשר להסיר אותו ולנסות שוב. · קודם עונים על השאלה, ואז אפשר לדבר עליה. · אין כאן עדיין חומר לשאלות. אפשר לבחור הרצאה עם סיכום דרך ״+״. · השיחה לא נפתחה. אפשר לנסות שוב. · השאלה לא יצאה כמו שצריך. אפשר לבקש שאלה אחרת. · השאלה נקטעה באמצע. אפשר לבקש שאלה אחרת. · השיחה הזו כבר לא נמצאת. אולי נמחקה. · ההודעה הזו כבר לא נמצאת. כדאי לרענן. · משהו השתבש בבקשה. כדאי לרענן ולנסות שוב. · אין חיבור כרגע. כדאי לבדוק את החיבור ולנסות שוב. |
+
+Kept on purpose: ״לשאול״ and everything of it where the flag is off, and
+on its own screen (`?v=ask`), which old links still open.
 
 ## Server-made text
 

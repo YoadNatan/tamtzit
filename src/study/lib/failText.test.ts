@@ -6,6 +6,7 @@ import { BOSS_NOT_COUNTED, failCode, failShort, failText, hasText, INTERNAL_CODE
 import { SET_FAIL_CODES } from "./setsCopy";
 import { SIMILAR_FAIL_CODES } from "./similarCopy";
 import { MODELS_FAIL_CODES } from "./modelsCopy";
+import { DOCTOR_FAIL_CODES } from "./doctorCopy";
 
 /** Practice sets' own codes: worded in setsCopy.ts (setFail, a lazy chunk), shown only by the set screens. */
 const SET_WORDED = new Set(SET_FAIL_CODES);
@@ -13,6 +14,8 @@ const SET_WORDED = new Set(SET_FAIL_CODES);
 const SIMILAR_WORDED = new Set(SIMILAR_FAIL_CODES);
 /** "השוואת מודלים"'s own codes (section Y): worded in modelsCopy.ts (modelsFail, a lazy chunk), the fourth map. */
 const MODELS_WORDED = new Set(MODELS_FAIL_CODES);
+/** הדוקטור's own codes (section DR, op chat): worded in doctorCopy.ts (doctorFail, a lazy chunk), the fifth map. */
+const DOCTOR_WORDED = new Set(DOCTOR_FAIL_CODES);
 
 /* F-13 (review FE-19; §12.2.7, §12.7.4): every exception the SQL can raise
  * reaches a screen as words. Each `raise exception '…'` of §3's SQL
@@ -92,7 +95,7 @@ const auth = packageCodes(
 test("every exception the SQL raises has words, or is listed as internal (F-13, §12.2.7)", () => {
   const codes = raisedIn(SQL);
   assert.ok(codes.size > 150, `${codes.size} codes found in §3's and §12's SQL`);
-  const missing = [...codes].filter((c) => !hasText(c) && !quiz.codes.has(c) && !auth.codes.has(c) && !isInternal(c) && !SET_WORDED.has(c) && !SIMILAR_WORDED.has(c) && !MODELS_WORDED.has(c));
+  const missing = [...codes].filter((c) => !hasText(c) && !quiz.codes.has(c) && !auth.codes.has(c) && !isInternal(c) && !SET_WORDED.has(c) && !SIMILAR_WORDED.has(c) && !MODELS_WORDED.has(c) && !DOCTOR_WORDED.has(c));
   assert.deepEqual(missing, [], `codes with no Hebrew (quiz codes from ${quiz.from}, auth codes from ${auth.from})`);
 });
 
@@ -231,6 +234,14 @@ test("every code an op of /api/study/ai can answer has words in its area, or is 
     assert.ok(found.includes(c), c);
   }
   assert.deepEqual(missing, [], "codes that would show only the area's fallback");
+});
+
+test("every code op chat (הדוקטור) can answer has words in doctorFail, or failText's \"ask\" words, or is internal", () => {
+  const codes = new Set([...opCodes(read("server/study/chat.ts")), ...opCodes(ROUTER.map(read).join("\n"))]);
+  // The scan finds the op's own refusals, not nothing.
+  for (const c of ["off", "chat_line", "not answered", "no questions", "bad question", "refusal"]) assert.ok(codes.has(c), c);
+  const missing = [...codes].filter((c) => !isInternal(c, "ask") && !DOCTOR_WORDED.has(c) && failText(c, "ask") === fallbackOf("ask"));
+  assert.deepEqual(missing, [], "codes the doctor's screen would show only as the fallback");
 });
 
 test("§12.7.4's own rows are failText's, word for word", () => {

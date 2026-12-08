@@ -2,6 +2,7 @@ import { isValidElement, type KeyboardEvent, type MouseEvent, type ReactNode } f
 import ReactMarkdown, { defaultUrlTransform, type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { rehypeAnchors, tidy } from "../../../shared/study/blocks";
+import { flags } from "../lib/flags";
 import { isolateLatin, richChildren, slideTag, type RichOptions } from "../lib/rich";
 import { firstWords } from "../lib/veil";
 import type { BlockState, ParagraphAction } from "../features/types";
@@ -148,7 +149,7 @@ export const ACTION_LABEL: Record<ParagraphAction, string> = {
   comment: "לכתוב לקבוצה",
   edit: "תיקון",
   mnemonic: "אסוציאציה",
-  ask: "לשאול",
+  ask: flags.doctor ? "הדוקטור" : "לשאול",
 };
 
 function textOf(node: ReactNode): string {

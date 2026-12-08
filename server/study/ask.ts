@@ -564,8 +564,8 @@ async function answeredThreads(sb: SupabaseClient, lectureId: string): Promise<A
 /** Everything an answer about this lecture reads besides the deck: the
  *  group's summary, the current corrections, the recording's notes (and
  *  whether it has a ready recording), the answered threads and the focus
- *  paragraph. */
-async function answerContext(
+ *  paragraph. הדוקטור (chat.ts) reads a lecture the same way. */
+export async function answerContext(
   sb: SupabaseClient,
   lecture: Lecture,
   focus: AskInput["focus"],
@@ -795,7 +795,7 @@ export function contextLine(ctx: CourseContext): string {
 }
 
 /** The course, read with the member's client (RLS: her group's), not deleted. */
-async function loadCourse(sb: SupabaseClient, id: string): Promise<CourseRow> {
+export async function loadCourse(sb: SupabaseClient, id: string): Promise<CourseRow> {
   const { data, error } = await sb.from("study_courses").select("id, group_id, name, name_key").eq("id", id).is("deleted_at", null).maybeSingle();
   if (error) throw new HttpError(500, error.message);
   if (!data) throw new HttpError(404, "course not found");
