@@ -1,0 +1,73 @@
+/* ── ״תרגול חכם״ (package B, docs/study/smart.md) ──
+   ״היום״'s card, the session's end lines and ״הנושאים שלך״. Placement only:
+   the kit's classes and tokens (Today's size chips are its minute chips,
+   the topics are readiness's bars), logical properties (right to left), so
+   light and dark follow the tokens. Every control is at least --hit tall.
+   Bundle owner SM: loaded with its lazy parts, never in the study entry
+   chunk. */
+
+/* ═════════════ ״היום״'s card ═════════════ */
+
+.sm-card {
+  gap: var(--sp-4);
+}
+.sm-mix {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.sm-sizes {
+  flex-wrap: wrap;
+}
+.sm-actions > .a-btn {
+  flex: 1 1 auto;
+  min-height: var(--hit);
+  max-width: 100%;
+  white-space: normal;
+}
+
+/* ═════════════ the session ═════════════ */
+
+.sm-end {
+  margin: 0;
+}
+.sm-end-row {
+  min-height: var(--hit);
+  overflow-wrap: anywhere;
+}
+
+/* ═════════════ ״הנושאים שלך״ ═════════════ */
+
+/* The tile holds ״55–75%״, ״3/7״ or ״2 תשובות״ on one line. */
+.sm-topics.pr-ready .a-bars .r {
+  grid-template-columns: minmax(0, 1fr) minmax(3.6em, max-content);
+}
+.sm-topics.pr-ready .a-bars .r > b {
+  padding-inline: var(--sp-3);
+}
+.sm-topic-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-1) var(--sp-3);
+}
+.sm-topic-name > span {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  min-width: 0;
+}
+.sm-weak {
+  font-weight: 700;
+}
+.sm-topic-go {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--hit);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.sm-topics-note {
+  margin: 0;
+}

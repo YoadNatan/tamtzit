@@ -4557,11 +4557,150 @@ delete from public.study_sections where lecture_id = :'pa' and idx = 2;
 select 'ME67. a deleted part takes its read marks: ' || case when (select count(*) from public.study_read_parts where lecture_id = :'pa' and part_idx = 2) = 0
        and (select count(*) from public.study_read_parts where lecture_id = :'pa' and part_idx < 2) = 2 then 'ok' else 'FAIL' end;
 
-select 'P-reg. the registry: ' || case when public.study_schema() ->> 'P' = '2' then 'ok' else 'FAIL ' || coalesce(public.study_schema() ->> 'P', 'missing') end || ' (P at 2: P''s end)';
+-- ═════════ SM · "תרגול חכם" (P 3: study_my_smart, docs/study/smart.md) ═════════
+-- Lecture Smart, Shoham's answers, at T (study day 15 Nov). Each question's
+-- text ends with its label (w1, r13 …). Part 0 "שריר הלב": 5 answers in 28
+-- days, 2 right (weak, 40%); w1–w3 wrong (open mistakes, so "בניסוח אחר"
+-- has them), w4 right two days ago, w5 right on 3 days (due 19 Nov), w6–w8
+-- never answered (anchors 2, 1, none). Part 1 "כליה": exactly 70% (k1–k7
+-- right, k8–k10 wrong; k12 is k10's other wording), k11 never answered.
+-- Part 2 "ריאות": 2 answers, both wrong; l3 never answered. Part 3 "כבד":
+-- the due rules (r01–r14) and two never answered (r15 a case, r16). Part 4:
+-- what is never asked (x1–x8; x9 in a deleted lecture). Part 5: 22 never
+-- answered, older than the probes (the new pool's limit). Part 6 "כלי דם":
+-- 3 answers, none right (weak, 0%); v4, v5 never answered.
+reset role;
+\set pm 'a5a00000-0000-4000-8000-000000000006'
+\set px 'a5a00000-0000-4000-8000-000000000007'
+insert into public.study_lectures (id, group_id, course, title, source_kind, slides, status, created_by, created_at, deleted_at) values
+ (:'pm', :'pgid', 'פתוגן מאכסן', 'Smart', 'pptx', (select jsonb_agg(jsonb_build_object('n', n)) from generate_series(1, 14) n), 'ready', :'shoham', '2026-09-06', null),
+ (:'px', :'pgid', 'פתוגן מאכסן', 'Gone', 'pptx', (select jsonb_agg(jsonb_build_object('n', n)) from generate_series(1, 2) n), 'ready', :'shoham', '2026-09-07', '2026-11-01');
+insert into public.study_sections (lecture_id, idx, title, slide_from, slide_to, markdown, status)
+select :'pm'::uuid, i, (array['שריר הלב', 'כליה', 'ריאות', 'כבד', 'שונות', 'חדשות', 'כלי דם'])[i + 1], 2 * i + 1, 2 * i + 2, 'x', 'ready' from generate_series(0, 6) i
+union all select :'px'::uuid, 0, 'נמחקה', 1, 2, 'x', 'ready';
+insert into public.study_questions (id, group_id, lecture_id, part_idx, kind, question, options, slides, topic, aspect, anchor, created_at, retired_at, hidden_at, stale_at, has_key)
+select ('a5c00000-0000-4000-8000-0000000000' || x.n)::uuid, :'pgid'::uuid, case when x.l = 'x9' then :'px'::uuid else :'pm'::uuid end,
+       x.p, case when x.l = 'r15' then 'case' else 'mcq' end, 'שאלת חכם ' || x.l, '{a,b,c,d}'::text[], '{1}'::int[], 'חכם', 'other', x.a,
+       case when x.l in ('k11', 'l3', 'r15', 'r16', 'x5') then timestamptz '2026-11-10 10:00:00+00' + make_interval(mins => x.n::int)
+            when x.l like 'n%' then timestamptz '2026-10-01 10:00:00+00' + make_interval(mins => x.n::int)
+            when x.l = 'x7' then now()
+            else timestamptz '2026-09-06 10:00:00+00' + make_interval(mins => x.n::int) end,
+       case when x.l = 'x1' then timestamptz '2026-11-14 10:00:00+00' end,
+       case when x.l = 'x2' then timestamptz '2026-11-14 10:00:00+00' end,
+       case when x.l = 'x3' then timestamptz '2026-11-14 10:00:00+00' end,
+       x.l <> 'x4'
+  from (values ('01', 'w1', 0, null::int), ('02', 'w2', 0, null), ('03', 'w3', 0, null), ('04', 'w4', 0, null), ('05', 'w5', 0, null),
+               ('06', 'w6', 0, 2), ('07', 'w7', 0, 1), ('08', 'w8', 0, null),
+               ('11', 'k1', 1, null), ('12', 'k2', 1, null), ('13', 'k3', 1, null), ('14', 'k4', 1, null), ('15', 'k5', 1, null), ('16', 'k6', 1, null),
+               ('17', 'k7', 1, null), ('18', 'k8', 1, null), ('19', 'k9', 1, null), ('20', 'k10', 1, 4), ('21', 'k11', 1, null), ('22', 'k12', 1, 4),
+               ('23', 'l1', 2, null), ('24', 'l2', 2, null), ('25', 'l3', 2, null),
+               ('31', 'r01', 3, null), ('32', 'r02', 3, null), ('33', 'r03', 3, null), ('34', 'r04', 3, null), ('35', 'r05', 3, null), ('36', 'r06', 3, 5),
+               ('37', 'r07', 3, 5), ('38', 'r08', 3, 8), ('39', 'r09', 3, 8), ('40', 'r10', 3, null), ('41', 'r11', 3, null), ('42', 'r12', 3, null),
+               ('43', 'r13', 3, 13), ('44', 'r14', 3, 13), ('45', 'r15', 3, 2), ('46', 'r16', 3, null),
+               ('51', 'x1', 4, null), ('52', 'x2', 4, null), ('53', 'x3', 4, null), ('54', 'x4', 4, null), ('55', 'x5', 4, null), ('56', 'x6', 4, null),
+               ('57', 'x7', 4, null), ('58', 'x8', null, null), ('59', 'x9', 0, null),
+               ('91', 'v1', 6, null), ('92', 'v2', 6, null), ('93', 'v3', 6, null), ('94', 'v4', 6, 1), ('95', 'v5', 6, 2)) x(n, l, p, a)
+union all
+select ('a5c00000-0000-4000-8000-0000000000' || (60 + i))::uuid, :'pgid'::uuid, :'pm'::uuid, 5, 'mcq', 'שאלת חכם n' || lpad(i::text, 2, '0'), '{a,b,c,d}'::text[], '{1}'::int[], 'חכם', 'other', null,
+       timestamptz '2026-10-01 10:00:00+00' + make_interval(mins => i), null, null, null, true
+  from generate_series(1, 22) i;
+insert into public.study_question_keys (question_id, answer, explanations, takeaway)
+select id, 1, '{a,b,c,d}', '' from public.study_questions where lecture_id in (:'pm', :'px') and has_key;
+insert into public.study_question_flags (question_id, user_id, reason) values ('a5c00000-0000-4000-8000-000000000056', :'shoham', 'unclear');
+insert into public.study_answers (user_id, question_id, choice, correct, mode, answered_at)
+select :'shoham'::uuid, ('a5c00000-0000-4000-8000-0000000000' || x.n)::uuid, case when x.c then 1 else 0 end, x.c, 'lecture', x.at::timestamptz
+  from (values ('01', false, '2026-11-02 10:00+00'), ('02', false, '2026-11-03 10:00+00'), ('03', false, '2026-11-04 10:00+00'),
+               ('04', true, '2026-11-13 10:00+00'), ('05', true, '2026-10-01 10:00+00'), ('05', true, '2026-10-10 10:00+00'), ('05', true, '2026-11-05 10:00+00'),
+               ('11', true, '2026-11-13 10:00+00'), ('12', true, '2026-11-13 10:00+00'), ('13', true, '2026-11-13 10:00+00'), ('14', true, '2026-11-13 10:00+00'),
+               ('15', true, '2026-11-13 10:00+00'), ('16', true, '2026-11-13 10:00+00'), ('17', true, '2026-11-13 10:00+00'),
+               ('18', false, '2026-11-13 10:00+00'), ('19', false, '2026-11-13 10:00+00'), ('20', false, '2026-11-13 10:00+00'),
+               ('23', false, '2026-11-12 10:00+00'), ('24', false, '2026-11-12 10:00+00'),
+               ('31', true, '2026-11-12 10:00+00'),
+               ('32', true, '2026-11-01 10:00+00'), ('32', true, '2026-11-08 10:00+00'),
+               ('33', true, '2026-10-18 12:00+00'), ('33', true, '2026-10-25 10:00+00'), ('33', true, '2026-11-01 10:00+00'),
+               ('34', true, '2026-09-01 10:00+00'), ('34', true, '2026-09-10 10:00+00'), ('34', true, '2026-09-20 10:00+00'), ('34', true, '2026-10-16 10:00+00'),
+               ('35', true, '2026-11-13 10:00+00'),
+               ('36', true, '2026-11-12 09:00+00'), ('36', false, '2026-11-12 09:30+00'), ('37', true, '2026-11-13 11:00+00'),
+               ('38', false, '2026-11-15 01:59+00'), ('39', true, '2026-11-15 08:00+00'), ('40', false, '2026-11-15 02:00+00'),
+               ('41', false, '2026-11-05 10:00+00'), ('41', true, '2026-11-08 10:00+00'),
+               ('42', true, '2026-11-01 10:00+00'), ('42', false, '2026-11-03 10:00+00'), ('42', true, '2026-11-05 10:00+00'), ('42', true, '2026-11-09 10:00+00'),
+               ('43', false, '2026-11-10 10:00+00'), ('44', true, '2026-11-11 10:00+00'),
+               ('91', false, '2026-11-01 10:00+00'), ('92', false, '2026-11-01 10:00+00'), ('93', false, '2026-11-01 10:00+00')) x(n, c, at)
+union all  -- Noa's answers: none of them counts for Shoham
+select :'noa'::uuid, ('a5c00000-0000-4000-8000-0000000000' || x.n)::uuid, 0, x.c, 'lecture', '2026-11-14 10:00+00'::timestamptz
+  from (values ('07', true), ('31', false)) x(n, c);
+select set_config('t.pgid', :'pgid', false) is not null as pgid_set \gset
+select 'SM1. the gaps: ' || case when s = '3 3 7 14 30 30' then 'ok' else 'FAIL ' || s end || ' (k = 0 to 5: 3, 7, 14, 30 days)'
+  from (select string_agg(study_private.smart_gap(k)::text, ' ' order by k) as s from generate_series(0, 5) k) x;
+
+set role authenticated;
+set request.jwt.claim.sub = 'bbbbbbbb-0000-4000-8000-000000000002';
+-- One call, kept for the checks below.
+create temp table sm_out on commit preserve rows as
+  select x.*, split_part(q.question, ' ', 3) as lab from public.study_my_smart(:'pgid', :'T') x join public.study_questions q on q.id = x.question_id;
+create temp table sm_part on commit preserve rows as
+  select x.*, split_part(q.question, ' ', 3) as lab from public.study_my_smart(:'pgid', :'T', null, :'pm', 3) x join public.study_questions q on q.id = x.question_id;
+
+select 'SM2. the due rules: ' || case when s = 'r01 t 1 2026-11-15 | r02 t 2 2026-11-15 | r03 t 3 2026-11-15 | r04 t 4 2026-11-15 | r06 t 1 2026-11-15 | r08 f 0 2026-11-15 | r09 t 1 2026-11-18 | r10 f 0 2026-11-16 | r11 t 1 2026-11-11 | r12 t 2 2026-11-16 | r13 f 0 2026-11-11'
+                           then 'ok' else 'FAIL ' || coalesce(s, 'none') end
+       || ' (k right days since the last wrong one: back after 3, 7, 14, 30 days; wrong: the next study day; the first answer of a day counts; 03:59 is the day before, 04:00 today)'
+  from (select string_agg(lab || ' ' || case when last_right then 't' else 'f' end || ' ' || streak || ' ' || due_day, ' | ' order by lab) as s
+          from sm_part where lab in ('r01', 'r02', 'r03', 'r04', 'r06', 'r08', 'r09', 'r10', 'r11', 'r12', 'r13')) x;
+select 'SM3. the due pool: ' || case when s = 'r13 r08 r11 r14 r04 r03 r02 r06 r01' then 'ok' else 'FAIL ' || coalesce(s, 'none') end
+       || ' (a wrong last outcome first, then the most overdue, then the oldest last answer)'
+  from (select string_agg(lab, ' ' order by rank) as s from sm_out where pool = 'due' and lecture_id = :'pm') x;
+select 'SM3a. the group''s other due question comes first: ' || case when (select question_id from sm_out where pool = 'due' and rank = 1) = 'a5d00000-0000-4000-8000-000000000007' then 'ok' else 'FAIL' end
+       || ' (D7: wrong on 8 Nov, out of the open mistakes by its paragraph, so no row of Today''s has it)';
+select 'SM4. the weak pool: ' || case when s = 'v4 w7 v5 w6 w8 w5' then 'ok' else 'FAIL ' || coalesce(s, 'none') end
+       || ' (the weakest topic first, round-robin; never answered first in reading order; w4, answered two days ago, left out)'
+  from (select string_agg(lab, ' ' order by rank) as s from sm_out where pool = 'weak' and lecture_id = :'pm') x;
+select 'SM4a. 70% exactly and 2 answers are not weak: ' || case when s = 'k11 new | l3 new' then 'ok' else 'FAIL ' || coalesce(s, 'none') end
+  from (select string_agg(lab || ' ' || pool, ' | ' order by lab) as s from sm_out where lab in ('k11', 'l3')) x;
+select 'SM4b. a topic''s numbers: ' || case when s = 'r01 20/15 v4 3/0 w7 5/2' and h = 3 then 'ok' else 'FAIL ' || coalesce(s, 'none') end
+       || ' (readiness''s: first answers a day, 28 days)'
+  from (select string_agg(lab || ' ' || topic_n || '/' || topic_r, ' ' order by lab) as s,
+               count(distinct heading) filter (where heading in ('כבד', 'שריר הלב', 'כלי דם')) as h
+          from sm_out where lab in ('r01', 'w7', 'v4')) x;
+select 'SM5. the new pool: ' || case when (select count(*) from sm_out where pool = 'new') = 20
+       and (select string_agg(lab, ' ' order by rank) from sm_out where pool = 'new' and lecture_id = :'pm' and rank <= 7) = 'x5 r16 r15 l3 k11 n22 n21'
+       and not exists (select 1 from sm_out where lab = 'n01')
+       and not exists (select 1 from sm_out a join sm_out b on b.pool = 'new' and b.rank = a.rank + 1
+                        join public.study_questions qa on qa.id = a.question_id join public.study_questions qb on qb.id = b.question_id
+                       where a.pool = 'new' and qb.created_at > qa.created_at) then 'ok' else 'FAIL' end
+       || ' (never answered, outside the weak topics, the newest first, at most 20)';
+select 'SM6. never asked: ' || case when not exists (select 1 from sm_out where lab in ('x1', 'x2', 'x3', 'x4', 'x6', 'x7', 'x8', 'x9', 'w1', 'w2', 'w3', 'k8', 'k9', 'k10', 'k12', 'l1', 'l2', 'v1', 'v2', 'v3'))
+       and not exists (select 1 from sm_out where question_id in ('a5d00000-0000-4000-8000-000000000001', 'a5d00000-0000-4000-8000-000000000002', 'a5d00000-0000-4000-8000-000000000003'))
+       then 'ok' else 'FAIL' end
+       || ' (retired, hidden, stale, keyless, flagged by the member, made after T, without a part, a deleted lecture; Today''s rows: the danger list''s due D1 (asked as D2) and D3, "בניסוח אחר"''s open mistakes and k12, the wording asked for k10)';
+select 'SM6a. hidden on the device: ' || case when exists (select 1 from sm_out where lab = 'x5')
+       and not exists (select 1 from public.study_my_smart(:'pgid', :'T', array['a5c00000-0000-4000-8000-000000000055']::uuid[]) x where x.question_id = 'a5c00000-0000-4000-8000-000000000055')
+       and (select count(*) from public.study_my_smart(:'pgid', :'T', array['a5c00000-0000-4000-8000-000000000055']::uuid[]) x where x.pool = 'new') = 20 then 'ok' else 'FAIL' end
+       || ' (p_hidden leaves it out, and the pool fills up)';
+select 'SM7. one topic: ' || case when s = 'r13 r08 r11 r14 r04 r03 r02 r06 r01 · r15 r16 · r12 r05 r07 r10 r09' then 'ok' else 'FAIL ' || coalesce(s, 'none') end
+       || ' (due first, then never answered in reading order, then the least recently answered)'
+  from (select string_agg(p.s, ' · ' order by p.m) as s
+          from (select min(rank) as m, string_agg(lab, ' ' order by rank) as s from sm_part group by pool) p) x;
+select 'SM7a. the part''s rows: ' || case when (select count(*) from sm_part) = 16 and (select heading || ' ' || kind || ' ' || part_idx from sm_part where lab = 'r15') = 'כבד case 3' then 'ok' else 'FAIL' end;
+select 'SM8. Noa''s answers change nothing for Shoham: ' || case when (select last_day is null and pool = 'weak' from sm_out where lab = 'w7')
+       and (select last_right from sm_out where lab = 'r01') then 'ok' else 'FAIL' end;
+set request.jwt.claim.sub = 'dddddddd-0000-4000-8000-000000000004';
+do $$ begin perform public.study_my_smart(current_setting('t.pgid')::uuid); raise notice 'SM8a. FAIL: a stranger read it';
+exception when others then raise notice 'SM8a. %: a stranger is refused (%)', case when sqlerrm = 'group not found' then 'ok' else 'FAIL' end, sqlerrm; end $$;
+set request.jwt.claim.sub = '';
+do $$ begin perform public.study_my_smart(current_setting('t.pgid')::uuid); raise notice 'SM8b. FAIL: read signed out';
+exception when others then raise notice 'SM8b. %: signed out (%)', case when sqlerrm = 'not signed in' then 'ok' else 'FAIL' end, sqlerrm; end $$;
+reset role;
+select 'SM9. stable, definer, members only: ' || case when (select provolatile = 's' and prosecdef from pg_proc where oid = 'public.study_my_smart(uuid, timestamptz, uuid[], uuid, int)'::regprocedure)
+       and not has_function_privilege('anon', 'public.study_my_smart(uuid, timestamptz, uuid[], uuid, int)', 'execute')
+       and has_function_privilege('authenticated', 'public.study_my_smart(uuid, timestamptz, uuid[], uuid, int)', 'execute')
+       and not has_function_privilege('authenticated', 'study_private.smart_gap(int)', 'execute') then 'ok' else 'FAIL' end;
+drop table sm_out, sm_part;
+
+select 'P-reg. the registry: ' || case when public.study_schema() ->> 'P' = '3' then 'ok' else 'FAIL ' || coalesce(public.study_schema() ->> 'P', 'missing') end || ' (P at 3: P''s end and "תרגול חכם")';
 select 'P-A. no section A without accounts (decision 1): ' || case when public.study_schema() ? 'A' then 'FAIL' else 'ok' end;
 delete from public.study_marathons where id = current_setting('t.m1')::uuid;
-delete from public.study_lectures where id in (:'pa', :'pb', :'pr', :'pd', :'ps');
-select 'P-end. the fixtures are gone: ' || case when (select count(*) from public.study_questions where lecture_id in (:'pa', :'pb', :'pr', :'pd', :'ps'))
+delete from public.study_lectures where id in (:'pa', :'pb', :'pr', :'pd', :'ps', :'pm', :'px');
+select 'P-end. the fixtures are gone: ' || case when (select count(*) from public.study_questions where lecture_id in (:'pa', :'pb', :'pr', :'pd', :'ps', :'pm', :'px'))
        + (select count(*) from public.study_answers a where a.question_id::text like 'a5%') + (select count(*) from public.study_read_parts where lecture_id in (:'pa', :'pb')) = 0 then 'ok' else 'FAIL' end;
 -- ════ END SECTION P ════
 

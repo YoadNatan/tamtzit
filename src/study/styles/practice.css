@@ -541,6 +541,11 @@
 .practice-bank-h {
   margin-block-start: var(--sp-3);
 }
+/* ״לפי נושא ‹״ (flags.smart, docs/study/smart.md): the bank by topic, under its heading. */
+.practice-topics {
+  align-self: flex-start;
+  margin-block-start: calc(-1 * var(--sp-3));
+}
 .practice-quiz-end {
   justify-self: start;
   align-self: flex-start;

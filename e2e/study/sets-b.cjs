@@ -25,8 +25,10 @@
 //    lines, auto_kept_at; a rewrite too, never a draft the solver could not
 //    run on); נועה's shelf offers "לפתור" on the set still "בהכנה";
 //    "להתחיל לפתור (k)" keeps only what is left and the set has k
-//    questions; when writing ends the author's phone has nothing to keep,
-//    with no error and every question once.
+//    questions; the note under it says "נכנסות לבנק" while one is left to
+//    keep, and "כבר בבנק" once every checked one is kept; when writing ends
+//    the author's phone has nothing to keep, with no error and every
+//    question once.
 // Synthetic Hebrew content only; screenshots stay out of the repo.
 //
 //   <every s2 flag> VITE_STUDY_INSTALL=1 VITE_STUDY_NOTIFY=1 VITE_STUDY_MAKE=1 VITE_STUDY_SETS=1 \
@@ -336,6 +338,8 @@ const START = ".ph-foot .mk-start-btn";
     await noa.locator(START).waitFor({ timeout: 15000 });
     const readyNow = batches2.reduce((n, b) => n + Math.min(b.wanted, readyDrafts(b)), 0);
     await until(async () => norm(await noa.locator(START).innerText()) === `להתחיל לפתור (${readyNow})`, 15000, `'להתחיל לפתור (${readyNow})'`);
+    // The note under the button: the draft the solver could not run on is still to keep.
+    const noteBefore = norm(await noa.locator(".mk-start-note").innerText());
     await noa.locator(START).click();
     await until(async () => search(noa).includes(`s=k.${set2}`), 15000, "נועה's session of the set");
     await noa.locator(".pq-lead").first().waitFor({ timeout: 15000 });
@@ -352,6 +356,15 @@ const START = ".ph-foot .mk-start-btn";
       JSON.stringify(startNoa),
     );
     wp16.start = startNoa;
+    // The author's phone, the set still being written: every checked question is kept now, so the note says so.
+    let noteAfter = "";
+    await until(async () => (noteAfter = norm(await shoham.locator(".mk-start-note").innerText())) === "השאלות שנבדקו כבר בבנק של הקבוצה", 20000, "the author's note").catch(() => false);
+    check(
+      "WP16: the note under 'להתחיל לפתור': 'נכנסות לבנק' while one is left to keep, 'כבר בבנק' once the server and נועה's start kept every checked one",
+      noteBefore === "השאלות שנבדקו נכנסות לבנק של הקבוצה" && noteAfter === "השאלות שנבדקו כבר בבנק של הקבוצה",
+      JSON.stringify({ noteBefore, noteAfter }),
+    );
+    wp16.notes = { before: noteBefore, after: noteAfter };
     await until(async () => (await noa.locator(".pq-dont-know").count()) > 0, 15000, "a question to answer");
     await noa.locator(".pq-dont-know").first().click();
     await noa.locator(".pq-next").waitFor({ timeout: 15000 });

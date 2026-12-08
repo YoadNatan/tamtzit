@@ -118,6 +118,8 @@ export const SETS = {
     readyNone: "השאלות יופיעו כאן כשהן מוכנות",
     keepOpen: "הסט נכתב כל עוד האפליקציה פתוחה במכשיר הזה. אם סוגרים אותה, הכתיבה נעצרת, ואפשר להמשיך כשחוזרים.",
     startNote: "השאלות שנבדקו נכנסות לבנק של הקבוצה",
+    // The server's auto-keep (section L 1's switch qsets_auto_keep) kept every checked one already.
+    startNoteKept: "השאלות שנבדקו כבר בבנק של הקבוצה",
     review: "לעבור על השאלות אחת-אחת",
     done: "הסט מוכן",
     stoppedNote: "אפשר לנסות להמשיך, או לפתור את מה שמוכן",

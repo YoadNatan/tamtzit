@@ -593,7 +593,7 @@ export default function MakeProgress({ route, ctx, set }: ScreenProps<"practice"
             <button type="button" className="a-btn primary wide mk-start-btn" disabled={starting} onClick={() => void start()}>
               {genStart(t.ready)}
             </button>
-            <p className="a-small a-muted mk-start-note">{SETS.gen.startNote}</p>
+            <p className="a-small a-muted mk-start-note">{!toKeep && shown.some((d) => d.status === "kept") ? SETS.gen.startNoteKept : SETS.gen.startNote}</p>
           </div>
         </StickyActions>
       ) : null}

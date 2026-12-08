@@ -3,6 +3,7 @@ import { TrapChip } from "../features/extras";
 import { ASPECTS } from "../../../shared/study/aspects";
 import { studyDay } from "../../../shared/study/day";
 import type { ReviewRow } from "../../../shared/study/review";
+import type { SmartPlan } from "../lib/smart";
 import type { ScreenProps } from "../features/types";
 import { paragraphPractice, practiceable } from "../lib/anchorTab";
 import { getLecture, getSections, lectureTitles, listLectures, partTitles, type Lecture } from "../lib/api";
@@ -76,6 +77,8 @@ const TwinChip = lazy(() => import("./SimilarSheet").then((m) => ({ default: m.T
 const TipLine = lazy(() => import("./TipLine"));
 /** A review step's end (slice 2; package RV, only with VITE_STUDY_REVIEW): when the lecture comes back. */
 const ReviewEnd = lazy(() => import("./ReviewEnd"));
+/** ״תרגול חכם״'s end, a line per topic (package SM, only with VITE_STUDY_SMART). */
+const SmartEnd = lazy(() => import("./SmartEnd"));
 /** An open or a numeric question (section O 2): answered in SheetAnswer, not by choosing. */
 const sheetForm = (q: Pick<PublicQuestion, "form"> | undefined): boolean => Boolean(flags.sheetForms && q && (q.form === "open" || q.form === "numeric"));
 
@@ -118,6 +121,8 @@ type Data = {
   sheetExtras?: Record<string, { label: string; unit: string | null }>;
   /** Each upload's kind (release B: a sheet's items may have similar questions). */
   examKinds?: Record<string, "exam" | "sheet">;
+  /** ״תרגול חכם״ (s.<group>, n.<lecture>.<part>): the plan the round started with, why each question comes. */
+  smart?: SmartPlan | null;
 };
 const NO_AGAIN = { again: [] as S.Again[], danger: new Set<string>() };
 
@@ -145,8 +150,16 @@ const codeOf = (e: unknown) => (e instanceof Error ? e.message : String(e ?? "")
 /** The scope's questions: every one, active or not (pickQueue takes the active ones).
  *  A review step's come from its row (study_my_review), read by the screen first,
  *  without those hidden on this device. */
-async function scopeQuestions(scope: S.Scope, groupId: string, review?: ReviewRow | null, hidden?: ReadonlySet<string>): Promise<PublicQuestion[]> {
+async function scopeQuestions(scope: S.Scope, groupId: string, review?: ReviewRow | null, hidden?: ReadonlySet<string>, plan?: SmartPlan | null): Promise<PublicQuestion[]> {
   switch (scope.kind) {
+    case "smart":
+    case "part": {
+      // ״תרגול חכם״ and a topic's round (docs/study/smart.md): the plan's questions, in its order.
+      const ids = (plan?.picks ?? []).map((p) => p.id);
+      const at = new Map(ids.map((x, i) => [x, i]));
+      const qs = ids.length ? sheetSafe(await listQuestionsByIds(ids)) : [];
+      return qs.sort((a, b) => (at.get(a.id) ?? 0) - (at.get(b.id) ?? 0));
+    }
     case "lecture":
       return listLectureQuestions(scope.lecture);
     case "course": {
@@ -264,6 +277,15 @@ function reviewHead(q: PublicQuestion, label?: string): React.ReactNode {
   return aspect ? `שאלה · ${aspect}` : "שאלה";
 }
 
+/** ״תרגול חכם״'s plan for a round (package SM, loaded lazily; docs/study/smart.md): the one
+ *  ״היום״'s card saved for this start (`replan` false), else a new one; null for every other scope. */
+async function smartPlan(scope: S.Scope, groupId: string, userId: string, r: { s?: string; n?: string }, replan: boolean): Promise<SmartPlan | null> {
+  if (!flags.smart || (scope.kind !== "smart" && scope.kind !== "part")) return null;
+  const M = await import("../lib/smart");
+  const saved = replan ? null : M.loadPlan(userId, r);
+  return saved ?? M.newPlan({ groupId, userId, r, ...(scope.kind === "part" ? { lecture: scope.lecture, part: scope.part } : {}) });
+}
+
 /** Where the back arrow and "חזרה לתרגול" lead: a lecture's practice, else the hub. */
 function parentOf(scope: S.Scope | null): Route {
   if (scope?.kind === "exam") return { v: "exams", e: scope.exam };
@@ -273,8 +295,10 @@ function parentOf(scope: S.Scope | null): Route {
   if (scope?.kind === "paragraph") return { v: "lecture", l: scope.lecture, at: { part: scope.part, anchor: scope.anchor } };
   if (scope?.kind === "again") return { v: "progress" };
   if (scope?.kind === "set") return { v: "sets", k: scope.set };
-  // A review step opens from ״החזרה של היום״ (slice 2) and goes back there.
-  if (scope?.kind === "review") return { v: "today" };
+  // A review step opens from ״החזרה של היום״ (slice 2) and goes back there; so does ״תרגול חכם״.
+  if (scope?.kind === "review" || scope?.kind === "smart") return { v: "today" };
+  // A topic's round opens from ״הנושאים שלך״.
+  if (scope?.kind === "part") return { v: "progress", x: "topics" };
   return { v: "practice" };
 }
 
@@ -335,11 +359,12 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
 
   /** A new round over the scope's questions as they are now (within the pick, if any). */
   const newRound = useCallback(
-    async (timed: boolean, pick?: S.SessionPick): Promise<{ data: Data; state: S.SessionState | null }> => {
+    async (timed: boolean, pick?: S.SessionPick, replan = true): Promise<{ data: Data; state: S.SessionState | null }> => {
       if (!scope) return { data: { byId: {}, candidates: [], latest: new Map(), mistakes: [], hidden: new Set(), ...NO_AGAIN }, state: null };
       const hidden = S.loadHidden(ctx.userId);
+      const smart = await smartPlan(scope, groupId, ctx.userId, { s: key, n: size }, replan);
       const [candidates, latest, mistakes, more, signals] = await Promise.all([
-        scopeQuestions(scope, groupId, reviewBefore.current, hidden),
+        scopeQuestions(scope, groupId, reviewBefore.current, hidden, smart),
         myLatest(groupId),
         myMistakes(groupId),
         againOf(scope, groupId),
@@ -364,7 +389,7 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
       const attempt = scope.kind === "set" && ids.length ? (await attemptStart(scope.set)).id : undefined;
       const state = ids.length ? S.startSession({ key, timed, queue: ids.map((id) => byId[id]), now: Date.now(), pick, attempt }) : null;
       const info = await examInfo(byId);
-      return { data: { byId, candidates, latest, mistakes, hidden, ...more, ...info }, state };
+      return { data: { byId, candidates, latest, mistakes, hidden, ...more, ...info, smart }, state };
     },
     [scope, groupId, ctx.userId, key, size],
   );
@@ -376,19 +401,21 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
       if (!scope) return setPhase("empty");
       const start = S.peekStart(ctx.userId, route);
       let saved = start ? null : S.loadSession(storeKey);
-      // A review step saved on an earlier study day is over: today's row asks afresh (slice 2).
-      if (saved && scope.kind === "review" && studyDay(saved.shownAt) !== studyDay(Date.now())) {
+      // A review step saved on an earlier study day is over: today's row asks afresh (slice 2). So is ״תרגול חכם״'s round.
+      if (saved && (scope.kind === "review" || scope.kind === "smart" || scope.kind === "part") && studyDay(saved.shownAt) !== studyDay(Date.now())) {
         S.dropSession(storeKey);
         saved = null;
       }
       if (saved && saved.key === key) {
-        const [candidates, latest, mistakes, more] = await Promise.all([scopeQuestions(scope, groupId), myLatest(groupId), myMistakes(groupId), againOf(scope, groupId)]);
+        // ״תרגול חכם״: the plan it started with (why each question comes, the end's lines).
+        const smart = flags.smart && (scope.kind === "smart" || scope.kind === "part") ? (await import("../lib/smart")).loadPlan(ctx.userId, { s: key, n: size }) : null;
+        const [candidates, latest, mistakes, more] = await Promise.all([scopeQuestions(scope, groupId, undefined, undefined, smart), myLatest(groupId), myMistakes(groupId), againOf(scope, groupId)]);
         const byId: Record<string, PublicQuestion> = Object.fromEntries(candidates.map((q) => [q.id, q]));
         const missing = saved.ids.filter((id) => !byId[id]);
         if (missing.length) for (const q of await listQuestionsByIds(missing)) byId[q.id] = q;
         const info = await examInfo(byId);
         if (!alive) return;
-        setData({ byId, candidates, latest, mistakes, hidden: S.loadHidden(ctx.userId), ...more, ...info });
+        setData({ byId, candidates, latest, mistakes, hidden: S.loadHidden(ctx.userId), ...more, ...info, smart });
         setS(saved);
         setPhase("ready");
         return;
@@ -400,7 +427,8 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
         if (!row || row.state !== "due") return ctx.go({ v: "practice", l: scope.lecture }, { replace: true });
         reviewBefore.current = row;
       }
-      const r = await newRound(start?.timed ?? false, start?.pick);
+      // ״תרגול חכם״ from ״היום״'s card: the plan the card showed (it saved it for this start).
+      const r = await newRound(start?.timed ?? false, start?.pick, !(start && scope.kind === "smart"));
       if (!alive) return;
       setData(r.data);
       S.dropStart(ctx.userId);
@@ -813,10 +841,23 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
     </button>
   );
   const lectureTitle = scope?.kind === "lecture" || scope?.kind === "paragraph" || scope?.kind === "review" ? titles[scope.lecture] : undefined;
+  /** The way back's words: ״תרגול חכם״ goes back to ״היום״, a topic's round to ״הנושאים שלך״. */
+  const backWord = scope?.kind === "smart" ? "חזרה להיום" : scope?.kind === "part" ? "חזרה לנושאים" : "חזרה לתרגול";
   const examTitle = scope?.kind === "exam" ? data?.examTitles?.[scope.exam] : undefined;
+  const partHeading = scope?.kind === "part" ? parts[`${scope.lecture}:${scope.part}`] || data?.smart?.picks[0]?.heading : undefined;
   const title =
     scope?.kind === "mistakes" ? (
       "הטעויות שלי"
+    ) : scope?.kind === "smart" ? (
+      "תרגול חכם"
+    ) : scope?.kind === "part" ? (
+      partHeading ? (
+        <>
+          תרגול · <bdi>{partHeading}</bdi>
+        </>
+      ) : (
+        "תרגול"
+      )
     ) : scope?.kind === "again" ? (
       "חוזרות היום"
     ) : scope?.kind === "mockWrong" ? (
@@ -863,12 +904,16 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
               ? "היום אין שאלות שחוזרות. טעות חוזרת ביום שאחרי, בניסוח אחר."
               : scope?.kind === "set"
                 ? SETS.gen.readyNone
+              : scope?.kind === "smart"
+                ? "אין כרגע שאלות ל״תרגול חכם״. שאלות שענית עליהן חוזרות ביום שלהן, ושאלות חדשות בבנק נכנסות לכאן."
+              : scope?.kind === "part"
+                ? "אין כרגע שאלות לתרגל בנושא הזה."
               : scope?.kind === "mistakes" && flags.mistakes
                 ? "אין טעויות פתוחות. שאלה שטועים בה נכנסת לכאן, וחוזרת למחרת בניסוח אחר."
                 : "אין כאן שאלות לתרגל כרגע."}
         </p>
         <button type="button" className="a-btn" onClick={phase === "error" ? () => location.reload() : close}>
-          {phase === "error" ? "לנסות שוב" : "חזרה לתרגול"}
+          {phase === "error" ? "לנסות שוב" : backWord}
         </button>
       </main>
     );
@@ -915,6 +960,13 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
     }
     const l = lectureOfQ(qq);
     const extra = data.sheetExtras?.[qq.id];
+    // ״תרגול חכם״: why the question comes (״טעית בה אתמול״, ״חוזרת אחרי 7 ימים״, ״נושא חלש: …״, ״חדשה בבנק״).
+    const smartPick = data.smart?.picks.find((p) => p.id === qq.id);
+    const whyChip = smartPick?.why ? (
+      <span className={`a-chip${smartPick.pool === "weak" ? " warn" : smartPick.pool === "due" ? " busy" : ""} pq-why`}>
+        <bdi>{smartPick.why}</bdi>
+      </span>
+    ) : null;
     const sourceChip =
       qq.source === "exam" && scope?.kind !== "exam" && qq.exam_id && data.examTitles?.[qq.exam_id] ? (
         <span className="a-chip pq-source">
@@ -1005,6 +1057,7 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
               </span>
             ) : null}
             {origin && origin !== qq.id ? <span className="a-chip busy pq-again">בניסוח אחר</span> : null}
+            {whyChip}
             {labelChip}
             {partText ? <span className="a-chip pq-step">{partText}</span> : null}
             {sourceChip}
@@ -1084,7 +1137,9 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
   if (over) {
     // A suggested answer the app is not sure of counts in no score (decision 2, B7).
     // An open question's own mark is personal (OD8): in no score either.
-    const sc = S.score({ ...s, results: s.results.filter((r) => !notCounted(data.origins?.get(r.id)) && !s.feedback[r.id]?.personal) });
+    const counted = s.results.filter((r) => !notCounted(data.origins?.get(r.id)) && !s.feedback[r.id]?.personal);
+    const sc = S.score({ ...s, results: counted });
+    const smartRound = scope?.kind === "smart" || scope?.kind === "part";
     const wrong = s.results.filter((r) => !r.correct && data.byId[r.id]);
     // "רק הטעויות מהסבב" asks them again, except the ones this person hid since
     // ("להסתיר ממני") and any that left practice (finding Q6).
@@ -1180,6 +1235,12 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
             // Slice 2: when the lecture comes back, and ״לא לחזור על ההרצאה הזו״ (package RV).
             <Suspense fallback={null}>
               <ReviewEnd ctx={ctx} lecture={scope.lecture} before={reviewBefore.current} />
+            </Suspense>
+          ) : null}
+          {smartRound && data.smart ? (
+            // ״תרגול חכם״: a line per topic, and when it comes back (package SM).
+            <Suspense fallback={null}>
+              <SmartEnd picks={data.smart.picks} results={counted} />
             </Suspense>
           ) : null}
           {flags.practiceFirst && setId && finish && !s.timed ? (
@@ -1281,7 +1342,7 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
           {left > 0 ? <p className="a-muted">{left === 1 ? "נשארה עוד שאלה אחת שלא ענית עליה." : `נשארו עוד ${left} שאלות שלא ענית עליהן.`}</p> : null}
           {scope?.kind === "review" ? null : (
             <button type="button" className="a-btn ghost pq-back" onClick={close}>
-              חזרה לתרגול
+              {backWord}
             </button>
           )}
         </section>
@@ -1291,6 +1352,13 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
           <StickyActions>
             <button type="button" className="a-btn primary wide pq-review-on" onClick={close}>
               להמשיך
+            </button>
+          </StickyActions>
+        ) : smartRound ? (
+          // ״תרגול חכם״: another round, chosen afresh (what was wrong comes back on the next study day).
+          <StickyActions>
+            <button type="button" className="a-btn primary wide pq-smart-again" onClick={() => void again()}>
+              עוד סבב
             </button>
           </StickyActions>
         ) : setId && wrongAgain.length ? (

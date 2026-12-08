@@ -71,7 +71,8 @@ export function reviewItems(rows: readonly ReviewRow[], today: number): QueueIte
             at: r.due_day,
             example: r.title,
             chip: reviewChip(today - dayOfDate(r.read_day)),
-            ref: { route: { v: "practice", s: `u.${r.lecture_id}` }, cases: r.cases, left: r.asked > 0 ? r.key_left : undefined, lecture: r.lecture_id },
+            // ids: the row's key questions, which ״תרגול חכם״ leaves to the review (shared/study/smart.ts's skipOf).
+            ref: { route: { v: "practice", s: `u.${r.lecture_id}` }, cases: r.cases, left: r.asked > 0 ? r.key_left : undefined, lecture: r.lecture_id, ids: r.question_ids },
           },
     );
 }

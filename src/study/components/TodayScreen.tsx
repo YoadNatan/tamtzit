@@ -36,6 +36,8 @@ import { timeAgo } from "./Together";
 const NotifyHome = lazy(() => import("./NotifyParts").then((m) => ({ default: m.NotifyHomeCard })));
 /** Practice first's card in the practice card's place (slice 1; lazy, package PF, nothing without VITE_STUDY_PRACTICE_FIRST). */
 const TodayPractice = lazy(() => import("./TodayPractice"));
+/** ״תרגול חכם״ in the practice card's place (package SM; lazy, nothing without VITE_STUDY_SMART). */
+const SmartCard = lazy(() => import("./SmartCard"));
 import TodaySession from "./TodaySession";
 import "../styles/today.css";
 import ErrorBoundary from "./ErrorBoundary";
@@ -51,7 +53,8 @@ import ErrorBoundary from "./ErrorBoundary";
  * T-2's "הקבוצה צריכה אותך" (opt-in; its meter when nothing waits) and,
  * from two days before the plan's exam, the exam-eve view's card (package
  * G's EveCard); and "תרגול חופשי" (with practice sets, the card "תרגול":
- * "תרגול מהבנק" and "סט חדש"). The queue is one table
+ * "תרגול מהבנק" and "סט חדש"; with flags.smart, ״תרגול חכם״ in it,
+ * SmartCard). The queue is one table
  * (shared/study/today.ts): each row waits for its own flag, so the screen
  * opens with whatever this build has (decision 1 of 17 Nov 2026: no
  * account). Everything on it is hers alone, except the meeting and the
@@ -246,8 +249,12 @@ function TodayHome({ ctx }: { ctx: Ctx }) {
   // Practice first: with an empty queue, its card's action is the screen's one primary (but on today's card,
   // or when the card has no button: a lecture read with nothing unanswered and no one tap).
   const [cardAction, setCardAction] = useState(true);
-  const barPrimary = !flags.practiceFirst || (!pf.loading && (pf.state === "card" || !cardAction));
-  const practice = (queue: boolean) =>
+  // ״תרגול חכם״ (flags.smart) takes the card's place but after practice first's exam card, a set to
+  // solve again and a lecture read; with a question to ask its button is the primary (null: it reads).
+  const smartOn = flags.smart && (!flags.practiceFirst || (!pf.loading && (pf.state === "mixed" || pf.state === "card")));
+  const [smartHas, setSmartHas] = useState<boolean | null>(null);
+  const barPrimary = smartOn && smartHas !== false ? false : !flags.practiceFirst || (!pf.loading && (pf.state === "card" || !cardAction));
+  const card = (queue: boolean) =>
     flags.practiceFirst ? (
       pf.loading ? (
         <div className="t-practice-wait" aria-busy="true" />
@@ -269,6 +276,16 @@ function TodayHome({ ctx }: { ctx: Ctx }) {
       )
     ) : (
       <PracticeCard ctx={ctx} queue={queue} sets={sets} />
+    );
+  const practice = (queue: boolean) =>
+    smartOn ? (
+      <ErrorBoundary reset="smart-today" fallback="none">
+        <Suspense fallback={<div className="t-practice-wait" aria-busy="true" />}>
+          <SmartCard ctx={ctx} items={items} queue={queue} fresh={sets?.fresh ?? null} bank={queue || Boolean(sets?.solve)} fallback={card(queue)} onHas={setSmartHas} />
+        </Suspense>
+      </ErrorBoundary>
+    ) : (
+      card(queue)
     );
   const q = groupQuestion(data?.open_question, data?.needs_me, flags.needsMe);
   const flame = data?.flame;

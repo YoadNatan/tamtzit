@@ -120,6 +120,12 @@ export default function PracticeHome({ ctx }: ScreenProps<"practice">) {
       {lectures === null && !error ? <Loading /> : null}
 
       {flags.make && courses.length ? <h2 className="a-h2 practice-bank-h">תרגול מהבנק</h2> : null}
+      {/* ״תרגול חכם״ (flags.smart): the bank by topic, weakest first, in ״הנושאים שלך״. */}
+      {flags.smart && courses.length ? (
+        <RouteLink to={{ v: "progress", x: "topics" }} go={ctx.go} className="a-link practice-topics">
+          לפי נושא ‹
+        </RouteLink>
+      ) : null}
 
       {courses.map(([course, list]) => {
         const withQ = list.filter((l) => (byLecture.get(l.id)?.questions ?? 0) > 0);

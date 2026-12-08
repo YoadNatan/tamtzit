@@ -9791,6 +9791,166 @@ grant execute on function public.study_my_readiness(uuid, timestamptz), public.s
 
 insert into study_private.schema_sections (section, version) values ('P', 2)
 on conflict (section) do update set version = excluded.version, loaded_at = now();
+
+-- ════════════════════════════════════════════════════════════════════════
+--  SECTION P, its end (2) · "תרגול חכם": THE MEMBER'S NEXT QUESTIONS
+--  (package B, docs/study/smart.md). Appended at the end of section P,
+--  inside its markers. P becomes 3. Functions only: no table, index or data
+--  change; re-runnable. The caller's own, computed for the caller alone;
+--  no model call, $0.
+--
+--  SM1 a question's outcome on a study day is the member's first answer to
+--      it that day (any session or a quiz vote, as readiness counts), over
+--      the last 365 days. Due: after a wrong last outcome, the next study
+--      day; otherwise k = the right outcomes since the last wrong one, and
+--      it is due 3, 7, 14 or 30 days after the last outcome for k = 1, 2, 3
+--      or 4 and more (study_private.smart_gap).
+--  SM2 without a topic, the pools a session is chosen from (shared/study/
+--      smart.ts chooses): `due` (at most 20: a wrong last outcome first,
+--      then the most overdue, then the oldest last answer), `weak` (at most
+--      20: the questions of the 6 weakest topics by readiness, from 3
+--      answers under 70% right, that were not answered in the last 7 days
+--      and are not due, never answered first in reading order, then the
+--      least recently answered; ranked round-robin over the topics, the
+--      weakest first) and `new` (at most 20 never answered, outside the weak
+--      topics, the newest in the bank first).
+--  SM3 with p_lecture and p_part (one topic, "לתרגל ‹" in "הנושאים שלך"):
+--      every eligible question of it, `due` first (in SM2's order), then
+--      `new` (reading order), then `rest` (the least recently answered first).
+--  Eligible: the group's questions with a lecture and a part, not retired,
+--  hidden, stale or without a key, made by p_now, their lecture not deleted;
+--  not hidden on the device (p_hidden, "להסתיר ממני"), not flagged by the
+--  member, and not on Today's queue already: the danger list's rows due
+--  today and "בניסוח אחר" (study_my_rewordings), both the question and what
+--  is asked instead. topic_n and topic_r are readiness's numbers for the
+--  question's topic (28 days).
+-- ════════════════════════════════════════════════════════════════════════
+
+-- SM1. The gap after k right outcomes in a row.
+create or replace function study_private.smart_gap(p_k int)
+returns int language sql immutable set search_path = public as $$
+  select case when p_k <= 1 then 3 when p_k = 2 then 7 when p_k = 3 then 14 else 30 end;
+$$;
+revoke all on function study_private.smart_gap(int) from public;
+
+-- SM2, SM3.
+create or replace function public.study_my_smart(p_group uuid, p_now timestamptz default now(), p_hidden uuid[] default null,
+                                                 p_lecture uuid default null, p_part int default null)
+returns table (question_id uuid, lecture_id uuid, part_idx int, heading text, kind text, series uuid, step int,
+               pool text, rank int, last_day date, last_right boolean, streak int, due_day date, topic_n int, topic_r int)
+language plpgsql stable security definer set search_path = public as $$
+#variable_conflict use_column
+declare
+  me uuid := auth.uid();
+  today int;
+begin
+  if me is null then raise exception 'not signed in'; end if;
+  if not coalesce(public.study_is_member(p_group), false) then raise exception 'group not found'; end if;
+  today := public.study_day(p_now);
+  return query
+  with skip as (     -- on Today's queue already (each a question and what is asked instead)
+    select x.id
+      from public.study_my_danger_list(p_group, p_now) d cross join lateral (values (d.question_id), (d.ask_id)) x(id)
+     where d.due_day <= date '1970-01-01' + today
+    union
+    select x.id
+      from public.study_my_rewordings(p_group, p_now) w cross join lateral (values (w.question_id), (w.ask_question)) x(id)
+     where x.id is not null
+  ), el as (
+    select q.id, q.lecture_id, q.part_idx, q.kind, q.series, q.step::int as step, q.anchor, q.created_at
+      from public.study_questions q
+      join public.study_lectures l on l.id = q.lecture_id and l.deleted_at is null
+     where q.group_id = p_group and q.lecture_id is not null and q.part_idx is not null
+       and q.retired_at is null and q.hidden_at is null and q.stale_at is null and q.has_key
+       and q.created_at <= p_now
+       and (p_lecture is null or (q.lecture_id = p_lecture and q.part_idx = p_part))
+       and not (q.id = any (coalesce(p_hidden, '{}'::uuid[])))
+       and not exists (select 1 from public.study_question_flags f where f.question_id = q.id and f.user_id = me)
+       and not exists (select 1 from skip s where s.id = q.id)
+  ), ans as (
+    select a.question_id, a.correct, public.study_day(a.answered_at) as d,
+           max(a.answered_at) over (partition by a.question_id) as last_at,
+           row_number() over (partition by a.question_id, public.study_day(a.answered_at) order by a.answered_at, a.id) as rn
+      from public.study_answers a
+     where a.user_id = me and a.answered_at <= p_now and a.answered_at > p_now - interval '365 days'
+       and a.question_id in (select e.id from el e)
+  ), outcome as (    -- the first answer of each study day
+    select o.question_id, o.d, o.correct, o.last_at,
+           max(o.d) filter (where not o.correct) over (partition by o.question_id) as wrong_d
+      from ans o where o.rn = 1
+  ), h as (
+    select o.question_id, max(o.d) as last_d, (array_agg(o.correct order by o.d desc))[1] as last_right,
+           (count(*) filter (where o.correct and (o.wrong_d is null or o.d > o.wrong_d)))::int as k, max(o.last_at) as last_at
+      from outcome o group by o.question_id
+  ), st as (
+    select e.*, h.last_d, h.last_right, coalesce(h.k, 0) as k, h.last_at,
+           case when h.last_d is null then null
+                when not h.last_right then h.last_d + 1
+                else h.last_d + study_private.smart_gap(h.k) end as due_d
+      from el e left join h on h.question_id = e.id
+  ), rd as (
+    select r.lecture_id, r.part_idx, r.heading, r.answers, r.right_n
+      from public.study_my_readiness(p_group, p_now) r
+  ), wk as (         -- the weak topics, the weakest first
+    select z.lecture_id, z.part_idx, z.t
+      from (select rd.lecture_id, rd.part_idx,
+                   row_number() over (order by rd.right_n::numeric / rd.answers, rd.answers desc, rd.heading, rd.lecture_id, rd.part_idx)::int as t
+              from rd where rd.answers >= 3 and rd.right_n * 10 < rd.answers * 7) z
+     where z.t <= 6
+  ), due as (
+    select st.id, row_number() over (order by st.last_right, st.due_d, st.last_at, st.id)::int as rk
+      from st where p_lecture is null and st.due_d <= today
+  ), weak as (
+    select w.id, row_number() over (order by (w.r - 1) * (select count(*) from wk) + w.t)::int as rk
+      from (select st.id, wk.t,
+                   row_number() over (partition by wk.t
+                                      order by (st.last_at is null) desc,
+                                               case when st.last_at is null then coalesce(st.anchor, 2147483647) end,
+                                               case when st.last_at is null then st.created_at end,
+                                               st.last_at, st.step, st.id) as r
+              from st join wk on wk.lecture_id = st.lecture_id and wk.part_idx = st.part_idx
+             where p_lecture is null and (st.due_d is null or st.due_d > today)
+               and (st.last_at is null or st.last_at <= p_now - interval '7 days')) w
+  ), fresh as (
+    select st.id, row_number() over (order by st.created_at desc, st.id)::int as rk
+      from st
+     where p_lecture is null and st.last_at is null
+       and not exists (select 1 from wk where wk.lecture_id = st.lecture_id and wk.part_idx = st.part_idx)
+  ), part as (
+    select st.id,
+           case when st.due_d <= today then 'due' when st.last_at is null then 'new' else 'rest' end as pool,
+           row_number() over (order by case when st.due_d <= today then 0 when st.last_at is null then 1 else 2 end,
+                                       case when st.due_d <= today then st.last_right end,
+                                       case when st.due_d <= today then st.due_d end,
+                                       case when st.last_at is null then coalesce(st.anchor, 2147483647) end,
+                                       case when st.last_at is null then st.created_at end,
+                                       st.last_at, st.step, st.id)::int as rk
+      from st where p_lecture is not null
+  ), pick as (
+    select 'due'::text as pool, d.id, d.rk from due d where d.rk <= 20
+    union all select 'weak', w.id, w.rk from weak w where w.rk <= 20
+    union all select 'new', f.id, f.rk from fresh f where f.rk <= 20
+    union all select p.pool, p.id, p.rk from part p
+  )
+  select st.id, st.lecture_id, st.part_idx, coalesce(sec.title, ''), st.kind, st.series, st.step,
+         x.pool, x.rk,
+         case when st.last_d is not null then date '1970-01-01' + st.last_d end,
+         st.last_right, st.k,
+         case when st.due_d is not null then date '1970-01-01' + st.due_d end,
+         coalesce(rd.answers, 0)::int, coalesce(rd.right_n, 0)::int
+    from pick x
+    join st on st.id = x.id
+    left join rd on rd.lecture_id = st.lecture_id and rd.part_idx = st.part_idx
+    left join public.study_sections sec on sec.lecture_id = st.lecture_id and sec.idx = st.part_idx
+   order by case x.pool when 'due' then 0 when 'weak' then 1 when 'new' then 2 else 3 end, x.rk;
+end;
+$$;
+
+revoke all on function public.study_my_smart(uuid, timestamptz, uuid[], uuid, int) from public, anon;
+grant execute on function public.study_my_smart(uuid, timestamptz, uuid[], uuid, int) to authenticated;
+
+insert into study_private.schema_sections (section, version) values ('P', 3)
+on conflict (section) do update set version = excluded.version, loaded_at = now();
 -- ════ END SECTION P ════
 
 -- ════ BEGIN SECTION M · the daily meeting (package M) ════

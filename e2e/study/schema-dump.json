@@ -2198,6 +2198,18 @@
     "required": 1
    }
   ],
+  "study_my_smart": [
+   {
+    "args": [
+     "p_group",
+     "p_now",
+     "p_hidden",
+     "p_lecture",
+     "p_part"
+    ],
+    "required": 1
+   }
+  ],
   "study_my_spent": [
    {
     "args": [

@@ -39,6 +39,7 @@ export type Route =
   //      from=m (with new): the member's mistakes' parts prefilled
   //   s=k.<set> (flags.sets): solving a practice set, its questions in the set's order
   //   s=u.<lecture> (flags.review): a lecture's review step, its key questions (״החזרה של היום״'s review row)
+  //   s=s.<group> (flags.smart): ״תרגול חכם״, the member's next questions; s=n.<lecture>.<part>: a topic's (״הנושאים שלך״)
   | { v: "exams"; e?: string; c?: string; isNew?: true | "sheet"; l?: string } // new=sheet (flags.sheets): a sheet, with its lecture (l)
   | { v: "quiz"; q?: string; l?: string; c?: string; isNew?: true; mk?: string; m?: string; preset?: "end" | "coffee" | "stop"; pf?: number; pt?: number } // m, preset, pf, pt: Z/M, from a meeting or a part range
   | { v: "cards"; l?: string; s?: string } // s: today · l.<lecture> · c.<course>
@@ -48,7 +49,7 @@ export type Route =
   | { v: "group" }
   | { v: "marathon"; m?: string; isNew?: true; edit?: true }
   | { v: "me" }
-  | { v: "progress"; t?: string; x?: "danger" } // A2
+  | { v: "progress"; t?: string; x?: "danger" | "topics" } // A2 (x=topics: ״הנושאים שלך״, flags.smart)
   | { v: "plan"; edit?: true; lane?: "group" | "mine"; d?: string } // G (d: YYYY-MM-DD)
   | { v: "meeting"; m?: string; isNew?: true; edit?: true } // M
   | { v: "catchup"; l?: string; m?: string } // M-2 (entered from T)
@@ -220,7 +221,7 @@ export function parseRoute(search: string, _hash?: string): Route {
     case "marathon":
       return clean({ v: "marathon", m: id(g("m")), isNew: one(g("new")), edit: one(g("edit")) });
     case "progress":
-      return clean({ v: "progress", t: text(g("t"), 200), x: oneOf(g("x"), ["danger"] as const) });
+      return clean({ v: "progress", t: text(g("t"), 200), x: oneOf(g("x"), ["danger", "topics"] as const) });
     case "plan": {
       // design-platform's old form of a marathon link
       const m = id(g("m"));
@@ -523,7 +524,7 @@ export const NOTICE = {
 
 /** The lecture a session key names (l.<id>, m.<id>, p.<id>.…, b.<id>.…, u.<id>), if any. */
 function lectureOfKey(s: string | undefined): string | undefined {
-  const m = /^[lmpbu]\.([0-9a-f-]{36})(?:$|\.)/.exec(s ?? "");
+  const m = /^[lmpbun]\.([0-9a-f-]{36})(?:$|\.)/.exec(s ?? "");
   return m ? m[1] : undefined;
 }
 
@@ -565,6 +566,8 @@ export function allowed(r: Route, f: Flags): { route: Route; notice?: string } {
       if (r.s.startsWith("k.")) return f.sets ? ok : off(practiceOf());
       // A review step (slice 2): without review, the lecture's practice, with no notice (a stale link from Today).
       if (r.s.startsWith("u.")) return f.review ? ok : { route: practiceOf(l) };
+      // ״תרגול חכם״ (s.<group>) and a topic's (n.<lecture>.<part>): without it, as a stale review link.
+      if (/^[sn]\./.test(r.s)) return f.smart ? ok : { route: practiceOf(l) };
       return ok;
     }
     case "exams":

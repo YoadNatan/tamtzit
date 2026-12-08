@@ -3,7 +3,7 @@
  *
  * Pure, with the device's storage in try/catch: which questions a session
  * asks and in what order (pickQueue, for every session key of the practice
- * route: l. c. m m. t. e. q. p. r. w. k.); the fresh order each showing gives the
+ * route: l. c. m m. t. e. q. p. r. w. k. u. s. n.); the fresh order each showing gives the
  * options, mapped back to the stored index for study_answer_question and
  * applied to the explanations it returns (review UX-2: the options never
  * stay in one place, except all-numeric ones, which stay ascending); "מצב
@@ -120,7 +120,9 @@ export type Scope =
   | { kind: "again"; group: string } // r.<group>: what is due again today, each in another wording (Q-2)
   | { kind: "mockWrong"; attempt: string } // w.<attempt>: a simulation's mistakes, asked again (sources.md, phase 2)
   | { kind: "set"; set: string } // k.<set>: a practice set's questions, in the set's order (docs/study/sets.md)
-  | { kind: "review"; lecture: string }; // u.<lecture>: a lecture's review step, its key questions in study_my_review's order (slice 2)
+  | { kind: "review"; lecture: string } // u.<lecture>: a lecture's review step, its key questions in study_my_review's order (slice 2)
+  | { kind: "smart"; group: string } // s.<group>: ״תרגול חכם״, the member's next questions in the plan's order (docs/study/smart.md)
+  | { kind: "part"; lecture: string; part: number }; // n.<lecture>.<part>: ״לתרגל״ on a topic of ״הנושאים שלך״, in study_my_smart's order
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -157,6 +159,12 @@ export function parseScope(s: string | undefined): Scope | null {
       return UUID.test(arg) ? { kind: "set", set: arg } : null;
     case "u":
       return UUID.test(arg) ? { kind: "review", lecture: arg } : null;
+    case "s":
+      return UUID.test(arg) ? { kind: "smart", group: arg } : null;
+    case "n": {
+      const m = /^([^.]+)\.(\d{1,5})$/.exec(arg);
+      return m && UUID.test(m[1]) ? { kind: "part", lecture: m[1], part: Number(m[2]) } : null;
+    }
     case "p": {
       const m = /^([^.]+)\.(\d{1,5})\.(\d{1,5})$/.exec(arg);
       return m && UUID.test(m[1]) ? { kind: "paragraph", lecture: m[1], part: Number(m[2]), anchor: Number(m[3]) } : null;
@@ -170,8 +178,9 @@ export function parseScope(s: string | undefined): Scope | null {
  *  "מצב מבחן", is "exam"; otherwise the scope's. */
 export function modeOf(scope: Scope, timed = false): Mode {
   if (timed || scope.kind === "exam" || scope.kind === "mockWrong") return "exam";
-  // A practice set is a lecture's (a sheet set, the exams design's, will be "course"); so is a review step.
-  if (scope.kind === "lecture" || scope.kind === "paragraph" || scope.kind === "set" || scope.kind === "review") return "lecture";
+  // A practice set is a lecture's (a sheet set, the exams design's, will be "course"); so is a review step and a topic's.
+  // ״תרגול חכם״ mixes the lectures, as a course's session does.
+  if (scope.kind === "lecture" || scope.kind === "paragraph" || scope.kind === "set" || scope.kind === "review" || scope.kind === "part") return "lecture";
   if (scope.kind === "mistakes" || scope.kind === "again") return "mistakes";
   return "course";
 }
@@ -291,7 +300,10 @@ export function pickQueue(o: {
   if (scope.kind === "mockWrong") return take(qs.map((q) => q.id));
   // A practice set: every question of it, in the set's order (the caller loads them so), whatever the size.
   // A review step too: the key questions study_my_review gives, in its order, as many as the minutes ask.
-  if (scope.kind === "set" || scope.kind === "review") return qs.map((q) => q.id);
+  // ״תרגול חכם״ too: the plan's questions, already as many as its size, in its order (shared/study/smart.ts).
+  if (scope.kind === "set" || scope.kind === "review" || scope.kind === "smart") return qs.map((q) => q.id);
+  // A topic's: the part's questions in study_my_smart's order, a case's steps together, then the first `size`.
+  if (scope.kind === "part") return take(keepSeries(qs, false).map((q) => q.id));
   if (scope.kind === "exam") {
     return take(
       [...qs]
@@ -777,6 +789,17 @@ export function unpracticed(o: { key: string; questions: SessionQuestion[]; late
   // A paragraph's questions are the ones section N places on it (the caller loads exactly those).
   if (scope.kind === "paragraph") qs = qs.filter((q) => q.lecture_id === scope.lecture && q.part_idx === scope.part);
   if (scope.kind === "topic") qs = qs.filter((q) => topicKey(q.topic) === scope.topic);
-  if (scope.kind === "mistakes" || scope.kind === "again" || scope.kind === "exam" || scope.kind === "quiz" || scope.kind === "mockWrong" || scope.kind === "set" || scope.kind === "review") return 0;
+  if (
+    scope.kind === "mistakes" ||
+    scope.kind === "again" ||
+    scope.kind === "exam" ||
+    scope.kind === "quiz" ||
+    scope.kind === "mockWrong" ||
+    scope.kind === "set" ||
+    scope.kind === "review" ||
+    scope.kind === "smart" ||
+    scope.kind === "part"
+  )
+    return 0;
   return qs.length;
 }

@@ -29,7 +29,17 @@ author's keep at the end keep only what is left. While `qsets_auto_keep` is
 off nothing changes; Yoad turns it on with one line ("The owner's snippets").
 A refusal or a missing function is logged and the batch goes on.
 
-Not in this build: auto-keep turned on (the switch, OD15), sheet sets
+**Auto-keep at release (Yoad, 8 Dec 2026):** new questions should be there
+for practice right away, so `qsets_auto_keep` is turned on when package A
+ships, without OD15's two weeks of measurement. OD15's model condition
+stays: the solver's model must be the default, which it is while the switch
+`routes` is off or the solver has no route of its own (`modelFor`; the
+check is step 4 of [`smart.md`](smart.md)'s "Release", whose steps cover
+packages A and B together). With every checked question kept, the note
+under "להתחיל לפתור" says "השאלות שנבדקו כבר בבנק של הקבוצה" instead of
+"…נכנסות לבנק של הקבוצה".
+
+Not in this build: sheet sets
 (WP18, with the exams design), server-driven writing and the `set_ready` push
 (WP19, OD19), course sets (WP20, OD8), retiring the old generator (WP21, one
 release after `MAKE`, OD22).
@@ -43,7 +53,8 @@ release after `MAKE`, OD22).
 
 Server switches (rows in `study_private.features`, from section L 1):
 `questions_paid` (on; off stops every question-writing kind, OD14), `qsets`
-(on; set features), `qsets_auto_keep` (off, OD15).
+(on; set features), `qsets_auto_keep` (created off, OD15; on at package
+A's release, [`smart.md`](smart.md)'s "Release").
 
 Server settings (Vercel): `STUDY_SETS_MONTHLY_USD`, the monthly line for sets
 (default 12, OD12), the spend of kinds practice, solver, reword and style.
@@ -814,7 +825,7 @@ To be run in the Supabase SQL editor once part 10 (section L) is installed
 update study_private.features set enabled = false, changed_at = now() where name = 'questions_paid';
 -- Turn set features off (the shelf empties; questions stay):
 update study_private.features set enabled = false, changed_at = now() where name = 'qsets';
--- Auto-keep on (only after the WP16 measurement):
+-- Auto-keep on (at package A's release, after smart.md's check of the solver's model):
 update study_private.features set enabled = true, changed_at = now() where name = 'qsets_auto_keep';
 -- Auto-keep off again (drafts wait for a member's keep, as before):
 update study_private.features set enabled = false, changed_at = now() where name = 'qsets_auto_keep';

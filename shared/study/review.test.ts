@@ -62,7 +62,7 @@ test("reviewItems: only the rows due, oldest due first by `at`, each a session o
     at: date(TODAY - 2),
     example: "הרצאה א׳",
     chip: "קראת לפני 6 ימים",
-    ref: { route: { v: "practice", s: "u.a" }, cases: Array(8).fill(false), left: undefined, lecture: "a" },
+    ref: { route: { v: "practice", s: "u.a" }, cases: Array(8).fill(false), left: undefined, lecture: "a", ids: ids(8) },
   });
   assert.equal(items[1].chip, "קראת אתמול");
   assert.equal(items[1].ref?.left, 2, "a step begun: only what is left");

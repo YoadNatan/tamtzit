@@ -694,3 +694,22 @@ test("similar questions found or made after a wrong answer are asked right after
   assert.equal(currentId(t2), "t1");
   assert.equal(t2.shownAt, 50);
 });
+
+// ── ״תרגול חכם״ (package B, docs/study/smart.md): s=s.<group> and s=n.<lecture>.<part> ──
+const GROUP = "99999999-0000-4000-8000-000000000001";
+test("s.<group>: ״תרגול חכם״, the plan's questions in its order; n.<lecture>.<part>: a topic's, cut to the size", () => {
+  assert.deepEqual(parseScope(`s.${GROUP}`), { kind: "smart", group: GROUP });
+  assert.deepEqual(parseScope(`n.${L1}.3`), { kind: "part", lecture: L1, part: 3 });
+  for (const bad of ["s.nope", `s.${GROUP}.1`, `n.${L1}`, `n.${L1}.x`, `n.nope.1`, `n.${L1}.1.2`]) assert.equal(parseScope(bad), null, bad);
+  assert.equal(modeOf({ kind: "smart", group: GROUP }), "course", "a mix of lectures, as a course's session");
+  assert.equal(modeOf({ kind: "part", lecture: L1, part: 3 }), "lecture");
+  const qs = [q("c", { part_idx: 3 }), q("a", { part_idx: 0, lecture_id: L2 }), q("b", { part_idx: 1, study_question_flags: flag }), q("d")];
+  const seen = latest([["c", false, "2026-11-02T10:00:00Z"]]);
+  const smart = pickQueue({ key: `s.${GROUP}`, questions: qs, latest: seen, hidden: new Set(["d"]), size: 2, random: seeded(1) });
+  assert.deepEqual(smart, ["c", "a", "b"], "the plan's order and its own size: no tiers, the hidden left out");
+  const steps = [q("x1", { series: "S", step: 2 }), q("y"), q("x0", { series: "S", step: 1 }), q("z")];
+  const part = pickQueue({ key: `n.${L1}.0`, questions: steps, latest: new Map(), size: 3, random: seeded(1) });
+  assert.deepEqual(part, ["x0", "x1", "y"], "SQL's order, a case's steps together, then the size");
+  assert.equal(unpracticed({ key: `s.${GROUP}`, questions: qs, latest: new Map(), answered: [] }), 0);
+  assert.equal(unpracticed({ key: `n.${L1}.0`, questions: qs, latest: new Map(), answered: [] }), 0);
+});
