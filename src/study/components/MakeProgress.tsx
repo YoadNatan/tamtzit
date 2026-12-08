@@ -357,7 +357,7 @@ export default function MakeProgress({ route, ctx, set }: ScreenProps<"practice"
       .catch(() => undefined);
   }, [online]);
 
-  const t = useMemo(() => tilesOf(batches, drafts), [batches, drafts]);
+  const t = useMemo(() => tilesOf(batches, drafts, now), [batches, drafts, now]);
   const total = t.tiles.length;
   const readyList = useMemo(() => drafts.filter(readyDraft), [drafts]);
   const failedBatches = batches.filter((b) => b.status === "failed");
@@ -529,14 +529,14 @@ export default function MakeProgress({ route, ctx, set }: ScreenProps<"practice"
             <ul className="mk-qtiles" role="list" aria-label={SETS.gen.details}>
               {t.tiles.map((s: TileState, i) => (
                 <li key={i} data-s={s} aria-label={genTileLabel(i + 1, s)}>
-                  <span aria-hidden="true">{s === "ready" ? "✓" : s === "failed" ? "✕" : "•"}</span>
+                  <span aria-hidden="true">{s === "ready" ? "✓" : s === "notwritten" ? "✕" : "•"}</span>
                 </li>
               ))}
             </ul>
             <p className="a-small a-muted mk-qlegend" aria-hidden="true">
               <span data-s="ready">✓ {SETS.gen.tile.ready}</span>
-              <span data-s="coming">• {SETS.gen.tile.coming}</span>
-              <span data-s="failed">✕ {SETS.gen.tile.failed}</span>
+              <span data-s="queued">• {SETS.gen.tile.queued}</span>
+              <span data-s="notwritten">✕ {SETS.gen.tile.notwritten}</span>
             </p>
           </details>
         </div>

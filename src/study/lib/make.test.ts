@@ -20,6 +20,8 @@ import {
   readSticky,
   readyDraft,
   roundSize,
+  slotCounts,
+  slotsOf,
   stepSize,
   tilesOf,
   writeSticky,
@@ -214,19 +216,105 @@ test("the keyboard: ←/→ the size, Enter only from the body or the button, no
   assert.equal(stepSize(7, "smaller"), 5);
 });
 
-test("the generating screen's tiles: ready, on the way, did not come out", () => {
+test("the set's map: a place per question, its state in plain words", () => {
   const B = (id: string, wanted: number, status: "pending" | "writing" | "ready" | "failed", made = 0) => ({ id, wanted, made, status });
   const D = (id: string, batch: string, check = "ok", status = "pending", series: string | null = null, step: number | null = null) => ({ id, batch_id: batch, status, check_state: check, series, step });
   const t = tilesOf(
     [B("b1", 5, "ready", 5), B("b2", 5, "writing", 2), B("b3", 4, "failed", 1)],
     [D("1", "b1"), D("2", "b1"), D("3", "b1", "unchecked"), D("4", "b1", "failed"), D("5", "b1", "ok", "rejected"), D("6", "b2"), D("7", "b2", "checking"), D("8", "b3", "ok", "kept"), D("9", "b3", "ok", "pending", "s1", 2)],
   );
-  assert.deepEqual(t.tiles, ["ready", "ready", "ready", "failed", "failed", "ready", "coming", "coming", "coming", "coming", "ready", "failed", "failed", "failed"]);
-  assert.deepEqual({ ready: t.ready, coming: t.coming, failed: t.failed, unchecked: t.unchecked }, { ready: 5, coming: 4, failed: 5, unchecked: 1 });
+  assert.deepEqual(t.tiles, [
+    ...["ready", "ready", "unchecked", "failed", "notwritten"],
+    ...["ready", "checking", "writing", "queued", "queued"],
+    ...["ready", "notwritten", "notwritten", "notwritten"],
+  ]);
+  assert.deepEqual(
+    { ready: t.ready, coming: t.coming, failed: t.failed, unchecked: t.unchecked, decide: t.decide, removed: t.removed },
+    { ready: 4, coming: 4, failed: 4, unchecked: 1, decide: 2, removed: 0 },
+  );
+  const why = slotsOf([B("b1", 5, "ready", 5), B("b3", 4, "failed", 1)], [D("1", "b1"), D("5", "b1", "ok", "rejected")]).map((s) => s.why);
+  assert.deepEqual(why, [null, "rejected", "short", "short", "short", "failed", "failed", "failed", "failed"], "one rejected question, the rest the batch did not write");
   assert.equal(readyDraft(D("x", "b", "checking")), false);
   assert.equal(readyDraft(D("x", "b", "ok", "removed")), false);
   assert.equal(readyDraft(D("x", "b", "ok", "pending", "s", 1)), true, "a staged case counts once, by its first step");
   assert.deepEqual(tilesOf([], []).tiles, []);
+});
+
+test("the set's map: a rewrite takes its place, a staged case is one place, a writer that stopped", () => {
+  const now = Date.parse("2026-12-01T10:00:00Z");
+  const ago = (min: number) => new Date(now - min * 60_000).toISOString();
+  const B = (id: string, wanted: number, status: "pending" | "writing" | "ready" | "failed", updated_at: string | null = null) => ({ id, wanted, made: 0, status, updated_at });
+  const D = (id: string, batch: string, o: Partial<{ check_state: string; status: string; replaces: string; series: string; step: number; lease_until: string }> = {}) => ({
+    id,
+    batch_id: batch,
+    status: "pending",
+    check_state: "ok",
+    ...o,
+  });
+  // Batch a: q1 failed and was rewritten (q1b, being checked); q2 was rewritten twice, the last one passed;
+  // q3 waits for its new wording; q4 is held by a member's reword; q5 was removed.
+  const a = slotsOf(
+    [B("a", 5, "ready")],
+    [
+      D("q1", "a", { status: "replaced", check_state: "failed" }),
+      D("q1b", "a", { replaces: "q1", check_state: "checking" }),
+      D("q2", "a", { status: "replaced", check_state: "failed" }),
+      D("q2b", "a", { status: "replaced", check_state: "failed", replaces: "q2" }),
+      D("q2c", "a", { replaces: "q2b" }),
+      D("q3", "a", { status: "replaced", check_state: "failed" }),
+      D("q4", "a", { check_state: "failed", lease_until: ago(-2) }),
+      D("q5", "a", { status: "removed" }),
+    ],
+    now,
+  );
+  assert.deepEqual(
+    a.map((s) => [s.n, s.state, s.draft]),
+    [
+      [1, "checking", "q1b"],
+      [2, "ready", "q2c"],
+      [3, "rewriting", "q3"],
+      [4, "rewriting", "q4"],
+      [5, "removed", "q5"],
+    ],
+  );
+  const c = slotCounts(a);
+  assert.deepEqual([c.ready, c.coming, c.decide, c.removed, c.total], [1, 3, 0, 1, 4], "a removed question leaves the set's count");
+  assert.equal(slotsOf([B("a", 1, "ready")], [D("q4", "a", { check_state: "failed", lease_until: ago(1) })], now)[0].state, "failed", "a lease that ran out holds nothing");
+  // A failed draft while its batch is open: the server rewrites it.
+  assert.equal(slotsOf([B("w", 2, "writing", ago(1))], [D("f", "w", { check_state: "failed" })], now)[0].state, "rewriting");
+  // A staged case: one place, its steps' checks together; a failed step rejects it whole (no rewrite).
+  const s = slotsOf(
+    [B("s", 3, "ready"), B("t", 1, "writing", ago(1))],
+    [
+      D("s1", "s", { series: "x", step: 1 }),
+      D("s2", "s", { series: "x", step: 2, check_state: "unchecked" }),
+      D("s3", "s", { series: "y", step: 1 }),
+      D("s4", "s", { series: "y", step: 2, check_state: "failed" }),
+      D("t1", "t", { series: "z", step: 1 }),
+      D("t2", "t", { series: "z", step: 2, check_state: "failed" }),
+    ],
+    now,
+  );
+  assert.deepEqual(
+    s.map((x) => [x.state, x.draft, x.checked]),
+    [
+      ["unchecked", "s1", false],
+      ["failed", "s3", false],
+      ["notwritten", null, false],
+      ["checking", "t1", false],
+    ],
+  );
+  // Places not written yet: the next one is being written while its writer is alive; a writer silent for six minutes waits.
+  assert.deepEqual(
+    slotsOf([B("w", 3, "writing", ago(1))], [D("w1", "w")], now).map((x) => x.state),
+    ["ready", "writing", "queued"],
+  );
+  assert.deepEqual(
+    slotsOf([B("w", 3, "writing", ago(7)), B("p", 1, "pending")], [D("w1", "w")], now).map((x) => x.state),
+    ["ready", "queued", "queued", "queued"],
+  );
+  // A batch that made more than it wanted shows them all.
+  assert.equal(slotsOf([B("m", 1, "ready")], [D("m1", "m"), D("m2", "m")], now).length, 2);
 });
 
 test("the live region speaks at the first question, each quarter and the end; the round's size", () => {
