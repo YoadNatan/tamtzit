@@ -622,6 +622,21 @@ test("k.<set>: a practice set's scope, recorded as a lecture's, its questions in
   assert.equal(unpracticed({ key: `k.${SET}`, questions: qs, latest: new Map(), answered: [] }), 0, "a set has no 'נשארו'");
 });
 
+test("km.<set>: a set's mistakes asked again, recorded as mistakes, in the set's order, without an attempt", () => {
+  assert.deepEqual(parseScope(`km.${SET}`), { kind: "setMistakes", set: SET });
+  assert.equal(parseScope("km.nope"), null, "a set's id is an id");
+  assert.equal(parseScope(`km.${SET}.1`), null);
+  assert.equal(modeOf({ kind: "setMistakes", set: SET }), "mistakes");
+  assert.equal(modeOf({ kind: "setMistakes", set: SET }, true), "exam");
+  const qs = [q("c"), q("a", { study_question_flags: flag }), q("d")];
+  const got = pickQueue({ key: `km.${SET}`, questions: qs, latest: latest([["a", false, "2026-11-02T10:00:00Z"]]), hidden: new Set(["d"]), size: 1, random: seeded(3) });
+  assert.deepEqual(got, ["c", "a"], "the order loaded (the set's), every one, the hidden left out");
+  assert.equal(unpracticed({ key: `km.${SET}`, questions: qs, latest: new Map(), answered: [] }), 0);
+  const s0 = startSession({ key: `km.${SET}`, timed: false, queue: [q("c")], now: 1000, random: seeded(2) });
+  assert.equal(s0.mode, "mistakes");
+  assert.equal(s0.attempt, undefined, "no attempt: the set's numbers stay its first attempts'");
+});
+
 // ── Review over time (slice 2, docs/study/review.md): s=u.<lecture> ──
 test("u.<lecture>: a lecture's review step, recorded as a lecture's, its questions in the order given", () => {
   assert.deepEqual(parseScope(`u.${L1}`), { kind: "review", lecture: L1 });

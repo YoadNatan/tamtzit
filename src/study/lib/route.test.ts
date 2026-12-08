@@ -225,6 +225,7 @@ const ALL_ROUTES: Route[] = [
   { v: "sets", l: ID }, // the sets on a lecture
   { v: "sets", k: ID2 }, // a set: being made, then its page
   { v: "practice", s: `k.${ID2}` }, // solving a set
+  { v: "practice", s: `km.${ID2}` }, // its mistakes again
   { v: "models" }, // "השוואת מודלים" (flags.models): the comparisons
   { v: "models", x: "new", k: "solver" }, // a new one, its kind chosen
   { v: "models", x: "board", k: "fix_check" }, // a kind's results
@@ -364,6 +365,7 @@ test("tabOf: the spec's four tabs, Today's set, and immersive screens with none"
     [{ v: "sets", l: ID }, "practice", "today"],
     [{ v: "sets", k: ID2 }, null, null], // a set's page: a back arrow
     [{ v: "practice", s: `k.${ID2}` }, null, null],
+    [{ v: "practice", s: `km.${ID2}` }, null, null],
     [{ v: "models" }, "me", "me"], // "השוואת מודלים" opens from "שלי"
     [{ v: "models", x: "routes" }, "me", "me"],
     [{ v: "models", x: "board", k: "solver" }, "me", "me"],
@@ -507,6 +509,7 @@ const SAMPLES: Array<[Route, (f: Flags) => boolean]> = [
   [{ v: "sets", l: ID }, (f) => f.sets],
   [{ v: "sets", k: ID2 }, (f) => f.sets],
   [{ v: "practice", s: `k.${ID2}` }, (f) => f.sets],
+  [{ v: "practice", s: `km.${ID2}` }, (f) => f.sets],
 ];
 
 test("under every release's flags, allowed() replaces exactly the routes that are off, always with a notice", () => {
@@ -971,6 +974,10 @@ test("VITE_STUDY_SETS: practice sets' shelf, set page and set sessions, on make,
   assert.deepEqual(parseRoute("?v=sets&k=nope"), { v: "sets" }, "a set's id is an id");
   assert.deepEqual(parseRoute(`?v=practice&s=k.${ID}`), { v: "practice", s: `k.${ID}` });
   assert.deepEqual(parseRoute("?v=practice&s=k.nope"), { v: "practice" }, "k. is a keyed session");
+  assert.deepEqual(parseRoute(`?v=practice&s=km.${ID}`), { v: "practice", s: `km.${ID}` }, "a set's mistakes again");
+  assert.deepEqual(parseRoute("?v=practice&s=km.nope"), { v: "practice" }, "km. is a keyed session");
+  assert.deepEqual(allowed({ v: "practice", s: `km.${ID}` }, off), { route: { v: "practice" }, notice: NOTICE.off });
+  assert.deepEqual(allowed({ v: "practice", s: `km.${ID}` }, on), { route: { v: "practice", s: `km.${ID}` } });
   assert.equal(routeUrl({ v: "sets", k: ID }), `/?v=sets&k=${ID}`);
   // Without the flag: the practice hub (or a lecture's practice), with the usual line.
   assert.deepEqual(allowed({ v: "sets", k: ID }, off), { route: { v: "practice" }, notice: NOTICE.off });

@@ -399,3 +399,27 @@ export function renamed(r: { title: string; lecture_title: string | null }): boo
   const head = m[1];
   return !(head === l || (head.endsWith("…") && l.startsWith(head.slice(0, -1))));
 }
+
+/* ── A ready set's map: the member's own results ── */
+
+export type SetResult = "right" | "wrong" | "none";
+
+/** The member's latest answer to each of the set's questions (study_my_latest,
+ *  any round): right, wrong, or none yet. The latest, not "הטעויות שלי"'s
+ *  open rule, so a question answered right again leaves the mistakes at once. */
+export function resultsOf(ids: readonly string[], latest: ReadonlyMap<string, { correct: boolean }>): Record<string, SetResult> {
+  const out: Record<string, SetResult> = {};
+  for (const id of ids) {
+    const l = latest.get(id);
+    out[id] = !l ? "none" : l.correct ? "right" : "wrong";
+  }
+  return out;
+}
+
+/** The set's questions whose latest answer was wrong, in the set's order (s=km.<set>). */
+export function setMistakeIds(items: ReadonlyArray<{ question_id: string; pos: number }>, latest: ReadonlyMap<string, { correct: boolean }>): string[] {
+  return [...items]
+    .sort((a, b) => a.pos - b.pos)
+    .filter((i) => latest.get(i.question_id)?.correct === false)
+    .map((i) => i.question_id);
+}
