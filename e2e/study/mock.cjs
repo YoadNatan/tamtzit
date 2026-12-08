@@ -46,7 +46,7 @@ const SCHEMA_ALL = { F: 1, A: 1, W: 2, Q: 3, Z: 3, C: 3, K: 2, P: 2, M: 3, N: 1,
 function sqlSchema() {
   const sql = fs.readFileSync(path.join(__dirname, "..", "..", "supabase", "study-schema.sql"), "utf8");
   const out = {};
-  for (const m of sql.matchAll(/insert into study_private\.schema_sections \(section, version\) values \('([A-Z])', (\d+)\)/g)) out[m[1]] = Math.max(out[m[1]] ?? 0, Number(m[2]));
+  for (const m of sql.matchAll(/insert into study_private\.schema_sections \(section, version\) values \('([A-Z]+)', (\d+)\)/g)) out[m[1]] = Math.max(out[m[1]] ?? 0, Number(m[2]));
   return out;
 }
 const SCHEMA_SQL = sqlSchema();

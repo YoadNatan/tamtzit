@@ -14234,3 +14234,287 @@ select pg_temp.dok('D-end', not exists (select 1 from public.study_lectures wher
   and not exists (select 1 from public.study_answers where user_id in (:'du1', :'du2', :'du3', :'du4', :'du5', :'du6', :'du7')),
   'the fixtures are gone');
 -- ════ END SECTION D ════
+
+-- ════ BEGIN SECTION DR ════ (checks for supabase/tests/study.sql)
+-- הדוקטור (DR 1, docs/study/doctor.md): personal chats visible only to
+-- their owner, written only by the server (the member's token and the
+-- server key), the 30-day sweep and the pin, the bank question offered in
+-- "תרגול" without its key (never a held, hidden, retired, stale, keyless
+-- or deleted lecture's question), a quick question's key hidden until the
+-- answer is stored, the memory and its switch, the room, the route key and
+-- the grants. r1 and r2 share a group, r3 is in another. On fixtures of
+-- their own, removed at the end; every title is invented.
+\set ON_ERROR_STOP 1
+reset role;
+set request.jwt.claim.sub = '';
+\set r1 'd0c00000-0000-4000-8000-000000000001'
+\set r2 'd0c00000-0000-4000-8000-000000000002'
+\set r3 'd0c00000-0000-4000-8000-000000000003'
+\set rg 'd0c00000-0000-4000-8001-000000000001'
+\set rgx 'd0c00000-0000-4000-8001-000000000002'
+\set rl1 'd0c00000-0000-4000-8002-000000000001'
+\set rl2 'd0c00000-0000-4000-8002-000000000002'
+\set rlx 'd0c00000-0000-4000-8002-000000000003'
+\set rq1 'd0c00000-0000-4000-8004-000000000001'
+\set rq2 'd0c00000-0000-4000-8004-000000000002'
+\set rq3 'd0c00000-0000-4000-8004-000000000003'
+\set rq4 'd0c00000-0000-4000-8004-000000000004'
+\set rq5 'd0c00000-0000-4000-8004-000000000005'
+\set rq6 'd0c00000-0000-4000-8004-000000000006'
+\set rq7 'd0c00000-0000-4000-8004-000000000007'
+\set rq8 'd0c00000-0000-4000-8004-000000000008'
+\set rq9 'd0c00000-0000-4000-8004-000000000009'
+\set rqx 'd0c00000-0000-4000-8004-00000000000a'
+insert into vault.decrypted_secrets (name, decrypted_secret) values ('study_worker_key', 'k-0123456789abcdef0123456789abcdef')
+on conflict (name) do nothing;
+select decrypted_secret as drkey from vault.decrypted_secrets where name = 'study_worker_key' limit 1 \gset
+select coalesce((select enabled from study_private.features where name = 'doctor'), true) as dr_was \gset
+insert into auth.users (id, raw_user_meta_data) values
+ (:'r1', '{"app":"study","full_name":"רון"}'), (:'r2', '{"app":"study","full_name":"שיר"}'), (:'r3', '{"app":"study","full_name":"תום"}');
+insert into public.study_groups (id, name, join_code, created_by) values
+ (:'rg', 'קבוצת הדוקטור', 'DRC001', :'r1'), (:'rgx', 'קבוצה זרה לדוקטור', 'DRC002', :'r3');
+insert into public.study_members (group_id, user_id, name) values (:'rg', :'r1', 'רון'), (:'rg', :'r2', 'שיר'), (:'rgx', :'r3', 'תום');
+insert into public.study_lectures (id, group_id, course, title, source_kind, slides, status, created_by, deleted_at) values
+ (:'rl1', :'rg', 'קורס בדוי', 'הרצאה בדויה לדוקטור', 'pptx', '[]', 'ready', :'r1', null),
+ (:'rl2', :'rg', 'קורס בדוי', 'הרצאה בדויה שנמחקה', 'pptx', '[]', 'ready', :'r1', now()),
+ (:'rlx', :'rgx', 'קורס זר', 'הרצאה בדויה של קבוצה אחרת', 'pptx', '[]', 'ready', :'r3', null);
+-- Q1 never answered by r1, Q2 answered wrong, Q3 answered right (both on the
+-- same invented topic: 1 of 2, a weak topic); Q4 retired, Q5 hidden, Q6
+-- stale, Q7 without a key, Q8 held by an open live quiz, Q9 on the deleted
+-- lecture, QX another group's.
+insert into public.study_questions (id, group_id, lecture_id, part_idx, kind, question, options, slides, topic, retired_at, hidden_at, stale_at, has_key, created_by) values
+ (:'rq1', :'rg', :'rl1', 0, 'mcq', 'שאלה בדויה לדוקטור 1?', '{א,ב,ג,ד}', '{2}', 'נושא בדוי', null, null, null, true, :'r1'),
+ (:'rq2', :'rg', :'rl1', 0, 'mcq', 'שאלה בדויה לדוקטור 2?', '{א,ב,ג,ד}', '{3}', 'נושא בדוי', null, null, null, true, :'r1'),
+ (:'rq3', :'rg', :'rl1', 0, 'mcq', 'שאלה בדויה לדוקטור 3?', '{א,ב,ג,ד}', '{3}', 'נושא בדוי', null, null, null, true, :'r1'),
+ (:'rq4', :'rg', :'rl1', 0, 'mcq', 'שאלה בדויה לדוקטור 4?', '{א,ב,ג,ד}', '{4}', '', now(), null, null, true, :'r1'),
+ (:'rq5', :'rg', :'rl1', 0, 'mcq', 'שאלה בדויה לדוקטור 5?', '{א,ב,ג,ד}', '{4}', '', null, now(), null, true, :'r1'),
+ (:'rq6', :'rg', :'rl1', 0, 'mcq', 'שאלה בדויה לדוקטור 6?', '{א,ב,ג,ד}', '{4}', '', null, null, now(), true, :'r1'),
+ (:'rq7', :'rg', :'rl1', 0, 'mcq', 'שאלה בדויה לדוקטור 7?', '{א,ב,ג,ד}', '{4}', '', null, null, null, false, :'r1'),
+ (:'rq8', :'rg', :'rl1', 0, 'mcq', 'שאלה בדויה לדוקטור 8?', '{א,ב,ג,ד}', '{4}', '', null, null, null, true, :'r1'),
+ (:'rq9', :'rg', :'rl2', 0, 'mcq', 'שאלה בדויה לדוקטור 9?', '{א,ב,ג,ד}', '{4}', '', null, null, null, true, :'r1'),
+ (:'rqx', :'rgx', :'rlx', 0, 'mcq', 'שאלה בדויה של קבוצה אחרת?', '{א,ב,ג,ד}', '{4}', '', null, null, null, true, :'r3');
+insert into public.study_question_keys (question_id, answer, explanations, held_until) values
+ (:'rq1', 1, '{a,b,c,d}', null), (:'rq2', 1, '{a,b,c,d}', null), (:'rq3', 1, '{a,b,c,d}', null), (:'rq4', 1, '{a,b,c,d}', null),
+ (:'rq5', 1, '{a,b,c,d}', null), (:'rq6', 1, '{a,b,c,d}', null), (:'rq8', 1, '{a,b,c,d}', now() + interval '1 hour'),
+ (:'rq9', 1, '{a,b,c,d}', null), (:'rqx', 1, '{a,b,c,d}', null)
+on conflict (question_id) do update set answer = excluded.answer, held_until = excluded.held_until;
+insert into public.study_answers (user_id, question_id, choice, correct, mode, answered_at) values
+ (:'r1', :'rq2', 0, false, 'lecture', now() - interval '2 days'), (:'r1', :'rq3', 1, true, 'lecture', now() - interval '1 day');
+insert into public.study_plans (user_id, group_id, title, exam_date) values (:'r1', :'rg', 'תוכנית בדויה', current_date + 20);
+insert into public.study_usage (group_id, user_id, kind, ref, cost_usd) values
+ (:'rg', :'r1', 'chat', 'answer', 0.5), (:'rg', :'r1', 'ask', 'answer', 1.25), (:'rgx', :'r3', 'chat', 'answer', 2);
+update study_private.features set enabled = true where name = 'doctor';
+-- One call as a person ('' for no one), its first column as text or the error.
+create or replace function pg_temp.drx(p_user text, p_sql text) returns text language plpgsql as $$
+declare r text;
+begin
+  perform set_config('request.jwt.claim.sub', p_user, true);
+  execute p_sql into r;
+  return coalesce(r, 'null');
+exception when others then
+  return 'error: ' || sqlerrm;
+end $$;
+create or replace function pg_temp.drok(p_label text, p_ok boolean, p_what text) returns text language sql as $$
+  select p_label || case when coalesce(p_ok, false) then '. ok: ' else '. FAIL: ' end || p_what $$;
+\pset tuples_only on
+
+-- ── The registry, the switch, the job, the route key ──
+select pg_temp.drok('DR-1', (public.study_schema() ->> 'DR')::int = 1
+  and (select enabled from study_private.features where name = 'doctor')
+  and (select count(*) = 1 from cron.job where jobname = 'study-doctor-sweep' and schedule = '47 3 * * *')
+  and study_private.route_key_ok('chat') and study_private.route_key_ok('ask') and not study_private.route_key_ok('chats'),
+  'the registry says DR 1, the switch doctor is on, the sweep runs nightly, chat is a route key');
+
+-- ── The grants ──
+select pg_temp.drok('DR-2', has_table_privilege('authenticated', 'public.study_doctor_chats', 'select')
+  and has_table_privilege('authenticated', 'public.study_doctor_chats', 'delete')
+  and not has_table_privilege('authenticated', 'public.study_doctor_chats', 'insert')
+  and not has_table_privilege('authenticated', 'public.study_doctor_chats', 'update')
+  and has_table_privilege('authenticated', 'public.study_doctor_messages', 'select')
+  and not has_table_privilege('authenticated', 'public.study_doctor_messages', 'insert')
+  and not has_table_privilege('authenticated', 'public.study_doctor_messages', 'update')
+  and not has_table_privilege('authenticated', 'public.study_doctor_messages', 'delete')
+  and has_table_privilege('authenticated', 'public.study_doctor_prefs', 'select')
+  and not has_table_privilege('authenticated', 'public.study_doctor_prefs', 'insert')
+  and not has_table_privilege('authenticated', 'public.study_doctor_prefs', 'update')
+  and not exists (select 1 from unnest(array['public.study_doctor_chats', 'public.study_doctor_messages', 'public.study_doctor_prefs']) t,
+                               unnest(array['select', 'insert', 'update', 'delete']) p
+                   where has_table_privilege('anon', t, p))
+  and not exists (select 1 from unnest(array['anon', 'authenticated']) r, unnest(array['select', 'insert', 'update', 'delete']) p
+                   where has_table_privilege(r, 'study_private.doctor_quick_keys', p)),
+  'members read their chats, messages and prefs and may delete a chat; nothing else; anon nothing; the quick keys no one');
+select pg_temp.drok('DR-3', not exists (
+    select 1 from pg_proc f join pg_namespace n on n.oid = f.pronamespace
+     where n.nspname = 'public' and f.proname like 'study_doctor_%'
+       and (has_function_privilege('anon', f.oid, 'execute') or not has_function_privilege('authenticated', f.oid, 'execute')
+            or not f.prosecdef or not ('search_path=public' = any (f.proconfig))))
+  and (select count(*) from pg_proc f join pg_namespace n on n.oid = f.pronamespace
+        where n.nspname = 'public' and f.proname like 'study_doctor_%') = 10
+  and not exists (select 1 from unnest(array['study_private.doctor_chat(uuid)', 'study_private.doctor_sweep()', 'study_private.doctor_chips_ok(jsonb)']) f,
+                                unnest(array['anon', 'authenticated', 'public']) r
+                   where has_function_privilege(r, f, 'execute')),
+  'the ten functions: authenticated only, security definer, search_path public; the helpers no one');
+
+-- ── The server writes: the key, the member, the chat ──
+select pg_temp.drok('DR-4', pg_temp.drx(:'r1', format('select id from public.study_doctor_open(%L, null, ''explain'', ''normal'', ''[]'', null)', :'rg')) = 'error: forbidden'
+  and pg_temp.drx(:'r1', format('select id from public.study_doctor_open(%L, null, ''explain'', ''normal'', ''[]'', ''wrong'')', :'rg')) = 'error: forbidden'
+  and pg_temp.drx('', format('select id from public.study_doctor_open(%L, null, ''explain'', ''normal'', ''[]'', %L)', :'rg', :'drkey')) = 'error: not signed in'
+  and pg_temp.drx(:'r3', format('select id from public.study_doctor_open(%L, null, ''explain'', ''normal'', ''[]'', %L)', :'rg', :'drkey')) = 'error: group not found'
+  and pg_temp.drx(:'r1', format('select id from public.study_doctor_open(%L, null, ''chat'', ''normal'', ''[]'', %L)', :'rg', :'drkey')) = 'error: bad input'
+  and pg_temp.drx(:'r1', format('select id from public.study_doctor_open(%L, null, ''explain'', ''normal'', ''[{"k":"key"}]'', %L)', :'rg', :'drkey')) = 'error: bad input',
+  'opening a chat needs the server key, a signed-in member of the group, a mode, a level and chips of known kinds');
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'r1', false) is not null as x \gset
+select id as rc1 from public.study_doctor_open(:'rg', null, 'explain', 'normal', format('[{"k":"lecture","id":"%s"}]', :'rl1')::jsonb, :'drkey') \gset
+select public.study_doctor_add(:'rc1', 'member', 'explain', 'normal', '  מה   ההבדל בין   שתי התרופות הבדויות?  ', '[]', null, '{}', :'drkey') as rm1 \gset
+select public.study_doctor_add(:'rc1', 'doctor', 'explain', 'normal', 'תשובה בדויה [ש'' 2]', '[]', :'rq1', '{"follow":["עוד"]}', :'drkey') as rm2 \gset
+select public.study_doctor_add(:'rc1', 'member', 'explain', 'normal', 'שאלה שנייה', '[]', null, '{}', :'drkey') as rm3 \gset
+reset role;
+select pg_temp.drok('DR-5', (select title = 'מה ההבדל בין שתי התרופות הבדויות?' and user_id = :'r1' and group_id = :'rg' and kind = 'personal'
+                               and context @> format('[{"k":"lecture","id":"%s"}]', :'rl1')::jsonb
+                          from public.study_doctor_chats where id = :'rc1')
+  and (select count(*) = 3 and bool_and(user_id = :'r1') and bool_and(agent = 'doctor') from public.study_doctor_messages where chat_id = :'rc1')
+  and (select question_id = :'rq1' and role = 'doctor' and meta ->> 'follow' = '["עוד"]' from public.study_doctor_messages where id = :'rm2'),
+  'a new chat, owned by the caller; the first member message names it, spaces folded; the agent is doctor');
+select pg_temp.drok('DR-6', pg_temp.drx(:'r2', format('select public.study_doctor_add(%L, ''member'', ''explain'', ''normal'', ''x'', ''[]'', null, ''{}'', %L)', :'rc1', :'drkey')) = 'error: chat not found'
+  and pg_temp.drx(:'r2', format('select id from public.study_doctor_open(%L, %L, ''explain'', ''normal'', ''[]'', %L)', :'rg', :'rc1', :'drkey')) = 'error: chat not found'
+  and pg_temp.drx(:'r1', format('select public.study_doctor_add(%L, ''doctor'', ''explain'', ''normal'', ''x'', ''[]'', null, ''{}'', null)', :'rc1')) = 'error: forbidden'
+  and pg_temp.drx(:'r1', format('select public.study_doctor_add(%L, ''doctor'', ''explain'', ''normal'', ''x'', ''[]'', %L, ''{}'', %L)', :'rc1', :'rqx', :'drkey')) = 'error: question not found'
+  and pg_temp.drx(:'r1', format('select public.study_doctor_add(%L, ''system'', ''explain'', ''normal'', ''x'', ''[]'', null, ''{}'', %L)', :'rc1', :'drkey')) = 'error: bad input',
+  'another member cannot write into the chat or reopen it; no key, another group''s question or an unknown role is refused');
+
+-- ── Only the owner reads; nobody writes directly ──
+set role authenticated;
+select pg_temp.drok('DR-7', pg_temp.drx(:'r1', 'select count(*)::text from public.study_doctor_chats') = '1'
+  and pg_temp.drx(:'r1', 'select count(*)::text from public.study_doctor_messages') = '3'
+  and pg_temp.drx(:'r2', 'select count(*)::text from public.study_doctor_chats') = '0'
+  and pg_temp.drx(:'r2', 'select count(*)::text from public.study_doctor_messages') = '0'
+  and pg_temp.drx(:'r3', 'select count(*)::text from public.study_doctor_messages') = '0',
+  'the owner sees her chat and its three messages; another member and another group see none');
+select pg_temp.drok('DR-8', pg_temp.drx(:'r1', format('insert into public.study_doctor_messages (chat_id, user_id, role, mode, level, body) values (%L, %L, ''doctor'', ''explain'', ''normal'', ''forged'') returning id', :'rc1', :'r1')) like 'error: permission denied%'
+  and pg_temp.drx(:'r1', format('update public.study_doctor_chats set pinned = true where id = %L returning id', :'rc1')) like 'error: permission denied%'
+  and pg_temp.drx(:'r1', format('insert into public.study_doctor_chats (group_id) values (%L) returning id', :'rg')) like 'error: permission denied%'
+  and pg_temp.drx(:'r1', format('insert into public.study_doctor_prefs (group_id, memory_on) values (%L, false) returning user_id', :'rg')) like 'error: permission denied%'
+  and pg_temp.drx(:'r2', format('with d as (delete from public.study_doctor_chats where id = %L returning id) select count(*)::text from d', :'rc1')) = '0',
+  'the owner cannot forge the doctor''s side, pin by update or add a chat or prefs directly; another member deletes nothing');
+reset role;
+set role anon;
+select pg_temp.drok('DR-9', pg_temp.drx('', 'select count(*)::text from public.study_doctor_chats') like 'error: permission denied%'
+  and pg_temp.drx('', format('select count(*)::text from public.study_doctor_question(%L, array[%L]::uuid[])', :'rg', :'rl1')) like 'error: permission denied%'
+  and pg_temp.drx('', format('select count(*)::text from public.study_doctor_memory(%L)', :'rg')) like 'error: permission denied%',
+  'anon reads no chat and calls no function');
+reset role;
+
+-- ── Pin, sweep, delete ──
+-- (A check reads the rows in a statement after the call: one statement sees
+-- the rows as they were when it began.)
+select pg_temp.drx(:'r2', format('select public.study_doctor_pin(%L, true)::text', :'rc1')) as dr_pin2,
+       pg_temp.drx(:'r1', format('select public.study_doctor_pin(%L, true)::text', :'rc1')) as dr_pin1 \gset
+select pg_temp.drok('DR-10', :'dr_pin2' = 'error: chat not found' and :'dr_pin1' = ''
+  and (select pinned from public.study_doctor_chats where id = :'rc1'),
+  'only the owner pins');
+insert into public.study_doctor_chats (id, user_id, group_id, title, updated_at, pinned) values
+ ('d0c00000-0000-4000-8005-000000000001', :'r1', :'rg', 'ישנה', now() - interval '31 days', false),
+ ('d0c00000-0000-4000-8005-000000000002', :'r1', :'rg', 'ישנה ונעוצה', now() - interval '31 days', true),
+ ('d0c00000-0000-4000-8005-000000000003', :'r2', :'rg', 'ישנה של מישהו אחר', now() - interval '31 days', false),
+ ('d0c00000-0000-4000-8005-000000000004', :'r2', :'rg', 'כמעט חודש', now() - interval '29 days', false);
+update public.study_doctor_chats set updated_at = now() - interval '40 days' where id = :'rc1';
+select pg_temp.drx(:'r1', format('select id from public.study_doctor_open(%L, null, ''practice'', ''basic'', ''[]'', %L)', :'rg', :'drkey')) as dr_open \gset
+select pg_temp.drok('DR-11', :'dr_open' ~ '^[0-9a-f-]{36}$'
+  and not exists (select 1 from public.study_doctor_chats where id = 'd0c00000-0000-4000-8005-000000000001')
+  and exists (select 1 from public.study_doctor_chats where id = 'd0c00000-0000-4000-8005-000000000002')
+  and exists (select 1 from public.study_doctor_chats where id = :'rc1')
+  and exists (select 1 from public.study_doctor_chats where id = 'd0c00000-0000-4000-8005-000000000003'),
+  'opening a chat sweeps the caller''s own unpinned chats older than 30 days; pinned ones and others'' chats stay');
+select study_private.doctor_sweep() as dr_swept \gset
+select pg_temp.drok('DR-12', :'dr_swept' = 1
+  and not exists (select 1 from public.study_doctor_chats where id = 'd0c00000-0000-4000-8005-000000000003')
+  and exists (select 1 from public.study_doctor_chats where id = 'd0c00000-0000-4000-8005-000000000004')
+  and exists (select 1 from public.study_doctor_chats where id = :'rc1'),
+  'the nightly sweep takes the one left (another member''s, 31 days); 29 days and pinned stay');
+update public.study_doctor_chats set pinned = false, updated_at = now() where id = :'rc1';
+
+-- ── "תרגול": a bank question, never its key, never a held or hidden one ──
+select pg_temp.drok('DR-13', pg_temp.drx(:'r1', format('select id::text from public.study_doctor_question(%L, array[%L, %L]::uuid[])', :'rg', :'rl1', :'rl2')) = :'rq1'
+  and pg_temp.drx(:'r1', format('select id::text from public.study_doctor_question(%L, array[%L, %L]::uuid[], array[%L]::uuid[])', :'rg', :'rl1', :'rl2', :'rq1')) = :'rq2'
+  and pg_temp.drx(:'r1', format('select id::text from public.study_doctor_question(%L, array[%L, %L]::uuid[], array[%L, %L]::uuid[])', :'rg', :'rl1', :'rl2', :'rq1', :'rq2')) = :'rq3'
+  and pg_temp.drx(:'r1', format('select id::text from public.study_doctor_question(%L, array[%L, %L, %L]::uuid[], array[%L, %L, %L]::uuid[])', :'rg', :'rl1', :'rl2', :'rlx', :'rq1', :'rq2', :'rq3')) = 'null',
+  'never answered first, then answered wrong, then right; never retired, hidden, stale, keyless, held by a live quiz, on a deleted lecture or another group''s');
+select pg_temp.drok('DR-14', pg_temp.drx(:'r3', format('select id::text from public.study_doctor_question(%L, array[%L]::uuid[])', :'rg', :'rl1')) = 'error: group not found'
+  and pg_temp.drx('', format('select id::text from public.study_doctor_question(%L, array[%L]::uuid[])', :'rg', :'rl1')) = 'error: not signed in'
+  and (select not (proargnames && array['answer', 'explanations', 'takeaway', 'whens']) from pg_proc where oid = 'public.study_doctor_question(uuid, uuid[], uuid[])'::regprocedure)
+  and pg_temp.drx(:'r1', format('select count(*)::text from public.study_question_feedback(array[%L, %L, %L]::uuid[])', :'rq1', :'rq2', :'rq8')) = '1',
+  'another group and no one are refused; the picker returns no key column; keys come only for questions the member answered (Q2), never for unanswered (Q1) or held (Q8)');
+
+-- ── A quick question: its key hidden until the answer is stored ──
+set role authenticated;
+select set_config('request.jwt.claim.sub', :'r1', false) is not null as x \gset
+select public.study_doctor_add(:'rc1', 'doctor', 'practice', 'normal', '', '[]', null, '{"quick":{"stem":"שאלה בדויה מהירה?","options":["א","ב","ג","ד"]}}', :'drkey') as rmq \gset
+select public.study_doctor_quick_key(:'rmq', 2, 'הסבר בדוי', :'drkey');
+reset role;
+select pg_temp.drok('DR-15', pg_temp.drx(:'r1', format('select public.study_doctor_quick_key(%L, 3, ''x'', null)::text', :'rmq')) = 'error: forbidden'
+  and pg_temp.drx(:'r1', format('select public.study_doctor_quick_key(%L, 3, ''x'', %L)::text', :'rm1', :'drkey')) = 'error: message not found'
+  and (select answer = 2 and answered_at is null from study_private.doctor_quick_keys where message_id = :'rmq')
+  and not (select meta::text like '%"answer"%' from public.study_doctor_messages where id = :'rmq'),
+  'the key goes only to the private table, only on the caller''s doctor message, never into the message the phone reads');
+set role authenticated;
+select pg_temp.drok('DR-16', pg_temp.drx(:'r1', format('select answer::text from study_private.doctor_quick_keys where message_id = %L', :'rmq')) like 'error: permission denied%'
+  and pg_temp.drx(:'r2', format('select answer::text from public.study_doctor_quick_answer(%L, 2)', :'rmq')) = 'error: message not found'
+  and pg_temp.drx(:'r1', format('select answer::text from public.study_doctor_quick_answer(%L, 7)', :'rmq')) = 'error: bad choice'
+  and pg_temp.drx(:'r1', format('select concat_ws(''/'', answer, correct, why, choice) from public.study_doctor_quick_answer(%L, 1)', :'rmq')) = '2/f/הסבר בדוי/1'
+  and pg_temp.drx(:'r1', format('select concat_ws(''/'', answer, correct, choice) from public.study_doctor_quick_answer(%L, 2)', :'rmq')) = '2/f/1',
+  'members cannot read the keys; another member cannot answer; the first answer is stored and stays');
+reset role;
+
+-- ── The memory: her own, with sources, removable, behind one switch ──
+set role authenticated;
+select pg_temp.drok('DR-17', pg_temp.drx(:'r1', format('select string_agg(kind || ''='' || value || ''@'' || source, '' | '' order by kind) from public.study_doctor_memory(%L)', :'rg'))
+    = format('exam=%s@plan | topic=נושא בדוי@practice', current_date + 20)
+  and pg_temp.drx(:'r2', format('select count(*)::text from public.study_doctor_memory(%L)', :'rg')) = '0'
+  and pg_temp.drx(:'r3', format('select count(*)::text from public.study_doctor_memory(%L)', :'rg')) = 'error: group not found',
+  'her exam from her plan and her weak topic from her own answers; another member sees none of it; another group is refused');
+select pg_temp.drok('DR-18', pg_temp.drx(:'r1', format('select concat_ws(''/'', mode, level, memory_on) from public.study_doctor_prefs_set(%L, ''practice'', ''basic'')', :'rg')) = 'practice/basic/t'
+  and pg_temp.drx(:'r1', format('select concat_ws(''/'', mode, level, memory_on) from public.study_doctor_prefs_set(%L, null, ''advanced'', false)', :'rg')) = 'practice/advanced/f'
+  and pg_temp.drx(:'r1', format('select concat_ws(''/'', mode, level) from public.study_doctor_prefs_set(%L, ''sleep'')', :'rg')) = 'error: bad input'
+  and pg_temp.drx(:'r1', format('select string_agg(kind || ''@'' || source, '','' order by kind) from public.study_doctor_memory(%L)', :'rg')) = 'exam@plan,level@picked,mode@picked,topic@practice'
+  and pg_temp.drx(:'r2', 'select count(*)::text from public.study_doctor_prefs') = '0',
+  'mode and level are remembered (null keeps), the switch is stored; the memory shows them as picked; another member reads no prefs');
+select pg_temp.drok('DR-19', pg_temp.drx(:'r1', format('select public.study_doctor_forget(%L, ''topic:'' || md5(lower(''נושא בדוי'')))::text', :'rg')) = ''
+  and pg_temp.drx(:'r1', format('select public.study_doctor_forget(%L, ''level'')::text', :'rg')) = ''
+  and pg_temp.drx(:'r1', format('select string_agg(kind, '','' order by kind) from public.study_doctor_memory(%L)', :'rg')) = 'exam,mode'
+  and pg_temp.drx(:'r1', format('select public.study_doctor_forget(%L, ''nonsense'')::text', :'rg')) = 'error: bad input'
+  and pg_temp.drx(:'r1', format('select public.study_doctor_forget(%L, ''*'')::text', :'rg')) = ''
+  and pg_temp.drx(:'r1', format('select count(*)::text from public.study_doctor_memory(%L)', :'rg')) = '0'
+  and pg_temp.drx(:'r1', format('select concat_ws(''/'', coalesce(mode, ''-''), coalesce(level, ''-''), memory_on) from public.study_doctor_prefs where group_id = %L', :'rg')) = '-/-/f',
+  'one item, then everything, is forgotten; the switch stays as she set it');
+reset role;
+
+-- ── The room: the switch and the chat's spend this month, for the server ──
+select pg_temp.drok('DR-20', pg_temp.drx(:'r1', format('select doctor_on::text from public.study_doctor_room(%L, null)', :'rg')) = 'error: forbidden'
+  and pg_temp.drx(:'r3', format('select doctor_on::text from public.study_doctor_room(%L, %L)', :'rg', :'drkey')) = 'error: forbidden'
+  and pg_temp.drx(:'r1', format('select concat_ws(''/'', doctor_on, month_usd::numeric(10,2)) from public.study_doctor_room(%L, %L)', :'rg', :'drkey')) = 't/0.50',
+  'only the server, for a member: the switch, and only kind chat of this group counts');
+update study_private.features set enabled = false where name = 'doctor';
+select pg_temp.drok('DR-21', pg_temp.drx(:'r1', format('select doctor_on::text from public.study_doctor_room(%L, %L)', :'rg', :'drkey')) = 'false',
+  'the switch off is seen by the server');
+update study_private.features set enabled = :'dr_was'::boolean where name = 'doctor';
+
+-- ── Deleting a chat takes its messages and quick keys ──
+set role authenticated;
+select pg_temp.drok('DR-22', pg_temp.drx(:'r1', format('with d as (delete from public.study_doctor_chats where id = %L returning id) select count(*)::text from d', :'rc1')) = '1',
+  'the owner deletes her chat');
+reset role;
+select pg_temp.drok('DR-23', not exists (select 1 from public.study_doctor_messages where chat_id = :'rc1')
+  and not exists (select 1 from study_private.doctor_quick_keys where message_id = :'rmq'),
+  'its messages and its quick key went with it');
+
+-- ── The fixtures go ──
+reset role;
+set request.jwt.claim.sub = '';
+delete from public.study_groups where id in (:'rg', :'rgx');
+delete from auth.users where id in (:'r1', :'r2', :'r3');
+select pg_temp.drok('DR-end', not exists (select 1 from public.study_doctor_chats where group_id in (:'rg', :'rgx'))
+  and not exists (select 1 from public.study_doctor_prefs where group_id in (:'rg', :'rgx'))
+  and not exists (select 1 from public.study_lectures where group_id in (:'rg', :'rgx')),
+  'the fixtures are gone');
+-- ════ END SECTION DR ════

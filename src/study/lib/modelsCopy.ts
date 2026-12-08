@@ -79,6 +79,7 @@ export const ROUTE_NAMES: Readonly<Record<string, string>> = {
   sheet_key: "קריאת מפתח של דף",
   sheet_solve: "פתרון דף תרגילים",
   judge: "ציון AI בהשוואות",
+  chat: "הדוקטור",
 };
 
 /** The kinds members know, in "מי כותב מה"'s first list; the rest fold under "בדיקות ופעולות פנימיות". */

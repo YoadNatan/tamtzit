@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// supabase/study-schema.sql in 13 parts, for Supabase's SQL Editor, which
+// supabase/study-schema.sql in 14 parts, for Supabase's SQL Editor, which
 // does not take the whole file (about 1.5 MB) in one paste.
 //
-//   npm run sql:parts            writes supabase/parts/1.sql … 13.sql
+//   npm run sql:parts            writes supabase/parts/1.sql … 14.sql
 //   node tools/sql-parts.mjs --check   exits 1 if those files are not what
 //                                      the schema makes now (a unit test
 //                                      runs this check)
@@ -10,7 +10,7 @@
 // The parts are the file itself, cut only between its sections (the
 // "-- ════ BEGIN SECTION X" lines, which are top-level comments) or at a
 // section's own "-- ════ SECTION X CONTINUES · X n" line, so running
-// parts 1 to 13 in order, each to the end, does exactly what running the
+// parts 1 to 14 in order, each to the end, does exactly what running the
 // whole file does. Every part is safe to run again, as the file is.
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -32,8 +32,9 @@ const DIR = join(root, "supabase", "parts");
  *  first, docs/study/practice-first.md) starts part 13: its versions D 1 to
  *  D 8 (the slices, and D 3, what the bank's check answered) come one at a
  *  time, and the owner runs part 13 again for each, so it is a part of its
- *  own. */
-const STARTS = ["Q", "Z", "C", "P", "V", "H", "S", "I", "L", "O", "O 3", "D"];
+ *  own. Section DR (הדוקטור, docs/study/doctor.md) starts part 14, after D,
+ *  so its release is one part that changes nothing before it. */
+const STARTS = ["Q", "Z", "C", "P", "V", "H", "S", "I", "L", "O", "O 3", "D", "DR"];
 /** A part starts at a section's BEGIN line, or, for an entry such as
  *  "O 3", at the "-- ════ SECTION O CONTINUES · O 3 " line inside it: O 3
  *  (similar questions) would take part 11 past 170 KB, so the section goes

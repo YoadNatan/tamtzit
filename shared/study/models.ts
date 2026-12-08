@@ -293,11 +293,13 @@ export const ALL_MODELS: readonly ModelInfo[] = [...MODELS, ...OTHER_MODELS, ...
  * kind exam with refs sheet_read, sheet_key and sheet_solve, and similar
  * questions under kind similar: each is its own key. The practice-set
  * generator (op questions, practice2.ts) is set_write; practice is the
- * lecture's own batch (practice.ts). ── */
+ * lecture's own batch (practice.ts). הדוקטור's chat (op chat, section DR) is
+ * chat: members' own words, and past exams' items when one is in its context. ── */
 export const ROUTE_KEYS = [
   "part", "outline", "notes", "practice", "set_write", "solver", "reword", "style", "points", "cards",
   "ask", "ask_route", "mnemonic", "wall_check", "fix_check", "var", "trap_check",
   "exam_read", "exam_key", "exam_solve", "sheet_read", "sheet_key", "sheet_solve", "similar", "judge",
+  "chat",
 ] as const;
 export type RouteKey = (typeof ROUTE_KEYS)[number];
 
@@ -334,6 +336,7 @@ export const ROUTE_RULES: Readonly<Record<RouteKey, RouteRule>> = {
   sheet_solve: { pictures: true, exam: true },
   similar: { pictures: true, exam: true },
   judge: {},
+  chat: { memberText: true, exam: true }, // the member's messages; a past exam's items when one is in the context
 };
 
 /** May a provider approved with this scope take the key? */
