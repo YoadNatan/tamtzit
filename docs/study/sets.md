@@ -449,8 +449,8 @@ coverage starts again at 0.
 `e2e/study/sets.cjs` with the flag set **`pm`** (`notify` with
 `VITE_STUDY_MAKE`; `ps` adds `VITE_STUDY_SETS` for slice B; both in
 `e2e/study/mock.cjs`'s `flagSetOf` and `SQL_SETS`) covers the design's §14
-steps 1-4 and 12: the lecture page to "ליצור" in two interactions with the
-price on the button, the read as a phase, the three tile states, a failed
+steps 1-4 and 12: the lecture page to "ליצור" in two interactions, with no
+price on the button (amounts are only in ״שלי״), the read as a phase, the three tile states, a failed
 batch and "לנסות שוב", "להתחיל לפתור" keeping and starting, a budget stop, a
 failed example read, offline on both screens, and at 1280 px the keyboard,
 the sticky preview and the 560 px sheet; each screen in light and dark
