@@ -402,16 +402,22 @@ export function renamed(r: { title: string; lecture_title: string | null }): boo
 
 /* ── A ready set's map: the member's own results ── */
 
-export type SetResult = "right" | "wrong" | "none";
+/** dontknow (files with weights, section WT 1): the latest answer was "לא יודעים" (study_my_choices). */
+export type SetResult = "right" | "wrong" | "dontknow" | "none";
 
 /** The member's latest answer to each of the set's questions (study_my_latest,
  *  any round): right, wrong, or none yet. The latest, not "הטעויות שלי"'s
  *  open rule, so a question answered right again leaves the mistakes at once. */
-export function resultsOf(ids: readonly string[], latest: ReadonlyMap<string, { correct: boolean }>): Record<string, SetResult> {
+export function resultsOf(
+  ids: readonly string[],
+  latest: ReadonlyMap<string, { correct: boolean }>,
+  /** The member's own latest choices (study_my_choices): a wrong one that was "לא יודעים" says so. */
+  choices?: ReadonlyMap<string, { dontKnow: boolean }>,
+): Record<string, SetResult> {
   const out: Record<string, SetResult> = {};
   for (const id of ids) {
     const l = latest.get(id);
-    out[id] = !l ? "none" : l.correct ? "right" : "wrong";
+    out[id] = !l ? "none" : l.correct ? "right" : choices?.get(id)?.dontKnow ? "dontknow" : "wrong";
   }
   return out;
 }

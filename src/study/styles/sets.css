@@ -615,6 +615,14 @@
   background: var(--bad);
   color: var(--bad-ink);
 }
+.qs-tile[data-s="dontknow"] {
+  border-color: var(--warn-line);
+  background-color: var(--warn-bg);
+}
+.qs-tile[data-s="dontknow"] .b {
+  background: var(--warn-line);
+  color: var(--pop-ink);
+}
 .qs-tile[data-s="removed"] {
   border-style: dashed;
   background-color: transparent;
@@ -797,7 +805,7 @@
   background: var(--ok-soft);
   color: var(--ok-text);
 }
-.qs-num:is([data-s="failed"], [data-s="unchecked"], [data-s="rewriting"]) {
+.qs-num:is([data-s="failed"], [data-s="unchecked"], [data-s="rewriting"], [data-s="dontknow"]) {
   background: var(--warn-bg);
 }
 .qs-num:is([data-s="notwritten"], [data-s="wrong"]) {

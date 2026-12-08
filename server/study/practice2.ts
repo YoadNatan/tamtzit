@@ -34,6 +34,7 @@ import {
   type WriteLine,
 } from "../../shared/study/practice2.js";
 import { addFacts, defaultStylesFor, emptyFacts, isNewStyle, type PartFacts } from "../../shared/study/forms.js";
+import { boostOf, checkPicks, type LectureSources, readSources } from "../../shared/study/sources.js";
 import { estimateUsd, imageTokens, monthlyCap, POLICY, reserve, SETS_DAILY, setsMonthlyCap } from "./budget.js";
 import { figureList } from "./cards.js";
 import { generateItems, settleFor } from "./claude.js";
@@ -467,6 +468,28 @@ const CREATE_STATUS: Record<string, number> = {
   "not signed in": 401,
 };
 
+/** The lecture's course files (study_lecture_sources, section WT 1): the
+ *  same read the phone's preview makes, so the plan's boost matches it. */
+export async function lectureSources(sb: SupabaseClient, lectureId: string): Promise<LectureSources> {
+  const { data, error } = await sb.rpc("study_lecture_sources", { p_lecture: lectureId });
+  if (error) throw new HttpError(error.message === "lecture not found" ? 404 : 500, error.message);
+  return readSources(data);
+}
+
+/** Files with weights (phase 1C): the boost of the files a request chose, or
+ *  none (no sources, or [] for the lecture alone). Each file must be one of
+ *  the course's (400 "bad sources") and read (409 "source not ready");
+ *  sources need section WT 1 (503 "schema"). */
+export async function sourcesBoost(sb: SupabaseClient, lectureId: string, options: Pick<Options, "sources">): Promise<Map<string, number> | undefined> {
+  if (options.sources === undefined) return undefined;
+  if (!(await schemaHas(sb, { WT: 1 }))) throw new HttpError(503, "schema");
+  if (!options.sources.length) return undefined;
+  const { files } = await lectureSources(sb, lectureId);
+  const bad = checkPicks(files, options.sources);
+  if (bad) throw new HttpError(bad === "bad sources" ? 400 : 409, bad);
+  return boostOf(files, options.sources);
+}
+
 /** study_request_plan's refusals, as HTTP statuses. */
 const ROUND_STATUS: Record<string, number> = {
   "round full": 409,
@@ -645,8 +668,10 @@ export const createAction: Op = async (req, body) => {
   const phaseRead = stale.length > 0 && set !== null && !set.id && set.phase === "read";
   if (stale.length && !phaseRead) throw new HttpError(409, "points stale");
   const facts = partFacts(lecture, state, (sections.data ?? []) as Array<{ idx: number; markdown: string | null }>, points);
-  // Fresh first, as plan showed it (practice sets D5).
-  const plan = planRequest({ points, level: options.level, count: options.count, parts, styles: options.styles, partFacts: facts, covered: bank.covered });
+  // The files the member chose, with their weights (phase 1C): a topic they ask about gets more questions.
+  const boost = await sourcesBoost(sb, lectureId, options);
+  // Fresh first, as plan showed it (practice sets D5); the chosen files' topics first after red flags.
+  const plan = planRequest({ points, level: options.level, count: options.count, parts, styles: options.styles, partFacts: facts, covered: bank.covered, boost });
   if (plan.total === 0 && !phaseRead) throw new HttpError(400, "no points");
   if (continued !== null && plan.total > continued) throw new HttpError(400, "bad set");
   const used = plan.parts.filter((p) => p.questions > 0).map((p) => p.part_idx);
@@ -731,6 +756,12 @@ export const createAction: Op = async (req, body) => {
   if (!rows.length) {
     if (setId) await sb.rpc("study_qset_abandon", { p_set: setId }).then(() => undefined, () => undefined);
     throw new HttpError(500, "no request");
+  }
+  // The files the set is written by (phase 1C), kept on the request: the writer's style reads them, the set page names them.
+  // The request already exists: a refusal here leaves it as before (the course's exams lead the style).
+  if (options.sources !== undefined) {
+    const kept = await sb.rpc("study_request_sources_set", keyed({ p_request: rows[0].request_id, p_sources: options.sources }));
+    if (kept.error) console.warn("study_request_sources_set", kept.error.message);
   }
   const answer: CreateAnswer = {
     request: {

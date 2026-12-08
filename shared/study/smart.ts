@@ -53,6 +53,10 @@ export type SmartPick = {
   case: boolean;
   series: string | null;
   step: number | null;
+  /** Files with weights (phase 1C): its topic is one the course's files ask
+   *  about most ("exam": a past exam among them, ״נושא ממבחן״; "sheet": only
+   *  practice files, ״נושא מקובץ תרגול״). Absent otherwise. */
+  hot?: "exam" | "sheet";
 };
 
 /* ── The session's size: 5 · 10 · 20 questions, per device ── */
@@ -85,6 +89,33 @@ export function cutHeading(text: string, max = 24): string {
 /** "אתמול", "לפני יומיים", "לפני {d} ימים". */
 const ago = (d: number): string => (d <= 1 ? "אתמול" : d === 2 ? "לפני יומיים" : `לפני ${d} ימים`);
 
+/* ── Files with weights (phase 1C, docs/study/weights.md): exam topics ── */
+
+/** A hot exam topic's question answered right comes back sooner: 2, 5, 10, then 21 days. */
+export const EXAM_GAPS = [2, 5, 10, 21] as const;
+export const examGap = (k: number): number => EXAM_GAPS[Math.min(EXAM_GAPS.length, Math.max(1, Math.floor(k))) - 1];
+/** The hot topics: the 3 the course's files ask about most, each asked by at least 2 questions. */
+export const HOT_MAX = 3;
+export const HOT_MIN_ITEMS = 2;
+/** A row of study_exam_heat: how much the course's read files ask about a lecture's part. */
+export type HeatRow = { lecture_id: string; part_idx: number; items: number; heat: number; exam: boolean };
+/** The chip of a hot topic's question. */
+export const HOT_HE: Record<NonNullable<SmartPick["hot"]>, string> = { exam: "נושא ממבחן", sheet: "נושא מקובץ תרגול" };
+
+/** The hot topics (topicOf keys), hottest first: heat descending, then the topic's key. */
+export function hotTopics(heat: readonly HeatRow[]): Map<string, "exam" | "sheet"> {
+  const list = heat
+    .filter((h) => h.items >= HOT_MIN_ITEMS && h.heat > 0)
+    .sort((a, b) => b.heat - a.heat || topicOf(a).localeCompare(topicOf(b)))
+    .slice(0, HOT_MAX);
+  return new Map(list.map((h) => [topicOf(h), h.exam ? "exam" : "sheet"]));
+}
+
+/** What compose takes for the hot topics: the topics, and their parts' own
+ *  rows (study_my_smart for a lecture and its part), which bring their
+ *  never-answered questions into the new pool and their early returns. */
+export type Hot = { topics: ReadonlyMap<string, "exam" | "sheet">; rows?: readonly SmartRow[] };
+
 /** Why a question comes: a mistake (when), a spaced return (its gap), a weak
  *  topic, new in the bank. In a part's session (״לתרגל״ on a topic) a
  *  question never answered is ״עוד לא ענית עליה״ and the rest have no chip. */
@@ -98,7 +129,7 @@ export function whyOf(r: Pick<SmartRow, "pool" | "last_day" | "last_right" | "st
   return "";
 }
 
-const pickOf = (r: SmartRow, today: number, part: boolean): SmartPick => ({
+const pickOf = (r: SmartRow, today: number, part: boolean, hot?: "exam" | "sheet"): SmartPick => ({
   id: r.question_id,
   lecture_id: r.lecture_id,
   part_idx: r.part_idx,
@@ -110,6 +141,7 @@ const pickOf = (r: SmartRow, today: number, part: boolean): SmartPick => ({
   case: r.kind === "case",
   series: r.series,
   step: r.step,
+  ...(hot ? { hot } : {}),
 });
 
 /** A staged case's steps that were chosen together, in step order, where the first of them comes. */
@@ -140,13 +172,23 @@ const TIER: Record<Pool, number> = { due: 0, weak: 1, new: 2, rest: 3 };
  *  4. still short: more due, then more weak; then the session is shorter (no filler).
  *  The picks then go by topic, topics in the order of their best pick (tier,
  *  then rank), one topic after another in turn; a staged case's chosen steps
- *  stay together in step order. */
-export function compose(rows: readonly SmartRow[], size: number, o: { today: number; skip?: ReadonlySet<string> }): SmartPick[] {
+ *  stay together in step order.
+ *  With `hot` (files with weights, phase 1C): within each pool the hot
+ *  topics' questions come first; their never-answered questions join the
+ *  new pool; and one answered right comes back after EXAM_GAPS instead of
+ *  GAPS, in the due pool's spare places only. Without it, as before. */
+export function compose(rows: readonly SmartRow[], size: number, o: { today: number; skip?: ReadonlySet<string>; hot?: Hot }): SmartPick[] {
   const seen = new Set<string>();
+  const hotOf = (r: Pick<SmartRow, "lecture_id" | "part_idx">) => o.hot?.topics.get(topicOf(r));
+  const isHot = (r: SmartRow) => (hotOf(r) ? 1 : 0);
+  // The hot parts' own rows: their never-answered questions as new, after the pools' own (rank).
+  const known = new Set(rows.map((r) => r.question_id));
+  const extra = (o.hot?.rows ?? []).filter((r) => hotOf(r) && !known.has(r.question_id));
+  const all = [...rows, ...extra.filter((r) => r.last_day === null).map((r) => ({ ...r, pool: "new" as const, rank: 1e6 + r.rank }))];
   const pool = (p: Pool) =>
-    rows
+    all
       .filter((r) => r.pool === p && !o.skip?.has(r.question_id))
-      .sort((a, b) => a.rank - b.rank)
+      .sort((a, b) => isHot(b) - isHot(a) || a.rank - b.rank)
       .filter((r) => !seen.has(r.question_id) && Boolean(seen.add(r.question_id)));
   const due = pool("due");
   const weak = pool("weak");
@@ -154,9 +196,26 @@ export function compose(rows: readonly SmartRow[], size: number, o: { today: num
   const n = Math.max(0, Math.floor(size));
   const D = Math.round(0.6 * n);
   const W = Math.floor(0.3 * n);
-  const picked = [...due.slice(0, D), ...weak.slice(0, W)].slice(0, n);
+  // A hot topic's question answered right, back after the shorter gap: only in the due pool's spare places.
+  const early = (o.hot ? [...rows, ...extra] : [])
+    .filter(
+      (r) =>
+        hotOf(r) &&
+        r.pool !== "due" &&
+        r.last_right === true &&
+        r.last_day !== null &&
+        r.streak >= 1 &&
+        !o.skip?.has(r.question_id) &&
+        !seen.has(r.question_id) &&
+        o.today - dayOfDate(r.last_day) >= examGap(r.streak),
+    )
+    .sort((a, b) => o.today - dayOfDate(b.last_day!) - examGap(b.streak) - (o.today - dayOfDate(a.last_day!) - examGap(a.streak)) || a.rank - b.rank)
+    .filter((r) => !seen.has(r.question_id) && Boolean(seen.add(r.question_id)))
+    .map((r) => ({ ...r, pool: "due" as const, early: true }));
+  const dueAll = [...due, ...early.slice(0, Math.max(0, D - due.length))];
+  const picked = [...dueAll.slice(0, D), ...weak.slice(0, W)].slice(0, n);
   picked.push(...fresh.slice(0, n - picked.length));
-  if (picked.length < n) picked.push(...due.slice(D, D + n - picked.length));
+  if (picked.length < n) picked.push(...dueAll.slice(D, D + n - picked.length));
   if (picked.length < n) picked.push(...weak.slice(W, W + n - picked.length));
   // By topic, round-robin; within a topic, by tier and rank.
   const byTier = [...picked].sort((a, b) => TIER[a.pool] - TIER[b.pool] || a.rank - b.rank);
@@ -165,7 +224,13 @@ export function compose(rows: readonly SmartRow[], size: number, o: { today: num
   const queues = [...topics.values()];
   const out: SmartRow[] = [];
   while (queues.some((x) => x.length)) for (const x of queues) if (x.length) out.push(x.shift()!);
-  return stepsTogether(out.map((r) => pickOf(r, o.today, false)));
+  return stepsTogether(
+    out.map((r) => {
+      const p = pickOf(r, o.today, false, hotOf(r));
+      // An early return says its own gap (״חוזרת אחרי 5 ימים״).
+      return "early" in r && r.early ? { ...p, why: `חוזרת אחרי ${examGap(r.streak)} ימים` } : p;
+    }),
+  );
 }
 
 /** A part's session (״לתרגל״ on a topic, s=n.<lecture>.<part>): every eligible question of the part in SQL's order. */
@@ -229,7 +294,8 @@ export function endLines(picks: readonly SmartPick[], results: ReadonlyArray<{ i
     t.asked += 1;
     if (r.correct) {
       t.right += 1;
-      t.gaps.push(gap(p.streak + 1));
+      // A hot exam topic's question comes back after the shorter gap (files with weights).
+      t.gaps.push(p.hot ? examGap(p.streak + 1) : gap(p.streak + 1));
     }
     topics.set(k, t);
   }

@@ -404,6 +404,8 @@ module.exports = {
     if (!m) return undefined;
     // Section O 2's item RPCs are mocks/sheets.cjs's.
     if (/^study_exam_item_(fix|add|retire|unretire)$/.test(m[1])) return undefined;
+    // Section WT's (a file's weight, the topics' heat) are mocks/weights.cjs's.
+    if (/^study_exam_(weight_set|heat)$/.test(m[1])) return undefined;
     const fn = m[1];
     check.rpc(fn, body, `${method} ${p}`);
     M.calls.push({ fn, who: me, body });

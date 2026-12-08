@@ -84,6 +84,9 @@ const TEXT: Record<string, string> = {
 
   // lectures, members, joining
   "lecture not found": "ההרצאה הזו נמחקה או לא נמצאה. אפשר לבדוק ב״נמחקו לאחרונה״.",
+  // Files with weights (section WT): a file deleted while "לפי מה לכתוב" was open, a weight the chips never send.
+  "file not found": "הקובץ נמחק או לא נמצא. כדאי לרענן.",
+  "bad weight": "אפשר לבחור משקל נמוך, רגיל או גבוה.",
   "too old": "עברו יותר מ-30 יום מהמחיקה, ואי אפשר לשחזר.",
   "name taken": "השם הזה כבר בשימוש בקבוצה. אפשר להוסיף אות או שם משפחה.",
   "not the creator": "רק מי שפתחו את הקבוצה יכולים לעשות את זה.",
@@ -200,6 +203,8 @@ const TEXT: Record<string, string> = {
   "practice:batch not found": "השאלה לא נמצאה. כדאי לרענן.",
   // Release 1's rounds stop at 80 active questions; practice 2.0's bank at 150 (and 400 drafts a lecture).
   "practice:enough questions": "להרצאה הזו יש כבר את מספר השאלות המרבי.",
+  "practice:bad sources": "אחד הקבצים שנבחרו כבר לא זמין. כדאי לרענן ולבחור שוב.",
+  "practice:source not ready": "אחד הקבצים שנבחרו עוד בקריאה. אפשר לחכות שהקריאה תסתיים, או לכתוב בלעדיו.",
   ...each(["practice", "exam"], "no key", "עוד אין תשובה לשאלה הזו."),
   "practice:in quiz": "השאלה הזו נמצאת עכשיו במבחן קבוצתי. אפשר לחזור אליה אחרי החשיפה.",
   "exam:too many pages": "אפשר להעלות מבחן של עד 120 עמודים.",
@@ -568,6 +573,8 @@ export const INTERNAL_CODES: readonly string[] = [
   "bad endpoint",
   "bad prefs",
   "too many",
+  // files with weights (section WT): the server keeps a request's files once, right after making it
+  "sources set",
 ];
 
 /** Whether a code is internal: in every area, or in this one. */

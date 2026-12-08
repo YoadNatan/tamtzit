@@ -1,5 +1,5 @@
 import { studyDay } from "../../../shared/study/day";
-import { asSize, compose, DEFAULT_SIZE, partPicks, SIZE_KEY, skipOf, type Size, type SmartPick, type SmartRow } from "../../../shared/study/smart";
+import { asSize, compose, DEFAULT_SIZE, hotTopics, partPicks, SIZE_KEY, skipOf, type HeatRow, type Hot, type Size, type SmartPick, type SmartRow } from "../../../shared/study/smart";
 import type { QueueItem } from "../../../shared/study/today";
 import { sb } from "./api";
 import { flags } from "./flags";
@@ -124,5 +124,42 @@ export async function newPlan(o: { groupId: string; userId: string; r: R; lectur
   }
   const skip = await todaySkip(o.groupId, o.userId);
   const rows = await smartPools(o.groupId, o.userId, skip);
-  return savePlan(o.userId, o.r, compose(rows, Number.isFinite(size) ? size : DEFAULT_SIZE, { today, skip }));
+  const hot = flags.weights ? await hotOf(o.groupId, o.userId, rows, skip) : undefined;
+  return savePlan(o.userId, o.r, compose(rows, Number.isFinite(size) ? size : DEFAULT_SIZE, { today, skip, hot }));
+}
+
+/* ── Files with weights: exam topics sooner (section WT 1, docs/study/weights.md) ── */
+
+/** study_exam_heat: how much the read files of each lecture's course ask about its parts (a high weight counts more). */
+export async function examHeat(groupId: string, lectures: readonly string[]): Promise<HeatRow[]> {
+  const list = [...new Set(lectures)].filter((x) => UUID.test(x)).slice(0, 60);
+  if (!list.length) return [];
+  const { data, error } = await client().rpc("study_exam_heat", { p_group: groupId, p_lectures: list });
+  if (error) fail(error);
+  return ((data ?? []) as Array<Record<string, unknown>>).map((r) => ({
+    lecture_id: String(r.lecture_id ?? ""),
+    part_idx: num(r.part_idx),
+    items: num(r.items),
+    heat: num(r.heat),
+    exam: r.exam === true,
+  }));
+}
+
+/** The hot topics of the pools' lectures, with their parts' questions not in the pools yet (at most 3 topics).
+ *  Nothing hot when the heat fails: the session is the plain ״תרגול חכם״. */
+async function hotOf(groupId: string, userId: string, rows: readonly SmartRow[], skip: ReadonlySet<string>): Promise<Hot | undefined> {
+  try {
+    const topics = hotTopics(await examHeat(groupId, rows.map((r) => r.lecture_id)));
+    if (!topics.size) return undefined;
+    const hidden = [...loadHidden(userId), ...skip];
+    const extra = await Promise.all(
+      [...topics.keys()].map((k) => {
+        const [lecture, part] = k.split(":");
+        return mySmart(groupId, { hidden, lecture, part: Number(part) }).catch(() => [] as SmartRow[]);
+      }),
+    );
+    return { topics, rows: extra.flat() };
+  } catch {
+    return undefined;
+  }
 }

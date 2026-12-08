@@ -379,15 +379,61 @@ export type StyleInput = {
   optionCount: number;
   casePercent: number;
   stemWords: number;
-  examples: Array<{ vignette: string; question: string; options: string[] }>;
+  /** `tag`: the example's file and weight ("past exam · high"), when the group chose the files. */
+  examples: Array<{ vignette: string; question: string; options: string[]; tag?: string }>;
+  /** Files with weights (phase 1C): the files the group chose for this set,
+   *  their kinds and weights only (their titles are members' words: never
+   *  in the system block). Absent: the course's past exams, as before. */
+  sources?: Array<{ kind: "exam" | "sheet"; weight: "low" | "regular" | "high" }>;
 };
+
+const SOURCE_KIND = { exam: "past exam", sheet: "practice file" } as const;
+/** "2 past exams (high weight), a practice file (regular weight)". */
+function sourcesLine(sources: NonNullable<StyleInput["sources"]>): string {
+  const groups = new Map<string, number>();
+  for (const s of sources) groups.set(`${s.kind}|${s.weight}`, (groups.get(`${s.kind}|${s.weight}`) ?? 0) + 1);
+  const order = (k: string) => ["high", "regular", "low"].indexOf(k.split("|")[1]) * 2 + (k.startsWith("exam") ? 0 : 1);
+  return [...groups]
+    .sort((a, b) => order(a[0]) - order(b[0]))
+    .map(([k, n]) => {
+      const [kind, weight] = k.split("|") as ["exam" | "sheet", string];
+      return `${n === 1 ? `a ${SOURCE_KIND[kind]}` : `${n} ${SOURCE_KIND[kind]}s`} (${weight} weight)`;
+    })
+    .join(", ");
+}
+
+/** The system block when the group chose the files that shape the set
+ *  (phase 1C): what each kind and weight changes, then the counts. */
+function sourcesBlock(o: Pick<StyleInput, "course" | "optionCount" | "casePercent" | "stemWords" | "examples"> & { sources: NonNullable<StyleInput["sources"]> }): string {
+  const exam = o.sources.some((s) => s.kind === "exam");
+  const sheet = o.sources.some((s) => s.kind === "sheet");
+  const low = o.sources.some((s) => s.weight === "low");
+  return [
+    `FILES THE GROUP CHOSE FOR THIS SET ("${o.course}"): FOR STYLE ONLY`,
+    `The group chose ${sourcesLine(o.sources)} to shape this set.`,
+    `- The files of the highest weight lead: write mostly in their style (the mix of Hebrew and English, the length of stems, how lead-ins and options are written).`,
+    ...(exam ? [`- A past exam sets the difficulty bar: "as in the exam" means as hard as its questions.`] : []),
+    ...(sheet ? [`- A practice file adds variety, and may add one or two easier warm-up questions.`] : []),
+    ...(low ? [`- A file of low weight is only a light touch.`] : []),
+    `- An example the group pasted, when the request has one, weighs as a file of regular weight.`,
+    ...(o.examples.length
+      ? [
+          `The request begins with real questions from these files, each tagged with its file's kind and weight. Never copy their content, and never test a fact from them that is not on the slides of the lecture below.`,
+        ]
+      : []),
+    `In these files, weighted: ${o.optionCount} options per question, about ${o.casePercent}% clinical cases, stems of about ${o.stemWords} words. Use ${o.optionCount} options unless the request says otherwise.`,
+  ].join("\n");
+}
 
 /** Past exams of the lecture's course, as a style reference (item 8): the
  *  system block, with the counts only (review m7: the examples' text, written
  *  by whoever uploaded the exam, travels in the user turn). The sentence
  *  about the examples is left out when the course has none with a key, so
  *  the block never promises examples the request does not carry. */
-export function styleBlock(o: Pick<StyleInput, "course" | "optionCount" | "casePercent" | "stemWords"> & { examples?: StyleInput["examples"] }): string {
+export function styleBlock(
+  o: Pick<StyleInput, "course" | "optionCount" | "casePercent" | "stemWords"> & { examples?: StyleInput["examples"]; sources?: StyleInput["sources"] },
+): string {
+  if (o.sources?.length) return sourcesBlock({ ...o, examples: o.examples ?? [], sources: o.sources });
   return [
     `PAST EXAMS OF THIS COURSE ("${o.course}"): FOR STYLE ONLY`,
     ...(o.examples?.length
@@ -408,11 +454,14 @@ export const STYLE_EXAMPLE_MAX = 1200;
  *  STYLE_EXAMPLE_MAX characters. */
 export function styleExamples(examples: StyleInput["examples"]): string {
   const letters = ["א", "ב", "ג", "ד", "ה", "ו"];
+  const tagged = examples.some((e) => e.tag);
   const items = examples.map((e) => {
-    const text = `${e.vignette ? e.vignette + "\n" : ""}${e.question}\n${e.options.map((t, k) => `${letters[k]}. ${t}`).join("\n")}`;
+    const text = `${e.tag ? `[${e.tag}] ` : ""}${e.vignette ? e.vignette + "\n" : ""}${e.question}\n${e.options.map((t, k) => `${letters[k]}. ${t}`).join("\n")}`;
     return text.length > STYLE_EXAMPLE_MAX ? text.slice(0, STYLE_EXAMPLE_MAX - 1) + "…" : text;
   });
-  return `Real questions from this course's past exams, for style only, as a JSON array of strings:\n${JSON.stringify(items)}`;
+  return tagged
+    ? `Real questions from the files the group chose, for style only, as a JSON array of strings; each begins with its file's kind and weight in brackets:\n${JSON.stringify(items)}`
+    : `Real questions from this course's past exams, for style only, as a JSON array of strings:\n${JSON.stringify(items)}`;
 }
 
 /** One current correction of the part: a paragraph's text before and after,

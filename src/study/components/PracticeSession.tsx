@@ -1073,6 +1073,8 @@ export default function PracticeSession({ route, ctx }: ScreenProps<"practice">)
             ) : null}
             {origin && origin !== qq.id ? <span className="a-chip busy pq-again">בניסוח אחר</span> : null}
             {whyChip}
+            {/* Files with weights: a topic the course's files ask about (no shared module: the words inline). */}
+            {smartPick?.hot ? <span className="a-chip pq-why pq-hot">{smartPick.hot === "exam" ? "נושא ממבחן" : "נושא מקובץ תרגול"}</span> : null}
             {labelChip}
             {partText ? <span className="a-chip pq-step">{partText}</span> : null}
             {sourceChip}

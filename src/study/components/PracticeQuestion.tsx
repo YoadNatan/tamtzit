@@ -54,6 +54,8 @@ export type PracticeQuestionProps = {
   bet?: Bet | null;
   /** After the answer: the choice (null: "לא יודעים"; a list for a set question) and the feedback, in shown order. */
   chosen?: number | number[] | null;
+  /** chosen null was "לא יודעים" (a ready set's sheet): the verdict says so, not "בלי תשובה". */
+  dontKnow?: boolean;
   feedback: Feedback | null;
   /** The bet the answer was sent with (the verdict says it). */
   answeredBet?: Bet | null;
@@ -99,8 +101,14 @@ function slidesText(slides: readonly number[]): string {
 
 /** The verdict's chip: "נכון · ׳על בטוח׳", "טעות · ׳נראה לי׳", "בלי תשובה";
  *  a set question's wrong answer also says how much was right ("✗ טעות · 3 מתוך 4"). */
-export function verdictOf(chosen: number | number[] | null | undefined, fb: Feedback, bet?: Bet | null): { text: string; tone: "ok" | "bad" | "plain" } {
-  if (chosen === null || chosen === undefined) return { text: "בלי תשובה", tone: "plain" };
+export function verdictOf(
+  chosen: number | number[] | null | undefined,
+  fb: Feedback,
+  bet?: Bet | null,
+  /** The answer was "לא יודעים" (a ready set's sheet says it as its own state). */
+  dontKnow?: boolean,
+): { text: string; tone: "ok" | "bad" | "warn" | "plain" } {
+  if (chosen === null || chosen === undefined) return dontKnow ? { text: "לא יודעים", tone: "warn" } : { text: "בלי תשובה", tone: "plain" };
   const right = fb.correct ?? chosen === fb.answer;
   const b = betLabel(bet);
   const part = Array.isArray(chosen) && !right && fb.total ? ` · ${fb.right ?? 0} מתוך ${fb.total}` : "";
@@ -326,7 +334,7 @@ export default function PracticeQuestion(p: PracticeQuestionProps) {
   }
 
   const chosen = p.chosen;
-  const v = verdictOf(chosen, fb, p.answeredBet);
+  const v = verdictOf(chosen, fb, p.answeredBet, p.dontKnow);
   const talk =
     p.onTalk && v.tone !== "ok" ? (
       <div className="a-row pq-talk">
