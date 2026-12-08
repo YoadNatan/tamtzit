@@ -524,11 +524,47 @@ words, and every count goes through ״שאלה אחת״ for one.
 ### New words: remember over time (`review.md`, slice 2)
 
 The review rows' words live in `shared/study/review.ts` and `today.ts`,
-״אוטומציות״'s in `shared/study/autos.ts`, the reader's in its components.
+״אוטומציות״'s in `shared/study/autos.ts`, the reader's in its components
+(`ReaderParts.tsx`, `ReviewEnd.tsx`, `AutosScreen.tsx`), the nudge in
+`shared/study/tips.ts`, help's and the guide's in `helpCopy.ts` and
+`guide.ts`. Days follow ״מחר״ / ״בעוד יומיים״ / ״בעוד {d} ימים״ and the chip
+״קראת אתמול״ / ״קראת לפני יומיים״ (below, "Kept, on purpose").
 
 | Concept | Now |
 |---|---|
+| Today's review row | חזרה על ״{lecture}״ (while the title loads: חזרה על הרצאה) |
+| The review row's chip, by the day the lecture was read | קראת אתמול; קראת לפני יומיים; קראת לפני {d} ימים |
+| The review's end, the step done | החזרה הבאה על ההרצאה בעוד {gap} ימים. (gap: 3, 7, 14 or 30) |
+| The review's end, answers left | השאלות שנשארו יחזרו מחר ב״החזרה של היום״. |
+| The review's end, the fifth step done | סיימת את כל החזרות על ההרצאה. |
+| The review end's link that stops a lecture | לא לחזור על ההרצאה הזו |
+| The stop's toast | ההרצאה לא תחזור ב״החזרה של היום״. אפשר להחזיר אותה ב״אוטומציות״. (with ״ביטול״) |
+| The review end's button | להמשיך (back to ״היום״, where the next row waits) |
+| After reading, when the lecture comes back | מחר ההרצאה תופיע שוב ב״החזרה של היום״. (or בעוד יומיים…, בעוד {d} ימים…) |
+| The lecture header's button and its sheet | תצוגה (it replaces ״א-״ ״א+״ in the header) |
+| The sheet's sections | גודל הטקסט; קריאה; להציג (with recordings) |
+| The text size buttons, for screen readers | טקסט קטן יותר; טקסט גדול יותר (on ״א-״ and ״א+״) |
+| The ways to read | קריאה רגילה; רק כותרות וטבלאות; חזרה מהזיכרון |
+| What to show, with recordings | הערות מההקלטה (the same setting as ״שלי״'s) |
+| Recall turned on, a toast | הפסקאות מוסתרות. מנסים להיזכר, ולוחצים כדי לפתוח. |
+| Recall, at the end of each part | לפתוח הכול |
+| A hidden block in recall | its first 3 words and ״…״ (a sign, not words) |
+| The recall nudge under a read lecture's title (N2) | לחזור על ההרצאה מהזיכרון ‹ |
+| ״שלי״'s row, and the screen's heading | אוטומציות (the row's line: מה קורה בלי לחיצה, ומה כבוי) |
 | Back to ״אוטומציות״ | → לאוטומציות |
+| ״אוטומציות״'s intro | כאן כל מה שקורה בלי לחיצה. מה שעולה כסף כבוי עד שמפעילים אותו, ויש לו תקרה חודשית משלו. |
+| ״אוטומציות״'s sections | אישי (slice 2b adds ״לכל הקבוצה״ and ״מה קרה לאחרונה״) |
+| The review row in ״אוטומציות״ | חזרה על הרצאות · הרצאות שקראת חוזרות ב״החזרה של היום״ אחרי יום, 3, 7, 14 ו-30 ימים. · בחינם · עד 2 ביום, 4 או 8 שאלות בכל פעם. |
+| The lectures a member stopped | הרצאות שלא חוזרים עליהן, each with ״להחזיר״ |
+| The tips row | טיפים לתרגול · טיפ או תזכורת קצרה, כשזה מתאים. · בחינם · אחד ביום לכל היותר. · נשמר במכשיר הזה. |
+| The key facts row (the app's setting, no switch) | עובדות מרכזיות מכל סיכום · מסמנים את העובדות המרכזיות בכל סיכום חדש, פעם אחת לכל הקבוצה. · בערך רבע דולר להרצאה · ממשיכים עד התקרה החודשית, יחד עם הסיכום. · ״פועל״ or ״כבוי״ · את זה מפעילים ומכבים בהגדרות של האפליקציה, לא כאן. |
+| Help's row | חזרה על הרצאות (its text in `helpCopy.ts`) |
+| The lecture's mini-guide, with the flag | ב״תוכן״ עוברים לחלק אחר, וב״תצוגה״ משנים את גודל הטקסט ואת אופן הקריאה, רק אצלך. |
+| How-to ״להגדיל את הטקסט״, with the flag | בהרצאה ״תצוגה״ ← ״א+״, או ״שלי״ ← ״גודל הטקסט״. רק במכשיר הזה. |
+| How-to ״לנסות להיזכר בלי לקרוא״ | בהרצאה ״תצוגה״ ← ״חזרה מהזיכרון״. הפסקאות מוסתרות, ולוחצים כדי לפתוח. |
+
+The key facts row's verbs are impersonal (״מסמנים״, ״ממשיכים״): ״מסמן״ and
+״ממשיך״ with no subject made the app a masculine subject.
 
 ### New words: uploaded sheets (`sheets.md`, release A0)
 
@@ -732,6 +768,10 @@ never "מעבדה", no model's name in a refusal, one name a kind);
   ״בעוד 1 ימים״ is not Hebrew.
 - **״מאתמול״, ״מלפני יומיים״**, then ״מלפני {d} ימים״ (a set to solve again):
   each says the real day.
+- **״קראת אתמול״, ״קראת לפני יומיים״**, then ״קראת לפני {d} ימים״ (a review
+  row's chip, slice 2): the same rule, not ״קראת לפני 2 ימים״. ״קראת״ is the
+  second person's past, as the shipped ״טעית לפני 3 ימים״, and reads the same
+  for everyone.
 - **״קראת את ״…״, וענית רק על {n} שאלות ממנה.״** (1 to 4 answers since
   reading): ״ועוד לא ענית״ would be false.
 - **״יצירת שאלות כבויה כרגע. אפשר לתרגל שאלות שכבר יש, בחינם.״** (the switch):

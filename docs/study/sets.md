@@ -62,6 +62,24 @@ design's static share of it is capped at **2,000 B**: bundle owner `QS` in
 check fails when its share passes 2,000 B. The tool also turns on
 `VITE_STUDY_MAKE` and `VITE_STUDY_SETS` with every other flag.
 
+**7 Dec 2026, slice 2: this design's "6 kB" move is done** (WP1, before
+slice 2's code; [`review.md`](review.md), "The bundle"). Rollup keeps a
+module whole in the chunk of its first static importer, so code only lazy
+screens use sat in the entry while the entry imported anything else from its
+module. `src/study/lib/cards.ts` was split: the decks, pages, card states and
+writes went to the new `lib/cardsData.ts` (types, `client`, `fail` and the
+settings and counts the entry needs stayed), and `features/cards.tsx`'s two
+rows, `CardsHubCard` and `ReviewHomeSetting`, went to the new
+`components/CardsHome.tsx`; `shared/study/day.ts` left the entry with them.
+The entry chunk went from **407,126 to 399,472 B** with every flag on and
+from 406,216 to 398,562 B with every flag off (**−7,654 B** both ways; C's
+share 15,699 → 5,263 B), so the plan cards (the optional third step) stayed
+where they are. Nothing on the first screen loads later: every importer of
+the moved code was already a lazy screen, or a module only lazy screens
+import, and the e2e of cards, Today, the shell, devices, practice and the
+plan passed unchanged. With slice 2 built the entry is 404,631 B (every flag
+on, 5,369 B left) and 403,699 B (every flag off).
+
 Measured on 26 Nov 2026 after the reviews' fixes: the entry chunk is
 **403,227 B** with every flag on (6,773 B left) and 402,442 B with every
 flag off. **The whole design's growth of the entry chunk is 2,829 B**

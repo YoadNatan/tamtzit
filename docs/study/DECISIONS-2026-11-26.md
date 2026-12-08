@@ -1138,7 +1138,11 @@ Every "must" and "should" is fixed; the nits too but one. Details:
   12 in order). Section O's version stays 3.
 - **A test that fails at night:** study.sql's M11 (and SR4-2) fail between
   00:00 and 04:00 Israel time on any commit (the study day starts at 04:00);
-  every SQL run of these checks was after 04:00.
+  every SQL run of these checks was after 04:00. *Corrected in slice 2 (8 Dec
+  2026, [`review.md`](review.md), "The gate to slice 3"): they failed only
+  between 03:50 and 04:00, with T1c and T5b, because their fixtures put
+  "yesterday" at now minus a day; the fixtures were fixed, and the checks
+  pass at any hour.*
 - **The final run** (logs in the workflow's `sheets-build/final/`): unit,
   contract, build, bundle (entry chunk 406,087 B of 410,000 with every flag
   on, O's share 1,167 B of 1,500), sql-parts, the SQL (fresh, parts, upgrades
@@ -1151,7 +1155,9 @@ Every "must" and "should" is fixed; the nits too but one. Details:
   review's actions at 320 px, the part chip on a lecture's case in steps,
   and two harness counts (similar-concurrency's SC1, qtypes' step 9).
   `plan.cjs` fails its "הוזז מאתמול" step in the early morning on `4b9b832`
-  too (checked): not this package's, left as it is.
+  too (checked): not this package's, left as it is. *Fixed in slice 2 (8 Dec
+  2026, [`review.md`](review.md)): the cause was the app, not the clock: a
+  day the plan saved ahead never took the blocks that moved to it.*
 
 
 ## Models and the comparison (design-models, revision 2; Yoad's answers of 27 November 2026)
