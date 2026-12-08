@@ -232,8 +232,12 @@ is on there (no row: on), and step 4 checks the solver's route.
 1. **Merge** into `main` (Vercel deploys Production). It went out with
    the titles, the set screen and names together (branch `rel/all`); names
    took the passkeys out, so none of their code ships.
-2. **Supabase → SQL Editor: run `supabase/parts/5.sql`** whole (safe to
-   run again).
+2. **Supabase → SQL Editor: run `supabase/parts/5.sql`, then every part
+   after it, in order, through `15.sql`** (each whole; all safe to run
+   again). Not part 5 alone: it also holds section M, whose
+   `study_private.meeting__hot_spot` part 6 (section U) defines again as the
+   pulse's hook in the meeting's agenda, and part 5 alone puts M's empty
+   one back (the README's rule: every run goes on through the last part).
 3. **Check** (read only):
    ```sql
    select study_schema()->'P';  -- 3

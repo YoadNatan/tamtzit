@@ -552,6 +552,7 @@ The set screens' own lines (slice B):
 | Where | Now |
 |---|---|
 | Back to the group's sets | → סטים של הקבוצה |
+| Back to one set (from its round and its mistakes' round) | → לסט |
 | A set's own score | שלי: 7/10 · רק לך |
 
 ### New words: practice first (`practice-first.md`, slice 1)

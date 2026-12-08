@@ -101,7 +101,7 @@ memory at all. "למחוק הכול" hides every item and resets the prefs.
 
 ## The op: `chat` in `/api/study/ai`
 
-No new Vercel function (Hobby's 12; six used). `server/study/chat.ts`,
+No new Vercel function (Hobby's 12; seven used in the combined release: ai, code, health, names, outline, section, work). `server/study/chat.ts`,
 behind `assertSchema(sb, "chat")` (`{ K: 2, DR: 1 }`). The body:
 
 ```
@@ -359,7 +359,7 @@ first-person rule.
   tables owner-only, the member functions, op `chat` streamed line by line
   as the server writes it, from synthetic material only; levers on
   `db.doctor`: the switch, the monthly line, the day's count, a refusal, the
-  pace). Flag set `dr` is `pk` with `VITE_STUDY_DOCTOR` (section DR 1).
+  pace). Flag set `dr` is `nm` with `VITE_STUDY_DOCTOR` (section DR 1).
   Steps: 1 the button (on the lecture, over the tab bar, never on it);
   2 הסבר streamed (the chip, the body's keys, the slide tags opening the
   slide over the chat, follow-ups, the day's line); 3 העמקה, the "לא

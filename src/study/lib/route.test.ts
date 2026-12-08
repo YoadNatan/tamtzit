@@ -1044,6 +1044,11 @@ test("VITE_STUDY_SETS: practice sets' shelf, set page and set sessions, on make,
   const today = { ...base, VITE_STUDY_TODAY: "1" };
   assert.deepEqual(tabLinks(flagsFrom({ ...today, VITE_STUDY_SETS: "1" })), tabLinks(flagsFrom(today)));
   assert.equal(BACK_LABEL.sets, "→ סטים של הקבוצה");
+  // One set's page has its own words: a round of the set and its km. round go back
+  // to it ("→ לסט"); the shelf, where a card's "לפתור" also starts a round, stays the group's sets.
+  assert.equal(BACK_LABEL.set, "→ לסט");
+  assert.equal(screenKey({ v: "sets", k: ID }), "set");
+  assert.equal(screenKey({ v: "sets" }), "sets");
 });
 
 test("VITE_STUDY_SHEETS: uploaded sheets (release A0) on past exams, with section O 1; new=sheet and its lecture", () => {

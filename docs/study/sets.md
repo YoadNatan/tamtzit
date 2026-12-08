@@ -595,7 +595,10 @@ in [`practice-2-api.md`](practice-2-api.md) ("A practice set"):
   key, an id). Without the flag `allowed()` sends all three to the practice
   hub (or the lecture's practice) with the usual line. No tab of its own
   (OD1): the shelf belongs where the hub does ("היום" with Today), a set's
-  page has a back arrow ("→ סטים של הקבוצה").
+  page has a back arrow ("→ סטים של הקבוצה"). A round of the set, and its
+  `km.` round, say "→ לסט": Back goes to the set's page (`screenKey` keeps
+  `?v=sets&k=` apart as "set"); a round started from a card on the shelf
+  still says "→ סטים של הקבוצה".
 - **`practiceSession.ts`**: the scope `{ kind: "set", set }`, recorded as a
   lecture's answers; its queue is the set's questions in the set's order,
   every one whatever `n` (no tiers); the session keeps its `attempt`; and

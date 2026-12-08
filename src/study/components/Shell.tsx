@@ -160,7 +160,7 @@ export function TabBar({ active, go }: { active: Tab; go: Go }) {
 export function backTarget(fallback: Route, label?: string): { label: string; inApp: boolean } {
   const state = (typeof history !== "undefined" ? history.state : null) as { study?: boolean; from?: string } | null;
   const inApp = state?.study === true;
-  const parentKey = fallback.v === "lecture" ? "lecture" : fallback.v;
+  const parentKey = fallback.v === "lecture" ? "lecture" : fallback.v === "sets" && fallback.k ? "set" : fallback.v;
   const key = inApp ? (state?.from ?? "library") : parentKey;
   return { label: label ?? BACK_LABEL[key] ?? (key === "lecture" ? "→ להרצאה" : inApp ? "→ חזרה" : "→ לספרייה"), inApp };
 }

@@ -693,7 +693,9 @@ export function afterReading(l: string, f: Flags): Route | null {
 /** The screen key an in-app push records as history.state.from (Back's words):
  *  the route's screen, and the library for its ask bar. */
 export function screenKey(r: Route): string {
-  return r.v === "ask" && !r.l ? "library" : r.v;
+  // One set's page is "set", apart from the shelf "sets": its round and its km.
+  // round go back to the set, so Back says "→ לסט" there.
+  return r.v === "ask" && !r.l ? "library" : r.v === "sets" && r.k ? "set" : r.v;
 }
 
 /** A back arrow's words, by the screen it returns to (§5.1; "→ יחד" and "→ שלי"
@@ -716,6 +718,7 @@ export const BACK_LABEL: Record<string, string> = {
   me: "→ שלי",
   notify: "→ להתראות",
   sets: "→ סטים של הקבוצה",
+  set: "→ לסט",
   models: "→ להשוואות",
   autos: "→ לאוטומציות",
 };
