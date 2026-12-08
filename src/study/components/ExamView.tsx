@@ -185,17 +185,8 @@ export default function ExamView({ route, ctx }: ScreenProps<"exams">) {
     };
   }, [reading, examId, load]);
 
-  const back = <BackLink go={ctx.go} fallback={courseId ? { v: "course", c: courseId, seg: "exams" } : { v: "library" }} />;
-  if (error && !status)
-    return (
-      <main className="exam-review">
-        <Head back={back} title={sheet ? "דף תרגילים" : "מבחן קודם"} />
-        <p className="a-error" role="alert">
-          {error}
-        </p>
-      </main>
-    );
   // A held sheet (D23): while the month's line is spent, "להמשיך" would be refused: it waits, disabled, with the day it can.
+  // Its hooks run before any early return (a missing exam's error below), so every render calls the same hooks.
   const pausedNow = Boolean(flags.sheetForms && status?.status === "reading" && status?.error === "budget");
   const [fits, setFits] = useState<boolean | null>(null);
   useEffect(() => {
@@ -208,6 +199,17 @@ export default function ExamView({ route, ctx }: ScreenProps<"exams">) {
       alive = false;
     };
   }, [pausedNow, examId]);
+
+  const back = <BackLink go={ctx.go} fallback={courseId ? { v: "course", c: courseId, seg: "exams" } : { v: "library" }} />;
+  if (error && !status)
+    return (
+      <main className="exam-review">
+        <Head back={back} title={sheet ? "דף תרגילים" : "מבחן קודם"} />
+        <p className="a-error" role="alert">
+          {error}
+        </p>
+      </main>
+    );
   if (!status) return <Loading />;
 
   const retryAll = async (pages: number[] | null) => {
