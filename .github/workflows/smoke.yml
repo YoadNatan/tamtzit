@@ -4,7 +4,8 @@ name: Deploy smoke test
 # cannot reach vercel.app from its sandbox, so the check lives here and the
 # answer shows up in the Actions log. The site is the repository variable
 # SITE_URL when set (Settings → Secrets and variables → Actions → Variables),
-# else https://tamtzit.vercel.app.
+# else https://tamtzit-app.vercel.app (the production site; tamtzit.vercel.app
+# is not ours).
 
 on:
   push:
@@ -12,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       base_url:
-        description: "Site to check (blank: SITE_URL or https://tamtzit.vercel.app)"
+        description: "Site to check (blank: SITE_URL or https://tamtzit-app.vercel.app)"
         required: false
         default: ""
 
@@ -31,7 +32,7 @@ jobs:
         # 295); anything else is a warning, because writing still works from
         # the phones without it.
         env:
-          BASE: ${{ github.event.inputs.base_url || vars.SITE_URL || 'https://tamtzit.vercel.app' }}
+          BASE: ${{ github.event.inputs.base_url || vars.SITE_URL || 'https://tamtzit-app.vercel.app' }}
         run: |
           set -u
           want="${{ github.sha }}"
