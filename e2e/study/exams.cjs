@@ -152,6 +152,14 @@ const ID0 = "e0e00000-0000-4000-8000-000000000999";
       steps.files = { pdf: fs.statSync(files.pdf).size, keyPdf: fs.statSync(files.keyPdf).size, photos: files.photos.length };
       const CID = course.id;
 
+      /* ── 0. a link to an exam that does not exist: its error line, no crash (React #300 before the fix) ── */
+      const problemsBefore = mock.problems.length;
+      await go("/?v=exams&e=00000000-0000-0000-0000-000000000000");
+      const missing = page.locator("main.exam-review [role=alert]");
+      await missing.waitFor({ timeout: 15000 });
+      await page.waitForTimeout(400);
+      expect(norm(await missing.innerText()).length > 0 && mock.problems.length === problemsBefore, "a missing exam's link shows its error line, and nothing crashes");
+
       /* ── 1. the course page: the exams' segment ── */
       await go(`/?v=course&c=${CID}&seg=exams`);
       await page.getByText(sheets ? "עוד אין כאן מבחנים או דפי תרגילים." : "עוד אין מבחנים קודמים בקורס.").waitFor({ timeout: 15000 });
