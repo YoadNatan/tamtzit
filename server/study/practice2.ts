@@ -41,6 +41,7 @@ import type { Op } from "./ops/types.js";
 import { claimedParts, claimPoints, failParts, pieceEstimate, pointPieces, POINTS_READ_REF, readPoints } from "./points.js";
 import {
   AUTO_REWRITE_LIMIT,
+  autoKeep,
   DRAFT_GONE,
   type DraftMode,
   knownDrafts,
@@ -1198,6 +1199,7 @@ async function rewordDraft(o: {
     // A label item is keyed by the picture's geometry: saved "ok", never solved.
     if (solverFree(item)) {
       o.write(JSON.stringify({ t: "check", id, state: "ok" } satisfies WriteLine) + "\n");
+      await autoKeep(o.sb, keyed, [id], o.write);
       return { v: null, state: "ok" };
     }
     let v: Verdict | null = null;
@@ -1227,6 +1229,8 @@ async function rewordDraft(o: {
     const state = error || typeof data !== "string" ? (v ? (v.ok ? "ok" : "failed") : "unchecked") : data;
     if (!error) await saveNote(o.sb, keyed, id, v, state);
     o.write(JSON.stringify({ t: "check", id, state: state as "ok" | "failed" | "unchecked" } satisfies WriteLine) + "\n");
+    // A set's version the database judged "ok" goes to section L's auto-keep, as a batch's draft does.
+    if (!error && state === "ok") await autoKeep(o.sb, keyed, [id], o.write);
     return { v, state };
   };
 

@@ -110,7 +110,9 @@ redeploy: `qsets` off (below) empties the shelf, and making a set is refused.
   Claude its one row; the $0.04 becomes the measured rate.
 - **The month's spend by kind**, before changing the $12 line: in
   `sets.md` ("The owner's snippets").
-- **Auto-keep** stays off until two weeks of measurement (OD15).
+- **Auto-keep** stays off until two weeks of measurement (OD15). Changed by
+  Yoad on 8 Dec 2026: it is turned on when package A (WP16) ships, after the
+  solver's model is checked ([`smart.md`](smart.md), "Release").
 
 ## Rolling back (switches, seconds, no redeploy)
 

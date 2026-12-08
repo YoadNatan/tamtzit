@@ -470,6 +470,47 @@ export async function saveNote(sb: SupabaseClient, keyed: (a: Record<string, unk
   } else console.error(`study_draft_check_note ${id}: ${error.message}`);
 }
 
+/** Section L's auto-keep (WP16; OD15: nothing until Yoad turns the switch
+ *  qsets_auto_keep on): called as soon as a draft's "ok" is stored, the SQL
+ *  keeps a set's draft the check passed, so the set fills while it is
+ *  written; a staged case once its last step passed (every step then).
+ *  Nothing for a draft of no set, one leased or decided meanwhile, or past
+ *  150 questions: the function's own rules. A "kept" line for each draft
+ *  kept, and their ids back. It never fails the batch: a database without
+ *  the function (part 10 not run) is said once in the log and asked again
+ *  10 minutes later; any other error is logged and the draft waits for a
+ *  member's keep, as it would with the switch off. */
+let autoKeepMissingAt = 0;
+export async function autoKeep(
+  sb: SupabaseClient,
+  keyed: (a: Record<string, unknown>) => Record<string, unknown>,
+  ids: readonly string[],
+  write: (line: string) => void,
+  now = Date.now(),
+): Promise<string[]> {
+  if (!ids.length || now - autoKeepMissingAt < 10 * 60_000) return [];
+  try {
+    const { data, error } = await sb.rpc("study_qset_autokeep", keyed({ p_drafts: [...ids] }));
+    if (error) {
+      if (/study_qset_autokeep|PGRST202|schema cache/.test(`${error.message} ${(error as { code?: string }).code ?? ""}`)) {
+        autoKeepMissingAt = now;
+        console.warn("study_qset_autokeep is missing: a set's drafts wait for a member's keep until section L runs (part 10)");
+      } else console.error(`study_qset_autokeep ${ids.join(",")}: ${error.message}`);
+      return [];
+    }
+    const kept: string[] = [];
+    for (const r of Array.isArray(data) ? (data as Array<{ draft_id?: unknown; question_id?: unknown } | null>) : []) {
+      if (typeof r?.draft_id !== "string" || typeof r.question_id !== "string") continue;
+      write(JSON.stringify({ t: "kept", id: r.draft_id, question_id: r.question_id } satisfies WriteLine) + "\n");
+      kept.push(r.draft_id);
+    }
+    return kept;
+  } catch (e) {
+    console.error(`study_qset_autokeep ${ids.join(",")}: ${errorText(e)}`);
+    return [];
+  }
+}
+
 /** The writer's checks' context for a part: the labelled pictures, the slides' text, whether the lecture is a PDF. */
 export function typesCtx(lecture: Pick<Lecture, "slides" | "source_kind">, part: Pick<PartText, "labelled"> | undefined): Pick<Ctx, "labelled" | "slideText" | "pdf" | "crops"> {
   const crops = new Map<string, Box>();
@@ -746,7 +787,9 @@ export async function writeBatch(o: {
 
   /** Stores the solver's verdict on a draft ("check" line): the state the
    *  database judged. "gone": a member removed the draft while it was being
-   *  checked (no line, never rewritten). */
+   *  checked (no line, never rewritten). A set's draft the database judged
+   *  "ok" is then offered to section L's auto-keep ("kept" line when it
+   *  went into the bank); a staged case goes once its last step is "ok". */
   const checkDraft = async (id: string, v: Verdict | null, item?: Pick<SaveItem, "form">): Promise<"ok" | "failed" | "unchecked" | "gone"> => {
     const call = checkCall(id, item ?? { form: "one" }, v);
     const { data, error: e } = await o.sb.rpc(call.fn, keyed(call.args));
@@ -755,6 +798,7 @@ export async function writeBatch(o: {
     if (e) console.error(`${call.fn} ${id}: ${e.message}`);
     else await saveNote(o.sb, keyed, id, v, state);
     o.write(JSON.stringify({ t: "check", id, state } satisfies WriteLine) + "\n");
+    if (!e && state === "ok" && d) await autoKeep(o.sb, keyed, [id], o.write);
     return state;
   };
 
@@ -1030,6 +1074,8 @@ export async function writeBatch(o: {
                   const k = styles.indexOf(f.item.style);
                   if (k >= 0) styles.splice(k, 1);
                 }
+                // A label draft is saved "ok" (the slide's geometry keys it, no solver): a set's goes to auto-keep now.
+                if (solverFree(f.item) && !f.more?.length) await autoKeep(o.sb, keyed, [id], o.write);
               } else rejected += 1;
             });
           }

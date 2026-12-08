@@ -4,6 +4,7 @@ import { matches } from "../lib/guide";
 import { helpRows, providersLine } from "../lib/helpCopy";
 import { isolateLatin } from "../lib/rich";
 import { useCodesOn } from "../features/account";
+import { usePasskeys } from "../features/passkey";
 import { writingHelp } from "../features/writing";
 import type { Ctx } from "../features/types";
 import { Head } from "./Shell";
@@ -54,7 +55,8 @@ type HelpProps = {
 export default function Help({ back, footer, howto }: HelpProps) {
   const [query, setQuery] = useState("");
   const codes = useCodesOn();
-  const rows = helpRows(flags, { ...writingHelp(), codes });
+  const pk = usePasskeys();
+  const rows = helpRows(flags, { ...writingHelp(), codes, passkey: pk?.save ? pk.label : "" });
   const shown = howto && query.trim() ? rows.filter((r) => matches(query, `${r.title} ${r.text}`)) : rows;
   return (
     <main className="help">

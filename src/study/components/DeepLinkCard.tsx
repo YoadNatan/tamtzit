@@ -9,8 +9,9 @@ import "../styles/sheets.css";
  * cannot open the home-screen app from Safari: two lines say how to get to
  * the upload there), or signing in here with the personal code, after which
  * the address's upload opens (StudyApp's restore keeps ?v=exams&e=). Never
- * an empty list. */
-export default function DeepLinkCard({ onCode }: { onCode?: () => void }) {
+ * an empty list. With passkeys (`passkey`: how this device signs in with
+ * one), the join screen's first button is the way in here, and the card says so. */
+export default function DeepLinkCard({ onCode, passkey = "" }: { onCode?: () => void; passkey?: string }) {
   const [how, setHow] = useState(false);
   return (
     <div className="a-callout join-deep" role="note">
@@ -29,7 +30,11 @@ export default function DeepLinkCard({ onCode }: { onCode?: () => void }) {
           להמשיך כאן: כניסה עם הקוד האישי
         </button>
       ) : null}
-      <span className="a-small a-muted">אין קוד אישי? הקישור הוא לחברי הקבוצה.</span>
+      {passkey ? (
+        <span className="a-small a-muted">להמשיך כאן: ״כבר בקבוצה? כניסה עם {passkey}״, והקישור נפתח אחרי הכניסה.</span>
+      ) : (
+        <span className="a-small a-muted">אין קוד אישי? הקישור הוא לחברי הקבוצה.</span>
+      )}
     </div>
   );
 }

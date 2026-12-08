@@ -1,0 +1,51 @@
+/* ═════════════ passkeys, "כניסה עם Face ID" (docs/study/passkey.md) ═════════════
+   Loaded with components/PasskeyParts.tsx only. */
+
+/* The join screen's and the home-screen app's way back, first on the card. */
+.pk-join {
+  display: grid;
+  gap: var(--sp-4);
+}
+/* First on the join card: apart from the name and the tiles below it. */
+.join-card > .pk-join {
+  margin-bottom: var(--sp-6);
+}
+.pk-join.compact {
+  justify-items: start;
+}
+.pk-join-btn {
+  white-space: normal;
+}
+.pk-miss {
+  margin: 0;
+  color: var(--muted, inherit);
+}
+
+/* The prompt (on "היום" or the library) and the light sheet after joining. */
+.pk-prompt {
+  display: grid;
+  gap: var(--sp-4);
+}
+.pk-body {
+  gap: var(--sp-6);
+}
+.pk-done {
+  margin: 0;
+}
+
+/* "שלי". */
+.pk-on {
+  font-weight: 700;
+}
+.pk-actions {
+  flex-wrap: wrap;
+}
+.pk-actions > .a-btn {
+  flex: 1 1 auto;
+}
+
+/* One thing at a time on the home: while the prompt is up (the iPhone's
+   steps to the home screen start from it anyway), the install card waits. */
+main:has(.pk-prompt) .inst-card {
+  display: none;
+}

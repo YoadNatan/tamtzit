@@ -234,6 +234,16 @@ export async function redeemPersonalCode(code: string): Promise<{ userId: string
     if (res.status === 503 || body.error === "codes off") throw new Error("codes off");
     throw new Error("sign-in failed");
   }
+  return adoptSession(c, body);
+}
+
+/** Takes the session a sign-in on the server made (the personal code's,
+ *  or a passkey's: lib/passkey.ts) for this device: another member's
+ *  session here is signed out first (their entries leave with them). */
+export async function adoptSession(
+  c: SupabaseClient,
+  body: { access_token?: string; refresh_token?: string; user_id?: string },
+): Promise<{ userId: string; same: boolean }> {
   if (!body.access_token || !body.refresh_token || !body.user_id) throw new Error("sign-in failed");
   const before = (await c.auth.getSession()).data.session;
   const same = before?.user.id === body.user_id;
@@ -298,6 +308,9 @@ const PERSONAL: Array<[prefix: string, store: "local" | "session"]> = [
   // The personal code made on this device, and "אחר כך" on its prompt (docs/study/personal-code.md).
   ["study-code:", "local"],
   ["study-code-later:", "local"],
+  // A passkey saved on this device, and "אחר כך" on its prompt (docs/study/passkey.md).
+  ["study-passkey-saved:", "local"],
+  ["study-passkey-later:", "local"],
 ];
 
 /** Deletes every personal entry that is not `userId`'s (all of them for null),
@@ -1176,6 +1189,8 @@ export type Health = {
   features?: Record<string, boolean> | null;
   /** The personal code works end to end (section I, the server key, the switch, Auth's email sign-in). */
   codes?: boolean;
+  /** Passkeys work end to end (section I at 2, the server key, the switch "passkeys", Auth's email sign-in). */
+  passkeys?: boolean;
   /** Pushes can go out (section R, the VAPID keys, the server key, the database wired). */
   notify?: boolean;
   /** The VAPID public key whenever the keys are set; null when they are not (the service worker goes). */

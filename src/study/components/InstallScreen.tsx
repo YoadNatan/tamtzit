@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useCodesOn } from "../features/account";
 import { useInstall } from "../features/install";
+import { PasskeyInstallStep, usePasskeys } from "../features/passkey";
 import type { ScreenProps } from "../features/types";
 import { newPersonalCode, personalCodeStatus, type CodeStatus } from "../lib/api";
 import { failText } from "../lib/failText";
@@ -26,7 +27,11 @@ import "../styles/install.css";
  *    (the installed app keeps this sign-in: nothing to copy);
  *  - a computer: "התקנה" when the browser offers it, else one line;
  *  - the home-screen app itself: one line.
- * "הוספתי" is the member's word that it was added (iOS cannot tell). */
+ * "הוספתי" is the member's word that it was added (iOS cannot tell).
+ * With passkeys (VITE_STUDY_PASSKEYS, docs/study/passkey.md) where the
+ * iPhone can save one, its first step saves "כניסה עם Face ID" instead of
+ * copying the code, and the icon's way back is "כבר בקבוצה? כניסה עם Face
+ * ID". */
 
 /** A line that replaces the button just pressed ("הוספתי", "התקנה"): it takes
  *  the focus, so a screen reader does not fall back to the page's top. */
@@ -226,6 +231,7 @@ function Pointer({ at }: { at: "top" | "bottom" }) {
 
 function IosSteps({ env, userId, say }: { env: Extract<Env, { kind: "ios-safari" | "ios-browser" }>; userId: string; say: (t: string) => void }) {
   const codes = useCodesOn();
+  const pk = usePasskeys();
   const [said, setSaid] = useState(false);
   if (said) return <DoneLine>{INSTALL.saidDone}</DoneLine>;
   const safari26 = env.kind === "ios-safari" && (env.safari ?? 0) >= 26;
@@ -234,7 +240,7 @@ function IosSteps({ env, userId, say }: { env: Extract<Env, { kind: "ios-safari"
   const other = env.kind === "ios-browser";
   return (
     <>
-      <CodeStep userId={userId} say={say} />
+      {pk === null ? null : pk.save ? <PasskeyInstallStep userId={userId} say={say} /> : <CodeStep userId={userId} say={say} />}
       <Step title={INSTALL.shareTitle}>
         {env.kind === "ios-browser" ? (
           <p>{INSTALL.shareOther}</p>
@@ -266,7 +272,7 @@ function IosSteps({ env, userId, say }: { env: Extract<Env, { kind: "ios-safari"
       </Step>
       <Step title={INSTALL.addTitle}>
         {maySwitch ? <p>{INSTALL.addSwitch}</p> : null}
-        <p>{codes ? INSTALL.addLine : INSTALL.addLineOff}</p>
+        <p>{pk?.save ? INSTALL.addLinePasskey(pk.label) : codes ? INSTALL.addLine : INSTALL.addLineOff}</p>
         <Said onSaid={() => setSaid(true)} />
       </Step>
       {other ? null : <Pointer at={env.ipad ? "top" : "bottom"} />}
@@ -293,6 +299,7 @@ function InAppSteps({ env, userId, say }: { env: Extract<Env, { kind: "ios-inapp
 /** Android and computers: the browser's own "התקנה", or its menu. */
 function PromptSteps({ env, prompt }: { env: Env; prompt: boolean }) {
   const codes = useCodesOn();
+  const pk = usePasskeys();
   const [result, setResult] = useState<"" | "accepted" | "dismissed">("");
   const [said, setSaid] = useState(false);
   const desktop = env.kind === "desktop";
@@ -326,7 +333,11 @@ function PromptSteps({ env, prompt }: { env: Env; prompt: boolean }) {
           {INSTALL.dismissed}
         </p>
       ) : null}
-      {!desktop && codes ? <p className="a-small a-muted inst-safety">{INSTALL.androidSafety}</p> : null}
+      {!desktop && pk?.signIn ? (
+        <p className="a-small a-muted inst-safety">{INSTALL.androidSafetyPasskey(pk.label)}</p>
+      ) : !desktop && codes && pk !== null ? (
+        <p className="a-small a-muted inst-safety">{INSTALL.androidSafety}</p>
+      ) : null}
     </>
   );
 }

@@ -426,6 +426,29 @@ member's own code is "הקוד האישי", never "סיסמה", "חשבון" or 
 | The chip beside a name | יש קוד (was שמור) |
 | Help and the guide | the row הקוד האישי: כל מי שבקבוצה יכולים ליצור קוד אישי ב״שלי״. איתו נכנסים מכל טלפון או דפדפן, וגם מהאפליקציה שעל מסך הבית, עם אותו שם ואותה התקדמות, כולל התשובות והכרטיסיות. … ; the how-to להיכנס מטלפון אחר: בכניסה ← ״כניסה עם הקוד האישי״, או לוחצים על הקישור השמור. הקוד ב״שלי״. |
 
+### New words: כניסה עם Face ID (`passkey.md`)
+
+The thing is never named: no "passkey", "מפתח גישה", "סיסמה", "חשבון" or
+"התחברות" (the device's own sheet may say מפתח גישה; that is its word). It
+is always the way in, named by how the device unlocks: {m} is Face ID
+(iPhone, iPad), Touch ID (Mac), טביעת אצבע (Android) or נעילת המסך
+(anything else). People's lines are impersonal or plural, as the code's.
+The words live in `src/study/lib/passkeyPure.ts`; help's, the guide's and
+the install steps' in `helpCopy.ts`, `guide.ts` and `installCopy.ts`.
+
+| Concept | Words |
+|---|---|
+| The question (a light sheet after joining or opening a group; a card on היום, or above the library without Today) | לשמור כניסה עם {m}? · ככה חוזרים לקבוצה בלחיצה, גם מהאייקון במסך הבית או מטלפון חדש. בלי סיסמה ובלי קוד. · לשמור (busy: רגע…) · אחר כך (14 days); then הכניסה עם {m} נשמרה. and, in the sheet, להמשיך (its ✕ is סגירה); a device that holds one: הכניסה עם {m} כבר שמורה במכשיר הזה. |
+| The join screen, and the home-screen app (there the primary button) | above the form: כבר בקבוצה? כניסה עם {m} (busy: רגע…); none found, or the device's sheet closed: לא נמצאה כניסה שמורה? פותחים את תמצית במכשיר שבו היא נשמרה, או מבקשים עזרה ממי שפתחו את הקבוצה.; "name taken": השם הזה כבר בשימוש בקבוצה. זה השם שלך? נכנסים עם {m}. אחרת אפשר להוסיף אות או שם משפחה. with the button under it |
+| Signing in | on the fresh page, the toast חזרה לקבוצה בתור {name}. (as the code's); the member already here: הכניסה כבר פעילה במכשיר הזה. |
+| Its failures | המכשיר הזה לא תומך בכניסה עם {m}. · כניסה עם {m} לא זמינה כרגע. אפשר לנסות שוב מאוחר יותר. · כניסה עם {m} לא זמינה בכתובת הזו. · עבר יותר מדי זמן. אפשר לנסות שוב. · הכניסה לא אומתה. אפשר לנסות שוב. · כבר נשמרו 20 כניסות. אפשר להסיר אותן ב״שלי״ ולשמור מחדש. · אי אפשר לשמור כאן כניסה עם {m}.; the rest (the network, too many tries, a session that ended) as failText says them |
+| "שלי", the card כניסה עם {m} | saved: הכניסה עם {m} שמורה ✓ · כניסה אחרונה: {date}. · לשמור גם במכשיר הזה (none on this device yet) · הסרה; its confirm: להסיר את הכניסה עם {m}? היא תפסיק לעבוד בכל המכשירים. אפשר לשמור אותה שוב אחר כך. · הסרה · ביטול, then הכניסה עם {m} הוסרה.; none: the question's second line and לשמור כניסה עם {m} |
+| Signing out | with one: לצאת מהמכשיר הזה? חוזרים עם ״כבר בקבוצה? כניסה עם {m}״. · יציאה; without: לצאת מהמכשיר הזה? בלי כניסה שמורה אי אפשר לחזור לשם הזה ולהתקדמות. כדאי לשמור כניסה עם {m} קודם. · לשמור כניסה · יציאה בכל זאת |
+| Signed out, and a session that ended | the code's lines with ״כבר בקבוצה? כניסה עם {m}״ in the code's place: הכניסה במכשיר הזה פגה. נכנסים שוב עם ״כבר בקבוצה? כניסה עם {m}״, או מצטרפים מחדש עם קוד הקבוצה. · הכניסה במכשיר הזה נותקה. נכנסים שוב עם ״כבר בקבוצה? כניסה עם {m}״. |
+| Links opened signed out | a set's: הסט נמצא בקבוצה. מי שכבר בקבוצה נכנסים כאן עם ״כבר בקבוצה? כניסה עם {m}״, או פותחים את תמצית מהאייקון ועוברים ל״סטים של הקבוצה״.; an exam's or a sheet's: להמשיך כאן: ״כבר בקבוצה? כניסה עם {m}״, והקישור נפתח אחרי הכניסה. |
+| The iPhone's steps to the home screen | 1. שומרים כניסה עם {m} · באייקון נכנסים מחדש, והכניסה עם {m} מחזירה לקבוצה עם כל ההתקדמות. · לשמור כניסה עם {m}, then הכניסה עם {m} שמורה ✓; the add step's line: באייקון בוחרים ״כבר בקבוצה? כניסה עם {m}״.; Android's: נפתח מסך הצטרפות באייקון? בוחרים ״כבר בקבוצה? כניסה עם {m}״. |
+| Help and the guide | the row כניסה עם {m}, in the code's place: שומרים פעם אחת כניסה עם {m}: בהצעה שב״היום״ (without Today: שמעל הספרייה), או ב״שלי״. אחר כך, בטלפון חדש או באייקון שבמסך הבית, לוחצים ״כבר בקבוצה? כניסה עם {m}״ ונכנסים עם אותו שם ואותה התקדמות. … ; the how-to להיכנס מטלפון אחר: בכניסה ← ״כבר בקבוצה? כניסה עם {m}״. שומרים אותה קודם ב״שלי״, במכשיר שכבר נכנסים בו.; the install row and how-to: באייפון: שומרים כניסה עם Face ID, ״…״ ← ״…״, ובאייקון בוחרים ״כבר בקבוצה? כניסה עם Face ID״.; the tour: ב״שלי״: הכניסה עם {m}, … and …באייפון ההסבר מתחיל משמירת הכניסה עם {m}. |
+
 ### New words: answering the question types (`question-types.md`)
 
 | Concept | Words |

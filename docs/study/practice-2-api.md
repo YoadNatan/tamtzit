@@ -373,8 +373,18 @@ bank (now after the blind solver); a batch of a request writes drafts:
 {"t":"check","id":"…","state":"ok"}               the solver's verdict: ok · failed · unchecked
 {"t":"draft","d":{…draft…},"replaces":"…"}        the server's rewrite of one the solver got wrong
 {"t":"drop","id":"…"}                              still wrong after the rewrite: rejected
+{"t":"kept","id":"…","question_id":"…"}           a set's draft auto-kept (section L, switch on)
 {"t":"done","made":4,"rejected":1,"solverRejected":1,"costUsd":0.13,"unsettled":0}
 ```
+
+`kept` (practice sets' WP16, [sets.md](sets.md)): once a draft's check is
+stored `ok`, the server calls `study_qset_autokeep` with its key; while the
+switch `qsets_auto_keep` is off it keeps nothing and no line is sent. When
+on, a draft of a set's request the solver passed is in the bank (and the
+set) as `question_id`; a staged case gets a line for each step once its
+last step passed; a label draft (keyed by the picture, no solver) right
+after it is saved. A refusal or a missing function is logged and the batch
+goes on. Older clients ignore the line.
 
 A draft line's `d` (never the key, the explanations, "מתי כן", the takeaway
 or the solver's answer):
@@ -424,6 +434,7 @@ written again once and rejected if still wrong.
 
 ```
 {"t":"start"} · {"t":"draft","d":{…},"replaces":"<old id>"} · {"t":"check","id","state"} · {"t":"drop","id"} · {"t":"skip","why"}
+{"t":"kept","id","question_id"} (a set's version that passed, with auto-keep on, as in `write`)
 {"t":"done","made":1,"rejected":0,"solverRejected":0,"costUsd":0.03,"unsettled":0}
 ```
 

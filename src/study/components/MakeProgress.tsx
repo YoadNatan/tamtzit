@@ -5,7 +5,7 @@ import { lectureTitles } from "../lib/api";
 import { flags } from "../lib/flags";
 import { failCode, failText } from "../lib/failText";
 import { guideMark } from "../lib/guideMark";
-import { BUDGET_CODES, blockOfCode, progressStep, readyDraft, roundSize, slotCounts, slotsOf, type Block, type SlotState } from "../lib/make";
+import { BUDGET_CODES, blockOfCode, progressStep, readyDraft, roundSize, slotCounts, slotsOf, withKept, type Block, type SlotState } from "../lib/make";
 import {
   askPlan,
   checkDetail,
@@ -90,6 +90,13 @@ export type Job = {
 };
 
 const codeOf = (e: unknown) => (e instanceof Error ? e.message : String(e ?? ""));
+/** Keep-all's refusal 'enough questions' (the lecture's 150) once some of the
+ *  set's drafts are kept, by the server's auto-keep or another member: what
+ *  is kept is solved, the rest waits. Any other refusal is thrown on. */
+function keptAnyway(e: unknown, drafts: readonly Pick<DraftRow, "status">[]): string[] {
+  if (codeOf(e) === "enough questions" && drafts.some((d) => d.status === "kept")) return [];
+  throw e;
+}
 const BLOCK_TEXT: Partial<Record<Block, string>> = {
   cap: SETS.make.cap,
   capMine: SETS.make.capMine,
@@ -392,8 +399,10 @@ export default function MakeProgress({ route, ctx, set }: ScreenProps<"practice"
       .catch(() => undefined);
   }, [online]);
 
+  // Drafts the server kept while this phone wrote them (section L's auto-keep) are kept at once.
+  const shown = useMemo(() => withKept(drafts, local.kept), [drafts, local.kept]);
   // "מפת הסט": a place per question (make.ts), a draft this phone sent to be reworded already being rewritten.
-  const places = useMemo(() => placesOf(batches, drafts, now, asked), [batches, drafts, now, asked]);
+  const places = useMemo(() => placesOf(batches, shown, now, asked), [batches, shown, now, asked]);
   const c = useMemo(() => slotCounts(places), [places]);
   const failedBatches = batches.filter((b) => b.status === "failed");
   const budgetCode = local.error && BUDGET_CODES.has(local.error) ? local.error : failedBatches.find((b) => b.error && BUDGET_CODES.has(b.error))?.error ?? null;
@@ -403,8 +412,9 @@ export default function MakeProgress({ route, ctx, set }: ScreenProps<"practice"
   const done = places.length > 0 && c.coming === 0;
   // Nothing is being written and some questions are not: never "בדרך" then.
   const stopped = paused || Boolean(budgetCode);
-  // A set's checked questions still to keep: the author's device keeps them once writing ends.
-  const toKeep = drafts.some((d) => d.status === "pending" && readyDraft(d));
+  // A set's checked questions still to keep: the author's device keeps them once writing ends
+  // (none when the server's auto-keep has kept them all).
+  const toKeep = shown.some((d) => d.status === "pending" && readyDraft(d));
   const autoKeep = Boolean(set && mine && request && done && !running);
 
   // The live region: the first ready question, each quarter, the end.
@@ -435,7 +445,8 @@ export default function MakeProgress({ route, ctx, set }: ScreenProps<"practice"
     setStartError("");
     try {
       // The checked questions enter the group's bank with one tap (D3), then a round of the lecture's new ones.
-      if (drafts.some((d) => d.status === "pending" && readyDraft(d))) await keepAll(request.id);
+      // Those the server's auto-keep kept are in already; the rest may not fit any more (150 a lecture).
+      if (toKeep) await keepAll(request.id).catch((e: unknown) => keptAnyway(e, shown));
       if (set) {
         // A set: its own questions, in its order (questions ready later join the round, "להוסיף לסט").
         const r = { v: "practice" as const, s: `k.${set.id}` };
@@ -461,6 +472,7 @@ export default function MakeProgress({ route, ctx, set }: ScreenProps<"practice"
     if (!autoKeep || !toKeep || keeping.current || !request) return;
     keeping.current = true;
     keepAll(request.id)
+      .catch((e: unknown) => keptAnyway(e, shown))
       .then(() => load())
       .then(() => set?.onDone?.())
       .catch(() => {
@@ -687,7 +699,7 @@ export default function MakeProgress({ route, ctx, set }: ScreenProps<"practice"
             <button type="button" className="a-btn primary wide mk-start-btn" disabled={starting} onClick={() => void start()}>
               {genStart(c.solvable)}
             </button>
-            <p className="a-small a-muted mk-start-note">{SETS.gen.startNote}</p>
+            <p className="a-small a-muted mk-start-note">{!toKeep && shown.some((d) => d.status === "kept") ? SETS.gen.startNoteKept : SETS.gen.startNote}</p>
           </div>
         </StickyActions>
       ) : null}

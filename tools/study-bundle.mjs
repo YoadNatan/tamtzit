@@ -26,8 +26,11 @@
 // docs/study/spec-d.md; a lecture's names, TL: 300 B, docs/study/titles.md,
 // which has no slot module either: the Hebrew line under a title is F's
 // library and reader, while the file's name with "לשנות שם" under the reader
-// and the title cleaner load lazily) and only its slot module in the entry:
-// every other module of it must load lazily. WP1 (the design's "6 kB" of entry code
+// and the title cleaner load lazily; passkeys, PK: 2,000 B, "כניסה עם Face ID"
+// through its slot, docs/study/passkey.md; ״תרגול חכם״, SM: 300 B, package B
+// of docs/study/smart.md, which has no slot module, so none of it may be
+// there) and only its slot module in the entry: every other module of it
+// must load lazily (PK's with @simplewebauthn/browser). WP1 (the design's "6 kB" of entry code
 // moved to lazy chunks) was done in slice 2 (docs/study/review.md): the
 // cards' data (lib/cardsData.ts) and the cards rows of the practice hub and
 // "שלי" (components/CardsHome.tsx) left the entry, 407,126 → 399,472 B with
@@ -48,7 +51,7 @@ const FLAGS = [
   "QUESTIONS", "PRACTICE", "QUIZ", "CARDS", "CARDS_REVIEW", "CORRECTIONS", "ASK", "RECORDINGS", "PDF", "ACCOUNT",
   "PROGRESS", "MARATHONS", "EXAMS", "MEETING", "ANCHOR", "VAR", "WALL", "TODAY", "GUESS", "NEEDS_ME", "PULSE",
   "MUSEUM", "BOSS", "GROUP_PLAN", "TRAPS", "BLANK_TABLE", "QUIZ_ROUNDS", "EVE", "GUIDE", "QTYPES", "COURSES", "INSTALL",
-  "NOTIFY", "MAKE", "SETS", "SHEETS", "SHEETS_FORMS", "SIMILAR", "MODELS", "PRACTICE_FIRST", "REVIEW", "TITLES",
+  "NOTIFY", "MAKE", "SETS", "SHEETS", "SHEETS_FORMS", "SIMILAR", "MODELS", "PRACTICE_FIRST", "REVIEW", "TITLES", "PASSKEYS", "SMART",
 ];
 for (const f of FLAGS) {
   if (flagsOff) delete process.env[`VITE_STUDY_${f}`];
@@ -58,9 +61,9 @@ for (const f of FLAGS) {
 const LIMIT = 410_000;
 const PACKAGE_BUDGET = 8_000;
 /** A package's hard cap on its static share, where it has one (failing the check). */
-const PACKAGE_CAP = { R: 1_200, QS: 2_000, O: 1_500, Y: 1_500, PF: 300, RV: 700, TL: 300 };
-/** Packages whose only module in the entry may be their slot (features/<slot>.tsx; PF has none, so nothing of it may be there). */
-const SLOT_ONLY = ["R", "QS", "O", "Y", "PF", "RV", "TL"];
+const PACKAGE_CAP = { R: 1_200, QS: 2_000, O: 1_500, Y: 1_500, PF: 300, RV: 700, TL: 300, PK: 2_000, SM: 300 };
+/** Packages whose only module in the entry may be their slot (features/<slot>.tsx; PF and SM have none, so nothing of them may be there). */
+const SLOT_ONLY = ["R", "QS", "O", "Y", "PF", "RV", "TL", "PK", "SM"];
 const FORBIDDEN = ["מבחן חי", "תחרותי", "נקודות על תשובה נכונה ומהירה"];
 /** A package's screen: never in the entry chunk. */
 const SCREEN = /^src\/study\/components\/(?:\w+Screen|Catchup|Museum|Pulse|Wall|Boss)\.tsx$/;
@@ -77,9 +80,10 @@ const SLOT = {
   sheets: "O", // uploaded sheets: the upload, the wide review, the landing card (docs/study/sheets.md)
   models: "Y", // "השוואת מודלים": routes, the comparison, blind rating (section Y, design-models)
   review: "RV", // reading over time: ״תצוגה״, the reading modes, ״אוטומציות״, review rows (slice 2, docs/study/review.md)
+  passkey: "PK", // passkeys, "כניסה עם Face ID": the join screen's way back, the prompt, "שלי" (section I 2, docs/study/passkey.md)
 };
 /** A style sheet named otherwise than its package's slot. */
-const STYLE = { sets: "QS", similar: "O", practiceFirst: "PF", review: "RV" };
+const STYLE = { sets: "QS", similar: "O", practiceFirst: "PF", review: "RV", smart: "SM" };
 const COMPONENT = {
   Q: ["PracticeHome", "LecturePractice", "PracticeSession", "PracticeQuestion", "PracticeCreate", "PracticeBank", "DraftParts", "PracticeRound", "FlagSheet", "FixSheet", "Exams"],
   Z: ["QuizSetup", "Quiz", "QuizParts", "QuizBanner", "QuizQuestion"],
@@ -109,6 +113,10 @@ const COMPONENT = {
   RV: ["AutosScreen", "AutosMeRow", "ReaderParts", "ReviewEnd"],
   // A lecture's names (docs/study/titles.md): the file's name and "לשנות שם" under the reader, lazy.
   TL: ["LectureNames"],
+  // Passkeys (docs/study/passkey.md): every screen lazy, with @simplewebauthn/browser.
+  PK: ["PasskeyParts"],
+  // ״תרגול חכם״ (package B, docs/study/smart.md): every part lazy, mounted by T, Q and A.
+  SM: ["SmartCard", "SmartEnd", "SmartTopics"],
 };
 const LIB = {
   W: ["generate", "writing", "transcript", "transcribe", "transcribe.worker", "pdf-export", "showRecNotes"],
@@ -127,6 +135,8 @@ const LIB = {
   Y: ["models", "modelsPure", "modelsCopy"],
   PF: ["practiceFirst", "practiceFirstCopy", "tipsStore"],
   RV: ["reviewRows"],
+  PK: ["passkey", "passkeyPure", "passkeyDevice"],
+  SM: ["smart"],
 };
 const SHARED = {
   C: ["cloze", "fsrs"], K: ["edits"], T: ["today"], G: ["lane"], E: ["blankTable", "extras"], A: ["estimates", "plan", "agenda"], U: ["pulse"], S: ["batch"],
@@ -136,6 +146,7 @@ const SHARED = {
   PF: ["tips"],
   RV: ["review", "autos"],
   TL: ["titles"], // the title cleaner: the upload's (lazy) and the server's
+  SM: ["smart"],
 };
 const byName = (table) => Object.fromEntries(Object.entries(table).flatMap(([pkg, names]) => names.map((n) => [n, pkg])));
 const COMPONENT_OF = byName(COMPONENT);
@@ -206,7 +217,7 @@ for (const [id, m] of Object.entries(entry.modules)) {
 for (const [who, cap] of Object.entries(PACKAGE_CAP)) {
   if (!flagsOff && (share[who] ?? 0) > cap) problems.push(`package ${who}'s share of the study entry chunk is ${share[who]} B (its cap: ${cap.toLocaleString("en")} B)`);
 }
-const ORDER = ["F", "W", "Q", "Z", "C", "K", "A", "M", "N", "V", "T", "U", "J", "H", "B", "G", "E", "D", "S", "L", "R", "QS", "O", "Y", "PF", "RV", "TL", "libraries", "other"];
+const ORDER = ["F", "W", "Q", "Z", "C", "K", "A", "M", "N", "V", "T", "U", "J", "H", "B", "G", "E", "D", "S", "L", "R", "QS", "O", "Y", "PF", "RV", "TL", "PK", "SM", "libraries", "other"];
 const lines = [...ORDER, ...Object.keys(share).filter((k) => !ORDER.includes(k))]
   .filter((k) => k in share || k in PACKAGE_CAP) // a capped package shows its 0 too
   .map((k) => {

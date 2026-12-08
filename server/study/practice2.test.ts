@@ -5,6 +5,7 @@ import { after, before, beforeEach, test } from "node:test";
 import ai from "../../api/study/ai.js";
 import { MODEL } from "./claude.js";
 import { claimedParts, PIECE_MIN_MS, readPoints } from "./points.js";
+import { autoKeep } from "./practice.js";
 import { partFacts, setTitle, signStyle, tableParts, verifyStyle } from "./practice2.js";
 import { POINTS_SYSTEM } from "./prompts/points.js";
 import { QUESTIONS_SYSTEM, STYLE_READ_SYSTEM } from "./prompts/questions.js";
@@ -162,7 +163,8 @@ let solverReplies: SolverReply[] = [];
 let pointsReplies: PointsReply[] = [];
 let styleReplies: StyleReply[] = [];
 let served: Question[] = [];
-let drafts: Map<string, { answer: number; status: string; batch_id: string; style: string }> = new Map();
+type DraftCell = { answer: number; status: string; batch_id: string; style: string; check?: string; series?: string | null };
+let drafts: Map<string, DraftCell> = new Map();
 let draftSeq = 0;
 let reserveRefusal: string | null = null;
 /** Reservations granted before reserveRefusal applies (null: it applies to all). */
@@ -174,6 +176,12 @@ let rewordRefusal: string | null = null;
 let rewordRewrites = 0;
 /** Drafts a member removed while the solver read them: study_draft_check answers 'not pending'. */
 let goneDrafts = new Set<string>();
+/** Section L's auto-keep (study_qset_autokeep): false, the switch off (no
+ *  rows, as shipped); true, it plays the SQL's rules over the drafts (a
+ *  pending draft stored "ok", a staged case once every step is); a string,
+ *  the RPC refuses with that message. */
+let autoKeepOn: boolean | string = false;
+let keptSeq = 0;
 let createRows: (body: Record<string, unknown>) => unknown[] = () => [];
 /** The request batch's styles (question types: a staged case). */
 let batchStyles: string[] = ["case", "mechanism"];
@@ -288,7 +296,7 @@ const rest = createServer(async (req, res) => {
   if (p === "/rest/v1/study_edits") return send(res, 404, { code: "PGRST205", details: null, hint: null, message: "no study_edits" });
   if (p === "/rest/v1/rpc/study_draft_save" || p === "/rest/v1/rpc/study_draft_replace") {
     const id = newDraftId();
-    drafts.set(id, { answer: a.p_q.answer, status: "pending", batch_id: B_REQ, style: a.p_q.style });
+    drafts.set(id, { answer: a.p_q.answer, status: "pending", batch_id: B_REQ, style: a.p_q.style, series: a.p_q.series ?? null, check: a.p_q.style === "label" ? "ok" : "checking" });
     if (a.p_draft) drafts.set(a.p_draft, { ...(drafts.get(a.p_draft) ?? { answer: 0, batch_id: B_REQ, style: "case" }), status: "replaced" });
     return send(res, 200, id);
   }
@@ -296,7 +304,24 @@ const rest = createServer(async (req, res) => {
     if (goneDrafts.has(a.p_draft)) return send(res, 400, pgError("not pending"));
     const d = drafts.get(a.p_draft);
     const st = a.p_choice === null ? "unchecked" : d && a.p_choice === d.answer && a.p_ambiguous === false ? "ok" : "failed";
+    if (d) d.check = st;
     return send(res, 200, st);
+  }
+  if (p === "/rest/v1/rpc/study_qset_autokeep") {
+    if (typeof autoKeepOn === "string") return send(res, 400, pgError(autoKeepOn));
+    if (!autoKeepOn) return send(res, 200, []);
+    const rows: Array<{ draft_id: string; question_id: string }> = [];
+    for (const id of new Set(a.p_drafts as string[])) {
+      const d = drafts.get(id);
+      if (!d || d.status !== "pending" || d.check !== "ok") continue;
+      const whole = d.series ? [...drafts].filter(([, x]) => x.series === d.series && x.status === "pending") : [[id, d] as const];
+      if (whole.some(([, x]) => x.check !== "ok")) continue;
+      for (const [xid, x] of whole) {
+        x.status = "kept";
+        rows.push({ draft_id: xid, question_id: `99999999-0000-4000-8000-${String(++keptSeq).padStart(12, "0")}` });
+      }
+    }
+    return send(res, 200, rows);
   }
   if (p === "/rest/v1/rpc/study_draft_reject" || p === "/rest/v1/rpc/study_draft_release") return send(res, 200, null);
   if (p === "/rest/v1/rpc/study_draft_reword") {
@@ -333,7 +358,9 @@ function solverAnswers(raw: string, r: SolverReply): string {
       const lines = b.split("\n");
       const at = lines.findIndex((l) => /^[א-ו]\. /.test(l));
       const opts = lines.filter((l) => /^[א-ו]\. /.test(l)).map((l) => l.slice(3));
-      const item = served.find((x) => normalize(x.question) === normalize(lines[at - 1]));
+      // A staged case's later step is one of a served item's stages.
+      const asked = served.flatMap((x) => [x, ...(x.stages ?? [])]);
+      const item = asked.find((x) => normalize(x.question) === normalize(lines[at - 1]));
       const key = item ? opts.findIndex((o) => normalize(o) === normalize(item.options.find((x) => x.correct)!.text)) : 0;
       return { id: `q${i + 1}`, choice: r.wrong?.includes(i + 1) ? (key + 1) % opts.length : key, ambiguous: r.ambiguous?.includes(i + 1) ?? false };
     });
@@ -422,6 +449,8 @@ beforeEach(() => {
   rewordRefusal = null;
   rewordRewrites = 0;
   goneDrafts = new Set();
+  autoKeepOn = false;
+  keptSeq = 0;
   bankRows = [];
   overviewRows = [];
   makingRows = [];
@@ -1747,4 +1776,229 @@ test("question types: a staged case is saved step by step in one series and coun
   assert.deepEqual([r.lines.at(-1)!.made, r.lines.at(-1)!.solverRejected], [1, 1], "the case counted once, then dropped");
   // The writer's reservation scales with the case (2.5 questions): max_tokens of the call.
   assert.equal((JSON.parse(models(QUESTIONS_SYSTEM)[0].body) as { max_tokens: number }).max_tokens, 4_000 + Math.ceil(2_500 * 3.5));
+});
+
+// ═══ Section L's auto-keep (WP16; the switch qsets_auto_keep, off until Yoad turns it on) ═══
+
+const lineTags = (r: { lines: Line[] }) => r.lines.map((l) => (l.t === "check" ? `check:${l.state}` : l.t));
+
+test("auto-keep: each draft the database judged ok is offered at once with the server key; a kept line follows its check; a failed one never", async () => {
+  autoKeepOn = true;
+  genReplies = [{ items: [Q_CASE, Q_MECH] }, { items: [Q_CASE2] }];
+  solverReplies = [{ wrong: [1] }];
+  const r = await write();
+  assert.equal(r.error, null);
+  assert.deepEqual(lineTags(r), ["start", "draft", "draft", "check:failed", "check:ok", "kept", "draft", "check:ok", "kept", "done"]);
+  const [first, second, rewrite] = r.lines.filter((l) => l.t === "draft").map((l) => l.d.id as string);
+  assert.deepEqual(
+    rpcs("study_qset_autokeep").map(args),
+    [
+      { p_drafts: [second], p_key: KEY },
+      { p_drafts: [rewrite], p_key: KEY },
+    ],
+    "the solver's failure is never offered; its rewrite is, once it passes",
+  );
+  assert.ok(!rpcs("study_qset_autokeep").some((l) => args(l).p_drafts.includes(first)));
+  assert.deepEqual(
+    r.lines.filter((l) => l.t === "kept").map((l) => [l.id, l.question_id]),
+    [
+      [second, "99999999-0000-4000-8000-000000000001"],
+      [rewrite, "99999999-0000-4000-8000-000000000002"],
+    ],
+  );
+  // Kept or not, the batch counts what it made; nothing is written to the bank by the op itself.
+  assert.deepEqual([r.lines.at(-1)!.made, args(rpcs("study_question_finish")[0]).p_status], [2, "ready"]);
+  assert.equal(rpcs("study_save_question").length + rpcs("study_draft_keep_all").length, 0);
+});
+
+test("auto-keep: the switch off (no rows) changes nothing; unchecked drafts are never offered", async () => {
+  genReplies = [{ items: [Q_CASE, Q_MECH] }];
+  const r = await write();
+  assert.deepEqual(lineTags(r), ["start", "draft", "draft", "check:ok", "check:ok", "done"]);
+  assert.equal(rpcs("study_qset_autokeep").length, 2, "asked, and the database said nothing");
+  // The solver could not run: unchecked, which only a member keeps.
+  log = [];
+  served = [];
+  autoKeepOn = true;
+  genReplies = [{ items: [Q_CASE] }];
+  reserveRefusal = "reserve";
+  reservesGranted = 1; // the writer's, made by the op before the stream
+  nextReservation = 100;
+  const u = await write();
+  assert.deepEqual(lineTags(u), ["start", "draft", "check:unchecked", "done"]);
+  assert.equal(rpcs("study_qset_autokeep").length, 0);
+});
+
+test("auto-keep: a refusal or an error is logged and the batch goes on as with the switch off", async () => {
+  for (const refusal of ["forbidden", "deadlock detected"]) {
+    log = [];
+    served = [];
+    draftSeq = 0;
+    autoKeepOn = refusal;
+    genReplies = [{ items: [Q_CASE, Q_MECH] }, { items: [Q_CASE2] }];
+    solverReplies = [{ wrong: [1] }];
+    const r = await write();
+    assert.equal(r.error, null, refusal);
+    assert.deepEqual(lineTags(r), ["start", "draft", "draft", "check:failed", "check:ok", "draft", "check:ok", "done"], refusal);
+    assert.equal(rpcs("study_qset_autokeep").length, 2, `${refusal}: asked again for the next draft (only a missing function waits)`);
+    assert.deepEqual([r.lines.at(-1)!.made, args(rpcs("study_question_finish")[0]).p_status], [2, "ready"]);
+  }
+});
+
+test("auto-keep: a staged case is kept whole once its last step passed, a line for each step", async () => {
+  autoKeepOn = true;
+  batchStyles = ["steps", "mechanism"];
+  genReplies = [{ items: [STAGED, Q_MECH] }];
+  solverReplies = [{}];
+  const r = await write();
+  assert.equal(r.error, null);
+  const [step1, step2, mech] = r.lines.filter((l) => l.t === "draft").map((l) => l.d.id as string);
+  assert.deepEqual(lineTags(r), ["start", "draft", "draft", "draft", "check:ok", "check:ok", "kept", "kept", "check:ok", "kept", "done"]);
+  assert.deepEqual(
+    rpcs("study_qset_autokeep").map((l) => args(l).p_drafts),
+    [[step1], [step2], [mech]],
+    "step 1 alone waits for step 2; step 2's ok keeps the case",
+  );
+  assert.deepEqual(
+    r.lines.filter((l) => l.t === "kept").map((l) => l.id),
+    [step1, step2, mech],
+  );
+  // A failed step: the case is rejected, never kept.
+  log = [];
+  served = [];
+  genReplies = [{ items: [STAGED, Q_MECH] }];
+  solverReplies = [{ ambiguous: [3] }];
+  const f = await write();
+  const ids = f.lines.filter((l) => l.t === "draft").map((l) => l.d.id as string);
+  assert.deepEqual(
+    f.lines.filter((l) => l.t === "kept").map((l) => l.id),
+    [ids[2]],
+    "only the plain question",
+  );
+  assert.equal(rpcs("study_draft_reject").length, 1);
+});
+
+/** A labelled picture on slide 15 (part 1), five labels well apart (question types' "סימון על תמונה"). */
+const LABEL_GEO = {
+  v: 1 as const,
+  src: "pptx" as const,
+  stage: { w: 400, h: 300 },
+  img: { x: 0.1, y: 0.1, w: 0.8, h: 0.8 },
+  labels: [
+    { t: "Vacuole", b: { x: 0.1, y: 0.1, w: 0.12, h: 0.05 } },
+    { t: "Nucleus", b: { x: 0.6, y: 0.12, w: 0.12, h: 0.05 } },
+    { t: "Membrane", b: { x: 0.45, y: 0.5, w: 0.15, h: 0.05 } },
+    { t: "Cytoplasm", b: { x: 0.8, y: 0.75, w: 0.15, h: 0.05 } },
+    { t: "Ribosome", b: { x: 0.05, y: 0.85, w: 0.15, h: 0.05 } },
+  ],
+  lines: [],
+  baked: false,
+};
+const Q_LABEL: Question = {
+  ...Q_MECH,
+  style: "label",
+  figure: "fig:15-1",
+  question: "מה זה?",
+  takeaway: "Testoquine מצטברת בוואקואולה של הטפיל. [ש' 15]",
+  points: [1],
+  slides: [15],
+  options: [
+    opt("Vacuole", "הוואקואולה של הטפיל. [ש' 15]", true),
+    opt("Nucleus", "הגרעין. [ש' 15]"),
+    opt("Membrane", "הממברנה. [ש' 15]"),
+    opt("Cytoplasm", "הציטופלזמה. [ש' 15]"),
+    opt("Ribosome", "הריבוזום. [ש' 15]"),
+  ],
+};
+
+test("auto-keep: a label draft, saved ok with no solver, is offered as soon as it is saved", async () => {
+  const slide = lecture.slides[14];
+  const was = slide.figures;
+  slide.figures = [{ k: 1, path: "g/15-1.png", w: 400, h: 300, geo: LABEL_GEO }];
+  try {
+    autoKeepOn = true;
+    batchStyles = ["label", "mechanism"];
+    genReplies = [{ items: [Q_LABEL, Q_MECH] }];
+    const r = await write();
+    assert.equal(r.error, null);
+    const [label, mech] = r.lines.filter((l) => l.t === "draft").map((l) => l.d);
+    assert.deepEqual([label.style, mech.style], ["label", "mechanism"]);
+    assert.deepEqual(lineTags(r), ["start", "draft", "kept", "draft", "check:ok", "kept", "done"]);
+    assert.deepEqual(
+      rpcs("study_qset_autokeep").map((l) => args(l).p_drafts),
+      [[label.id], [mech.id]],
+    );
+    assert.equal(models(SOLVER_SYSTEM).length, 1, "the solver reads the other question only");
+  } finally {
+    slide.figures = was;
+  }
+});
+
+test("auto-keep: a member's reword that passes the check is offered too (the new version)", async () => {
+  autoKeepOn = true;
+  genReplies = [{ items: [Q_CASE2] }];
+  const r = await call({ action: "reword", draftId: DRAFT, note: "פחות ארוך" });
+  assert.equal(r.error, null);
+  assert.deepEqual(lineTags(r), ["start", "draft", "check:ok", "kept", "done"]);
+  const version = r.lines[1].d.id as string;
+  assert.deepEqual(rpcs("study_qset_autokeep").map(args), [{ p_drafts: [version], p_key: KEY }]);
+  assert.equal(r.lines[3].id, version);
+  // A version the solver gets wrong, written again and still wrong: never offered.
+  log = [];
+  served = [];
+  genReplies = [{ items: [Q_CASE2] }, { items: [Q_CASE] }];
+  solverReplies = [{ wrong: [1] }, { wrong: [1] }];
+  const w = await call({ action: "reword", draftId: DRAFT });
+  assert.deepEqual(lineTags(w), ["start", "draft", "check:failed", "draft", "check:failed", "drop", "done"]);
+  assert.equal(rpcs("study_qset_autokeep").length, 0);
+});
+
+test("autoKeep: a missing function waits 10 minutes; a refusal or a throw never escapes; rows become kept lines", async () => {
+  const calls: Array<{ fn: string; args: Record<string, unknown> }> = [];
+  let answer: () => Promise<{ data: unknown; error: { message: string; code?: string } | null }> = async () => ({ data: [], error: null });
+  const sb = {
+    rpc: (fn: string, a: Record<string, unknown>) => {
+      calls.push({ fn, args: a });
+      return answer();
+    },
+  } as unknown as Parameters<typeof autoKeep>[0];
+  const key = (a: Record<string, unknown>) => ({ ...a, p_key: "K" });
+  const out: string[] = [];
+  const w = (s: string) => out.push(s);
+  // A clock of its own, an hour after 1970: far from both the memo's start and the real clock the batches above use.
+  const T = 60 * 60_000;
+  // Nothing to offer: no call.
+  assert.deepEqual(await autoKeep(sb, key, [], w, T), []);
+  assert.equal(calls.length, 0);
+  // Rows: a line each; a row that is not one is skipped.
+  answer = async () => ({ data: [{ draft_id: "d1", question_id: "q1" }, { draft_id: 5 }, null, { draft_id: "d2", question_id: "q2" }], error: null });
+  assert.deepEqual(await autoKeep(sb, key, ["d1", "d2"], w, T), ["d1", "d2"]);
+  assert.deepEqual(calls.at(-1), { fn: "study_qset_autokeep", args: { p_drafts: ["d1", "d2"], p_key: "K" } });
+  assert.deepEqual(
+    out.map((l) => JSON.parse(l)),
+    [
+      { t: "kept", id: "d1", question_id: "q1" },
+      { t: "kept", id: "d2", question_id: "q2" },
+    ],
+  );
+  assert.ok(out.every((l) => l.endsWith("\n")));
+  // A refusal: logged, nothing kept, asked again next time.
+  answer = async () => ({ data: null, error: { message: "forbidden", code: "P0001" } });
+  assert.deepEqual(await autoKeep(sb, key, ["d3"], w, T + 1_000), []);
+  // A throw (the network): nothing kept, never thrown.
+  answer = async () => {
+    throw new Error("fetch failed");
+  };
+  assert.deepEqual(await autoKeep(sb, key, ["d3"], w, T + 2_000), []);
+  assert.equal(calls.length, 3, "a refusal or a throw is asked again the next time");
+  // Missing (part 10 not run): asked again only 10 minutes later.
+  answer = async () => ({ data: null, error: { message: "Could not find the function public.study_qset_autokeep(p_drafts, p_key) in the schema cache", code: "PGRST202" } });
+  const before = calls.length;
+  assert.deepEqual(await autoKeep(sb, key, ["d4"], w, T + 10_000), []);
+  assert.deepEqual(await autoKeep(sb, key, ["d4"], w, T + 10_000 + 9 * 60_000), []);
+  assert.equal(calls.length, before + 1, "not asked again within 10 minutes");
+  answer = async () => ({ data: [], error: null });
+  assert.deepEqual(await autoKeep(sb, key, ["d4"], w, T + 10_000 + 10 * 60_000), []);
+  assert.equal(calls.length, before + 2, "asked again after 10 minutes");
+  assert.equal(out.length, 2, "no line for anything not kept");
 });

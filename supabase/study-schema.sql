@@ -9800,6 +9800,166 @@ grant execute on function public.study_my_readiness(uuid, timestamptz), public.s
 
 insert into study_private.schema_sections (section, version) values ('P', 2)
 on conflict (section) do update set version = excluded.version, loaded_at = now();
+
+-- ════════════════════════════════════════════════════════════════════════
+--  SECTION P, its end (2) · "תרגול חכם": THE MEMBER'S NEXT QUESTIONS
+--  (package B, docs/study/smart.md). Appended at the end of section P,
+--  inside its markers. P becomes 3. Functions only: no table, index or data
+--  change; re-runnable. The caller's own, computed for the caller alone;
+--  no model call, $0.
+--
+--  SM1 a question's outcome on a study day is the member's first answer to
+--      it that day (any session or a quiz vote, as readiness counts), over
+--      the last 365 days. Due: after a wrong last outcome, the next study
+--      day; otherwise k = the right outcomes since the last wrong one, and
+--      it is due 3, 7, 14 or 30 days after the last outcome for k = 1, 2, 3
+--      or 4 and more (study_private.smart_gap).
+--  SM2 without a topic, the pools a session is chosen from (shared/study/
+--      smart.ts chooses): `due` (at most 20: a wrong last outcome first,
+--      then the most overdue, then the oldest last answer), `weak` (at most
+--      20: the questions of the 6 weakest topics by readiness, from 3
+--      answers under 70% right, that were not answered in the last 7 days
+--      and are not due, never answered first in reading order, then the
+--      least recently answered; ranked round-robin over the topics, the
+--      weakest first) and `new` (at most 20 never answered, outside the weak
+--      topics, the newest in the bank first).
+--  SM3 with p_lecture and p_part (one topic, "לתרגל ‹" in "הנושאים שלך"):
+--      every eligible question of it, `due` first (in SM2's order), then
+--      `new` (reading order), then `rest` (the least recently answered first).
+--  Eligible: the group's questions with a lecture and a part, not retired,
+--  hidden, stale or without a key, made by p_now, their lecture not deleted;
+--  not hidden on the device (p_hidden, "להסתיר ממני"), not flagged by the
+--  member, and not on Today's queue already: the danger list's rows due
+--  today and "בניסוח אחר" (study_my_rewordings), both the question and what
+--  is asked instead. topic_n and topic_r are readiness's numbers for the
+--  question's topic (28 days).
+-- ════════════════════════════════════════════════════════════════════════
+
+-- SM1. The gap after k right outcomes in a row.
+create or replace function study_private.smart_gap(p_k int)
+returns int language sql immutable set search_path = public as $$
+  select case when p_k <= 1 then 3 when p_k = 2 then 7 when p_k = 3 then 14 else 30 end;
+$$;
+revoke all on function study_private.smart_gap(int) from public;
+
+-- SM2, SM3.
+create or replace function public.study_my_smart(p_group uuid, p_now timestamptz default now(), p_hidden uuid[] default null,
+                                                 p_lecture uuid default null, p_part int default null)
+returns table (question_id uuid, lecture_id uuid, part_idx int, heading text, kind text, series uuid, step int,
+               pool text, rank int, last_day date, last_right boolean, streak int, due_day date, topic_n int, topic_r int)
+language plpgsql stable security definer set search_path = public as $$
+#variable_conflict use_column
+declare
+  me uuid := auth.uid();
+  today int;
+begin
+  if me is null then raise exception 'not signed in'; end if;
+  if not coalesce(public.study_is_member(p_group), false) then raise exception 'group not found'; end if;
+  today := public.study_day(p_now);
+  return query
+  with skip as (     -- on Today's queue already (each a question and what is asked instead)
+    select x.id
+      from public.study_my_danger_list(p_group, p_now) d cross join lateral (values (d.question_id), (d.ask_id)) x(id)
+     where d.due_day <= date '1970-01-01' + today
+    union
+    select x.id
+      from public.study_my_rewordings(p_group, p_now) w cross join lateral (values (w.question_id), (w.ask_question)) x(id)
+     where x.id is not null
+  ), el as (
+    select q.id, q.lecture_id, q.part_idx, q.kind, q.series, q.step::int as step, q.anchor, q.created_at
+      from public.study_questions q
+      join public.study_lectures l on l.id = q.lecture_id and l.deleted_at is null
+     where q.group_id = p_group and q.lecture_id is not null and q.part_idx is not null
+       and q.retired_at is null and q.hidden_at is null and q.stale_at is null and q.has_key
+       and q.created_at <= p_now
+       and (p_lecture is null or (q.lecture_id = p_lecture and q.part_idx = p_part))
+       and not (q.id = any (coalesce(p_hidden, '{}'::uuid[])))
+       and not exists (select 1 from public.study_question_flags f where f.question_id = q.id and f.user_id = me)
+       and not exists (select 1 from skip s where s.id = q.id)
+  ), ans as (
+    select a.question_id, a.correct, public.study_day(a.answered_at) as d,
+           max(a.answered_at) over (partition by a.question_id) as last_at,
+           row_number() over (partition by a.question_id, public.study_day(a.answered_at) order by a.answered_at, a.id) as rn
+      from public.study_answers a
+     where a.user_id = me and a.answered_at <= p_now and a.answered_at > p_now - interval '365 days'
+       and a.question_id in (select e.id from el e)
+  ), outcome as (    -- the first answer of each study day
+    select o.question_id, o.d, o.correct, o.last_at,
+           max(o.d) filter (where not o.correct) over (partition by o.question_id) as wrong_d
+      from ans o where o.rn = 1
+  ), h as (
+    select o.question_id, max(o.d) as last_d, (array_agg(o.correct order by o.d desc))[1] as last_right,
+           (count(*) filter (where o.correct and (o.wrong_d is null or o.d > o.wrong_d)))::int as k, max(o.last_at) as last_at
+      from outcome o group by o.question_id
+  ), st as (
+    select e.*, h.last_d, h.last_right, coalesce(h.k, 0) as k, h.last_at,
+           case when h.last_d is null then null
+                when not h.last_right then h.last_d + 1
+                else h.last_d + study_private.smart_gap(h.k) end as due_d
+      from el e left join h on h.question_id = e.id
+  ), rd as (
+    select r.lecture_id, r.part_idx, r.heading, r.answers, r.right_n
+      from public.study_my_readiness(p_group, p_now) r
+  ), wk as (         -- the weak topics, the weakest first
+    select z.lecture_id, z.part_idx, z.t
+      from (select rd.lecture_id, rd.part_idx,
+                   row_number() over (order by rd.right_n::numeric / rd.answers, rd.answers desc, rd.heading, rd.lecture_id, rd.part_idx)::int as t
+              from rd where rd.answers >= 3 and rd.right_n * 10 < rd.answers * 7) z
+     where z.t <= 6
+  ), due as (
+    select st.id, row_number() over (order by st.last_right, st.due_d, st.last_at, st.id)::int as rk
+      from st where p_lecture is null and st.due_d <= today
+  ), weak as (
+    select w.id, row_number() over (order by (w.r - 1) * (select count(*) from wk) + w.t)::int as rk
+      from (select st.id, wk.t,
+                   row_number() over (partition by wk.t
+                                      order by (st.last_at is null) desc,
+                                               case when st.last_at is null then coalesce(st.anchor, 2147483647) end,
+                                               case when st.last_at is null then st.created_at end,
+                                               st.last_at, st.step, st.id) as r
+              from st join wk on wk.lecture_id = st.lecture_id and wk.part_idx = st.part_idx
+             where p_lecture is null and (st.due_d is null or st.due_d > today)
+               and (st.last_at is null or st.last_at <= p_now - interval '7 days')) w
+  ), fresh as (
+    select st.id, row_number() over (order by st.created_at desc, st.id)::int as rk
+      from st
+     where p_lecture is null and st.last_at is null
+       and not exists (select 1 from wk where wk.lecture_id = st.lecture_id and wk.part_idx = st.part_idx)
+  ), part as (
+    select st.id,
+           case when st.due_d <= today then 'due' when st.last_at is null then 'new' else 'rest' end as pool,
+           row_number() over (order by case when st.due_d <= today then 0 when st.last_at is null then 1 else 2 end,
+                                       case when st.due_d <= today then st.last_right end,
+                                       case when st.due_d <= today then st.due_d end,
+                                       case when st.last_at is null then coalesce(st.anchor, 2147483647) end,
+                                       case when st.last_at is null then st.created_at end,
+                                       st.last_at, st.step, st.id)::int as rk
+      from st where p_lecture is not null
+  ), pick as (
+    select 'due'::text as pool, d.id, d.rk from due d where d.rk <= 20
+    union all select 'weak', w.id, w.rk from weak w where w.rk <= 20
+    union all select 'new', f.id, f.rk from fresh f where f.rk <= 20
+    union all select p.pool, p.id, p.rk from part p
+  )
+  select st.id, st.lecture_id, st.part_idx, coalesce(sec.title, ''), st.kind, st.series, st.step,
+         x.pool, x.rk,
+         case when st.last_d is not null then date '1970-01-01' + st.last_d end,
+         st.last_right, st.k,
+         case when st.due_d is not null then date '1970-01-01' + st.due_d end,
+         coalesce(rd.answers, 0)::int, coalesce(rd.right_n, 0)::int
+    from pick x
+    join st on st.id = x.id
+    left join rd on rd.lecture_id = st.lecture_id and rd.part_idx = st.part_idx
+    left join public.study_sections sec on sec.lecture_id = st.lecture_id and sec.idx = st.part_idx
+   order by case x.pool when 'due' then 0 when 'weak' then 1 when 'new' then 2 else 3 end, x.rk;
+end;
+$$;
+
+revoke all on function public.study_my_smart(uuid, timestamptz, uuid[], uuid, int) from public, anon;
+grant execute on function public.study_my_smart(uuid, timestamptz, uuid[], uuid, int) to authenticated;
+
+insert into study_private.schema_sections (section, version) values ('P', 3)
+on conflict (section) do update set version = excluded.version, loaded_at = now();
 -- ════ END SECTION P ════
 
 -- ════ BEGIN SECTION M · the daily meeting (package M) ════
@@ -17847,6 +18007,10 @@ on conflict (section) do update set version = excluded.version, loaded_at = now(
 --    insert into study_private.features (name, enabled) values ('codes', false)
 --    on conflict (name) do update set enabled = excluded.enabled, changed_at = now();
 --
+--  I 2 (the end of this section, 8 Dec 2026) adds passkeys, "כניסה עם Face
+--  ID" (docs/study/passkey.md): the same member back with one tap, through
+--  the same one-time sign-in (study_private.code_once).
+--
 --  Re-runnable. Part 9 of supabase/parts starts with this section; the
 --  sections after it (R, notifications, first) follow it there.
 
@@ -18009,6 +18173,37 @@ begin
   return n;
 end $$;
 
+-- The one-time sign-in on a member's own user, for the code's redeem and
+-- (section I 2) a passkey's sign-in: a random address and password, good 3
+-- minutes, and what to put back. The caller holds the redeem's lock. Null
+-- when the user is not there.
+create or replace function study_private.code_once(p_user uuid)
+returns jsonb language plpgsql volatile set search_path = '' as $$
+declare
+  em text := 'c-' || encode(extensions.gen_random_bytes(9), 'hex') || '@code.tamtzit.invalid';
+  pw text := encode(extensions.gen_random_bytes(24), 'hex');
+begin
+  -- The first redeem's "before" is kept: a second one inside the 3 minutes
+  -- must not take the first's one-time values for the member's own. And a
+  -- one-time address is never a "before" (a member has none of their own).
+  insert into study_private.code_pending (user_id, email, until, prev_email, prev_pw, prev_conf)
+  select u.id, em, now() + interval '3 minutes',
+         case when synth then null else u.email end,
+         case when synth then '' else u.encrypted_password end,
+         case when synth then null else u.email_confirmed_at end
+    from auth.users u, lateral (select coalesce(u.email like 'c-%@code.tamtzit.invalid', false) as synth) x
+   where u.id = p_user
+  on conflict (user_id) do update set email = excluded.email, until = excluded.until;
+  -- bcrypt at cost 10 ($2a$10$, what GoTrue writes): GoTrue neither
+  -- rehashes nor rewrites it on sign-in.
+  update auth.users u
+     set email = em, encrypted_password = extensions.crypt(pw, extensions.gen_salt('bf', 10)),
+         email_confirmed_at = now(), updated_at = now()
+   where u.id = p_user;
+  if not found then return null; end if;
+  return jsonb_build_object('email', em, 'password', pw);
+end $$;
+
 -- ── The member's own code ──
 -- A new code for the caller; the one before stops working at once.
 create or replace function public.study_code_new()
@@ -18087,8 +18282,7 @@ returns jsonb language plpgsql volatile security definer set search_path = '' as
 declare
   v_ip text;
   who  uuid;
-  em   text;
-  pw   text;
+  r    jsonb;
 begin
   if not study_private.is_worker(p_key) then raise exception 'forbidden'; end if;
   -- The address, hashed with the server key: not recoverable from the row.
@@ -18110,29 +18304,11 @@ begin
   end if;
   insert into study_private.code_tries (ok, ip) values (true, v_ip);
   delete from study_private.code_tries t where t.at < now() - interval '1 day';
-  em := 'c-' || encode(extensions.gen_random_bytes(9), 'hex') || '@code.tamtzit.invalid';
-  pw := encode(extensions.gen_random_bytes(24), 'hex');
-  -- The first redeem's "before" is kept: a second one inside the 3 minutes
-  -- must not take the first's one-time values for the member's own. And a
-  -- one-time address is never a "before" (a member has none of their own).
-  insert into study_private.code_pending (user_id, email, until, prev_email, prev_pw, prev_conf)
-  select u.id, em, now() + interval '3 minutes',
-         case when synth then null else u.email end,
-         case when synth then '' else u.encrypted_password end,
-         case when synth then null else u.email_confirmed_at end
-    from auth.users u, lateral (select coalesce(u.email like 'c-%@code.tamtzit.invalid', false) as synth) x
-   where u.id = who
-  on conflict (user_id) do update set email = excluded.email, until = excluded.until;
-  -- bcrypt at cost 10 ($2a$10$, what GoTrue writes): GoTrue neither
-  -- rehashes nor rewrites it on sign-in.
-  update auth.users u
-     set email = em, encrypted_password = extensions.crypt(pw, extensions.gen_salt('bf', 10)),
-         email_confirmed_at = now(), updated_at = now()
-   where u.id = who;
-  if not found then return jsonb_build_object('error', 'codes off'); end if;
+  r := study_private.code_once(who);
+  if r is null then return jsonb_build_object('error', 'codes off'); end if;
   update study_private.member_codes c set used_at = now(), uses = c.uses + 1 where c.user_id = who;
   insert into study_private.code_log (user_id, event) values (who, 'redeemed');
-  return jsonb_build_object('email', em, 'password', pw);
+  return r;
 end $$;
 
 -- Right after the sign-in: the caller's user goes back to how it was.
@@ -18169,7 +18345,7 @@ $$;
 
 revoke all on function study_private.code_make(), study_private.code_norm(text), study_private.code_hash(text),
   study_private.code_target_ok(uuid), study_private.code_set(uuid, uuid), study_private.code_restore(uuid),
-  study_private.code_drop_on_leave() from public;
+  study_private.code_once(uuid), study_private.code_drop_on_leave() from public;
 revoke all on function public.study_code_new(), public.study_code_status(), public.study_code_seen(),
   public.study_code_issue(uuid, uuid), public.study_code_finish() from public, anon;
 revoke all on function public.study_code_redeem(text, text, text) from public, anon, authenticated;
@@ -18186,7 +18362,408 @@ begin
   end if;
 end $$;
 
-insert into study_private.schema_sections (section, version) values ('I', 1)
+-- ── I 2 · Passkeys: "כניסה עם Face ID" (docs/study/passkey.md) ──
+--  A member saves a passkey once (one tap and the device's own lock: Face
+--  ID, Touch ID, a fingerprint). Wherever that passkey is (the same phone,
+--  its home-screen app, another device through iCloud Keychain or Google
+--  Password Manager) one tap brings back the same member: the same
+--  anonymous auth user, through the code's own one-time sign-in
+--  (code_once, code_pending, study_code_finish, code_restore). Nothing to
+--  type, and the code stays as it was.
+--
+--  Only /api/study/passkey calls these, with the server key (and with the
+--  member's token to save one). It checks each answer with
+--  @simplewebauthn/server: the challenge (made there; kept here only as a
+--  hash, 5 minutes, used up by the first answer that brings it), the origin
+--  https://<host>, the RP ID <host> (the production host or one of this
+--  project's *.vercel.app hosts) and the signature counter. A passkey belongs
+--  to the host it was saved on: a move to another domain means saving again.
+--
+--  Limits per address (hashed with the server key, as the code's): 30
+--  requests for options per 15 minutes (3000 in all per hour); 10 answers
+--  that did not end in a session or a saved passkey per 15 minutes (1000 in
+--  all per hour).
+--
+--  The switch "passkeys" is off until the owner turns it on:
+--    update study_private.features set enabled = true, changed_at = now() where name = 'passkeys';
+--  Off: nobody saves a passkey or signs in with one; removing one still works.
+
+-- A member's WebAuthn user handle (user.id in the passkey): 32 random bytes,
+-- made the first time the member saves one, never the auth user's id. The
+-- same handle every time, so a passkey saved again on the same device
+-- replaces the one before it there.
+create table if not exists study_private.passkey_users (
+  user_id    uuid        primary key references auth.users (id) on delete cascade,
+  handle     bytea       not null unique check (octet_length(handle) = 32),
+  created_at timestamptz not null default now()
+);
+-- The passkeys: the public key only (the private key never leaves the
+-- member's device or password manager).
+create table if not exists study_private.passkeys (
+  id           text        primary key check (id ~ '^[A-Za-z0-9_-]+$' and char_length(id) between 16 and 1400), -- base64url
+  user_id      uuid        not null references auth.users (id) on delete cascade,
+  rp_id        text        not null check (rp_id ~ '^[a-z0-9][a-z0-9.-]*$' and char_length(rp_id) <= 253),
+  public_key   bytea       not null check (octet_length(public_key) between 16 and 4096),            -- COSE
+  counter      bigint      not null default 0 check (counter between 0 and 4294967295),
+  transports   text[]      not null default '{}',
+  created_at   timestamptz not null default now(),
+  last_used_at timestamptz
+);
+create index if not exists passkeys_user on study_private.passkeys (user_id);
+-- Challenges waiting for their answer (single use, 5 minutes).
+create table if not exists study_private.passkey_challenges (
+  hash    bytea       primary key,                                       -- passkey_hash(challenge)
+  kind    text        not null check (kind in ('register', 'signin')),
+  user_id uuid        references auth.users (id) on delete cascade,      -- register: the member saving
+  rp_id   text        not null,
+  until   timestamptz not null
+);
+create index if not exists passkey_challenges_until on study_private.passkey_challenges (until);
+-- Requests for options and answers, for the limits (kept a day); an answer
+-- counts as failed until it ends in a session or a saved passkey.
+create table if not exists study_private.passkey_tries (
+  id   bigint      generated always as identity primary key,
+  at   timestamptz not null default now(),
+  kind text        not null check (kind in ('options', 'verify')),
+  ok   boolean     not null,
+  ip   text        not null default '',
+  cred text                                                              -- an answer: the passkey it names
+);
+create index if not exists passkey_tries_at on study_private.passkey_tries (at);
+-- Saved, signed in, removed (no key, no address).
+create table if not exists study_private.passkey_log (
+  id      bigint      generated always as identity primary key,
+  user_id uuid        not null,
+  event   text        not null check (event in ('saved', 'signin', 'removed')),
+  at      timestamptz not null default now()
+);
+alter table study_private.passkey_users      enable row level security;
+alter table study_private.passkeys           enable row level security;
+alter table study_private.passkey_challenges enable row level security;
+alter table study_private.passkey_tries      enable row level security;
+alter table study_private.passkey_log        enable row level security;
+revoke all on study_private.passkey_users, study_private.passkeys, study_private.passkey_challenges,
+  study_private.passkey_tries, study_private.passkey_log from public, anon, authenticated;
+
+-- The switch: off until the owner turns it on (docs/study/RELEASE-I2.md).
+insert into study_private.features (name) values ('passkeys') on conflict (name) do nothing;
+
+create or replace function study_private.passkey_hash(p text)
+returns bytea language sql immutable set search_path = '' as $$
+  select sha256(convert_to('tamtzit-passkey-v1:' || coalesce(p, ''), 'UTF8'))
+$$;
+
+-- The caller's address as the code keeps it: hashed with the server key.
+create or replace function study_private.passkey_ip(p_ip text)
+returns text language sql stable set search_path = '' as $$
+  select encode(sha256(convert_to('tamtzit-ip:' || coalesce(study_private.secret('study_worker_key'), '') || ':'
+                                  || coalesce(p_ip, ''), 'UTF8')), 'hex')
+$$;
+
+-- Whether this address, or everyone together, is over a limit.
+create or replace function study_private.passkey_limited(p_ip text, p_kind text)
+returns boolean language sql stable set search_path = '' as $$
+  select case when p_kind = 'options' then
+      (select count(*) from study_private.passkey_tries t
+        where t.kind = 'options' and t.at > now() - interval '1 hour') >= 3000
+      or (select count(*) from study_private.passkey_tries t
+           where t.kind = 'options' and t.ip = p_ip and t.at > now() - interval '15 minutes') >= 30
+    else
+      (select count(*) from study_private.passkey_tries t
+        where t.kind = 'verify' and not t.ok and t.at > now() - interval '1 hour') >= 1000
+      or (select count(*) from study_private.passkey_tries t
+           where t.kind = 'verify' and not t.ok and t.ip = p_ip and t.at > now() - interval '15 minutes') >= 10
+    end
+$$;
+
+-- Challenges past their 5 minutes, tries older than a day (each request
+-- for options, and pg_cron every hour).
+create or replace function study_private.passkey_sweep()
+returns void language sql volatile set search_path = '' as $$
+  delete from study_private.passkey_challenges where until < now();
+  delete from study_private.passkey_tries where at < now() - interval '1 day';
+$$;
+
+-- The checks every call by a member makes: the server key, a live session
+-- (as the code's), the switch, and a member the one-time sign-in may
+-- serve (code_target_ok). Null when all pass, else the error.
+create or replace function study_private.passkey_member_error(p_key text)
+returns text language plpgsql stable set search_path = '' as $$
+begin
+  if not study_private.is_worker(p_key) then raise exception 'forbidden'; end if;
+  if auth.uid() is null then return 'not signed in'; end if;
+  if not study_private.code_session_ok() then return 'session ended'; end if;
+  if not study_private.feature_on('passkeys') then return 'passkeys off'; end if;
+  if not study_private.code_target_ok(auth.uid()) then return 'not here'; end if;
+  return null;
+end $$;
+
+-- ── Saving a passkey (the member's token and the server key) ──
+-- 1. A challenge for this member on this host, and what the options need:
+--    the member's handle (hex), name, and the passkeys the member already
+--    has on this host (excludeCredentials: a device that has one says so).
+create or replace function public.study_passkey_register_options(p_challenge text, p_rp_id text, p_ip text, p_key text)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  me  uuid := auth.uid();
+  err text := study_private.passkey_member_error(p_key);
+  v_ip text;
+  v_handle bytea;
+begin
+  if err is not null then return jsonb_build_object('error', err); end if;
+  if coalesce(p_challenge, '') !~ '^[A-Za-z0-9_-]{43}$'
+     or coalesce(p_rp_id, '') !~ '^[a-z0-9][a-z0-9.-]*$' or char_length(p_rp_id) > 253 then
+    return jsonb_build_object('error', 'bad request');
+  end if;
+  v_ip := study_private.passkey_ip(p_ip);
+  if study_private.passkey_limited(v_ip, 'options') then return jsonb_build_object('error', 'too many tries'); end if;
+  insert into study_private.passkey_tries (kind, ok, ip) values ('options', true, v_ip);
+  perform study_private.passkey_sweep();
+  insert into study_private.passkey_users (user_id, handle) values (me, extensions.gen_random_bytes(32))
+  on conflict (user_id) do nothing;
+  select u.handle into v_handle from study_private.passkey_users u where u.user_id = me;
+  insert into study_private.passkey_challenges (hash, kind, user_id, rp_id, until)
+  values (study_private.passkey_hash(p_challenge), 'register', me, p_rp_id, now() + interval '5 minutes');
+  return jsonb_build_object(
+    'handle', encode(v_handle, 'hex'),
+    'name', (select m.name from public.study_members m where m.user_id = me order by m.joined_at limit 1),
+    'exclude', coalesce((select jsonb_agg(jsonb_build_object('id', k.id, 'transports', to_jsonb(k.transports)) order by k.created_at)
+                           from study_private.passkeys k where k.user_id = me and k.rp_id = p_rp_id), '[]'::jsonb));
+end $$;
+
+-- 2. The browser's answer arrived: its challenge is used up here, whatever
+--    the server's check then says, and the answer counts as failed until 3.
+--    Answers {"try": n}, or {"error": "challenge" | "too many tries" | …}.
+create or replace function public.study_passkey_register_take(p_challenge text, p_id text, p_rp_id text, p_ip text, p_key text)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  me  uuid := auth.uid();
+  err text := study_private.passkey_member_error(p_key);
+  v_ip  text;
+  v_try bigint;
+  v_rp  text;
+  v_until timestamptz;
+begin
+  if err is not null then return jsonb_build_object('error', err); end if;
+  v_ip := study_private.passkey_ip(p_ip);
+  if study_private.passkey_limited(v_ip, 'verify') then return jsonb_build_object('error', 'too many tries'); end if;
+  insert into study_private.passkey_tries (kind, ok, ip, cred) values ('verify', false, v_ip, left(coalesce(p_id, ''), 1400))
+  returning id into v_try;
+  delete from study_private.passkey_challenges ch
+   where ch.hash = study_private.passkey_hash(p_challenge) and ch.kind = 'register' and ch.user_id = me
+  returning ch.rp_id, ch.until into v_rp, v_until;
+  if not found or v_rp is distinct from p_rp_id or v_until < now() then
+    return jsonb_build_object('error', 'challenge');
+  end if;
+  return jsonb_build_object('try', v_try);
+end $$;
+
+-- 3. The server's check passed: the passkey is the member's. At most 20 a
+--    member; one that is already the member's is "saved" again, unchanged.
+create or replace function public.study_passkey_register_save(p_try bigint, p_id text, p_public_key text, p_counter bigint,
+                                                              p_transports text[], p_rp_id text, p_key text)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  me  uuid := auth.uid();
+  err text := study_private.passkey_member_error(p_key);
+  v_owner uuid;
+begin
+  if err is not null then return jsonb_build_object('error', err); end if;
+  if coalesce(p_id, '') !~ '^[A-Za-z0-9_-]+$' or char_length(p_id) not between 16 and 1400
+     or coalesce(p_public_key, '') !~ '^([0-9a-f]{2})+$' or char_length(p_public_key) not between 32 and 8192
+     or p_counter is null or p_counter not between 0 and 4294967295
+     or coalesce(p_rp_id, '') !~ '^[a-z0-9][a-z0-9.-]*$' or char_length(p_rp_id) > 253 then
+    return jsonb_build_object('error', 'bad request');
+  end if;
+  update study_private.passkey_tries t set ok = true
+   where t.id = p_try and t.kind = 'verify' and not t.ok and t.cred = p_id and t.at > now() - interval '5 minutes';
+  if not found then return jsonb_build_object('error', 'challenge'); end if;
+  select k.user_id into v_owner from study_private.passkeys k where k.id = p_id;
+  if v_owner is not null and v_owner <> me then
+    update study_private.passkey_tries t set ok = false where t.id = p_try;
+    return jsonb_build_object('error', 'taken');
+  end if;
+  if v_owner is null then
+    if (select count(*) from study_private.passkeys k where k.user_id = me) >= 20 then
+      return jsonb_build_object('error', 'too many');
+    end if;
+    insert into study_private.passkeys (id, user_id, rp_id, public_key, counter, transports)
+    values (p_id, me, p_rp_id, decode(p_public_key, 'hex'), p_counter,
+            coalesce((select array_agg(x order by o) from unnest(p_transports) with ordinality t(x, o)
+                       where x ~ '^[a-z][a-z-]*$' and char_length(x) <= 20 and o <= 8), '{}'));
+    insert into study_private.passkey_log (user_id, event) values (me, 'saved');
+  end if;
+  return jsonb_build_object('ok', true, 'count', (select count(*) from study_private.passkeys k where k.user_id = me));
+end $$;
+
+-- ── Signing in with a passkey (the anon key and the server key) ──
+-- 1. A challenge for whoever asks on this host (no member named: the
+--    browser offers the passkeys it has for the host).
+create or replace function public.study_passkey_signin_options(p_challenge text, p_rp_id text, p_ip text, p_key text)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare v_ip text;
+begin
+  if not study_private.is_worker(p_key) then raise exception 'forbidden'; end if;
+  if not study_private.feature_on('passkeys') then return jsonb_build_object('error', 'passkeys off'); end if;
+  if coalesce(p_challenge, '') !~ '^[A-Za-z0-9_-]{43}$'
+     or coalesce(p_rp_id, '') !~ '^[a-z0-9][a-z0-9.-]*$' or char_length(p_rp_id) > 253 then
+    return jsonb_build_object('error', 'bad request');
+  end if;
+  v_ip := study_private.passkey_ip(p_ip);
+  if study_private.passkey_limited(v_ip, 'options') then return jsonb_build_object('error', 'too many tries'); end if;
+  insert into study_private.passkey_tries (kind, ok, ip) values ('options', true, v_ip);
+  perform study_private.passkey_sweep();
+  insert into study_private.passkey_challenges (hash, kind, rp_id, until)
+  values (study_private.passkey_hash(p_challenge), 'signin', p_rp_id, now() + interval '5 minutes');
+  return jsonb_build_object('ok', true);
+end $$;
+
+-- 2. The browser's answer arrived: its challenge is used up, and the server
+--    gets the passkey's public key, counter and handle to check the answer
+--    with. Answers {"try", "handle", "public_key", "counter", "transports"},
+--    or {"error": "challenge" | "unknown passkey" | "too many tries" | …};
+--    never raises for a wrong answer (a raise would undo the try's row).
+create or replace function public.study_passkey_signin_take(p_challenge text, p_id text, p_rp_id text, p_ip text, p_key text)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  v_ip  text;
+  v_try bigint;
+  v_rp  text;
+  v_until timestamptz;
+  k record;
+begin
+  if not study_private.is_worker(p_key) then raise exception 'forbidden'; end if;
+  if not study_private.feature_on('passkeys') then return jsonb_build_object('error', 'passkeys off'); end if;
+  v_ip := study_private.passkey_ip(p_ip);
+  if study_private.passkey_limited(v_ip, 'verify') then return jsonb_build_object('error', 'too many tries'); end if;
+  insert into study_private.passkey_tries (kind, ok, ip, cred) values ('verify', false, v_ip, left(coalesce(p_id, ''), 1400))
+  returning id into v_try;
+  delete from study_private.passkey_challenges ch
+   where ch.hash = study_private.passkey_hash(p_challenge) and ch.kind = 'signin'
+  returning ch.rp_id, ch.until into v_rp, v_until;
+  if not found or v_rp is distinct from p_rp_id or v_until < now() then
+    return jsonb_build_object('error', 'challenge');
+  end if;
+  select x.user_id, x.public_key, x.counter, x.transports, u.handle into k
+    from study_private.passkeys x join study_private.passkey_users u on u.user_id = x.user_id
+   where x.id = p_id and x.rp_id = p_rp_id;
+  if not found or not study_private.code_target_ok(k.user_id) then
+    return jsonb_build_object('error', 'unknown passkey');
+  end if;
+  return jsonb_build_object('try', v_try, 'handle', encode(k.handle, 'hex'), 'public_key', encode(k.public_key, 'hex'),
+                            'counter', k.counter, 'transports', to_jsonb(k.transports));
+end $$;
+
+-- 3. The server's check passed: the counter again, under the passkey's row
+--    lock (two answers at once must not both pass), then the code's
+--    one-time sign-in on the passkey's member. Answers {"email",
+--    "password"} for Auth's password sign-in (3 minutes), or {"error":
+--    "challenge" | "unknown passkey" | "counter" | "passkeys off"}.
+create or replace function public.study_passkey_signin(p_try bigint, p_id text, p_counter bigint, p_key text)
+returns jsonb language plpgsql volatile security definer set search_path = '' as $$
+declare
+  who uuid;
+  v_counter bigint;
+  r jsonb;
+begin
+  if not study_private.is_worker(p_key) then raise exception 'forbidden'; end if;
+  -- The redeem's lock and sweep, as study_code_redeem takes them.
+  perform pg_advisory_xact_lock(hashtext('study_code_redeem'));
+  perform study_private.code_restore();
+  if not study_private.feature_on('passkeys') then return jsonb_build_object('error', 'passkeys off'); end if;
+  perform 1 from study_private.passkey_tries t
+   where t.id = p_try and t.kind = 'verify' and not t.ok and t.cred = p_id and t.at > now() - interval '5 minutes'
+     for update;
+  if not found then return jsonb_build_object('error', 'challenge'); end if;
+  select k.user_id, k.counter into who, v_counter from study_private.passkeys k where k.id = p_id for update;
+  if not found or not study_private.code_target_ok(who) then return jsonb_build_object('error', 'unknown passkey'); end if;
+  -- The counter grows with each use, unless the passkey keeps none (0 both
+  -- times: passkeys that sync between devices).
+  if p_counter is null or p_counter not between 0 and 4294967295
+     or ((p_counter > 0 or v_counter > 0) and p_counter <= v_counter) then
+    return jsonb_build_object('error', 'counter');
+  end if;
+  r := study_private.code_once(who);
+  if r is null then return jsonb_build_object('error', 'unknown passkey'); end if;
+  update study_private.passkeys k set counter = p_counter, last_used_at = now() where k.id = p_id;
+  update study_private.passkey_tries t set ok = true where t.id = p_try;
+  insert into study_private.passkey_log (user_id, event) values (who, 'signin');
+  return r;
+end $$;
+
+-- ── The member's own ("שלי") ──
+-- How many passkeys the member has on this host, since when, last used,
+-- the handle (hex) and their ids (for the browser's signals).
+create or replace function public.study_passkey_status(p_rp_id text)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  return (select jsonb_build_object(
+            'count', count(k.id),
+            'created_at', max(k.created_at),
+            'used_at', max(k.last_used_at),
+            'handle', (select encode(u.handle, 'hex') from study_private.passkey_users u where u.user_id = auth.uid()),
+            'ids', coalesce(jsonb_agg(k.id order by k.created_at) filter (where k.id is not null), '[]'::jsonb))
+            from study_private.passkeys k where k.user_id = auth.uid() and k.rp_id = p_rp_id);
+end $$;
+
+-- Removes every passkey of the member's (switch on or off): none of them
+-- signs in any more. The handle stays, so one saved again on a device
+-- replaces the old one there.
+create or replace function public.study_passkey_remove()
+returns int language plpgsql volatile security definer set search_path = '' as $$
+declare n int;
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  if not study_private.code_session_ok() then raise exception 'session ended'; end if;
+  delete from study_private.passkeys k where k.user_id = auth.uid();
+  get diagnostics n = row_count;
+  if n > 0 then insert into study_private.passkey_log (user_id, event) values (auth.uid(), 'removed'); end if;
+  return n;
+end $$;
+
+-- A member who leaves (or is removed from) their last group loses the
+-- passkeys too, as the code.
+create or replace function study_private.passkey_drop_on_leave()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from public.study_members m where m.user_id = old.user_id) then
+    delete from study_private.passkeys k where k.user_id = old.user_id;
+    if found then insert into study_private.passkey_log (user_id, event) values (old.user_id, 'removed'); end if;
+  end if;
+  return old;
+end $$;
+drop trigger if exists study_members_passkey_drop on public.study_members;
+create trigger study_members_passkey_drop after delete on public.study_members
+  for each row execute function study_private.passkey_drop_on_leave();
+
+revoke all on function study_private.passkey_hash(text), study_private.passkey_ip(text), study_private.passkey_limited(text, text),
+  study_private.passkey_sweep(), study_private.passkey_member_error(text), study_private.passkey_drop_on_leave() from public;
+revoke all on function public.study_passkey_register_options(text, text, text, text),
+  public.study_passkey_register_take(text, text, text, text, text),
+  public.study_passkey_register_save(bigint, text, text, bigint, text[], text, text),
+  public.study_passkey_status(text), public.study_passkey_remove() from public, anon;
+revoke all on function public.study_passkey_signin_options(text, text, text, text),
+  public.study_passkey_signin_take(text, text, text, text, text),
+  public.study_passkey_signin(bigint, text, bigint, text) from public, anon, authenticated;
+grant execute on function public.study_passkey_register_options(text, text, text, text),
+  public.study_passkey_register_take(text, text, text, text, text),
+  public.study_passkey_register_save(bigint, text, text, bigint, text[], text, text),
+  public.study_passkey_status(text), public.study_passkey_remove() to authenticated;
+-- The server calls these with the anon key; each refuses without the server key (F27's allow-list).
+grant execute on function public.study_passkey_signin_options(text, text, text, text),
+  public.study_passkey_signin_take(text, text, text, text, text),
+  public.study_passkey_signin(bigint, text, bigint, text) to anon;
+
+-- Every hour, beside the code's restore (only with pg_cron).
+do $$
+begin
+  if to_regnamespace('cron') is not null then
+    perform cron.schedule('study-passkey-sweep', '23 * * * *', 'select study_private.passkey_sweep()');
+  end if;
+end $$;
+
+insert into study_private.schema_sections (section, version) values ('I', 2)
 on conflict (section) do update set version = excluded.version, loaded_at = now();
 -- ════ END SECTION I ════
 

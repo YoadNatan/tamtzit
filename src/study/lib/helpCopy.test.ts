@@ -82,6 +82,8 @@ const RELEASES: Array<[string, string[]]> = [
   ["practice first (slice 1)", [...S2, "INSTALL", "NOTIFY", "MAKE", "SETS", "PRACTICE_FIRST"]],
   // Remember over time (slice 2, docs/study/review.md): needs practice and Today; ״חזרה על הרצאות״ after slice 1's row.
   ["remember over time (slice 2)", [...S2, "INSTALL", "NOTIFY", "MAKE", "SETS", "PRACTICE_FIRST", "REVIEW"]],
+  // ״תרגול חכם״ (package B, docs/study/smart.md): needs practice, Today, progress and ״סט חדש״; its row after slice 2's.
+  ["smart practice (package B)", [...S2, "INSTALL", "NOTIFY", "MAKE", "SETS", "PRACTICE_FIRST", "REVIEW", "SMART"]],
 ];
 const flagSet = (names: string[]): Flags => flagsFrom(Object.fromEntries(names.map((n) => [`VITE_STUDY_${n}`, "1"])));
 const W = { serverWrites: false, devicePrint: false };
@@ -108,6 +110,7 @@ const HELP: Array<[string, (f: Flags) => boolean]> = [
   ["סט חדש", (f) => f.make], // practice sets (docs/study/sets.md)
   ["למה ומתי ליצור סט?", (f) => f.practiceFirst], // practice first (slice 1)
   ["חזרה על הרצאות", (f) => f.review], // remember over time (slice 2)
+  ["תרגול חכם", (f) => f.smart], // ״תרגול חכם״ (package B)
   ["סוגי שאלות", (f) => f.qtypes], // question types (docs/study/question-types.md)
   ["מבחנים קודמים", (f) => f.exams],
   ["שאלה משלי", (f) => f.traps],

@@ -57,6 +57,8 @@ export type Facts = {
   afterFree: boolean;
   /** A card or the create screen saw question making paused today (lib/practiceFirst.ts's pausedMark). */
   paused: boolean;
+  /** Passkeys (docs/study/passkey.md): how this device saves one ("Face ID", …), "" where it cannot. */
+  passkey?: string;
 };
 
 export const NO_FACTS: Facts = {
@@ -278,7 +280,9 @@ function step(id: StepId, f: Flags, x: Facts, creator: boolean): FirstStep | nul
             title: "להוסיף למסך הבית",
             line:
               x.install === "ios"
-                ? "תמצית נפתחת מאייקון, כמו כל אפליקציה. באייפון ההסבר מתחיל מהקוד האישי."
+                ? x.passkey
+                  ? `תמצית נפתחת מאייקון, כמו כל אפליקציה. באייפון ההסבר מתחיל משמירת הכניסה עם ${x.passkey}.`
+                  : "תמצית נפתחת מאייקון, כמו כל אפליקציה. באייפון ההסבר מתחיל מהקוד האישי."
                 : x.install === "prompt"
                   ? "תמצית נפתחת מאייקון, כמו כל אפליקציה. התקנה בלחיצה אחת."
                   : "תמצית נפתחת מאייקון, כמו כל אפליקציה. ההסבר מותאם לטלפון.",
@@ -1227,7 +1231,7 @@ export function screenGuide(r: Route, f: Flags): MiniGuide | null {
  *  works as always, and leaving the screen ends the tour. Steps whose
  *  element is not on the page (no "תרגול" tab with Today on, no "?" on help)
  *  are skipped when it runs. */
-export function appTour(f: Flags, x: { codes?: boolean } = {}): MiniGuide {
+export function appTour(f: Flags, x: { codes?: boolean; passkey?: string } = {}): MiniGuide {
   const m = (target: string, say: string): MiniStep => ({ target: sel(target), say });
   // A new group's first need is the upload: it stays in the line with the course pages too.
   const library = f.courses
@@ -1242,7 +1246,7 @@ export function appTour(f: Flags, x: { codes?: boolean } = {}): MiniGuide {
       m(T.libraryTab, library),
       ...(practice ? [m(T.practiceTab, practice)] : []),
       m(T.groupTab, `ב״יחד״: ${andList(["מי מקריאים עכשיו", f.meeting && "הפגישה הבאה", f.quiz && "מבחן קבוצתי", "שאלות פתוחות"])}.`),
-      m(T.meTab, `ב״שלי״: ${andList([x.codes === true && "הקוד האישי", f.progress && "ההתקדמות שלך", "גודל הטקסט", "העזרה"])}. שם גם ״מדריך לאפליקציה״, אם רוצים את הסיור שוב.`),
+      m(T.meTab, `ב״שלי״: ${andList([x.passkey ? `הכניסה עם ${x.passkey}` : x.codes === true && "הקוד האישי", f.progress && "ההתקדמות שלך", "גודל הטקסט", "העזרה"])}. שם גם ״מדריך לאפליקציה״, אם רוצים את הסיור שוב.`),
       m(T.screenHelp, "״?״ למעלה מסביר את המסך שפתוח. בהרצאה זה ״איך קוראים כאן?״."),
     ],
   };
@@ -1262,8 +1266,10 @@ export type HowTo = {
 };
 
 /** The how-tos under these flags, in order (the first six are "שאלות נפוצות").
- *  `codes`: the server offers the personal code (health's "codes"). */
-export function howTos(f: Flags, x: { codes?: boolean } = {}): HowTo[] {
+ *  `codes`: the server offers the personal code (health's "codes");
+ *  `passkey`: how this device saves a passkey ("Face ID", …; health's
+ *  "passkeys" with VITE_STUDY_PASSKEYS), whose way replaces the code's. */
+export function howTos(f: Flags, x: { codes?: boolean; passkey?: string } = {}): HowTo[] {
   const list: Array<HowTo & { on: boolean }> = [
     { on: true, key: "read", title: "לקרוא הרצאה", answer: "בספרייה לוחצים על הרצאה. לחיצה על פסקה פותחת את הפעולות שלה.", words: "סיכום קריאה לפתוח הרצאה", walk: "read" },
     { on: true, key: "upload", title: "להעלות הרצאה", answer: "״ספרייה״ ← ״העלאת הרצאה״. pptx או PDF, והסיכום מוכן תוך כמה דקות.", words: "העלאה מצגת קובץ פאוורפוינט pptx pdf סיכום חדש", walk: "upload" },
@@ -1288,19 +1294,22 @@ export function howTos(f: Flags, x: { codes?: boolean } = {}): HowTo[] {
     { on: f.today, key: "today", title: "החזרה של היום", answer: "״היום״ ← בוחרים 10, 20 או 45 דקות ← ״להתחיל״. מה שלא נכנס עובר למחר.", words: "תור חזרה היום דקות", walk: "today" },
     { on: true, key: "readmark", title: "לסמן שקראתי", answer: "״לסמן שקראתי״ נמצא בסוף הסיכום. כל הקבוצה רואה מי קראו.", words: "קראתי סימון קריאה", walk: "readmark" },
     {
-      // The personal code (docs/study/personal-code.md), after "readmark" so the first six stay.
-      on: x.codes === true,
+      // The personal code (docs/study/personal-code.md), after "readmark" so the first six stay;
+      // with passkeys, their way (docs/study/passkey.md).
+      on: x.codes === true || Boolean(x.passkey),
       key: "code",
       title: "להיכנס מטלפון אחר",
-      answer: "בכניסה ← ״כניסה עם הקוד האישי״, או לוחצים על הקישור השמור. הקוד ב״שלי״.",
-      words: "קוד אישי טלפון חדש מכשיר אחר דפדפן התנתקתי נמחק התחברות חשבון סיסמה מסך הבית",
+      answer: x.passkey
+        ? `בכניסה ← ״כבר בקבוצה? כניסה עם ${x.passkey}״. שומרים אותה קודם ב״שלי״, במכשיר שכבר נכנסים בו.`
+        : "בכניסה ← ״כניסה עם הקוד האישי״, או לוחצים על הקישור השמור. הקוד ב״שלי״.",
+      words: "קוד אישי טלפון חדש מכשיר אחר דפדפן התנתקתי נמחק התחברות חשבון סיסמה מסך הבית face id touch id טביעת אצבע נעילת מסך",
     },
     {
       // Adding the app to the home screen (docs/study/install.md), after "code" so the first six stay.
       on: f.install,
       key: "install",
       title: "להוסיף את תמצית למסך הבית",
-      answer: installHowTo(),
+      answer: installHowTo(Boolean(x.passkey)),
       words: "התקנה להתקין אייקון מסך הבית להוריד אפליקציה אייפון אנדרואיד ספארי כרום קיצור",
       open: { label: "להוסיף למסך הבית", route: { v: "install" } },
     },

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from "react";
 import { ASPECTS } from "../../../shared/study/aspects";
 import {
   aspectMeter,
@@ -27,6 +27,9 @@ import { barLabel, isolateLatin } from "../lib/rich";
 import { BackLink, Head, Loading, RouteLink } from "./Shell";
 import "../styles/progress.css";
 
+/** ״הנושאים שלך״: readiness's list with ״תרגול חכם״'s topics (package SM; lazy, only with VITE_STUDY_SMART). */
+const SmartTopics = lazy(() => import("./SmartTopics"));
+
 /* ── "ההתקדמות שלי" (package A2; spec §12.3.A; proposal/mockups/progress-pulse.html s1) ──
  *
  * A private page: readiness per part as a range, not a score ("טווח, לא
@@ -38,7 +41,9 @@ import "../styles/progress.css";
  * answers than there are, the place stays and says how many more (decision
  * 3's meter, counted from the member's own rows; shared/study/progress.ts
  * holds the thresholds). "לתרגל" opens what is due again today
- * (?v=practice&s=r.<group>, Q-2). */
+ * (?v=practice&s=r.<group>, Q-2). With ״תרגול חכם״ (flags.smart) the
+ * readiness list is ״הנושאים שלך״ (SmartTopics): the same parts, weakest
+ * first, each with ״לתרגל ‹״; ?v=progress&x=topics goes straight to it. */
 
 type Data = {
   ready: ReadinessRow[];
@@ -72,6 +77,7 @@ export default function Progress({ route, ctx }: ScreenProps<"progress">) {
   const [failed, setFailed] = useState(false);
   const [allParts, setAllParts] = useState(false);
   const dangerRef = useRef<HTMLElement>(null);
+  const topicsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let alive = true;
@@ -139,7 +145,21 @@ export default function Progress({ route, ctx }: ScreenProps<"progress">) {
   const ordered = readinessOrder(data.ready);
   const shown = allParts ? ordered : ordered.slice(0, SHOWN);
   const meter = readinessMeter(data.ready);
-  const readiness = (
+  const readiness = flags.smart ? (
+    <div ref={topicsRef} className="sm-topics-slot">
+      <Suspense fallback={null}>
+        <SmartTopics
+          ctx={ctx}
+          rows={data.ready}
+          name={heading}
+          titles={data.titles}
+          onShown={() => {
+            if (route.x === "topics") topicsRef.current?.scrollIntoView({ block: "start" });
+          }}
+        />
+      </Suspense>
+    </div>
+  ) : (
     <section className="a-stack pr-ready" aria-labelledby="pr-ready-h">
       <div className="a-sec">
         <h2 id="pr-ready-h">מוכנות לפי נושא</h2>

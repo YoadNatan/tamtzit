@@ -286,6 +286,8 @@ const T = {
         // An iPhone's Safari on the join screen: one quiet line under the form.
         const { page, ctx } = await mock.open(browser, null, { device: IPHONE, userAgent: IOS26, path: "/?join=ABC123" });
         await page.locator(".code-input").waitFor({ timeout: 15000 });
+        // The line is a lazy part: under load it can come a moment after the form.
+        await page.getByText(T.joinIos).waitFor({ timeout: 5000 }).catch(() => {});
         check("iPhone Safari: the join screen's quiet line", await visible(page.getByText(T.joinIos)));
         check("iPhone Safari: no callout", (await page.locator(".join-inapp").count()) === 0);
         await ctx.close();

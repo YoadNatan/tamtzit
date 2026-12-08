@@ -20,7 +20,26 @@ a view over bank questions.
 | B | Sets and sharing: the shelf, the set page, set sessions `s=k.<set>`, group numbers, Today's row | `VITE_STUDY_SETS` | L 1 | Built (WP9-WP15): SQL section L 1 (part 10), the server's `create` with a set, the flag, routes and `lib/sets.ts`, the shelf, the set page and its numbers, set sessions, the entry points for sets, the e2e with two members and these docs. Yoad's steps: [`RELEASE-L1.md`](RELEASE-L1.md) |
 | C | The notices `set_shared` and `set_solved` (WP17), with section R | (R's `VITE_STUDY_NOTIFY`) | L 1 (R 2 unchanged) | Built (WP17): in section L 1, through R's `notice_add`; the words in R's `notifyCopy.ts` |
 
-Not in this build: auto-keep turned on (WP16: it ships off, OD15), sheet sets
+Auto-keep (WP16) is wired with its switch off (OD15): after each check the
+server stores as "ok", it calls `study_qset_autokeep` with its key (a label
+draft, keyed by its picture, right after it is saved), and streams a `kept`
+line for each draft it kept ([practice-2-api.md](practice-2-api.md)); the
+writing phone shows those drafts kept at once, and "להתחיל לפתור" and the
+author's keep at the end keep only what is left. While `qsets_auto_keep` is
+off nothing changes; Yoad turns it on with one line ("The owner's snippets").
+A refusal or a missing function is logged and the batch goes on.
+
+**Auto-keep at release (Yoad, 8 Dec 2026):** new questions should be there
+for practice right away, so `qsets_auto_keep` is turned on when package A
+ships, without OD15's two weeks of measurement. OD15's model condition
+stays: the solver's model must be the default, which it is while the switch
+`routes` is off or the solver has no route of its own (`modelFor`; the
+check is step 4 of [`smart.md`](smart.md)'s "Release", whose steps cover
+packages A and B together). With every checked question kept, the note
+under "להתחיל לפתור" says "השאלות שנבדקו כבר בבנק של הקבוצה" instead of
+"…נכנסות לבנק של הקבוצה".
+
+Not in this build: sheet sets
 (WP18, with the exams design), server-driven writing and the `set_ready` push
 (WP19, OD19), course sets (WP20, OD8), retiring the old generator (WP21, one
 release after `MAKE`, OD22).
@@ -34,7 +53,8 @@ release after `MAKE`, OD22).
 
 Server switches (rows in `study_private.features`, from section L 1):
 `questions_paid` (on; off stops every question-writing kind, OD14), `qsets`
-(on; set features), `qsets_auto_keep` (off, OD15).
+(on; set features), `qsets_auto_keep` (created off, OD15; on at package
+A's release, [`smart.md`](smart.md)'s "Release").
 
 Server settings (Vercel): `STUDY_SETS_MONTHLY_USD`, the monthly line for sets
 (default 12, OD12), the spend of kinds practice, solver, reword and style.
@@ -361,7 +381,8 @@ are no sets yet); slice B replaces it with "הסט ישותף עם הקבוצה"
   and one line ("6 מוכנות · עוד 4 בדרך"), the callout "היצירה רצה מהמכשיר
   הזה…" while this phone writes (until server-driven writing, OD19), and
   **"להתחיל לפתור (k)"** as soon as one question is ready: one tap keeps the
-  checked questions (the existing keep-all, D3; auto-keep ships off) and
+  checked questions (the existing keep-all, D3; with auto-keep on, only
+  those the server has not kept already) and
   starts a round of the lecture's new questions in the request's parts.
   "פרטים" (open from 1024 px) has a tile per question (בדרך · מוכנה · לא
   יצאה, each with its word for screen readers), the ready ones (type, a
@@ -528,8 +549,10 @@ notice to skip a set's request; R has none today), `qset_for_similar`, `qset_add
 `qset_similar_done` (the exams design's sheet sets, O 2). Nothing of the
 exams or models designs is built.
 
-**Tests:** `supabase/tests/study.sql` block L (70 checks, `LS1`-`LS15`),
-fresh, in parts and over the schema of `baed964`;
+**Tests:** `supabase/tests/study.sql` block L (70 checks, `LS1`-`LS15`, and
+WP16's `LS12d`-`LS12g`: auto-keep as the op calls it, right after each
+check, a staged case from its last step, keep-all after it), fresh, in
+parts and over the schema of `baed964`;
 `supabase/tests/qsets-concurrency.sh` (keep all against auto-keep on one
 request, 50 rounds, no deadlock and no double keep; two begins on one
 lecture at once, 10 rounds, one set); `server/study/sqlParts.test.ts` (10
@@ -604,7 +627,9 @@ in [`practice-2-api.md`](practice-2-api.md) ("A practice set"):
   each with "להחזיר"); the filter "שלי" only above 20 sets; live. Empty:
   "עוד אין סטים בקבוצה · סט חדש ‹". Offline, what is loaded stays.
 - **A set** (`SetPage.tsx`, `?v=sets&k=`): while it is made, or while checked
-  questions still wait for "להתחיל לפתור" (auto-keep ships off), the
+  questions still wait for "להתחיל לפתור" (auto-keep off; on, the server
+  keeps each one the check passed as it is written, so a set still being
+  made can be solved from its first kept question), the
   generating screen for the set's request (`MakeProgress` with `set`:
   "להתחיל לפתור" solves the set, Back goes to the shelf, another member's
   screen says "מאת {name}"). Then its page: the title, the author's avatar
@@ -744,7 +769,13 @@ Flag set **`ps`** (`notify` with `VITE_STUDY_MAKE` and `VITE_STUDY_SETS`;
 - `e2e/study/sets-b.cjs` (WP12-WP13): create → the set's page → solving
   with an attempt → the round's end; the shelf, hide and "להחזיר", the
   group's numbers from 3 other finishers, the link signed out, D6, rename
-  and delete.
+  and delete; then WP16 with the switch on (the practice mock's
+  `autoKeep`): a second set whose checked questions the server keeps while
+  the rest waits to be written ("kept" lines, `auto_kept_at`, a rewrite
+  too), נועה's shelf with "לפתור" on the set still "בהכנה", her "להתחיל
+  לפתור (k)" keeping only the draft the solver could not run on, an answer
+  in the set while it is made, and the end with every question once, the
+  author's phone with nothing to keep and no error.
 - `e2e/study/sets-entries.cjs` (WP14, WP15, WP17): the §4 tap counts below,
   Today's row and primary (step 6), the inbox's set_shared and set_solved,
   both mistakes' ends (step 10), the hub's list, the lecture page's row and
@@ -794,8 +825,10 @@ To be run in the Supabase SQL editor once part 10 (section L) is installed
 update study_private.features set enabled = false, changed_at = now() where name = 'questions_paid';
 -- Turn set features off (the shelf empties; questions stay):
 update study_private.features set enabled = false, changed_at = now() where name = 'qsets';
--- Auto-keep on (only after the WP16 measurement):
+-- Auto-keep on (at package A's release, after smart.md's check of the solver's model):
 update study_private.features set enabled = true, changed_at = now() where name = 'qsets_auto_keep';
+-- Auto-keep off again (drafts wait for a member's keep, as before):
+update study_private.features set enabled = false, changed_at = now() where name = 'qsets_auto_keep';
 -- What the month spent by kind (read before changing the sets line):
 select kind, round(sum(cost_usd), 2) from public.study_usage
  where created_at >= date_trunc('month', now()) group by 1 order by 2 desc;

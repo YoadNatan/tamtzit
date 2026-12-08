@@ -17,6 +17,7 @@ import { failText } from "../lib/failText";
 import { flags, ILS_PER_USD } from "../lib/flags";
 import { APP_PATH, meLinks } from "../lib/route";
 import { AccountCard, CodeSheet, openAccount, useCodesOn } from "../features/account";
+import { PasskeyCard, usePasskeys } from "../features/passkey";
 import { issuedMessage } from "../lib/personalCode";
 import { saveShowRecNotes, useShowRecNotes } from "../lib/showRecNotes";
 import { ReviewHomeSetting } from "./CardsHome";
@@ -50,7 +51,10 @@ const dropPushes = () => (flags.notify ? import("../lib/notify").then((m) => m.d
  * its members, the invite, and for the group's creator a new invite code
  * and removing a member (review M4), and with the personal code a new code
  * for a member who lost theirs; 6 help; 7 signing out of this device, after
- * a confirm that says what coming back needs (docs/study/personal-code.md). */
+ * a confirm that says what coming back needs (docs/study/personal-code.md).
+ * With passkeys (VITE_STUDY_PASSKEYS, docs/study/passkey.md) where this
+ * device can save one, "כניסה עם Face ID" takes the top, and the code's card
+ * moves down, above help: a fallback, still there. */
 
 /** "$12.40" */
 export const usd = (n: number) => `$${n.toFixed(2)}`;
@@ -100,8 +104,28 @@ function Confirm({ text, act, busy, onAct, onCancel }: { text: string; act: stri
   );
 }
 
-/** "יציאה מהמכשיר הזה": what coming back needs, said first. */
-function SignOutConfirm({ hasCode, canMake, onCancel, onMake, onOut }: { hasCode: boolean; canMake: boolean; onCancel: () => void; onMake: () => void; onOut: () => void }) {
+/** "יציאה מהמכשיר הזה": what coming back needs, said first. `passkey`: how
+ *  this device signs in with one ("Face ID", …; "" where it cannot), and
+ *  `canSave` whether it can save one (the light question, from onMake). */
+function SignOutConfirm({
+  hasCode,
+  hasPasskey = false,
+  passkey = "",
+  canMake,
+  canSave = false,
+  onCancel,
+  onMake,
+  onOut,
+}: {
+  hasCode: boolean;
+  hasPasskey?: boolean;
+  passkey?: string;
+  canMake: boolean;
+  canSave?: boolean;
+  onCancel: () => void;
+  onMake: () => void;
+  onOut: () => void;
+}) {
   const box = useRef<HTMLDivElement>(null);
   // Signing out first stops this device's notifications (up to 3 s): the button says it is on it.
   const [out, setOut] = useState(false);
@@ -112,12 +136,20 @@ function SignOutConfirm({ hasCode, canMake, onCancel, onMake, onOut }: { hasCode
   return (
     <div ref={box} className="a-callout warn confirm" role="alert">
       <span>
-        {hasCode
-          ? "לצאת מהמכשיר הזה? כדי לחזור צריך את הקוד האישי."
-          : `לצאת מהמכשיר הזה? בלי קוד אישי אי אפשר לחזור לשם הזה ולהתקדמות.${canMake ? " כדאי ליצור קוד קודם." : ""}`}
+        {hasPasskey && passkey
+          ? `לצאת מהמכשיר הזה? חוזרים עם ״כבר בקבוצה? כניסה עם ${passkey}״.`
+          : hasCode
+            ? "לצאת מהמכשיר הזה? כדי לחזור צריך את הקוד האישי."
+            : canSave && passkey
+              ? `לצאת מהמכשיר הזה? בלי כניסה שמורה אי אפשר לחזור לשם הזה ולהתקדמות. כדאי לשמור כניסה עם ${passkey} קודם.`
+              : `לצאת מהמכשיר הזה? בלי קוד אישי אי אפשר לחזור לשם הזה ולהתקדמות.${canMake ? " כדאי ליצור קוד קודם." : ""}`}
       </span>
       <div className="a-row">
-        {!hasCode && canMake ? (
+        {!hasCode && !hasPasskey && canSave && passkey ? (
+          <button className="a-btn primary" onClick={onMake}>
+            לשמור כניסה
+          </button>
+        ) : !hasCode && !hasPasskey && canMake ? (
           <button className="a-btn primary" onClick={onMake}>
             יצירת קוד
           </button>
@@ -130,7 +162,7 @@ function SignOutConfirm({ hasCode, canMake, onCancel, onMake, onOut }: { hasCode
             onOut();
           }}
         >
-          {out ? "יוצאים…" : hasCode ? "יציאה" : "יציאה בכל זאת"}
+          {out ? "יוצאים…" : hasCode || (hasPasskey && passkey) ? "יציאה" : "יציאה בכל זאת"}
         </button>
         <button className="a-btn ghost confirm-cancel" disabled={out} onClick={onCancel}>
           ביטול
@@ -148,10 +180,16 @@ export default function Me({ ctx }: ScreenProps<"me">) {
   const [saved, setSaved] = useState<Record<string, boolean>>({});
   const [creator, setCreator] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<
-    { kind: "code" } | { kind: "remove"; member: Member } | { kind: "issue"; member: Member } | { kind: "signout"; hasCode: boolean } | null
+    | { kind: "code" }
+    | { kind: "remove"; member: Member }
+    | { kind: "issue"; member: Member }
+    | { kind: "signout"; hasCode: boolean; hasPasskey: boolean }
+    | null
   >(null);
   const [issued, setIssued] = useState<{ name: string; code: string } | null>(null);
   const codes = useCodesOn();
+  // Passkeys where this device can save one: their card first (null until known, with the flag).
+  const pk = usePasskeys();
   const [busy, setBusy] = useState(false);
   const opener = useRef<HTMLElement | null>(null);
   const isCreator = creator === ctx.userId;
@@ -201,7 +239,7 @@ export default function Me({ ctx }: ScreenProps<"me">) {
   return (
     <main className="me-screen">
       <Head title="שלי" />
-      <AccountCard ctx={ctx} />
+      {pk === null ? null : pk.save ? <PasskeyCard ctx={ctx} /> : <AccountCard ctx={ctx} />}
       <MeRows ctx={ctx} />
       {/* With progress on, A2's MeRows shows "הטעויות שלי" with its count (decision 1: no account). */}
       {meLinks(flags).length && !flags.progress ? (
@@ -379,6 +417,9 @@ export default function Me({ ctx }: ScreenProps<"me">) {
         ) : null}
       </section>
 
+      {/* With passkeys first, the personal code is the fallback, here. */}
+      {pk?.save ? <AccountCard ctx={ctx} /> : null}
+
       <nav className="a-list links-card">
         <RouteLink to={{ v: "help" }} go={ctx.go} className="a-li row-link">
           עזרה
@@ -391,10 +432,16 @@ export default function Me({ ctx }: ScreenProps<"me">) {
             className="a-btn ghost signout"
             onClick={(e) => {
               const from = e.currentTarget;
-              // What coming back needs: the personal code, when there is one.
-              void (codes ? personalCodeStatus().then((s) => s.has_code) : Promise.resolve(false))
-                .catch(() => false)
-                .then((hasCode) => ask({ kind: "signout", hasCode }, from));
+              // What coming back needs: the personal code or a passkey, when there is one.
+              void Promise.all([
+                (codes ? personalCodeStatus().then((s) => s.has_code) : Promise.resolve(false)).catch(() => false),
+                pk?.on
+                  ? import("../lib/passkey")
+                      .then((m) => m.passkeyStatus())
+                      .then((st) => st.count)
+                      .catch(() => 0)
+                  : Promise.resolve(0),
+              ]).then(([hasCode, keys]) => ask({ kind: "signout", hasCode, hasPasskey: keys > 0 }, from));
             }}
           >
             יציאה מהמכשיר הזה
@@ -404,11 +451,14 @@ export default function Me({ ctx }: ScreenProps<"me">) {
       {confirm?.kind === "signout" ? (
         <SignOutConfirm
           hasCode={confirm.hasCode}
-          canMake={codes}
+          hasPasskey={confirm.hasPasskey}
+          passkey={pk?.signIn ? pk.label : ""}
+          canMake={codes && !pk?.on}
+          canSave={pk?.save}
           onCancel={cancel}
           onMake={() => {
             setConfirm(null);
-            openAccount("new");
+            openAccount(pk?.on ? "passkey" : "new");
           }}
           onOut={() => void dropPushes().then(() => signOut()).then(() => location.assign(APP_PATH))}
         />

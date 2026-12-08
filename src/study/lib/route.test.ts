@@ -74,7 +74,7 @@ const VALID: Record<string, (x: string, v: string) => boolean> = {
   pf: (x) => /^\d{1,3}$/.test(x) && Number(x) <= 199,
   pt: (x) => /^\d{1,3}$/.test(x) && Number(x) <= 199,
   x: (x, v) =>
-    v === "wall" ? ["drafts", "post", "moment"].includes(x) : v === "practice" ? ["new", "example", "bank", "round", "review"].includes(x) : v === "notify" ? x === "set" : v === "models" ? ["new", "board", "routes"].includes(x) : x === "danger",
+    v === "wall" ? ["drafts", "post", "moment"].includes(x) : v === "practice" ? ["new", "example", "bank", "round", "review"].includes(x) : v === "notify" ? x === "set" : v === "models" ? ["new", "board", "routes"].includes(x) : ["danger", "topics"].includes(x),
   r: UUID,
   k: (x, v) => (v === "models" ? /^[a-z][a-z_]{1,23}$/.test(x) : UUID(x)),
   from: (x) => x === "m",
@@ -194,6 +194,7 @@ const ALL_ROUTES: Route[] = [
   { v: "me" },
   { v: "progress", t: "mechanism" },
   { v: "progress", x: "danger" },
+  { v: "progress", x: "topics" }, // ״הנושאים שלך״ (flags.smart)
   { v: "plan" },
   { v: "plan", edit: true, lane: "mine", d: "2026-12-07" },
   { v: "plan", lane: "group" },
@@ -233,6 +234,8 @@ const ALL_ROUTES: Route[] = [
   { v: "models", r: ID }, // one run
   { v: "autos" }, // ״אוטומציות״ (flags.review): what happens without a press
   { v: "practice", s: `u.${ID}` }, // a lecture's review step (flags.review)
+  { v: "practice", s: `s.${ID}`, n: "10" }, // ״תרגול חכם״ (flags.smart)
+  { v: "practice", s: `n.${ID}.3`, n: "10" }, // a topic's questions (flags.smart)
 ];
 
 test("routeUrl writes every route of §5.2 and §12.2.1 so parseRoute reads it back exactly", () => {
@@ -345,6 +348,7 @@ test("tabOf: the spec's four tabs, Today's set, and immersive screens with none"
     [{ v: "me" }, "me", "me"],
     [{ v: "progress" }, "me", "me"],
     [{ v: "progress", x: "danger" }, "me", "me"],
+    [{ v: "progress", x: "topics" }, "me", "me"],
     [{ v: "help" }, "me", "me"],
     [{ v: "meeting" }, null, null],
     [{ v: "meeting", m: ID, edit: true }, null, null],
@@ -483,6 +487,7 @@ const SAMPLES: Array<[Route, (f: Flags) => boolean]> = [
   [{ v: "progress" }, (f) => f.progress],
   [{ v: "progress", t: "mechanism" }, (f) => f.progress],
   [{ v: "progress", x: "danger" }, (f) => f.progress],
+  [{ v: "progress", x: "topics" }, (f) => f.progress],
   [{ v: "marathon", m: ID }, (f) => f.marathons],
   [{ v: "marathon", isNew: true }, (f) => f.marathons],
   [{ v: "plan" }, (f) => f.marathons && f.groupPlan],
@@ -685,8 +690,8 @@ test("releases 1 and 2 on this branch: with Q's and C's ends questions and pract
   const have = sqlRegistry();
   assert.deepEqual(
     have,
-    { F: 1, W: 2, Q: 3, Z: 4, C: 3, K: 2, P: 2, M: 3, N: 1, B: 1, V: 1, J: 1, U: 5, H: 4, G: 2, E: 1, T: 3, X: 2, S: 2, I: 1, R: 2, L: 1, O: 3, Y: 1, D: 3, TL: 1 },
-    "section F at version 1, W at 2 (W1 with W2's hardening), Q at 3 (Q's end, practice 2.0 and the question types' columns), Z at 4 (section Z with its end, one-answer questions only, the opening called שאלות פתיחה), C at 3 (C's end, the question types' cards), K at 2 (K's end), P at 2 (A2: P's end), M at 3 (the day's meeting, no reader planned ahead, text-only guesses), N at 1 (the paragraph anchor), B at 1 (the points read ahead), V at 1 (disputes and VAR), J at 1 (the association wall), U at 5 (the anonymous counts, the pulse, and U-3's traps and museum, of text questions, a common mistake's card in plain words, old cards too), H at 4 (the boss battle, its heads and rounds unreadable from the table, one-answer questions, named אתגר קבוצתי), G at 2 (the group's marathon plan, its meter counting to the study day's start), E at 1 (a member's own trap, the blank table's tables), T at 3 (Today with T-2's end, one question shown once), X at 2 (the question types, the geometry's numbers checked), S at 2 (courses and past exams, sources.md) I at 1 (the personal code, which no flag asks for: the app shows it only when health says codes), R at 2 (notifications and the inbox, with R 2's hooks; the app asks for R 1), L at 1 (practice sets, part 10) O at 3 (uploaded sheets, releases A0 and A1 in part 11, and B's similar questions in part 12) and Y at 1 (models: routes and the comparison, after O 3 in part 12, which no flag asks for yet), and D at 3 (practice first, slice 1, the review rows, slice 2, and what the bank's check answered: part 13), and TL at 1 (a lecture's title and its Hebrew line: part 14)",
+    { F: 1, W: 2, Q: 3, Z: 4, C: 3, K: 2, P: 3, M: 3, N: 1, B: 1, V: 1, J: 1, U: 5, H: 4, G: 2, E: 1, T: 3, X: 2, S: 2, I: 2, R: 2, L: 1, O: 3, Y: 1, D: 3, TL: 1 },
+    "section F at version 1, W at 2 (W1 with W2's hardening), Q at 3 (Q's end, practice 2.0 and the question types' columns), Z at 4 (section Z with its end, one-answer questions only, the opening called שאלות פתיחה), C at 3 (C's end, the question types' cards), K at 2 (K's end), P at 3 (A2: P's end, and ״תרגול חכם״'s study_my_smart), M at 3 (the day's meeting, no reader planned ahead, text-only guesses), N at 1 (the paragraph anchor), B at 1 (the points read ahead), V at 1 (disputes and VAR), J at 1 (the association wall), U at 5 (the anonymous counts, the pulse, and U-3's traps and museum, of text questions, a common mistake's card in plain words, old cards too), H at 4 (the boss battle, its heads and rounds unreadable from the table, one-answer questions, named אתגר קבוצתי), G at 2 (the group's marathon plan, its meter counting to the study day's start), E at 1 (a member's own trap, the blank table's tables), T at 3 (Today with T-2's end, one question shown once), X at 2 (the question types, the geometry's numbers checked), S at 2 (courses and past exams, sources.md) I at 2 (the personal code, which no flag asks for: the app shows it only when health says codes; and passkeys, I 2 in part 9, which VITE_STUDY_PASSKEYS asks for), R at 2 (notifications and the inbox, with R 2's hooks; the app asks for R 1), L at 1 (practice sets, part 10) O at 3 (uploaded sheets, releases A0 and A1 in part 11, and B's similar questions in part 12) and Y at 1 (models: routes and the comparison, after O 3 in part 12, which no flag asks for yet), and D at 3 (practice first, slice 1, the review rows, slice 2, and what the bank's check answered: part 13), and TL at 1 (a lecture's title and its Hebrew line: part 14)",
   );
   // Package U: the pulse needs section U at 1, which this SQL registers. Its flag
   // depends on PROGRESS (flags.ts: the pulse's "אצלך" sits with progress), whose
@@ -847,6 +852,21 @@ test("VITE_STUDY_MODELS: its own flag, which needs section Y at 1 and changes no
   assert.deepEqual(requiredSchema(on), { ...requiredSchema(off), Y: 1 }, "section Y 1");
   assert.equal(requiredSchema(off).Y, undefined);
   assert.deepEqual(tabLinks(on), tabLinks(off), "no tab of its own");
+});
+
+test("VITE_STUDY_PASSKEYS: its own flag, which needs section I at 2 and changes nothing else", () => {
+  const base = { VITE_STUDY_GUIDE: "1", VITE_STUDY_INSTALL: "1", VITE_STUDY_NOTIFY: "1", VITE_STUDY_TODAY: "1" };
+  const off = flagsFrom(base);
+  const on = flagsFrom({ ...base, VITE_STUDY_PASSKEYS: "1" });
+  assert.equal(flagsFrom({}).passkeys, false, "unset");
+  assert.equal(flagsFrom({ VITE_STUDY_PASSKEYS: "true" }).passkeys, false, "only \"1\" turns a flag on");
+  assert.equal(off.passkeys, false);
+  assert.equal(on.passkeys, true);
+  assert.deepEqual({ ...on, passkeys: false }, off, "it changes nothing else");
+  assert.deepEqual(requiredSchema(on), { ...requiredSchema(off), I: 2 }, "section I 2");
+  assert.equal(requiredSchema(off).I, undefined, "the personal code alone needs no section of the build (health's \"codes\")");
+  assert.deepEqual(tabLinks(on), tabLinks(off), "no tab of its own");
+  assert.deepEqual(allowed({ v: "me" }, on), allowed({ v: "me" }, off), "no route of its own");
 });
 
 test("VITE_STUDY_PRACTICE_FIRST: needs practice and make, then section D at 1, and changes nothing else", () => {
@@ -1052,4 +1072,28 @@ test("VITE_STUDY_SIMILAR: uploaded sheets' release B on release A1 and practice 
   assert.equal(flagsFrom({ ...base, VITE_STUDY_SHEETS_FORMS: "", VITE_STUDY_SIMILAR: "1" }).similar, false, "it needs release A1");
   assert.equal(flagsFrom({ ...base, VITE_STUDY_SETS: "", VITE_STUDY_SIMILAR: "1" }).similar, false, "and practice sets' shelf");
   assert.deepEqual(tabLinks(on), tabLinks(off), "no tab of its own");
+});
+
+test("VITE_STUDY_SMART (״תרגול חכם״, docs/study/smart.md): practice, Today, progress and the create screen, then section P at 3; s.<group> and n.<lecture>.<part> only with it", () => {
+  const base = { VITE_STUDY_QUESTIONS: "1", VITE_STUDY_PRACTICE: "1", VITE_STUDY_TODAY: "1", VITE_STUDY_PROGRESS: "1", VITE_STUDY_MAKE: "1" };
+  assert.equal(flagsFrom({ VITE_STUDY_SMART: "1" }).smart, false, "alone");
+  for (const k of Object.keys(base)) assert.equal(flagsFrom({ ...base, [k]: "", VITE_STUDY_SMART: "1" }).smart, false, `without ${k}`);
+  const off = flagsFrom(base);
+  const on = flagsFrom({ ...base, VITE_STUDY_SMART: "1" });
+  assert.equal(on.smart, true);
+  assert.deepEqual({ ...on, smart: false }, off, "it changes nothing else");
+  assert.equal(requiredSchema(off).P, 2);
+  assert.deepEqual(requiredSchema(on), { ...requiredSchema(off), P: 3 }, "section P 3");
+  assert.deepEqual(tabLinks(on), tabLinks(off), "no tab of its own");
+  const s = `s.${ID}`;
+  const n = `n.${ID}.3`;
+  assert.deepEqual(parseRoute(`?v=practice&s=${s}&n=20`), { v: "practice", s, n: "20" });
+  assert.deepEqual(parseRoute(`?v=practice&s=${n}`), { v: "practice", s: n });
+  assert.deepEqual(parseRoute("?v=progress&x=topics"), { v: "progress", x: "topics" });
+  assert.deepEqual(parseRoute("?v=progress&x=other"), { v: "progress" });
+  for (const r of [{ v: "practice" as const, s }, { v: "practice" as const, s: n, n: "10" as const }, { v: "progress" as const, x: "topics" as const }]) assert.deepEqual(allowed(r, on), { route: r });
+  assert.deepEqual(allowed({ v: "practice", s }, off), { route: { v: "practice" } }, "a stale link: the practice hub, with no notice");
+  assert.deepEqual(allowed({ v: "practice", s: n }, off), { route: { v: "practice", l: ID } }, "a topic's: its lecture's practice");
+  assert.deepEqual(allowed({ v: "progress", x: "topics" }, off), { route: { v: "progress", x: "topics" } }, "without it, ״ההתקדמות שלי״ as it is");
+  assert.equal(tabOf({ v: "practice", s }, on), null, "a session");
 });

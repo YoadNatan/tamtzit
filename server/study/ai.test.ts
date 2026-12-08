@@ -111,6 +111,11 @@ test("health's schemaOk asks for the server's sections and what the app built wi
   assert.deepEqual(healthSchema(set(["QUESTIONS", "PRACTICE", "TODAY", "REVIEW"])), { ...today, D: 2 }, "review: section D at 2");
   assert.equal(healthSchema(set(["QUESTIONS", "PRACTICE", "REVIEW"])).D, undefined, "review without Today is off");
   assert.equal(healthSchema(set(["QUESTIONS", "PRACTICE", "MAKE", "PRACTICE_FIRST", "TODAY", "REVIEW"])).D, 2, "with practice first too: D 2, which has D 1 in it");
+  // ״תרגול חכם״ (package B, docs/study/smart.md): section P at 3, only with practice, Today, progress and the create screen.
+  const smart = ["QUESTIONS", "PRACTICE", "TODAY", "PROGRESS", "MAKE", "SMART"];
+  assert.equal(healthSchema(set(smart)).P, 3, "smart practice: section P at 3");
+  assert.equal(healthSchema(set(smart.slice(0, -1))).P, 2, "without the flag: P 2 (progress)");
+  for (const off of ["TODAY", "PROGRESS", "MAKE", "PRACTICE"]) assert.equal(healthSchema(set(smart.filter((f) => f !== off))).P === 3, false, `smart practice without ${off} is off`);
 });
 
 test("the per-op needs are §12.2.2's (questions at Q 2, cards at C 2 and ask at K 2 with their ends)", () => {

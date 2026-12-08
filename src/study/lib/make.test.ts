@@ -9,6 +9,7 @@ import {
   defaultLecture,
   initialChoices,
   isBig,
+  keptCount,
   keyAction,
   lectureGroups,
   notesOf,
@@ -24,6 +25,7 @@ import {
   slotsOf,
   stepSize,
   tilesOf,
+  withKept,
   writeSticky,
   type MakeChoices,
 } from "./make";
@@ -315,6 +317,32 @@ test("the set's map: a rewrite takes its place, a staged case is one place, a wr
   );
   // A batch that made more than it wanted shows them all.
   assert.equal(slotsOf([B("m", 1, "ready")], [D("m1", "m"), D("m2", "m")], now).length, 2);
+});
+
+test("a draft the server kept while this phone wrote it is shown kept at once (section L's auto-keep)", () => {
+  const D = (id: string, status = "pending", series: string | null = null, step: number | null = null) => ({ id, batch_id: "b1", status, check_state: "ok", series, step, question_id: null as string | null });
+  const drafts = [D("1"), D("2"), D("3", "removed"), D("4", "pending", "s1", 1), D("5", "pending", "s1", 2)];
+  assert.equal(withKept(drafts, {}), drafts, "nothing heard: the same array");
+  const shown = withKept(drafts, { "2": "q2", "3": "q3", "4": "q4", "5": "q5", "9": "q9" });
+  assert.deepEqual(
+    shown.map((d) => [d.id, d.status, d.question_id]),
+    [
+      ["1", "pending", null],
+      ["2", "kept", "q2"],
+      ["3", "removed", null],
+      ["4", "kept", "q4"],
+      ["5", "kept", "q5"],
+    ],
+    "a row the database decided otherwise stays; a draft not on the screen adds nothing",
+  );
+  assert.equal(drafts[1].status, "pending", "the rows themselves are not changed");
+  // Kept drafts still count as ready: the tiles and "להתחיל לפתור (k)" do not move.
+  const B = [{ id: "b1", wanted: 4, made: 4, status: "writing" as const }];
+  assert.equal(tilesOf(B, shown).ready, tilesOf(B, drafts).ready);
+  // What keep-all added: a staged case once.
+  assert.equal(keptCount(["1", "4", "5"], drafts), 2);
+  assert.equal(keptCount(["7"], drafts), 1, "a draft not loaded yet counts as one");
+  assert.equal(keptCount([], drafts), 0);
 });
 
 test("the live region speaks at the first question, each quarter and the end; the round's size", () => {

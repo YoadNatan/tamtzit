@@ -102,6 +102,11 @@ export function flagsFrom(e: Record<string, unknown>) {
     // ״תצוגה״, ״אוטומציות״. Needs practice (the review session) and Today
     // (its rows); section D at 2.
     review: practice && today && on(e.VITE_STUDY_REVIEW),
+    // ״תרגול חכם״ (package B, docs/study/smart.md): the member's next questions
+    // from the bank (due again, weak topics, new), on ״היום״'s practice card,
+    // and ״הנושאים שלך״ in ״ההתקדמות שלי״. Needs practice, Today, progress
+    // and `make` (it takes the practice card's place); section P at 3.
+    smart: practice && today && progress && on(e.VITE_STUDY_MAKE) && on(e.VITE_STUDY_SMART),
     // Uploaded sheets, release A0 (docs/study/sheets.md): "העלאת מבחן או דף
     // תרגילים", the course page by kind, the wide review, keying by hand,
     // printed order. A sheet is a past exam's row of kind 'sheet': section O 1.
@@ -128,6 +133,13 @@ export function flagsFrom(e: Record<string, unknown>) {
     // uploader and the group's creator. Section TL at 1. (The server names a
     // new lecture from its content wherever TL is there, with or without it.)
     titles: on(e.VITE_STUDY_TITLES),
+    // Passkeys, "כניסה עם Face ID" (docs/study/passkey.md): saving a sign-in
+    // on the device (the prompt, "שלי") and "כבר בקבוצה? כניסה עם Face ID" on
+    // the join screen and in the home-screen app. Section I at 2; whether it
+    // works is decided on the server (the switch `passkeys`, the server key,
+    // Auth's email sign-in: health's "passkeys"), and each screen asks the
+    // device too (a platform authenticator).
+    passkeys: on(e.VITE_STUDY_PASSKEYS),
   } as const;
 }
 
@@ -185,7 +197,8 @@ export function requiredSchema(f: Flags, ends: Ends = ENDS): Record<string, numb
     // withdrew: VITE_STUDY_ACCOUNT stays unset, and progress, marathons and
     // "הטעויות שלי" need only section P (A2: P's end at 2) and Q.
     ...(f.account ? { A: 1 } : {}),
-    ...(f.progress || f.marathons ? { P: 2 } : {}),
+    // ״תרגול חכם״: study_my_smart (P 3, which has P 2 in it).
+    ...(f.smart ? { P: 3 } : f.progress || f.marathons ? { P: 2 } : {}),
     // M 2: no reader planned ahead (the band and the agenda name only the live reader).
     ...(f.meeting ? { M: 2 } : {}),
     ...(f.anchor ? { N: 1 } : {}),
@@ -223,6 +236,9 @@ export function requiredSchema(f: Flags, ends: Ends = ENDS): Record<string, numb
     ...(f.similar ? { O: 3, L: 1 } : {}),
     // "השוואת מודלים": routes, providers and the comparison (section Y 1).
     ...(f.models ? { Y: 1 } : {}),
+    // Passkeys: section I at 2 (its tables and functions; I 1 is the
+    // personal code, whose one-time sign-in a passkey's uses).
+    ...(f.passkeys ? { I: 2 } : {}),
     // Practice first: the member's next practice step and a course's
     // coverage (section D 1). Review over time: the review rows and the
     // member's switch (D 2, which has D 1 in it).

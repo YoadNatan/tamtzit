@@ -376,6 +376,29 @@ export type TileDraft = { id: string; batch_id: string | null; status: string; c
 export const readyDraft = (d: TileDraft): boolean =>
   (d.status === "pending" || d.status === "kept") && (d.check_state === "ok" || d.check_state === "unchecked") && !(d.series && (d.step ?? 1) > 1);
 
+/** The drafts as a screen shows them: those this phone's writing heard the
+ *  server keep (section L's auto-keep, a "kept" line: LocalRequest.kept)
+ *  are kept at once, before the database's own row arrives. A row the
+ *  database already decided stays as it says. The same array when nothing
+ *  changes, so a memo keeps its value. */
+export function withKept<T extends { id: string; status: string; question_id?: string | null }>(drafts: T[], kept: Readonly<Record<string, string>>): T[] {
+  let out: T[] | null = null;
+  drafts.forEach((d, i) => {
+    const q = d.status === "pending" ? kept[d.id] : undefined;
+    if (!q) return;
+    out ??= [...drafts];
+    out[i] = { ...d, status: "kept", question_id: q } as T;
+  });
+  return out ?? drafts;
+}
+
+/** How many questions a keep added, from the draft ids it answered: a
+ *  staged case's steps count once (its series), as the bank counts it. */
+export function keptCount(ids: readonly string[], drafts: readonly Pick<TileDraft, "id" | "series">[]): number {
+  const byId = new Map(drafts.map((d) => [d.id, d]));
+  return new Set(ids.map((id) => byId.get(id)?.series ?? id)).size;
+}
+
 /** A place on the set's map while the set is made:
  *  - ready: the check solved it to the key, or it is in the set already;
  *  - failed: the check answered otherwise and its batch is over (a decision waits);

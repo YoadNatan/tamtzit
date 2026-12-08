@@ -3,6 +3,7 @@ import { STYLE_HE, keepable, type Style } from "../../../shared/study/practice2"
 import type { ScreenProps } from "../features/types";
 import { failText } from "../lib/failText";
 import { flags } from "../lib/flags";
+import { keptCount, withKept } from "../lib/make";
 import {
   keepAll,
   keepDraft,
@@ -114,8 +115,10 @@ export default function PracticeBank({ route, ctx }: ScreenProps<"practice">) {
     if (round && !round.running) void load().catch(() => undefined);
   }, [round?.running]);
 
-  const pending = useMemo(() => drafts.filter((d) => d.status === "pending"), [drafts]);
-  const kept = drafts.filter((d) => d.status === "kept").length;
+  // Drafts the server kept while this phone wrote them (section L's auto-keep) leave the list at once.
+  const shown = useMemo(() => withKept(drafts, local.kept), [drafts, local.kept]);
+  const pending = useMemo(() => shown.filter((d) => d.status === "pending"), [shown]);
+  const kept = shown.filter((d) => d.status === "kept").length;
   const toKeep = pending.filter((d) => keepable(d) && !leased(d, now));
   // A staged case is 2-3 rows and one card: counted once, as the SQL's progress counts it (coalesce(series, id)).
   const keepCount = new Set(toKeep.map((d) => (d as { series?: string | null }).series ?? d.id)).size;
@@ -126,14 +129,15 @@ export default function PracticeBank({ route, ctx }: ScreenProps<"practice">) {
   const failedBatches = batches.filter((b) => b.status === "failed");
   const canWrite = !running && batches.some((b) => writable(b, now)) && (failedBatches.length > 0 || !writingSomewhere(batches, now));
 
-  const act = async (id: string, run: () => Promise<unknown>, done?: string) => {
+  const act = async <T,>(id: string, run: () => Promise<T>, done?: string | ((r: T) => string | null)) => {
     if (busy.has(id)) return;
     setBusy((b) => new Set(b).add(id));
     try {
-      await run();
+      const r = await run();
       // The list first, then the toast: it never shows while the card is still there.
       await load().catch(() => undefined);
-      if (done) ctx.say(done);
+      const said = typeof done === "function" ? done(r) : done;
+      if (said) ctx.say(said);
     } catch (e) {
       ctx.say(failText(codeOf(e), "practice"));
     } finally {
@@ -143,6 +147,22 @@ export default function PracticeBank({ route, ctx }: ScreenProps<"practice">) {
         return n;
       });
     }
+  };
+  // "✓ להשאיר" on a draft the server's auto-keep (or another member) kept a moment before: 'not pending',
+  // yet the member's wish is done. Said as kept when the draft now is; any other refusal as before.
+  const keepOne = async (d: DraftRow) => {
+    try {
+      await keepDraft(d.id);
+    } catch (e) {
+      if (codeOf(e) !== "not pending") throw e;
+      const fresh = await listDrafts(d.request_id).catch(() => null);
+      if (!fresh?.some((x) => x.id === d.id && x.status === "kept")) throw e;
+    }
+  };
+  // Keep-all says what this call added (a staged case once): drafts the server kept meanwhile are not counted again.
+  const keptSaid = (ids: string[]) => {
+    const n = keptCount(ids, shown);
+    return n === 0 ? null : n === 1 ? "שאלה אחת נוספה לבנק." : `${n} שאלות נוספו לבנק.`;
   };
   const resume = () => {
     if (!request) return;
@@ -243,7 +263,7 @@ export default function PracticeBank({ route, ctx }: ScreenProps<"practice">) {
         ) : null}
         {rewriting ? null : (
           <div className="a-row pb-actions">
-            <button type="button" className="a-btn" disabled={working || !keepOk} onClick={() => void act(d.id, () => keepDraft(d.id), staged ? "המקרה נוסף לבנק." : "השאלה נוספה לבנק.")}>
+            <button type="button" className="a-btn" disabled={working || !keepOk} onClick={() => void act(d.id, () => keepOne(d), staged ? "המקרה נוסף לבנק." : "השאלה נוספה לבנק.")}>
               ✓ להשאיר
             </button>
             {staged ? null : (
@@ -315,7 +335,7 @@ export default function PracticeBank({ route, ctx }: ScreenProps<"practice">) {
           </span>
         ) : null}
         {toKeep.length || pending.length || openBatches.length || !flags.practice ? (
-          <button type="button" className="a-btn primary wide pb-keep-all" disabled={!toKeep.length || busy.has("all")} onClick={() => void act("all", () => keepAll(requestId), keepCount === 1 ? "שאלה אחת נוספה לבנק." : `${keepCount} שאלות נוספו לבנק.`)}>
+          <button type="button" className="a-btn primary wide pb-keep-all" disabled={!toKeep.length || busy.has("all")} onClick={() => void act("all", () => keepAll(requestId), keptSaid)}>
             {keepCount ? `להוסיף ${keepCount} לבנק` : "להוסיף לבנק"}
           </button>
         ) : (

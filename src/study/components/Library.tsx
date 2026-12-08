@@ -18,6 +18,7 @@ import { flags } from "../lib/flags";
 import { hueOf } from "../lib/hue";
 import { softBreaks } from "../lib/rich";
 import { AccountBanners } from "../features/account";
+import { PasskeyBanner } from "../features/passkey";
 import { useCardsChip } from "../features/cards";
 import { BatchResumeLine, CourseHeading, useCourseLinks } from "../features/courses";
 import { GuideHome } from "../features/guide";
@@ -237,6 +238,8 @@ export default function Library({ ctx }: { ctx: Ctx }) {
       ) : null}
 
       <AccountBanners ctx={ctx} />
+      {/* Passkeys' question, here while the library is the home (Today asks once it is). */}
+      {flags.today ? null : <PasskeyBanner ctx={ctx} />}
       <BatchResumeLine ctx={ctx} />
 
       {error ? (
