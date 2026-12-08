@@ -63,7 +63,11 @@ Functions for members (authenticated): `study_doctor_pin`,
 `study_doctor_prefs_set`, `study_doctor_forget` (one item, or `*` for all),
 `study_doctor_memory` (the items, each with its source),
 `study_doctor_quick_answer`, `study_doctor_question` (one bank question that
-fits, **without its key**). For the server (each refuses without the server
+fits, **without its key**), `study_doctor_questions` (the context's questions
+by id, in the order asked: stem, options, slides, whether practice may show
+it, and her last answer; the key, the explanations and the takeaway only of
+the ones she answered; none that an open live quiz holds, none of another
+group). For the server (each refuses without the server
 key): `study_doctor_room` (the switch and the chat's spend this month),
 `study_doctor_open`, `study_doctor_add`, `study_doctor_quick_key`.
 
@@ -79,7 +83,8 @@ Retention: a nightly job `study-doctor-sweep` (03:47, only with pg_cron)
 deletes chats whose last message is older than 30 days and that are not
 pinned; messages and quick keys go with them (cascade). `study_doctor_open`
 also sweeps the caller's own old chats, so retention holds without pg_cron.
-Deleting a chat (the owner, RLS) deletes its messages at once.
+Deleting a chat (the owner, RLS) deletes its messages at once. A chat's
+title is its first message, folded to one line and cut at 60 characters.
 
 Memory (`study_doctor_memory`), read live, never copied anywhere else:
 
@@ -104,25 +109,36 @@ behind `assertSchema(sb, "chat")` (`{ K: 2, DR: 1 }`). The body:
 Chip = {k:"lecture",id} | {k:"paragraph",id,part,anchor} | {k:"slide",id,n}
      | {k:"topic",course,q} | {k:"question",id} | {k:"questions",ids}
      | {k:"set",id} | {k:"exam",id,no?} | {k:"mistakes"}
-act  = {k:"next"} | {k:"hint",q,quick?} | {k:"talk",q,choice} | {k:"wrong"}
+act  = {k:"next"} | {k:"hint",q,quick?} | {k:"talk",q,quick?,choice?} | {k:"wrong"}
 ```
 
 At most 4 chips and 1,000 characters of text; ids only, never content. The
 server loads everything with the member's token (RLS: her group's only).
 Refusals before anything is reserved: 400 `bad input`, 403 `off`, 404
-`not found`, 409 `not answered` (talk about a question the member has not
-answered), 402 `chat_line` (the monthly line is spent), and the budget's own
-402/429 (`budget`, `member_share`, `daily_limit`).
+`not found` (the chat, or anything a chip names, is not hers or not there),
+409 `not answered` (talk about a question the member has not answered), 409
+`no questions` (תרגול with nothing to ask from), 402 `chat_line` (the
+monthly line is spent), and the budget's own 402/429 (`budget`,
+`member_share`, `daily_limit`). A quick question that does not come out
+whole ends the stream with `ERROR bad question` or `ERROR truncated`. The
+doctor's screens word every code with `doctorFail`
+(`src/study/lib/doctorCopy.ts`, in the lazy chunk; failText's "ask" words
+for the rest).
 
 The stream (`textStream`'s NDJSON, as `ask`):
 
 ```
 {"t":"chat","id","title"}                        the chat (new or existing)
 {"t":"ctx","items":[{k,label,lecture?}],"lectures":[{n,id,title}]}   what was read
-{"t":"q","id","stem","vignette","options","lecture","quick"}   a practice question, never a key
+{"t":"q","id","msg","stem","vignette","options","lecture","quick","mode"}   a question, never a key
 {"t":"a","d"}                                    the answer, at most every 80 ms
 {"t":"done","id","stop","follow":[…],"left"}     stored; 2-3 follow-ups; messages left today
 ```
+
+In the `q` line, `id` is the bank question (a quick one: its message), `msg`
+the doctor's message that shows it, and `mode` how the phone answers it:
+`lecture` or `mistakes` through `study_answer_question`, null for a quick
+question (`study_doctor_quick_answer`).
 
 A stop from the phone aborts the model (`req.signal`); what arrived is kept
 and stored with stop `aborted`. The op stops at 120 s
@@ -134,8 +150,11 @@ What each request does:
 
 - **הסבר / העמקה, text**: one streamed answer. Budget kind `chat`, ref
   `answer` (each counts as one of the 40 a day).
-- **תרגול, `act: next`**: a bank question from the context's lectures
-  (`study_doctor_question`), shown with no model call and not counted; when
+- **תרגול, `act: next`**: a bank question, shown with no model call and not
+  counted: first the context's own questions not yet asked in this chat (a
+  question, a set, an exam, "הטעויות שלי", in that order, through
+  `study_doctor_questions`), then one from the context's lectures
+  (`study_doctor_question`, skipping those asked in this chat); when
   none fits, one structured call writes a quick question (stem, four
   options, key, why): the stem and options go to the phone and into the
   message's `meta`, the key and why into `study_private.doctor_quick_keys`.
@@ -145,13 +164,14 @@ What each request does:
   with the instruction not to give it away.
 - **`act: talk`** ("לדבר על זה"): mode הסבר; the question, the member's
   choice and, because she answered it, the key and the explanations
-  (`study_question_feedback`, which returns keys only for questions the
+  (`study_doctor_questions`, which returns keys only for questions the
   caller answered and never while a live quiz holds them).
 - **`act: wrong`** ("נראה לי שזה לא נכון" where no paragraph or question
   applies): the last answer checked again against the material.
 
 The member answers a bank question in the chat through the existing
-`study_answer_question` (mode `lecture`), so mistakes and review count it
+`study_answer_question` (mode `lecture`, or `mistakes` for one from
+"הטעויות שלי"), so mistakes and review count it
 as any practice answer; a quick question through `study_doctor_quick_answer`
 (counted nowhere).
 
@@ -162,12 +182,14 @@ as any practice answer; a quick question through `study_doctor_quick_answer`
 | lecture | `loadLecture`, sections, corrections, recording notes, answered threads (as `ask`) | the deck (cached), the summary (cached), the rest |
 | paragraph, slide | the same, plus the paragraph (`blockSources`) or the slide | the same, with the focus |
 | topic | the course, then `selectContext` (at most 12 paragraphs from at most 4 lectures) | the chosen paragraphs, numbered lectures |
-| question(s) | the question; its key only through `study_question_feedback` | stem and options; key and explanations only when the member answered it |
+| question(s) | the questions through `study_doctor_questions` | stem and options; key and explanations only when the member answered it |
 | set | the set's questions (`study_qset_items`) | stems; keys only of the ones she answered |
 | exam | the exam (or sheet) and its questions, or one by `exam_no` | stems; keys only of the ones she answered |
-| mistakes | `study_my_mistakes` (her own open mistakes), at most 10 | stems, her choice, the key (answered) |
+| mistakes | `study_my_mistakes` (her own open mistakes, newest first), at most 10 | stems, her choice, the key (answered) |
 
-At most one lecture's deck per request: the first lecture-like chip brings
+At most 12 questions in all reach the model, in the chips' order (the rest
+of a set, an exam or "הטעויות שלי" stays for תרגול's next questions). At
+most one lecture's deck per request: the first lecture-like chip brings
 its deck and summary; others bring their summary only (15,000 characters
 each). The chat's last 8 messages (each cut at 4,000 characters) are the
 history, read from the table.
@@ -179,11 +201,12 @@ What holds, and where it is tested:
   a second member and as anon.
 - **The key of an unanswered question never reaches the model or the
   phone**: `study_doctor_question` returns no key; keys come only from
-  `study_question_feedback` (answered by the caller) or, for a quick
-  question, `study_doctor_quick_answer` after the answer is stored. Unit
-  tests on the request the model gets; SQL tests on both functions.
-- **Questions held by an open live quiz are off limits**: the picker never
-  offers them and the feedback returns no key (`held_until`). SQL test.
+  `study_doctor_questions` (of questions the caller answered) or, for a
+  quick question, `study_doctor_quick_answer` after the answer is stored.
+  Unit tests on the request the model gets; SQL tests on the functions.
+- **Questions held by an open live quiz are off limits**: neither function
+  returns them (`held_until`), so the picker, the chips and the acts never
+  reach them (404). SQL and unit tests.
 - **"הטעויות שלי" and progress-derived memory exist only in the member's own
   chat**: every chat is personal; the functions read `auth.uid()`'s rows
   only.

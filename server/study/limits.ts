@@ -124,3 +124,29 @@ export const LAB_ASK_CHARS = 500;
 /** The AI score (OD12): its call's output cap, a base and per answer. */
 export const LAB_JUDGE_TOKENS = 1_500;
 export const LAB_JUDGE_TOKENS_EACH = 900;
+
+/* ── הדוקטור (docs/study/doctor.md): op "chat" ── */
+/** Effort low, as "לשאול": every message about a lecture reads one cache entry. */
+export const CHAT_EFFORT = "low" as const;
+/** max_tokens of an answer, a hint or a quick question. */
+export const CHAT_MAX_TOKENS = 2500;
+/** What a message may carry (larger: 400 "bad input"): its text, its context
+ *  chips (ids only), the ids of a "questions" chip; what the model reads back
+ *  of the chat (its last messages, each cut) and of a second lecture (its
+ *  summary only, cut); the questions it reads (all attached ones together,
+ *  her mistakes the most recent); the messages read to know which questions
+ *  the chat already asked; a chip's label. */
+export const CHAT_LIMITS = {
+  text: 1000,
+  chips: 4,
+  ids: 10,
+  history: 8,
+  historyChars: 4000,
+  summaryChars: 15_000,
+  mistakes: 10,
+  questions: 12,
+  scan: 40,
+  label: 60,
+} as const;
+/** A member's messages to the doctor a day (POLICY.chat). */
+export const DAILY_CHATS = POLICY.chat.daily ?? 40;

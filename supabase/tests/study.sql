@@ -14349,11 +14349,11 @@ select pg_temp.drok('DR-3', not exists (
        and (has_function_privilege('anon', f.oid, 'execute') or not has_function_privilege('authenticated', f.oid, 'execute')
             or not f.prosecdef or not ('search_path=public' = any (f.proconfig))))
   and (select count(*) from pg_proc f join pg_namespace n on n.oid = f.pronamespace
-        where n.nspname = 'public' and f.proname like 'study_doctor_%') = 10
+        where n.nspname = 'public' and f.proname like 'study_doctor_%') = 11
   and not exists (select 1 from unnest(array['study_private.doctor_chat(uuid)', 'study_private.doctor_sweep()', 'study_private.doctor_chips_ok(jsonb)']) f,
                                 unnest(array['anon', 'authenticated', 'public']) r
                    where has_function_privilege(r, f, 'execute')),
-  'the ten functions: authenticated only, security definer, search_path public; the helpers no one');
+  'the eleven functions: authenticated only, security definer, search_path public; the helpers no one');
 
 -- ── The server writes: the key, the member, the chat ──
 select pg_temp.drok('DR-4', pg_temp.drx(:'r1', format('select id from public.study_doctor_open(%L, null, ''explain'', ''normal'', ''[]'', null)', :'rg')) = 'error: forbidden'
@@ -14401,7 +14401,8 @@ reset role;
 set role anon;
 select pg_temp.drok('DR-9', pg_temp.drx('', 'select count(*)::text from public.study_doctor_chats') like 'error: permission denied%'
   and pg_temp.drx('', format('select count(*)::text from public.study_doctor_question(%L, array[%L]::uuid[])', :'rg', :'rl1')) like 'error: permission denied%'
-  and pg_temp.drx('', format('select count(*)::text from public.study_doctor_memory(%L)', :'rg')) like 'error: permission denied%',
+  and pg_temp.drx('', format('select count(*)::text from public.study_doctor_memory(%L)', :'rg')) like 'error: permission denied%'
+  and pg_temp.drx('', format('select count(*)::text from public.study_doctor_questions(%L, array[%L]::uuid[])', :'rg', :'rq1')) like 'error: permission denied%',
   'anon reads no chat and calls no function');
 reset role;
 
@@ -14445,6 +14446,18 @@ select pg_temp.drok('DR-14', pg_temp.drx(:'r3', format('select id::text from pub
   and (select not (proargnames && array['answer', 'explanations', 'takeaway', 'whens']) from pg_proc where oid = 'public.study_doctor_question(uuid, uuid[], uuid[])'::regprocedure)
   and pg_temp.drx(:'r1', format('select count(*)::text from public.study_question_feedback(array[%L, %L, %L]::uuid[])', :'rq1', :'rq2', :'rq8')) = '1',
   'another group and no one are refused; the picker returns no key column; keys come only for questions the member answered (Q2), never for unanswered (Q1) or held (Q8)');
+-- The context's questions: in the order given, the group's only, never a
+-- held one; the key, the explanations and her choice only where she answered.
+select pg_temp.drok('DR-14b', pg_temp.drx(:'r1', format($q$select string_agg(concat_ws('/', id = %L, id = %L, id = %L, answered, coalesce(choice::text, '-'), coalesce(correct::text, '-'),
+        coalesce(answer::text, '-'), coalesce(array_to_string(explanations, ','), '-'), practice), ' | ')
+      from public.study_doctor_questions(%L, array[%L, %L, %L, %L, %L, %L]::uuid[])$q$, :'rq1', :'rq2', :'rq3', :'rg', :'rq3', :'rq8', :'rqx', :'rq1', :'rq2', :'rq4'))
+    = 'f/f/t/t/1/true/1/a,b,c,d/t | t/f/f/f/-/-/-/-/t | f/t/f/t/0/false/1/a,b,c,d/t | f/f/f/f/-/-/-/-/f'
+  and pg_temp.drx(:'r2', format('select concat_ws(''/'', answered, coalesce(answer::text, ''-''), coalesce(choice::text, ''-'')) from public.study_doctor_questions(%L, array[%L]::uuid[])', :'rg', :'rq2')) = 'f/-/-'
+  and pg_temp.drx(:'r3', format('select count(*)::text from public.study_doctor_questions(%L, array[%L]::uuid[])', :'rg', :'rq1')) = 'error: group not found'
+  and pg_temp.drx(:'r1', format('select count(*)::text from public.study_doctor_questions(%L, array_fill(%L::uuid, array[31]))', :'rg', :'rq1')) = 'error: bad input'
+  and pg_temp.drx(:'r1', format('select count(*)::text from public.study_doctor_questions(%L, array[%L, %L, %L]::uuid[])', :'rg', :'rq5', :'rq6', :'rq7')) = '3'
+  and pg_temp.drx(:'r1', format('select bool_or(practice)::text from public.study_doctor_questions(%L, array[%L, %L, %L]::uuid[])', :'rg', :'rq5', :'rq6', :'rq7')) = 'false',
+  'the context''s questions keep their order; a held (Q8) or another group''s (QX) question is left out; the key and her choice only where she answered; retired, hidden, stale or keyless are shown but never practised');
 
 -- ── A quick question: its key hidden until the answer is stored ──
 set role authenticated;

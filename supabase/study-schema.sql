@@ -26442,8 +26442,10 @@ on conflict (section) do update set version = excluded.version, loaded_at = now(
 --    public.study_doctor_prefs      per member and group: mode, level, the
 --                                   memory switch and the hidden memory items.
 --  Members (authenticated): study_doctor_pin, study_doctor_prefs_set,
---  study_doctor_forget, study_doctor_memory, study_doctor_quick_answer and
---  study_doctor_question (a bank question that fits, without its key).
+--  study_doctor_forget, study_doctor_memory, study_doctor_quick_answer,
+--  study_doctor_question (a bank question that fits, without its key) and
+--  study_doctor_questions (questions for the chat's context: never one a
+--  live quiz holds; the key only of those the caller answered).
 --  The server (each refuses without the server key): study_doctor_room,
 --  study_doctor_open, study_doctor_add, study_doctor_quick_key.
 --  The switch `doctor` (created on), the route key `chat` in
@@ -26648,7 +26650,7 @@ language plpgsql volatile security definer set search_path = public as $$
 declare
   c    public.study_doctor_chats;
   v_id uuid;
-  t    text := left(regexp_replace(btrim(coalesce(p_body, '')), '\s+', ' ', 'g'), 60);
+  t    text := left(btrim(regexp_replace(coalesce(p_body, ''), '\s+', ' ', 'g')), 60);
 begin
   if not study_private.is_worker(p_key) then raise exception 'forbidden'; end if;
   if auth.uid() is null then raise exception 'not signed in'; end if;
@@ -26859,6 +26861,50 @@ begin
 end;
 $$;
 
+-- DR1-18. Questions for the chat's context (a question, a set, an exam or
+-- the caller's mistakes), in the order given, at most 30: the group's only,
+-- never one an open live quiz holds (held_until). Stem, vignette, options,
+-- slides, the lecture and the exam's number for everyone in the group; the
+-- caller's last choice, the key, the explanations and the takeaway only for
+-- questions the caller answered. practice: whether "תרגול" may ask it
+-- (active, keyed, one answer, no figures, not stale).
+create or replace function public.study_doctor_questions(p_group uuid, p_ids uuid[])
+returns table (id uuid, lecture_id uuid, exam_id uuid, exam_no int, vignette text, question text, options text[], slides int[],
+               topic text, practice boolean, answered boolean, choice int, correct boolean, answer int, explanations text[],
+               takeaway text)
+language plpgsql stable security definer set search_path = public as $$
+#variable_conflict use_column
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  if not coalesce(public.study_is_member(p_group), false) then raise exception 'group not found'; end if;
+  if cardinality(coalesce(p_ids, '{}'::uuid[])) > 30 then raise exception 'bad input'; end if;
+  return query
+  with mine as (
+    select distinct on (a.question_id) a.question_id, a.choice, a.correct
+      from public.study_answers a
+     where a.user_id = auth.uid() and a.question_id = any (p_ids)
+     order by a.question_id, a.answered_at desc
+  ), wanted as (
+    select i.qid, min(i.ord) as ord from unnest(p_ids) with ordinality as i(qid, ord) group by i.qid
+  )
+  select q.id, coalesce(q.lecture_id, q.ref_lecture), q.exam_id, q.exam_no, q.vignette, q.question, q.options, q.slides, q.topic,
+         (q.retired_at is null and q.hidden_at is null and q.stale_at is null and q.has_key and k.answer is not null
+          and coalesce(q.form, 'one') = 'one' and coalesce(cardinality(q.figures), 0) = 0 and q.layout is null and q.series is null),
+         m.question_id is not null,
+         m.choice::int, m.correct,
+         case when m.question_id is not null then k.answer::int end,
+         case when m.question_id is not null then k.explanations end,
+         case when m.question_id is not null then k.takeaway end
+    from wanted w
+    join public.study_questions q on q.id = w.qid
+    left join public.study_question_keys k on k.question_id = q.id
+    left join mine m on m.question_id = q.id
+   where q.group_id = p_group
+     and (k.held_until is null or k.held_until <= now())
+   order by w.ord;
+end;
+$$;
+
 -- ── Privileges ──
 revoke all on function study_private.doctor_chat(uuid), study_private.doctor_chips_ok(jsonb), study_private.doctor_sweep()
   from public, anon, authenticated;
@@ -26866,14 +26912,14 @@ revoke all on function public.study_doctor_room(uuid, text), public.study_doctor
   public.study_doctor_add(uuid, text, text, text, text, jsonb, uuid, jsonb, text), public.study_doctor_quick_key(uuid, int, text, text),
   public.study_doctor_quick_answer(uuid, int), public.study_doctor_question(uuid, uuid[], uuid[]),
   public.study_doctor_pin(uuid, boolean), public.study_doctor_prefs_set(uuid, text, text, boolean),
-  public.study_doctor_memory(uuid), public.study_doctor_forget(uuid, text)
+  public.study_doctor_memory(uuid), public.study_doctor_forget(uuid, text), public.study_doctor_questions(uuid, uuid[])
   from public, anon;
 -- The server's four also run with the member's token; each refuses without the server key.
 grant execute on function public.study_doctor_room(uuid, text), public.study_doctor_open(uuid, uuid, text, text, jsonb, text),
   public.study_doctor_add(uuid, text, text, text, text, jsonb, uuid, jsonb, text), public.study_doctor_quick_key(uuid, int, text, text),
   public.study_doctor_quick_answer(uuid, int), public.study_doctor_question(uuid, uuid[], uuid[]),
   public.study_doctor_pin(uuid, boolean), public.study_doctor_prefs_set(uuid, text, text, boolean),
-  public.study_doctor_memory(uuid), public.study_doctor_forget(uuid, text)
+  public.study_doctor_memory(uuid), public.study_doctor_forget(uuid, text), public.study_doctor_questions(uuid, uuid[])
   to authenticated;
 
 -- Every night at 03:47 (only with pg_cron; study_doctor_open sweeps the caller's own chats anyway).

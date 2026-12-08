@@ -225,6 +225,9 @@ export const VARIANT_SCHEMA: Readonly<Record<string, Readonly<Record<string, num
   // "השוואת מודלים" (section Y, design-models D22): op "lab" (not one of
   // §12.2.2's, so here) needs Y 1; every other op works without Y.
   lab: { Y: 1 },
+  // הדוקטור (docs/study/doctor.md): op "chat" (not one of §12.2.2's) needs
+  // its chats and memory (DR 1) and K's end (the ask grounding it shares).
+  chat: { K: 2, DR: 1 },
 };
 
 /** What a call of `op` (or of a variant, VARIANT_SCHEMA) needs of the
