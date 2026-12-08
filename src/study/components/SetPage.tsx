@@ -1,14 +1,34 @@
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import type { ScreenProps } from "../features/types";
-import { groupCreator } from "../lib/api";
+import { groupCreator, partTitles } from "../lib/api";
 import { hueOf } from "../lib/hue";
-import { listQuestionsByIds, type PublicQuestion } from "../lib/practice";
+import { listQuestionsByIds, myLatest, type PublicQuestion } from "../lib/practice";
 import { requestStart } from "../lib/practiceSession";
-import { deleteSet, hideSet, markSeen, openSet, renamed, renameSet, setLink, setRequests, setStats, setWhen, shareSet, watchSets, type OpenSet, type Stats } from "../lib/sets";
-import { questionsWord, setBy, setFail, SETS, setReview, setUnchecked } from "../lib/setsCopy";
+import {
+  deleteSet,
+  hideSet,
+  markSeen,
+  openSet,
+  renamed,
+  renameSet,
+  resultsOf,
+  setLink,
+  setRequests,
+  setStats,
+  setWhen,
+  shareSet,
+  watchSets,
+  type Band,
+  type OpenSet,
+  type SetResult,
+  type Stats,
+} from "../lib/sets";
+import { mapSlides, mistakesHead, questionsWord, resultLabel, setBy, setFail, SETS, setUnchecked } from "../lib/setsCopy";
 import "../styles/sets.css";
 import MakeProgress from "./MakeProgress";
 import { HowChoice } from "./PracticeRound";
+import { plainStem, SetList, SetMap, typeName, type Filter, type MapPart, type Place } from "./SetParts";
+import type { ReadyPlace } from "./SetSheet";
 import SetStats from "./SetStats";
 import { Avatar, BackLink, Head, Loading, OFFLINE_LINE, RouteLink, Sheet, StickyActions, useOnline } from "./Shell";
 
@@ -17,10 +37,13 @@ import { Avatar, BackLink, Head, Loading, OFFLINE_LINE, RouteLink, Sheet, Sticky
  * While the set is being made, its generating screen ("סט בהכנה",
  * MakeProgress for the set's request); once it is ready, its page: the
  * title, "מאת {name}" and when, its size, the group's numbers (SetStats,
- * OD5), "לעבור על השאלות", the drafts the check could not run on ("לאשר
- * או להסיר"), and at the bottom "לפתור" (רגיל or מצב מבחן, remembered on
- * the device) and "לשלוח קישור" (the share sheet's generic text, no title
- * and no lecture). The menu (⋯): "לשנות שם" for the author, "להסתיר
+ * OD5), the member's mistakes in it asked again ("לתרגל אותן שוב",
+ * s=km.<set>), "מפת הסט" and "השאלות" (a square and a row per question:
+ * the member's latest answer, the group's "קשה לקבוצה"; a tap opens the
+ * question's sheet, SetSheet's ReadySheet), the drafts the check could not
+ * run on ("לאשר או להסיר"), and at the bottom "לפתור" (רגיל or מצב מבחן,
+ * remembered on the device) and "לשלוח קישור" (the share sheet's generic
+ * text, no title and no lecture). The menu (⋯): "לשנות שם" for the author, "להסתיר
  * אצלי"/"להחזיר" for anyone, "למחוק את הסט" for the author or the group's
  * creator (soft: the questions stay in the bank; OD3). Opening the page
  * clears "חדש". Offline, what is loaded stays. */
@@ -42,6 +65,8 @@ function saveHow(user: string, timed: boolean): void {
 }
 
 const codeOf = (e: unknown) => (e instanceof Error ? e.message : String(e ?? ""));
+/** The question's sheet: loaded with the first tap on a square or a row. */
+const ReadySheet = lazy(() => import("./SetSheet").then((m) => ({ default: m.ReadySheet })));
 
 export default function SetPage({ route, ctx }: ScreenProps<"sets">) {
   const setId = route.k ?? "";
@@ -53,7 +78,14 @@ export default function SetPage({ route, ctx }: ScreenProps<"sets">) {
   const [menu, setMenu] = useState<null | "menu" | "rename" | "delete" | "link">(null);
   const [title, setTitle] = useState("");
   const [timed, setTimed] = useState(() => loadHow(ctx.userId));
-  const [stems, setStems] = useState<PublicQuestion[] | null>(null);
+  /** The set's questions in its order, the member's latest answers, the parts' names. */
+  const [qs, setQs] = useState<PublicQuestion[] | null>(null);
+  const [latest, setLatest] = useState<ReadonlyMap<string, { correct: boolean }>>(new Map());
+  const [partNames, setPartNames] = useState<Record<string, string>>({});
+  const [qPhase, setQPhase] = useState<"loading" | "ready" | "error">("loading");
+  const [filter, setFilter] = useState("all");
+  const [sheet, setSheet] = useState<{ keys: string[]; start: string } | null>(null);
+  const [current, setCurrent] = useState<string | null>(null);
   const online = useOnline();
 
   const load = useCallback(async () => {
@@ -85,6 +117,33 @@ export default function SetPage({ route, ctx }: ScreenProps<"sets">) {
       stop();
     };
   }, [setId, load, ctx.group.id]);
+
+  // The page (not the generating screen): its questions, read once per set of ids.
+  const making = data ? (data.set.state !== "ready" || data.set.made - data.unchecked.length > data.set.size) && Boolean(data.set.lecture_id) : true;
+  const ids = data && !making ? data.items.map((i) => i.question_id).join(",") : "";
+  useEffect(() => {
+    if (!ids) return;
+    let alive = true;
+    const list = ids.split(",");
+    const at = new Map(list.map((id, i) => [id, i] as const));
+    Promise.all([listQuestionsByIds(list), myLatest(ctx.group.id).catch(() => new Map<string, { correct: boolean }>())])
+      .then(([got, mine]) => {
+        if (!alive) return;
+        setQs([...got].sort((a, b) => (at.get(a.id) ?? 0) - (at.get(b.id) ?? 0)));
+        setLatest(mine);
+        setQPhase("ready");
+        const lectures = [...new Set(got.map((q) => q.lecture_id).filter((l): l is string => Boolean(l)))];
+        partTitles(lectures)
+          .then((ps) => alive && setPartNames(Object.fromEntries(ps.map((p) => [`${p.lecture_id}:${p.idx}`, p.title]))))
+          .catch(() => undefined);
+      })
+      .catch(() => alive && setQPhase((p) => (p === "ready" ? p : "error")));
+    return () => {
+      alive = false;
+    };
+  }, [ids, ctx.group.id]);
+  const bands = useMemo(() => new Map((stats?.per_q ?? []).map((p) => [p.question_id, p.band] as const)), [stats]);
+  const ready = useMemo(() => readyPlaces(qs ?? [], latest, bands, partNames, data?.set.lecture_title ?? ""), [qs, latest, bands, partNames, data?.set.lecture_title]);
 
   const back = <BackLink go={ctx.go} fallback={{ v: "sets" }} />;
   const act = (run: () => Promise<unknown>, after: () => void) => {
@@ -172,15 +231,19 @@ export default function SetPage({ route, ctx }: ScreenProps<"sets">) {
     // Neither the share sheet nor the clipboard: the link itself, to copy.
     if (got === "failed") setMenu("link");
   };
-  const openStems = () => {
-    if (stems || !data.items.length) return;
-    listQuestionsByIds(data.items.map((i) => i.question_id))
-      .then((qs) => {
-        const at = new Map(data.items.map((i) => [i.question_id, i.pos]));
-        setStems(qs.sort((a, b) => (at.get(a.id) ?? 0) - (at.get(b.id) ?? 0)));
-      })
-      .catch(() => setStems([]));
+  // "לתרגל אותן שוב": a round of just the questions whose latest answer here was wrong.
+  const again = () => {
+    const r = { v: "practice" as const, s: `km.${s.id}` };
+    requestStart(ctx.userId, r, false);
+    ctx.go(r);
   };
+  const wrong = ready.places.filter((p) => p.result === "wrong").length;
+  const hard = ready.places.filter((p) => p.band === 1).length;
+  const filters: Filter[] = [
+    { id: "all", label: SETS.map.all, n: ready.places.length },
+    { id: "wrong", label: SETS.map.chip.wrong, n: wrong, dot: "bad" },
+    { id: "hard", label: SETS.map.chip.hard, n: hard, dot: "hard" },
+  ];
 
   return (
     <main className="qs-page">
@@ -209,21 +272,37 @@ export default function SetPage({ route, ctx }: ScreenProps<"sets">) {
         </section>
         <SetStats stats={stats} size={s.size} />
       </div>
+      {wrong > 0 ? (
+        <section className="a-card qs-again" aria-label={SETS.map.chip.wrong}>
+          <div className="qs-again-t">
+            <b>{mistakesHead(wrong)}</b>
+            <p className="a-small a-muted">{SETS.map.againNote}</p>
+          </div>
+          <button type="button" className="a-btn qs-again-btn" onClick={again}>
+            {wrong === 1 ? SETS.map.againOne : SETS.map.again}
+          </button>
+        </section>
+      ) : null}
       {data.items.length ? (
-        <details className="qs-review" onToggle={(e) => (e.currentTarget as HTMLDetailsElement).open && openStems()}>
-          <summary>{setReview(data.items.length)}</summary>
-          {stems ? (
-            <ol className="a-list qs-stems">
-              {stems.map((q) => (
-                <li key={q.id} className="a-small" dir="auto">
-                  {`${q.vignette ? `${q.vignette} ` : ""}${q.question}`.replace(/\*\*/g, "").slice(0, 120)}
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <Loading />
-          )}
-        </details>
+        qPhase === "error" && !qs ? (
+          <p className="a-small a-muted qs-map-fail" role="status">
+            {SETS.map.loadFail}
+          </p>
+        ) : !qs ? (
+          <Loading />
+        ) : (
+          <div className="qs-mapgrid">
+            <SetMap
+              parts={ready.parts}
+              current={current}
+              onOpen={(k) => setSheet({ keys: ready.places.map((p) => p.key), start: k })}
+              legend={hard > 0 ? <p className="a-small a-muted qs-legend">{SETS.map.hardLegend}</p> : null}
+            />
+            <div className="qs-listcol">
+              <SetList places={ready.views} filters={filters} filter={filter} onFilter={setFilter} onOpen={(k, keys) => setSheet({ keys, start: k })} />
+            </div>
+          </div>
+        )
       ) : null}
       {data.unchecked.length && s.lecture_id ? <UncheckedLink setId={s.id} lectureId={s.lecture_id} n={data.unchecked.length} ctx={ctx} /> : null}
       <section className="qs-how" aria-labelledby="qs-how-h">
@@ -240,6 +319,21 @@ export default function SetPage({ route, ctx }: ScreenProps<"sets">) {
           {SETS.set.link}
         </button>
       </StickyActions>
+
+      <Suspense fallback={null}>
+        {sheet ? (
+          <ReadySheet
+            ctx={ctx}
+            places={ready.byKey}
+            total={ready.places.length}
+            keys={sheet.keys}
+            start={sheet.start}
+            onPatch={(id, f) => setQs((xs) => xs?.map((q) => (q.id === id ? f(q) : q)) ?? xs)}
+            onCurrent={setCurrent}
+            onClose={() => setSheet(null)}
+          />
+        ) : null}
+      </Suspense>
 
       {menu === "menu" ? (
         <Sheet label={SETS.set.menuLabel} className="qs-menu-sheet" onClose={() => setMenu(null)} head={<h2 dir="auto">{s.title}</h2>}>
@@ -328,6 +422,73 @@ export default function SetPage({ route, ctx }: ScreenProps<"sets">) {
       ) : null}
     </main>
   );
+}
+
+/* ── "מפת הסט" on a ready set ── */
+
+/** The set's questions as the map and the sheet show them: in the set's
+ *  order, each with the member's latest answer (study_my_latest) and the
+ *  group's band (setStats, from 3 others), grouped by the lecture's part. */
+function readyPlaces(
+  qs: readonly PublicQuestion[],
+  latest: ReadonlyMap<string, { correct: boolean }>,
+  bands: ReadonlyMap<string, Band | null>,
+  partNames: Readonly<Record<string, string>>,
+  lecture: string,
+): { places: ReadyPlace[]; views: Place[]; byKey: ReadonlyMap<string, ReadyPlace>; parts: MapPart[] } {
+  const results = resultsOf(
+    qs.map((q) => q.id),
+    latest,
+  );
+  const places: ReadyPlace[] = qs.map((q, i) => {
+    const part = q.lecture_id && q.part_idx !== null ? (partNames[`${q.lecture_id}:${q.part_idx}`] ?? `חלק ${q.part_idx + 1}`) : lecture;
+    return { key: q.id, n: i + 1, q, result: results[q.id] ?? "none", band: bands.get(q.id) ?? null, part };
+  });
+  const views = places.map(placeOf);
+  const parts: Array<MapPart & { lo: number | null; hi: number | null }> = [];
+  places.forEach((p, i) => {
+    const k = p.q.lecture_id && p.q.part_idx !== null ? `${p.q.lecture_id}:${p.q.part_idx}` : "";
+    let m = parts.find((x) => x.key === k);
+    if (!m) {
+      m = { key: k, name: p.part, slides: "", places: [], lo: null, hi: null };
+      parts.push(m);
+    }
+    m.places.push(views[i]);
+    for (const n of p.q.slides) {
+      m.lo = m.lo === null ? n : Math.min(m.lo, n);
+      m.hi = m.hi === null ? n : Math.max(m.hi, n);
+    }
+  });
+  return {
+    places,
+    views,
+    byKey: new Map(places.map((p) => [p.key, p] as const)),
+    parts: parts.map(({ lo, hi, ...m }) => ({ ...m, slides: mapSlides(lo, hi) })),
+  };
+}
+
+const BADGE: Record<SetResult, string> = { right: "✓", wrong: "✕", none: "" };
+const TONE = { right: "ok", wrong: "bad", none: "plain" } as const;
+
+/** A question's square and row: its answer, "קשה לקבוצה", its type, slide and stem. */
+function placeOf(p: ReadyPlace): Place {
+  const hard = p.band === 1;
+  const q = p.q;
+  const tip = p.result === "none" ? SETS.map.result.none : SETS.map.resultBox[p.result];
+  return {
+    key: p.key,
+    n: p.n,
+    s: p.result,
+    badge: BADGE[p.result],
+    hard,
+    label: resultLabel(p.n, p.result, hard),
+    tip: hard ? `${tip} · ${SETS.stats.hard}` : tip,
+    status: [{ text: SETS.map.result[p.result], tone: TONE[p.result] }, ...(hard ? [{ text: SETS.stats.hard, tone: "hard" as const }] : [])],
+    type: typeName(q.style, q.kind),
+    slide: q.slides.length ? Math.min(...q.slides) : null,
+    stem: plainStem(q.vignette, q.question),
+    groups: [...(p.result === "wrong" ? ["wrong"] : []), ...(hard ? ["hard"] : [])],
+  };
 }
 
 /** "שאלה אחת לא נבדקה · לאשר או להסיר": the request's drafts one by one (practice 2.0's review). */

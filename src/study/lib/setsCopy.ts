@@ -346,8 +346,6 @@ export const slideWord = (n: number | string): string => `${SETS.gen.slide} ${n}
 export const setBy = (name: string, when: string): string => `מאת ${name} · ${when}`;
 /** The shared link's text: no title, no lecture. */
 export const setLinkText = (n: number, url: string): string => `סט תרגול בתמצית · ${questionsWord(n)} ${url}`;
-/** "לעבור על השאלות (10)". */
-export const setReview = (n: number): string => `לעבור על השאלות (${n})`;
 /** "3 שאלות לא נבדקו · לאשר או להסיר". */
 export const setUnchecked = (n: number): string => `${n === 1 ? "שאלה אחת לא נבדקה" : `${n} שאלות לא נבדקו`} · לאשר או להסיר`;
 

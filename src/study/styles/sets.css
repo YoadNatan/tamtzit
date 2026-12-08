@@ -1148,7 +1148,6 @@ div.qs-sh-opts ul {
   margin-block-start: var(--sp-6);
 }
 .qs-hidden > summary,
-.qs-review > summary,
 .qs-perq > summary {
   cursor: pointer;
   min-height: 44px;
@@ -1159,12 +1158,10 @@ div.qs-sh-opts ul {
   gap: var(--sp-4);
 }
 .qs-hidden > summary::-webkit-details-marker,
-.qs-review > summary::-webkit-details-marker,
 .qs-perq > summary::-webkit-details-marker {
   display: none;
 }
 .qs-hidden > summary::before,
-.qs-review > summary::before,
 .qs-perq > summary::before {
   content: "‹";
   display: inline-block;
@@ -1175,13 +1172,11 @@ div.qs-sh-opts ul {
   transition: transform 0.15s ease;
 }
 .qs-hidden[open] > summary::before,
-.qs-review[open] > summary::before,
 .qs-perq[open] > summary::before {
   transform: rotate(-90deg);
 }
 @media (prefers-reduced-motion: reduce) {
   .qs-hidden > summary::before,
-  .qs-review > summary::before,
   .qs-perq > summary::before {
     transition: none;
   }
@@ -1235,7 +1230,6 @@ div.qs-sh-opts ul {
   align-items: center;
   min-height: 32px;
 }
-.qs-review,
 .qs-unchecked,
 .qs-how {
   display: block;
@@ -1247,12 +1241,6 @@ div.qs-sh-opts ul {
 }
 .qs-how .a-seg {
   max-width: 480px;
-}
-.qs-stems {
-  padding-inline-start: var(--sp-6);
-}
-.qs-stems li {
-  overflow-wrap: anywhere;
 }
 .qs-menu {
   margin-inline-start: auto;
