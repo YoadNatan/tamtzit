@@ -25,11 +25,14 @@
 // (״later״), with key_left = the visible wrong ones and as many more as the
 // step still needs, and asked = how many visible ones were answered. A row so
 // answered is sat today (sat_today true, until nextDay), hidden questions'
-// answers too. question_ids in the SQL's four tiers, each in the row's order:
-// wrong since the last review, not answered since it, answered since it but
-// not since the step was due, right since then. Days are study days (04:00
-// Israel time; mocks/practiceFirst.cjs's helpers). None while the switch is
-// off; none for a deleted lecture or one not ready.
+// answers too. question_ids in the SQL's five tiers, each in the row's order:
+// wrong since the step was due, wrong since the last review (not answered
+// since the step was due), not answered since the last review, answered since
+// it but not since the step was due, right since then. Days are study days
+// (04:00 Israel time; mocks/practiceFirst.cjs's helpers). It counts no late
+// days: a row's step moves only by answers (a seeded step stays that step
+// however overdue, where the SQL would count it as the next). None while the
+// switch is off; none for a deleted lecture or one not ready.
 // Errors with the SQL's texts: 'not signed in', 'group not found',
 // 'lecture not found'.
 // Levers, on db.reviewMock:
@@ -38,8 +41,10 @@
 //                       key_left min(4, n), asked 0, no case, not sat today; seen: the
 //                       latest answers since the last review, before the step was due,
 //                       { questionId: right }); replaces the member's rows
-//   nextDay()           every row due tomorrow is due today (its read day a day further
-//                       back), and none is sat today: the scripts' "next day"
+//   nextDay()           a day passes: every open row's dates move a day back (its step's own
+//                       due day, the day it is sent as due, its read day), so a row due
+//                       tomorrow is due today and a step begun today is due since its own due
+//                       day, as in the SQL; none is sat today: the scripts' "next day"
 //   failNext            "study_my_review", "study_review_pref" or true: the next such call
 //                       fails with 'group not found' (one call only)
 //   calls               every call ({ fn, who, body })
@@ -103,20 +108,21 @@ function setup(db) {
         for (const r of rows) {
           r.satDay = null;
           r.day = new Map();
-          if (r.state !== "later" || dayOfDate(r.due_day) > today + 1) continue;
-          r.state = "due";
-          r.due_day = dateOfDay(today);
+          if (r.state === "done") continue;
+          // Not sat the next day, an open step is sent with its own due day (the SQL's v_d).
+          r.vd -= 1;
+          r.due_day = dateOfDay(r.vd);
+          r.state = r.vd <= today ? "due" : "later";
           r.read_day = dateOfDay(dayOfDate(r.read_day) - 1);
-          r.vd = Math.min(r.vd - 1, today);
         }
     },
   };
   return R;
 }
 
-/** The row's key questions in the SQL's four tiers (D2-4), each in the row's order. */
+/** The row's key questions in the SQL's five tiers (D2-4), each in the row's order. */
 function tiered(row) {
-  const tier = (id) => (!row.prev.has(id) ? 2 : row.prev.get(id) === false ? 1 : !row.window.has(id) ? 3 : 4);
+  const tier = (id) => (row.window.get(id) === false ? 0 : !row.prev.has(id) ? 2 : row.prev.get(id) === false ? 1 : !row.window.has(id) ? 3 : 4);
   return row.keys
     .map((id, i) => [id, i])
     .sort((a, b) => tier(a[0]) - tier(b[0]) || a[1] - b[1])

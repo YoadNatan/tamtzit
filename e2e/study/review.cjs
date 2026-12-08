@@ -40,7 +40,14 @@
 //      (a right answer to a question hidden later still counts);
 //   28. at 10 minutes with two due: one sat (one wrong), then stopped on the end: on Today no
 //      review row (the stopped one, sat today, is the day's one); the toast's ״ביטול״ brings its
-//      usual row back (the next day at 20 minutes, both).
+//      usual row back; the next day the begun one comes first (due since its own due day): both at
+//      20 minutes, it alone at 10;
+//   29-31. a gone row (stopped or in the plan, sat today) outside Today: the after-reading line says
+//      nothing about coming back (29: stopped on the end, and s=u.<lecture> lands on its practice;
+//      31: in the group's active plan), nor the end of a session stopped on another device
+//      meanwhile, which has no stop link either (30);
+//   32. a step begun with one wrong, after two wrong on the reading day: the next day asks that one
+//      first, and one right answer ends the step.
 // Without VITE_STUDY_REVIEW (set pf): 25. the header keeps ״א-״ and ״א+״, ״שלי״ has no
 // ״אוטומציות״, ?v=autos lands on Today and s=u.<id> on the lecture's practice with no notice,
 // Today has no review row, the after-reading line is slice 1's, and section D 2 is never called.
@@ -1152,11 +1159,134 @@ const firstWords = (t) => {
       act === W.undo && !R.prefs.get(uid).skip.includes(A.id) && line1 === line0 && back.length === 0 && a2?.gone === false && a2.sat_today === true,
       JSON.stringify({ act, line1, back, a2 }),
     );
-    // The next day at 20 minutes: B, then A (its step due again).
+    // The next day: A first (its step, begun yesterday, keeps its own due day, older than B's), then B; at 10 minutes A alone.
     R.nextDay();
     t = await open("נטע", "/?v=today", { storage: { ...minutes(20), ...tipsOff(uid) } });
     const next = await reviewLabels(t);
-    check("28 the next day (20 minutes): B, then A", JSON.stringify(next) === JSON.stringify([label(B.title), label(A.title)]), JSON.stringify(next));
+    t = await open("נטע", "/?v=today", { storage: store });
+    const next10 = await reviewLabels(t);
+    check(
+      "28 the next day: A (begun, due since its own due day), then B at 20 minutes; A alone at 10",
+      JSON.stringify(next) === JSON.stringify([label(A.title), label(B.title)]) && JSON.stringify(next10) === JSON.stringify([label(A.title)]),
+      JSON.stringify({ next, next10 }),
+    );
+  });
+
+  /** The member's study_my_review reads so far, and a wait for the next one (then the screen settles). */
+  const readsOf = (uid) => R.calls.filter((c) => c.fn === "study_my_review" && c.who === uid).length;
+  const readAfter = async (uid, n) => {
+    await until(async () => readsOf(uid) > n, 15000, "a study_my_review read").catch(() => undefined);
+    await new Promise((ok) => setTimeout(ok, 1200));
+  };
+  const sentRow = (uid, lid) => (R.sent.get(uid) ?? []).find((x) => x.lecture_id === lid);
+  const brief = (row) => row && { state: row.state, step: row.step, due_day: row.due_day, key_left: row.key_left, asked: row.asked, sat_today: row.sat_today, gone: row.gone };
+
+  /* ── 29. Sat today, then stopped: the after-reading line says nothing about coming back ── */
+  scenario(29, "stopped, then the lecture's page", async () => {
+    const uid = member("סתיו");
+    const lid = addLecture("חוסמי קולטני אנגיוטנסין (ARBs)");
+    const qs = addQuestions(lid, 8);
+    read(uid, lid, daysAgo(1));
+    R.seed(uid, [{ lecture_id: lid, step: 1, due_day: today(), read_day: today() - 1, question_ids: qs }]);
+    const end = await open("סתיו", `/?v=practice&s=u.${lid}`, { storage: { ...minutes(20), ...tipsOff(uid) } });
+    const r = await solve(end);
+    const line0 = await endLine(end);
+    await end.locator(".rv-stop").click();
+    await end.locator(".a-toast .toast-act").waitFor({ timeout: 10000 });
+    const n = readsOf(uid);
+    const page = await open("סתיו", `/?l=${lid}`, { storage: tipsOff(uid) });
+    await page.locator(".pf-after").waitFor({ timeout: 15000 });
+    await readAfter(uid, n);
+    const line = await text(page, ".pf-after");
+    const row = sentRow(uid, lid);
+    check(
+      "29 stopped after a review today: the lecture's page says ״ענית היום על 8 שאלות…״ and nothing about coming back (its row sent gone, sat today)",
+      r.stems.length === 8 && line0 === W.next3 && R.prefs.get(uid)?.skip.includes(lid) === true && line.includes("ענית היום על 8 שאלות מההרצאה.") && !line.includes("ההרצאה תופיע שוב") && row?.gone === true && row.sat_today === true,
+      JSON.stringify({ n: r.stems.length, line0, line, row: brief(row) }),
+    );
+    const p2 = await open("סתיו", `/?v=practice&s=u.${lid}`, { storage: { ...minutes(20), ...tipsOff(uid) } });
+    await until(async () => search(p2).get("s") !== `u.${lid}`, 10000, "the lecture's practice").catch(() => undefined);
+    check("29 stopped: s=u.<lecture> lands on the lecture's practice", search(p2).get("v") === "practice" && search(p2).get("l") === lid && search(p2).get("s") !== `u.${lid}`, p2.url());
+  });
+
+  /* ── 30. Stopped on another device while the session runs: its end says nothing about coming back ── */
+  scenario(30, "stopped elsewhere mid-session", async () => {
+    const uid = member("עדי");
+    const lid = addLecture("מעכבי ACE (ACE inhibitors)");
+    const qs = addQuestions(lid, 8);
+    read(uid, lid, daysAgo(1));
+    R.seed(uid, [{ lecture_id: lid, step: 1, due_day: today(), read_day: today() - 1, question_ids: qs }]);
+    const page = await open("עדי", `/?v=practice&s=u.${lid}`, { storage: { ...minutes(10), ...tipsOff(uid) } });
+    await page.locator(".pq-lead").first().waitFor({ timeout: 15000 });
+    // Another device stops it now (as its study_review_pref would).
+    R.prefs.set(uid, { review: true, skip: [lid] });
+    const n = readsOf(uid);
+    const r = await solve(page);
+    await readAfter(uid, n);
+    const got = { line: (await count(page, ".rv-end-line")) ? await text(page, ".rv-end-line") : null, stop: await count(page, ".rv-stop") };
+    const row = sentRow(uid, lid);
+    check(
+      "30 stopped on another device mid-session: the end has no line about coming back and no stop link (its row sent gone, sat today)",
+      r.stems.length === 4 && got.line === null && got.stop === 0 && row?.gone === true && row.sat_today === true,
+      JSON.stringify({ n: r.stems.length, got, row: brief(row) }),
+    );
+  });
+
+  /* ── 31. In the group's active plan, its step answered today: the after-reading line says nothing about coming back ── */
+  scenario(31, "in the plan, sat today", async () => {
+    const uid = member("רוני");
+    const lid = addLecture("נוגדי טסיות (Antiplatelets)");
+    const qs = addQuestions(lid, 8);
+    read(uid, lid, daysAgo(2));
+    R.seed(uid, [{ lecture_id: lid, step: 1, due_day: today() - 1, read_day: today() - 2, question_ids: qs }]);
+    for (const q of qs.slice(0, 6)) answer(uid, q, Date.now() - 60_000);
+    const plan = { id: hex("9a9a0000", 31), group_id: db.group.id, title: "תוכנית בדויה לחזרה", state: "active", exam_date: pfMock.dateOfDay(today() + 10), lecture_ids: [lid], slips: [], version: 1, created_by: NOA };
+    db.planMock.plans.push(plan);
+    try {
+      const n = readsOf(uid);
+      const page = await open("רוני", `/?l=${lid}`, { storage: tipsOff(uid) });
+      await page.locator(".pf-after").waitFor({ timeout: 15000 });
+      await readAfter(uid, n);
+      const line = await text(page, ".pf-after");
+      const row = sentRow(uid, lid);
+      check(
+        "31 in the active plan, sat today: the lecture's page says ״ענית היום על 6 שאלות…״ and nothing about coming back (its row sent gone)",
+        line.includes("ענית היום על 6 שאלות מההרצאה.") && !line.includes("ההרצאה תופיע שוב") && row?.gone === true && row.sat_today === true,
+        JSON.stringify({ line, row: brief(row) }),
+      );
+    } finally {
+      db.planMock.plans = db.planMock.plans.filter((p) => p !== plan);
+    }
+  });
+
+  /* ── 32. What holds a step goes first: the wrong ones of the reading day wait behind the step's own ── */
+  scenario(32, "what holds the step first", async () => {
+    const uid = member("מעיין");
+    const lid = addLecture("מעכבי משאבת פרוטונים (PPIs)");
+    const qs = addQuestions(lid, 8);
+    read(uid, lid, daysAgo(1));
+    // The first two answered wrong on the reading day: since the last review, before the step was due.
+    R.seed(uid, [{ lecture_id: lid, step: 1, due_day: today(), read_day: today() - 1, question_ids: qs, seen: { [qs[0]]: false, [qs[1]]: false } }]);
+    // The step's day: the 3rd to 5th right and the 6th wrong in the lecture's practice, then left.
+    for (const q of qs.slice(2, 5)) answer(uid, q, Date.now() - 60_000);
+    answer(uid, qs[5], Date.now() - 50_000, false);
+    let page = await open("מעיין", "/?v=today", { storage: { ...minutes(20), ...tipsOff(uid) } });
+    await todayLines(page);
+    const row1 = sentRow(uid, lid);
+    check(
+      "32 begun with one wrong: one left for tomorrow, the step's wrong one first, then those wrong on the reading day",
+      row1?.state === "later" && row1.key_left === 1 && row1.asked === 4 && row1.sat_today === true && JSON.stringify(row1.question_ids.slice(0, 3)) === JSON.stringify([qs[5], qs[0], qs[1]]),
+      JSON.stringify({ row: brief(row1), first: row1?.question_ids.slice(0, 3), want: [qs[5], qs[0], qs[1]] }),
+    );
+    R.nextDay();
+    page = await open("מעיין", `/?v=practice&s=u.${lid}`, { storage: { ...minutes(20), ...tipsOff(uid) } });
+    const r = await solve(page);
+    const line = await endLine(page);
+    check(
+      "32 the next day: one question, the step's wrong one, and one right answer ends the step (the next review in 3 days)",
+      r.stems.length === 1 && r.stems[0] === stemOf(qs[5]) && line === W.next3 && rowsOf(uid)[0].step === 2,
+      JSON.stringify({ r, line, step: rowsOf(uid)[0].step }),
+    );
   });
 
   /* ── 25. Without the flag ── */
