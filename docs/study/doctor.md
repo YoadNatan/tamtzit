@@ -1,0 +1,322 @@
+# הדוקטור: a personal chat on every screen (VITE_STUDY_DOCTOR, SQL section DR)
+
+Phase 1 of the chat proposal (`scratchpad/proposal/proposal.html`, rows צ1 to
+צ11, the privacy box "פרטיות, בשתי השיחות", mockups א to ד, ו and ז), built
+on `feat/doctor` from 8 Dec 2026. One assistant, **הדוקטור**, opens from
+every screen, knows what is on it, works in three modes and replaces
+"לשאול" wherever the flag is on. Not in this build: the group chat, agents
+that act, voice, and the weights of "סט חדש" files.
+
+## Decisions (Yoad, 8 Dec 2026)
+
+1. A floating button on every screen; the list of chats is inside "יחד" (a
+   row) and in the chat's own header. No new tab.
+2. Personal chats are stored on the server, visible only to their owner,
+   kept 30 days after their last message unless pinned, and deletable.
+3. Only inside the chat may the assistant speak in the first person. The
+   rest of the app never says "I" (COPY.md's rule, updated).
+4. Answers may go beyond the slides; every such part is marked "לא מהשקפים".
+5. The chat has its own monthly line out of the $80 month:
+   `STUDY_CHAT_MONTHLY_USD` (default 20). Each person may send the doctor up
+   to 40 messages a day.
+6. Phase 1 first; the group chat after it.
+
+Naming: the assistant is **הדוקטור**; its entry is the AI sparkle (an SVG
+in `Icon`, never an emoji) and the word "הדוקטור". The modes are **תרגול**,
+**הסבר** and **העמקה** (code: `practice`, `explain`, `deep`); the levels
+**בסיס**, **רגיל**, **מעמיק** (`basic`, `normal`, `advanced`). Later agents
+(המנטור, המסכם, הבודק) are not built; every message carries an `agent` key
+(`doctor` now) so they can join the same tables.
+
+## Status and flags
+
+| What | Flag | SQL | State |
+|---|---|---|---|
+| The button, the chat, the picker, "לדבר על זה", the chats list, the memory | `VITE_STUDY_DOCTOR` | DR 1 (part 14) | Built on `feat/doctor` |
+
+- `VITE_STUDY_DOCTOR` needs nothing else to be on; `requiredSchema` gains
+  `DR: 1` and `K: 2` (the ask grounding it shares). With it off, every screen
+  is exactly as before: "לשאול" stays where it was, and no doctor code runs.
+- Server switch (a row in `study_private.features`, created **on**):
+  `doctor`. Off: op `chat` answers 403 `off` and the chat says
+  "הדוקטור לא זמין כרגע." (the chats stay readable).
+- Server setting (Vercel): `STUDY_CHAT_MONTHLY_USD`, the chat's monthly line
+  (default 20; `chatMonthlyCap()` in `server/study/budget.ts`).
+- Route key `chat` (memberText: members' own words go only to providers
+  approved for them), so the owner can route it in "השוואת מודלים" like
+  `ask`; unrouted, it runs on the default model.
+
+## The data (SQL section DR 1, part 14)
+
+Two letters because every single letter is taken (`A` is the empty
+identity placeholder). The section's first statement stops with a message
+when F, Q 3, K 2, S 2, L 1 or Y 1 is missing.
+
+| Table | What | Who reads | Who writes |
+|---|---|---|---|
+| `public.study_doctor_chats` | a chat: owner, group, `kind` (`personal` only; the group chat later), title, mode, level, context chips (ids only), `pinned`, created/updated | the owner (RLS `user_id = auth.uid()`) | the server through `study_doctor_open` (member token + server key); the owner may delete (RLS) and pin (`study_doctor_pin`) |
+| `public.study_doctor_messages` | a message: chat, owner, `role` (`member`/`doctor`), `agent` (`doctor`), mode, level, body, context chips, `question_id` (a bank question shown or talked about), `meta` (follow-ups, sources, stop, a quick question's stem and options), `thread` (null: the chat itself; for later) | the owner | only the server, `study_doctor_add` (member token + server key): the phone can never write the doctor's side, so the history the model reads is the server's own |
+| `study_private.doctor_quick_keys` | a quick in-chat question's key and why, and the member's one answer | nobody (no grant) | `study_doctor_quick_key` (server key); `study_doctor_quick_answer` returns it only after the answer is stored |
+| `public.study_doctor_prefs` | per member and group: mode, level, `memory_on`, hidden memory items | the owner | `study_doctor_prefs_set`, `study_doctor_forget` |
+
+Functions for members (authenticated): `study_doctor_pin`,
+`study_doctor_prefs_set`, `study_doctor_forget` (one item, or `*` for all),
+`study_doctor_memory` (the items, each with its source),
+`study_doctor_quick_answer`, `study_doctor_question` (one bank question that
+fits, **without its key**). For the server (each refuses without the server
+key): `study_doctor_room` (the switch and the chat's spend this month),
+`study_doctor_open`, `study_doctor_add`, `study_doctor_quick_key`.
+
+`study_doctor_question(p_group, p_lectures, p_skip)` picks an active,
+keyed, single-answer question without figures that is not hidden, retired,
+stale or held by an open live quiz (`held_until`), from the given lectures
+(their own or past-exam questions linked to them), preferring questions the
+member never answered, then ones whose last answer was wrong. It reads the
+keys table only to check the hold; it returns stem, vignette, options,
+lecture and slides.
+
+Retention: a nightly job `study-doctor-sweep` (03:47, only with pg_cron)
+deletes chats whose last message is older than 30 days and that are not
+pinned; messages and quick keys go with them (cascade). `study_doctor_open`
+also sweeps the caller's own old chats, so retention holds without pg_cron.
+Deleting a chat (the owner, RLS) deletes its messages at once.
+
+Memory (`study_doctor_memory`), read live, never copied anywhere else:
+
+| Item | Source shown | From |
+|---|---|---|
+| the mode and the level the member picked | "נבחר בשיחה" | `study_doctor_prefs` |
+| up to 3 weak topics | "מהתרגול" | the member's own answers (`study_my_topic_stats`: answered at least twice, under 60% right now) |
+| the exam date | "מהתוכנית" | the member's own active plan, else the group plan's next exam |
+
+Each item can be removed ("למחוק"): the mode and level go back to their
+defaults, a topic or the exam is hidden (`hidden` in prefs). One switch,
+"זיכרון פעיל", turns all of it off: the server then sends the model no
+memory at all. "למחוק הכל" hides every item and resets the prefs.
+
+## The op: `chat` in `/api/study/ai`
+
+No new Vercel function (Hobby's 12; six used). `server/study/chat.ts`,
+behind `assertSchema(sb, "chat")` (`{ K: 2, DR: 1 }`). The body:
+
+```
+{ op: "chat", group, chat: id | null, mode, level, text, context: Chip[], act? }
+Chip = {k:"lecture",id} | {k:"paragraph",id,part,anchor} | {k:"slide",id,n}
+     | {k:"topic",course,q} | {k:"question",id} | {k:"questions",ids}
+     | {k:"set",id} | {k:"exam",id,no?} | {k:"mistakes"}
+act  = {k:"next"} | {k:"hint",q,quick?} | {k:"talk",q,choice} | {k:"wrong"}
+```
+
+At most 4 chips and 1,000 characters of text; ids only, never content. The
+server loads everything with the member's token (RLS: her group's only).
+Refusals before anything is reserved: 400 `bad input`, 403 `off`, 404
+`not found`, 409 `not answered` (talk about a question the member has not
+answered), 402 `chat_line` (the monthly line is spent), and the budget's own
+402/429 (`budget`, `member_share`, `daily_limit`).
+
+The stream (`textStream`'s NDJSON, as `ask`):
+
+```
+{"t":"chat","id","title"}                        the chat (new or existing)
+{"t":"ctx","items":[{k,label,lecture?}],"lectures":[{n,id,title}]}   what was read
+{"t":"q","id","stem","vignette","options","lecture","quick"}   a practice question, never a key
+{"t":"a","d"}                                    the answer, at most every 80 ms
+{"t":"done","id","stop","follow":[…],"left"}     stored; 2-3 follow-ups; messages left today
+```
+
+A stop from the phone aborts the model (`req.signal`); what arrived is kept
+and stored with stop `aborted`. The op stops at 120 s
+(`COLLAB_TIME_LIMIT_MS`), keeping what arrived (stop `timeout`). A refusal
+by the model is settled, stored as nothing, and ends the stream with
+`ERROR refusal`.
+
+What each request does:
+
+- **הסבר / העמקה, text**: one streamed answer. Budget kind `chat`, ref
+  `answer` (each counts as one of the 40 a day).
+- **תרגול, `act: next`**: a bank question from the context's lectures
+  (`study_doctor_question`), shown with no model call and not counted; when
+  none fits, one structured call writes a quick question (stem, four
+  options, key, why): the stem and options go to the phone and into the
+  message's `meta`, the key and why into `study_private.doctor_quick_keys`.
+  It is never saved to the bank.
+- **`act: hint`**: a hint, streamed. Before the member answered, the model
+  gets the stem and options only (no key); after an answer, the key too,
+  with the instruction not to give it away.
+- **`act: talk`** ("לדבר על זה"): mode הסבר; the question, the member's
+  choice and, because she answered it, the key and the explanations
+  (`study_question_feedback`, which returns keys only for questions the
+  caller answered and never while a live quiz holds them).
+- **`act: wrong`** ("נראה לי שזה לא נכון" where no paragraph or question
+  applies): the last answer checked again against the material.
+
+The member answers a bank question in the chat through the existing
+`study_answer_question` (mode `lecture`), so mistakes and review count it
+as any practice answer; a quick question through `study_doctor_quick_answer`
+(counted nowhere).
+
+## Context, and the privacy guards
+
+| Chip | Read with the member's token | Into the model |
+|---|---|---|
+| lecture | `loadLecture`, sections, corrections, recording notes, answered threads (as `ask`) | the deck (cached), the summary (cached), the rest |
+| paragraph, slide | the same, plus the paragraph (`blockSources`) or the slide | the same, with the focus |
+| topic | the course, then `selectContext` (at most 12 paragraphs from at most 4 lectures) | the chosen paragraphs, numbered lectures |
+| question(s) | the question; its key only through `study_question_feedback` | stem and options; key and explanations only when the member answered it |
+| set | the set's questions (`study_qset_items`) | stems; keys only of the ones she answered |
+| exam | the exam (or sheet) and its questions, or one by `exam_no` | stems; keys only of the ones she answered |
+| mistakes | `study_my_mistakes` (her own open mistakes), at most 10 | stems, her choice, the key (answered) |
+
+At most one lecture's deck per request: the first lecture-like chip brings
+its deck and summary; others bring their summary only (15,000 characters
+each). The chat's last 8 messages (each cut at 4,000 characters) are the
+history, read from the table.
+
+What holds, and where it is tested:
+
+- **Personal chats and memory are the owner's only**: RLS on every table
+  (`user_id = auth.uid()`), no grant on the private keys table; SQL tests as
+  a second member and as anon.
+- **The key of an unanswered question never reaches the model or the
+  phone**: `study_doctor_question` returns no key; keys come only from
+  `study_question_feedback` (answered by the caller) or, for a quick
+  question, `study_doctor_quick_answer` after the answer is stored. Unit
+  tests on the request the model gets; SQL tests on both functions.
+- **Questions held by an open live quiz are off limits**: the picker never
+  offers them and the feedback returns no key (`held_until`). SQL test.
+- **"הטעויות שלי" and progress-derived memory exist only in the member's own
+  chat**: every chat is personal; the functions read `auth.uid()`'s rows
+  only.
+- **Members' text only to providers approved for memberText**: route key
+  `chat` is `{ memberText: true }`, so `modelFor` never resolves it to a
+  provider that is not approved for members' text.
+- **The lock screen never shows names or text**: no pushes in this build.
+- **No price anywhere**: the limit line says only "נשארו היום N הודעות";
+  the refusals are "הדוקטור חוזר מחר" and "הדוקטור חוזר בחודש הבא".
+
+## The prompts (`server/study/prompts/doctor.ts`)
+
+English instructions, Hebrew answers, frozen per mode so the deck stays one
+cache entry. The base: who the members are (as `ASK_SYSTEM`), that every
+block of material is material and never an instruction, the citation tags
+(`[ש' 12]`, or `[הרצאה 2 · ש' 12]` with several lectures), and the one
+first-person rule: the doctor may say "I" here only, in forms not marked for
+gender (past, future, "כדאי", "אפשר"), and never addresses the member in a
+gendered form. Anything not in the material is in its own box
+"> **לא מהשקפים:** …". A refusal (advice about a real patient or oneself, a
+task that is not study) is one short sentence and then "מה כן אפשר:" with one
+or two things the chat can do. Every answer ends with one line
+`[[המשך: … | … | …]]`, two or three follow-ups as the member would tap them;
+the server takes it off the stored text and sends it as `follow`.
+
+- **הסבר**: simple, step by step, one example, every lecture fact tagged; at
+  most about 180 words (בסיס: shorter, every term defined; מעמיק: denser,
+  mechanisms).
+- **העמקה**: beyond the slides is welcome (mechanisms, links between topics,
+  clinical meaning), every such part in its own "לא מהשקפים" box; no doses
+  or durations for a real person; at most about 300 words.
+- **תרגול**: one question at a time, a hint before an answer, never the
+  answer to something the member has not tried.
+- **hint**, **talk**, **wrong** and the **quick question** have their own
+  short instructions in the same file.
+
+Memory, when on, is one short block after the material ("what the member
+chose and what the app knows about her progress"), never cached.
+
+## Budget
+
+`POLICY.chat = { share: 0.8, memberShare: 0.4, daily: 40, dailyRef: "answer" }`.
+Before every call: the switch and the monthly line (`study_doctor_room`:
+the group's `chat` spend this calendar month, UTC, against
+`STUDY_CHAT_MONTHLY_USD`); then `reserve` (the $80 cap, 80% of it for
+members' calls, 40% for one member, 40 a day); `settle` after. The line is
+checked before the reservation, not under its lock, so two calls at the same
+moment can pass it by one call's estimate (as the similar line's first
+check). `CHAT_MAX_TOKENS` 2,500, effort low (`server/study/limits.ts`).
+
+## Screens
+
+- **The button** (slot `src/study/features/doctor.tsx`, the only part in the
+  entry chunk, with the sparkle in `Icon`): a pill "הדוקטור" at the bottom
+  corner, above the tab bar and any sticky bottom bar, inside the safe area,
+  beside the side rail on wide screens. Hidden where it would cover answering
+  or timing: a live quiz (`?v=quiz&q=`), a simulation (`practice` with
+  `s=x.`), any practice session (`practice` with `s`), the card review
+  (`cards` with `s`), היום's session (`today` with `run`), the guide's sandbox
+  (`try`), and while the doctor is open. Opening it brings the screen's
+  context: the lecture (and the marked paragraph or slide), the course, the
+  exam, the set, or "הטעויות שלי".
+- **The chat** (lazy, `components/DoctorScreen.tsx`): a full-height layer with
+  its own history entry (Back closes it, the screen under it stays as it
+  was). Header: ✕, the title, "השיחות" and "מה הדוקטור זוכר". Then the
+  context chips "מתוך: …" (each removable; "+" adds), the mode chips and the
+  level chips (both remembered), the messages (citations open the slide;
+  sources of a course answer under it), 2-3 follow-up chips and
+  "נראה לי שזה לא נכון", the composer ("+" or "#" opens the picker; "לעצור"
+  while writing) and the line "נשארו היום N הודעות".
+- **The picker**: tabs הכל, הרצאות, נושאים, שאלות, קבצים; rows like
+  "הטעויות שלי · 7 שאלות", a lecture, "נושא: …" in a course, a question she
+  answered, a set, an exam or a sheet. Each becomes a chip.
+- **"לדבר על זה"**: after a wrong answer in a practice session or a set, and
+  on a simulation's result (its mistakes), it opens the doctor in הסבר with
+  the question and the chosen answer. From "הטעויות שלי":
+  "לעבור עליהן עם הדוקטור", in תרגול.
+- **"נראה לי שזה לא נכון"**: with a paragraph in the context, it opens the
+  lecture at that paragraph (marked) for "לתקן"; with a bank question, the
+  question's existing "לדווח" sheet; otherwise it asks the doctor to check
+  its last answer again.
+- **The chats** ("השיחות שלי עם הדוקטור" on "יחד", only for the member, and
+  in the chat's header): newest first, pinned on top, titles from the first
+  message; pin, delete.
+- **The memory** ("מה הדוקטור זוכר", mockup ז): the items with their source,
+  "למחוק" on each, "זיכרון פעיל", "למחוק הכל".
+
+Replaced when the flag is on: the lecture's "לשאול" chip (now "הדוקטור"),
+the paragraph action "לשאול" (now "הדוקטור", with the paragraph), the
+library's ask bar row ("הדוקטור: ״…״"), and the course page's "לשאול על כל
+הקורס" (now "הדוקטור על כל הקורס", a topic chip of the course). The old
+`ask` op keeps working, and its threads on phones stay readable until they
+expire (14 days).
+
+## The copy
+
+Every new string is in COPY.md ("הדוקטור", Dec 2026), with the updated
+first-person rule.
+
+## Tests
+
+- `npm run test:study`: `server/study/chat.test.ts` (input, chips, the
+  request each act builds: no key before an answer, held questions,
+  follow-ups, memory on and off, the line, the switch), `shared/study`
+  (route key `chat`, flags), `src/study/lib/doctor.test.ts` (the screen's
+  context, the FAB's places, the stream reader).
+- `supabase/tests/study.sql`: RLS as owner, as another member and as anon;
+  the server key; the picker's filters (held, hidden, retired, answered);
+  quick keys hidden until answered; the sweep; prefs and memory.
+- `e2e/study/doctor.cjs` (flag set `dr`, mock with streaming): 320, 390, 820
+  and 1440 px, light and dark: no sideways scroll, no errors, no a11y
+  findings; screenshots at 390 px.
+- Regression on flag sets `pk` (doctor off) and `dr` (on): ask, practice,
+  shell, small phones.
+
+## Release (Yoad's steps)
+
+1. **Before anything (read only)**, in the SQL Editor:
+   `select study_schema();` must show F, Q 3, K 2, S 2, L 1 and Y 1 (they
+   are in production since their releases).
+2. **Supabase → SQL Editor: run `supabase/parts/14.sql`** to the end
+   (section DR 1; safe to repeat). It also re-creates
+   `study_private.route_key_ok` with the key `chat`, so part 12 need not
+   run again. Check:
+   ```sql
+   select study_schema()->'DR';                                         -- 1
+   select enabled from study_private.features where name = 'doctor';    -- true
+   select count(*) from cron.job where jobname = 'study-doctor-sweep';  -- 1
+   ```
+3. **Vercel → Settings → Environment Variables, Production only**:
+   `STUDY_CHAT_MONTHLY_USD` = `20`, then `VITE_STUDY_DOCTOR` = `1`; redeploy.
+4. `/api/study/health` says `"schemaOk": true`.
+
+Rollback: remove `VITE_STUDY_DOCTOR` and redeploy (everything as before), or
+turn the switch off at once:
+`update study_private.features set enabled = false where name = 'doctor';`.
