@@ -49,8 +49,9 @@ export function clientIp(headers: Headers): string {
   return (headers.get("x-forwarded-for") ?? "").split(",")[0].trim();
 }
 
-type Redeemed = { email: string; password: string };
-type Failure = { status: number; error: string };
+/** The one-time sign-in values (code_once's), from the code or a name. */
+export type Redeemed = { email: string; password: string };
+export type Failure = { status: number; error: string };
 
 const fail = (status: number, error: string): Failure => ({ status, error });
 
@@ -76,7 +77,52 @@ async function redeem(deps: CodeDeps, code: string, ip: string): Promise<Redeeme
   return fail(500, "server");
 }
 
-type Session = { access_token: string; refresh_token: string; expires_at?: number; user: { id: string } };
+export type Session = { access_token: string; refresh_token: string; expires_at?: number; user: { id: string } };
+
+/** The tokens a sign-in answers with (the code's and a name's). */
+export const sessionBody = (s: Session) => ({
+  access_token: s.access_token,
+  refresh_token: s.refresh_token,
+  expires_at: s.expires_at ?? null,
+  user_id: s.user.id,
+});
+
+/** The one-time sign-in's second half, the code's and a name's
+ *  (server/study/names.ts): Auth's password sign-in with the one-time
+ *  values, here, so they never reach a browser; then study_code_finish as
+ *  the new session, which puts the user back as it was. A failed finish is
+ *  only logged ("<tag>: finish failed …"): the SQL's sweep puts it back
+ *  within 5 minutes. The session, or Auth's error code ("network" when the
+ *  call threw, "no session" when it answered none). */
+export async function signInOnce(deps: Pick<CodeDeps, "server" | "as" | "log">, once: Redeemed, tag: string): Promise<{ session: Session } | { errCode: string }> {
+  let session: Session | null = null;
+  let errCode = "";
+  try {
+    const s = await deps.server().auth.signInWithPassword({ email: once.email, password: once.password });
+    session = (s.data?.session as Session | null) ?? null;
+    errCode = s.error ? String((s.error as { code?: unknown }).code ?? s.error.status ?? "error") : "";
+  } catch {
+    errCode = "network";
+  }
+  if (!session) return { errCode: errCode || "no session" };
+  try {
+    const { error } = await deps.as(session.access_token).rpc("study_code_finish");
+    if (error) deps.log(`${tag}: finish failed ${error.code ?? ""}`.trim());
+  } catch {
+    deps.log(`${tag}: finish failed network`);
+  }
+  return { session };
+}
+
+/** What Auth's error code means for the caller: its email sign-in off is
+ *  the feature's own "off" (`off`), its limit "too many tries", the rest
+ *  "sign-in failed". ("invalid_credentials" is another device taking the
+ *  one-time password in between: the caller tries one more round first.) */
+export function signInFailure(errCode: string, off: string): Failure {
+  if (errCode === "email_provider_disabled") return fail(503, off);
+  if (errCode === "over_request_rate_limit" || errCode === "429") return fail(429, "too many tries");
+  return fail(502, "sign-in failed");
+}
 
 export async function handleCode(req: Request, deps: CodeDeps = realDeps): Promise<Response> {
   const done = (status: number, body: Record<string, unknown>, code: string) => {
@@ -104,33 +150,14 @@ export async function handleCode(req: Request, deps: CodeDeps = realDeps): Promi
   for (let round = 0; round < 2; round++) {
     const r = await redeem(deps, code, ip);
     if ("status" in r) return failed(r);
-    let session: Session | null = null;
-    let errCode = "";
-    try {
-      const s = await deps.server().auth.signInWithPassword({ email: r.email, password: r.password });
-      session = (s.data?.session as Session | null) ?? null;
-      errCode = s.error ? String((s.error as { code?: unknown }).code ?? s.error.status ?? "error") : "";
-    } catch {
-      errCode = "network";
+    const s = await signInOnce(deps, r, "study code");
+    if ("errCode" in s) {
+      if (s.errCode === "invalid_credentials" && round === 0) continue;
+      const f = signInFailure(s.errCode, "codes off");
+      if (f.status === 502) deps.log(`study code: sign-in ${s.errCode}`);
+      return failed(f);
     }
-    if (!session) {
-      if (errCode === "invalid_credentials" && round === 0) continue;
-      if (errCode === "email_provider_disabled") return failed(fail(503, "codes off"));
-      if (errCode === "over_request_rate_limit" || errCode === "429") return failed(fail(429, "too many tries"));
-      deps.log(`study code: sign-in ${errCode || "no session"}`);
-      return failed(fail(502, "sign-in failed"));
-    }
-    try {
-      const { error } = await deps.as(session.access_token).rpc("study_code_finish");
-      if (error) deps.log(`study code: finish failed ${error.code ?? ""}`.trim());
-    } catch {
-      deps.log("study code: finish failed network");
-    }
-    return done(
-      200,
-      { access_token: session.access_token, refresh_token: session.refresh_token, expires_at: session.expires_at ?? null, user_id: session.user.id },
-      "ok",
-    );
+    return done(200, sessionBody(s.session), "ok");
   }
   return failed(fail(502, "sign-in failed"));
 }

@@ -68,6 +68,8 @@ const lecture38 = { ...lecture, course: "", slides: Array.from({ length: 38 }, (
 type Logged = { path: string; body: any; auth: string | null; query: string };
 let log: Logged[] = [];
 let owner = true;
+/** study_name_status (section I 2) for the owner's lock, asked with VITE_STUDY_NAMES; null: no section I 2. */
+let nameStatus: Record<string, unknown> | null = null;
 let labOn = true;
 let runCap = 1.5;
 let claimFail: Record<string, string> = {};
@@ -123,6 +125,8 @@ const rest = createServer(async (req, res) => {
       return send(res, 200, { ...REQUIRED_SCHEMA, O: 3, Y: 1 });
     case "/rest/v1/rpc/study_lab_owner":
       return send(res, 200, owner);
+    case "/rest/v1/rpc/study_name_status":
+      return nameStatus ? send(res, 200, nameStatus) : send(res, 404, { code: "PGRST202", details: null, hint: null, message: "Could not find the function public.study_name_status" });
     case "/rest/v1/rpc/study_models":
       return send(res, 200, { routes: routesNow, providers: providersNow, switches: { lab: labOn, routes: true }, lab: { line_usd: 3.3, run_cap: runCap, daily_runs: 3 } });
     case "/rest/v1/rpc/study_lab_bank":
@@ -247,6 +251,8 @@ beforeEach(() => {
   sent.length = 0;
   pending = [];
   owner = true;
+  nameStatus = null;
+  delete process.env.VITE_STUDY_NAMES;
   labOn = true;
   runCap = 1.5;
   claimFail = {};
@@ -487,6 +493,27 @@ test("price: the material and each model's worst case, read as run reads it; not
   owner = true;
   const bad = await call({ action: "price", group: GROUP, route: "outline" });
   assert.equal(`${bad.status} ${(await bad.json()).error}`, "400 bad route");
+});
+
+test("names on (VITE_STUDY_NAMES): an owner whose name has no lock is refused before anything is read; with it, or names off, as before", async () => {
+  const price = async () => {
+    const r = await call({ action: "price", group: GROUP, route: "solver" });
+    return `${r.status} ${(await r.json()).error ?? "ok"}`;
+  };
+  assert.equal(await price(), "200 ok", "the flag off");
+  assert.equal(calls("study_name_status").length, 0, "the flag off: not asked");
+  process.env.VITE_STUDY_NAMES = "1";
+  nameStatus = { on: true, owner: true, lock: false, held: false, set_at: null };
+  log = [];
+  assert.equal(await price(), "403 lock needed");
+  assert.deepEqual(log.map((l) => l.path).filter((p) => p.startsWith("/rest/")), ["/rest/v1/rpc/study_lab_owner", "/rest/v1/rpc/study_name_status"], "nothing read before the gate");
+  assert.equal(calls("study_name_status")[0].auth, `Bearer ${TOKEN}`, "asked as the owner");
+  nameStatus = { on: true, owner: true, lock: true, held: false, set_at: "2026-12-08T10:00:00Z" };
+  assert.equal(await price(), "200 ok", "with the lock");
+  nameStatus = { on: false, owner: true, lock: false, held: false, set_at: null };
+  assert.equal(await price(), "200 ok", "the switch names off");
+  nameStatus = null;
+  assert.equal(await price(), "200 ok", "no section I 2 yet");
 });
 
 test("run, a kind members rate: practice with the AI score; after the answers the solver's check of each and the judge, each claimed on the worker's path, the response still counts only", async () => {

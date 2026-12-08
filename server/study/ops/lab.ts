@@ -2,6 +2,7 @@ import { getDeadline, waitUntil } from "@vercel/functions"; // 3.10.5, pinned
 import type Anthropic from "@anthropic-ai/sdk";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ALL_MODELS, DEFAULT_MODEL, modelInfo, ROUTE_KEYS, type RouteKey } from "../../../shared/study/models.js";
+import { flagsFrom } from "../../../shared/study/flags.js";
 import { SHEET_READ_PAGES } from "../../../shared/study/sheetPrice.js";
 import { monthlyCap } from "../budget.js";
 import { run, settleFor, type RunResult, type Spend } from "../claude.js";
@@ -107,6 +108,23 @@ async function assertOwner(sb: SupabaseClient, group: string): Promise<void> {
   const { data, error } = await sb.rpc("study_lab_owner", { p_group: group });
   if (error) throw rpcFail(error);
   if (data !== true) throw new HttpError(403, "not the creator");
+  await assertOwnerLock(sb);
+}
+
+/** With names on (VITE_STUDY_NAMES; docs/study/names.md), an owner's name
+ *  needs its lock of 4 digits before a comparison: anyone with the invite
+ *  code could otherwise sign in by that name and spend the group's money.
+ *  Section I 2's status for the caller; no section I 2 yet, or the switch
+ *  "names" off: as before. */
+async function assertOwnerLock(sb: SupabaseClient): Promise<void> {
+  if (!flagsFrom(process.env).names) return;
+  const { data, error } = await sb.rpc("study_name_status");
+  if (error) {
+    if (error.code === "PGRST202") return;
+    throw rpcFail(error);
+  }
+  const s = (data ?? {}) as { on?: unknown; owner?: unknown; lock?: unknown };
+  if (s.on === true && s.owner === true && s.lock !== true) throw new HttpError(403, "lock needed");
 }
 
 /** study_models as the owner reads it, fresh (never routes.ts's 60 s cache). */
