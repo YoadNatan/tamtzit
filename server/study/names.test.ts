@@ -62,6 +62,7 @@ const SIGNED = { ...ONE_TIME, event: 41 };
 
 beforeEach(() => {
   process.env.STUDY_WORKER_KEY = KEY;
+  process.env.VITE_STUDY_NAMES = "1";
   answers = [];
   signIns = [];
   finishAnswer = { data: null, error: null };
@@ -249,6 +250,17 @@ test("nothing secret is logged: not the invite code, a name, a lock, the device'
   for (const secret of [GROUP, "אורי", LOCK, "9137", DEVICE, ONE_TIME.email, ONE_TIME.password, SESSION.access_token, SESSION.refresh_token, KEY])
     assert.ok(!all.includes(secret), `the log has ${secret}`);
   assert.ok(seen.every((l) => /^study names: /.test(l)), seen.join("\n"));
+});
+
+test("a deployment without VITE_STUDY_NAMES: 503 names off, for the list, a sign-in and the manifest, and nothing asked", async () => {
+  delete process.env.VITE_STUDY_NAMES;
+  for (const req of [post({ code: GROUP }), post(signin()), new Request(`http://x/api/study/names?manifest=${GROUP}`)]) {
+    const res = await handleNames(req, deps());
+    assert.deepEqual([res.status, await res.json()], [503, { error: "names off" }]);
+  }
+  assert.equal(calls.length, 0);
+  assert.equal(signIns.length, 0);
+  assert.deepEqual(logs, ["study names: - 503 names off", "study names: - 503 names off", "study names: - 503 names off"]);
 });
 
 test("no server key on Vercel: 500, and no RPC", async () => {

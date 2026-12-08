@@ -25,12 +25,14 @@
  * here" (not a member a sign-in by name may serve), "owner needs lock";
  * 404 "group not found", "name not found"; 405; 413 a body over 4 KB; 415
  * "json only"; 429 "too many tries" (this address), "held" (5 wrong locks:
- * the name waits 15 minutes); 503 "names off" (the switch, the SQL not run
- * yet, or Auth's email sign-in off); 502 "sign-in failed"; 500 "server".
+ * the name waits 15 minutes); 503 "names off" (a deployment without
+ * VITE_STUDY_NAMES, the switch, the SQL not run yet, or Auth's email
+ * sign-in off); 502 "sign-in failed"; 500 "server".
  * A log line is the step, the status and the error's code: never the body,
  * the invite code, a name, a lock, a device's id, the one-time values or
  * the tokens. */
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { flagsFrom } from "../../shared/study/flags.js";
 import { clientIp, sessionBody, signInFailure, signInOnce, type Failure } from "./code.js";
 import { json, keyed, serverClient, tokenClient } from "./study.js";
 
@@ -167,6 +169,8 @@ export async function handleNames(req: Request, deps: NamesDeps = realDeps): Pro
   };
   const failed = (f: NameFailure) => done(f.status, f.left === undefined ? { error: f.error } : { error: f.error, left: f.left }, f.error);
 
+  // A deployment without the flag (a preview, or before the release) serves no names at all.
+  if (!flagsFrom(process.env).names) return failed(fail(503, "names off"));
   if (req.method === "GET") {
     step = "manifest";
     const code = new URL(req.url).searchParams.get("manifest") ?? "";

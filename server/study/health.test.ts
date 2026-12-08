@@ -201,7 +201,12 @@ test('"codes": section I, the server key, the switch not off, and Auth\'s email 
   assert.equal((await check()).codes, true, "a later version of I");
 });
 
-test('"names": section I at 2, the server key, the switch "names" not off, and Auth\'s email sign-in on', async () => {
+test('"names": the flag, section I at 2, the server key, the switch "names" not off, and Auth\'s email sign-in on', async () => {
+  schema = { status: 200, body: { ...CURRENT, I: 2 } };
+  features = { exams: false, names: true };
+  delete process.env.VITE_STUDY_NAMES;
+  assert.deepEqual([(await check()).codes, (await check()).names], [true, false], "a deployment without VITE_STUDY_NAMES: no names");
+  process.env.VITE_STUDY_NAMES = "1";
   schema = { status: 200, body: { ...CURRENT, I: 1 } };
   assert.deepEqual([(await check()).codes, (await check()).names], [true, false], "section I at 1: the code only");
   schema = { status: 200, body: { ...CURRENT, I: 2 } };
@@ -230,6 +235,7 @@ test('"names": section I at 2, the server key, the switch "names" not off, and A
   h = await check();
   assert.deepEqual([h.codes, h.names], [false, false]);
   assert.equal(calls.filter((c) => c.path === "/auth/v1/settings").length, 0, "Auth is not asked when both are off");
+  delete process.env.VITE_STUDY_NAMES;
 });
 
 /* ── Notifications (section R): notify, vapid, notifyOn, notifyStuck ── */

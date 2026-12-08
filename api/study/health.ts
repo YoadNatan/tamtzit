@@ -15,11 +15,11 @@
  *             section I is loaded, the server key matches, the switch
  *             "codes" is not off, and Auth's email sign-in is on (its
  *             public settings). The app shows the code only when it is true.
- *   names     names work end to end (docs/study/names.md): section I is at
- *             2 or later, the server key matches, the switch "names" is not
- *             off, and Auth's email sign-in is on (a sign-in by name is the
- *             code's). The app shows "בוחרים את השם" only when it is true
- *             (and the build has VITE_STUDY_NAMES).
+ *   names     names work end to end (docs/study/names.md): this deployment
+ *             has VITE_STUDY_NAMES, section I is at 2 or later, the server
+ *             key matches, the switch "names" is not off, and Auth's email
+ *             sign-in is on (a sign-in by name is the code's). The app shows
+ *             "בוחרים את השם" only when it is true (and its build has the flag).
  *   notify    pushes can go out (notifications, docs/study/DECISIONS-2026-11-26.md):
  *             section R is loaded, the VAPID keys are set on Vercel and are a
  *             pair, the server key matches, and the database can kick the
@@ -38,6 +38,7 @@
  *             shared/study/models.ts (design-models D16); [] without Y */
 
 /// <reference path="../../server/study/env.d.ts" />
+import { flagsFrom } from "../../shared/study/flags.js";
 import { monthlyCap } from "../../server/study/budget.js";
 import { providersConfigured } from "../../server/study/llm/index.js";
 import { vapidFromEnv, vapidPairOk } from "../../server/study/push.js";
@@ -113,7 +114,7 @@ async function signInsOn(schema: unknown, features: unknown, workerOk: boolean):
   const i = schema && typeof schema === "object" ? (schema as Record<string, unknown>).I : undefined;
   const off = (name: string) => Boolean(features && typeof features === "object" && (features as Record<string, unknown>)[name] === false);
   const codes = typeof i === "number" && i >= 1 && workerOk && !off("codes");
-  const names = typeof i === "number" && i >= 2 && workerOk && !off("names");
+  const names = flagsFrom(process.env).names && typeof i === "number" && i >= 2 && workerOk && !off("names");
   if (!codes && !names) return { codes: false, names: false };
   const email = await emailSignInOn();
   return { codes: codes && email, names: names && email };
