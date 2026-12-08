@@ -100,7 +100,7 @@ Section T's `study_my_danger` (in the addendum) reads
 | P's end: PR2 readiness, PR3 the danger list, PR4 aspects, PR5 calibration, PL2/PL5 a moved block | built (SQL, checks PS1-PS6) |
 | PR7 `study_my_progress_counts` | new here, for "שלי" and Today |
 | `Progress.tsx` (progress-pulse.html s1) | built |
-| "שלי"'s rows (`MeRows`) | built |
+| "שלי"'s rows (`MeRows`) | built; with the marathons card (`MarathonsCard`) in `components/ProgressRows.tsx` since `rel/all` (8 Dec 2026): only the lazy `Me.tsx` and `Group.tsx` import them, so they and `shared/study/progress.ts` left the entry chunk (−5,250 B with every flag on), and nothing on screen changed |
 | Q-2: "הטעויות שלי" in another wording, `r.<group>`, the "חוזרת מחר בניסוח אחר" note | built |
 | PS-2 `progress.test.ts`, PS-3 `progress.cjs` | built (`shared/study/progress.test.ts`, `e2e/study/progress.cjs`) |
 | A card as the other wording (`ask_kind = card`) | the session asks the question itself; showing the card is Today's (T, with C's `CardFace`) |

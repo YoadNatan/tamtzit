@@ -6,7 +6,7 @@ import { openDoctor } from "../features/doctor";
 import { RecentEditsCard } from "../features/collab";
 import { MeetingCard } from "../features/meeting";
 import { PlanCard } from "../features/plan";
-import { MarathonsCard } from "../features/progress";
+import { MarathonsCard } from "./ProgressRows";
 import { MuseumCard, PulseCard } from "../features/pulse";
 import { QuizCard } from "../features/quiz";
 import { DisputesCard } from "../features/var";

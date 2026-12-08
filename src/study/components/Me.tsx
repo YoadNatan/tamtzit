@@ -25,7 +25,7 @@ import { ReviewHomeSetting } from "./CardsHome";
 import { GuideMeRows } from "../features/guide";
 import { InstallMeRow } from "../features/install";
 import { MyLaneRows } from "../features/plan";
-import { MeRows } from "../features/progress";
+import { MeRows } from "./ProgressRows";
 import { PulseSettingRow } from "../features/pulse";
 import { NeedsMeSetting } from "../features/today";
 import type { ScreenProps } from "../features/types";

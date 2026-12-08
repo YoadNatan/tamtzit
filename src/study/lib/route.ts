@@ -679,7 +679,7 @@ export function lectureChips(l: string, f: Flags): Array<{ key: "practice" | "ca
 
 /** F's rows on "שלי" that open a package's screen (§12.2.3): "הטעויות שלי"
  *  (Q's list), once it is open (with progress; decision 1 of 17 Nov 2026:
- *  no account). A2's MeRows (features/progress.tsx) shows the same row with
+ *  no account). A2's MeRows (components/ProgressRows.tsx) shows the same row with
  *  its count when progress is on, so "שלי" renders this one only without it. */
 export function meLinks(f: Flags): Array<{ label: string; route: Route }> {
   return f.mistakes ? [{ label: "הטעויות שלי", route: { v: "practice", s: "m" } }] : [];

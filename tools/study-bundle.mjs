@@ -92,7 +92,7 @@ const COMPONENT = {
   Z: ["QuizSetup", "Quiz", "QuizParts", "QuizBanner", "QuizQuestion"],
   C: ["CardsToday", "LectureCards", "CardReview", "CardFace", "CardSheets", "CardBrowse", "DeckParts", "MyCardFace", "CardsHome"],
   K: ["Together", "ParagraphSheet", "EditPanel", "MnemonicPanel", "AskView", "RecentEdits"],
-  A: ["Account", "Progress", "Marathon", "DangerList", "Readiness", "Calibration", "EveScreen"],
+  A: ["Account", "Progress", "Marathon", "DangerList", "Readiness", "Calibration", "EveScreen", "ProgressRows"],
   W: ["ShareSheet", "PrintDoc", "RecordingSheet"],
   M: ["MeetingScreen", "MeetingSheet", "MeetingBand", "ReaderCard", "FollowBar", "GuessCards", "Catchup"],
   N: ["ChipRow", "PracticeTab"],
