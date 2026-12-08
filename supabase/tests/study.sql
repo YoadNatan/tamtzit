@@ -15046,3 +15046,319 @@ select pg_temp.drok('DR-end', not exists (select 1 from public.study_doctor_chat
   and not exists (select 1 from public.study_lectures where group_id in (:'rg', :'rgx')),
   'the fixtures are gone');
 -- ════ END SECTION DR ════
+
+-- ════ BEGIN SECTION WT ════ (checks for supabase/tests/study.sql)
+-- Exam and practice files with weights (WT 1, docs/study/weights.md): the
+-- words a point and an item are matched by, a file's weight (the group's,
+-- by kind until set), "לפי מה לכתוב" (the course's files, being read or
+-- ready, and the lecture's points each one's items mention), a request's
+-- files (the server only, the author only, once, the group's and course's
+-- read files), the writer's style items, "נכתב לפי", the caller's own
+-- choices ("לא יודעים" apart from a wrong answer), the topics' heat for
+-- smart practice, the grants and the registry. w1 makes the requests, w2 is
+-- another member, w3 is in another group. On fixtures of their own, removed
+-- at the end; every title and item is invented.
+\set ON_ERROR_STOP 1
+reset role;
+set request.jwt.claim.sub = '';
+\set w1 'a7000000-0000-4000-8000-000000000001'
+\set w2 'a7000000-0000-4000-8000-000000000002'
+\set w3 'a7000000-0000-4000-8000-000000000003'
+\set wg 'a7000000-0000-4000-8001-000000000001'
+\set wgx 'a7000000-0000-4000-8001-000000000002'
+\set wl1 'a7000000-0000-4000-8002-000000000001'
+\set wl2 'a7000000-0000-4000-8002-000000000002'
+\set wl3 'a7000000-0000-4000-8002-000000000003'
+\set wlx 'a7000000-0000-4000-8002-000000000009'
+\set wp1 'a7000000-0000-4000-8003-000000000001'
+\set wp2 'a7000000-0000-4000-8003-000000000002'
+\set wp3 'a7000000-0000-4000-8003-000000000003'
+\set wp4 'a7000000-0000-4000-8003-000000000004'
+\set wp5 'a7000000-0000-4000-8003-000000000005'
+\set we1 'a7000000-0000-4000-8004-000000000001'
+\set we2 'a7000000-0000-4000-8004-000000000002'
+\set we3 'a7000000-0000-4000-8004-000000000003'
+\set we4 'a7000000-0000-4000-8004-000000000004'
+\set we5 'a7000000-0000-4000-8004-000000000005'
+\set we6 'a7000000-0000-4000-8004-000000000006'
+\set we7 'a7000000-0000-4000-8004-000000000007'
+\set we8 'a7000000-0000-4000-8004-000000000008'
+\set wex 'a7000000-0000-4000-8004-000000000009'
+\set wq1 'a7000000-0000-4000-8005-000000000001'
+\set wq2 'a7000000-0000-4000-8005-000000000002'
+\set wq3 'a7000000-0000-4000-8005-000000000003'
+\set wq4 'a7000000-0000-4000-8005-000000000004'
+\set wq5 'a7000000-0000-4000-8005-000000000005'
+\set wq6 'a7000000-0000-4000-8005-000000000006'
+\set wq7 'a7000000-0000-4000-8005-000000000007'
+\set wq8 'a7000000-0000-4000-8005-000000000008'
+\set wq9 'a7000000-0000-4000-8005-000000000009'
+\set wqa 'a7000000-0000-4000-8005-00000000000a'
+\set wr1 'a7000000-0000-4000-8006-000000000001'
+\set wr2 'a7000000-0000-4000-8006-000000000002'
+\set wr3 'a7000000-0000-4000-8006-000000000003'
+\set wr4 'a7000000-0000-4000-8006-000000000004'
+\set ws1 'a7000000-0000-4000-8007-000000000001'
+\set ws2 'a7000000-0000-4000-8007-000000000002'
+\set ws3 'a7000000-0000-4000-8007-000000000003'
+insert into vault.decrypted_secrets (name, decrypted_secret) values ('study_worker_key', 'k-0123456789abcdef0123456789abcdef')
+on conflict (name) do nothing;
+select decrypted_secret as wtkey from vault.decrypted_secrets where name = 'study_worker_key' limit 1 \gset
+insert into auth.users (id, raw_user_meta_data) values
+ (:'w1', '{"app":"study","full_name":"עדי"}'), (:'w2', '{"app":"study","full_name":"ים"}'), (:'w3', '{"app":"study","full_name":"צור"}');
+insert into public.study_groups (id, name, join_code, created_by) values
+ (:'wg', 'קבוצת המשקלים', 'WTS001', :'w1'), (:'wgx', 'קבוצה זרה למשקלים', 'WTS002', :'w3');
+insert into public.study_members (group_id, user_id, name) values (:'wg', :'w1', 'עדי'), (:'wg', :'w2', 'ים'), (:'wgx', :'w3', 'צור');
+-- wl1 and wl3 are of the invented course (spelled two ways), wl2 has none, wlx is another group's.
+insert into public.study_lectures (id, group_id, course, title, source_kind, slides, status, created_by) values
+ (:'wl1', :'wg', 'פרמקולוגיה בדויה', 'הרצאה בדויה על תרופות', 'pptx', '[]', 'ready', :'w1'),
+ (:'wl2', :'wg', '', 'הרצאה בדויה בלי קורס', 'pptx', '[]', 'ready', :'w1'),
+ (:'wl3', :'wg', ' פרמקולוגיה  בדויה ', 'הרצאה בדויה שנייה', 'pptx', '[]', 'ready', :'w1'),
+ (:'wlx', :'wgx', 'פרמקולוגיה בדויה', 'הרצאה בדויה של קבוצה אחרת', 'pptx', '[]', 'ready', :'w3');
+insert into public.study_sections (lecture_id, idx, title, slide_from, slide_to, status, markdown) values
+ (:'wl1', 0, 'א', 1, 4, 'ready', 'סיכום בדוי א'), (:'wl1', 1, 'ב', 5, 8, 'ready', 'סיכום בדוי ב'), (:'wl1', 2, 'ג', 9, 9, 'ready', 'סיכום בדוי ג'),
+ (:'wl3', 0, 'א', 1, 4, 'ready', 'סיכום בדוי');
+insert into public.study_point_parts (lecture_id, part_idx, src_md5, status)
+select s.lecture_id, s.idx, md5(s.markdown), 'ready' from public.study_sections s where s.lecture_id in (:'wl1', :'wl3');
+-- Part 0: falciparum and chloroquine; part 1: isoniazid and rifampin; part 2: penicillin. A subject of generic words only matches nothing.
+insert into public.study_points (id, lecture_id, part_idx, n, kind, subject, text, anchor, slides) values
+ (:'wp1', :'wl1', 0, 1, 'drug', 'Plasmodium falciparum', 'נקודה בדויה 1', 1, '{2}'),
+ (:'wp2', :'wl1', 0, 2, 'drug', 'Chloroquine', 'נקודה בדויה 2', 1, '{3}'),
+ (:'wp3', :'wl1', 1, 1, 'drug', 'Isoniazid', 'נקודה בדויה 3', 1, '{6}'),
+ (:'wp4', :'wl1', 1, 2, 'drug', 'Rifampin', 'נקודה בדויה 4', 1, '{7}'),
+ (:'wp5', :'wl1', 2, 1, 'drug', 'Penicillin G', 'נקודה בדויה 5', 1, '{9}');
+insert into public.study_points (lecture_id, part_idx, n, kind, subject, text, anchor, slides) values
+ (:'wl1', 2, 2, 'mechanism', 'Mechanism of action of drugs', 'נקודה בדויה 6', 1, '{9}'),
+ (:'wl3', 0, 1, 'drug', 'Isoniazid', 'נקודה בדויה 7', 1, '{2}');
+-- we1 an exam (3 days old), we2 a practice file (2 days), we3 an exam being
+-- read, we4 a deleted exam, we5 another course's, we6 uploading now, we7
+-- uploading for two days, we8 hidden from the profile, wex another group's.
+insert into public.study_exams (id, group_id, course, title, year, kind, status, hide_from_profile, created_by, created_at, deleted_at) values
+ (:'we1', :'wg', 'פרמקולוגיה בדויה', 'מבחן 2024', 2024, 'exam', 'ready', false, :'w1', now() - interval '3 days', null),
+ (:'we2', :'wg', 'פרמקולוגיה  בדויה', 'דף תרגילים 3', null, 'sheet', 'ready', false, :'w2', now() - interval '2 days', null),
+ (:'we3', :'wg', 'פרמקולוגיה בדויה', 'מבחן 2023', 2023, 'exam', 'reading', false, :'w1', now() - interval '1 day', null),
+ (:'we4', :'wg', 'פרמקולוגיה בדויה', 'מבחן 2022', 2022, 'exam', 'ready', false, :'w1', now() - interval '4 days', now()),
+ (:'we5', :'wg', 'אנטומיה בדויה', 'מבחן 2021', 2021, 'exam', 'ready', false, :'w1', now() - interval '5 days', null),
+ (:'we6', :'wg', 'פרמקולוגיה בדויה', 'מבחן 2025', 2025, 'exam', 'uploading', false, :'w2', now() - interval '1 minute', null),
+ (:'we7', :'wg', 'פרמקולוגיה בדויה', 'מבחן 2020', 2020, 'exam', 'uploading', false, :'w2', now() - interval '2 days', null),
+ (:'we8', :'wg', 'פרמקולוגיה בדויה', 'מבחן 2019', 2019, 'exam', 'ready', true, :'w1', now() - interval '6 days', null),
+ (:'wex', :'wgx', 'פרמקולוגיה בדויה', 'מבחן זר', 2024, 'exam', 'ready', false, :'w3', now() - interval '1 day', null);
+-- we1: q1 falciparum and chloroquine, q2 isoniazid, q3 falciparum, q4 none
+-- of the points (no key), q5 retired, q6 an open question; we2: q7
+-- rifampin, q8 isoniazid; we8: q9 penicillin; wex: qa isoniazid.
+insert into public.study_questions (id, group_id, exam_id, exam_no, source, kind, vignette, question, options, form, topic, created_by, retired_at) values
+ (:'wq1', :'wg', :'we1', 1, 'exam', 'case', 'A traveller with P. falciparum malaria is given chloroquine.', 'What is the most likely problem?', '{Resistance,Rash,Cough,Fever}', 'one', '', :'w1', null),
+ (:'wq2', :'wg', :'we1', 2, 'exam', 'mcq', '', 'Which vitamin is given with isoniazid?', '{B6,B12,C,D}', 'one', '', :'w1', null),
+ (:'wq3', :'wg', :'we1', 3, 'exam', 'mcq', '', 'Which stage of falciparum is in the liver?', '{Sporozoite,Merozoite,Gametocyte,Ring}', 'one', '', :'w1', null),
+ (:'wq4', :'wg', :'we1', 4, 'exam', 'mcq', '', 'Digoxin acts on which pump?', '{Sodium,Calcium,Proton,Chloride}', 'one', '', :'w1', null),
+ (:'wq5', :'wg', :'we1', 5, 'exam', 'mcq', '', 'Penicillin binds what?', '{PBP,DNA,RNA,Ribosome}', 'one', '', :'w1', now()),
+ (:'wq6', :'wg', :'we1', 6, 'exam', 'mcq', '', 'Explain rifampin colour changes.', '{}', 'open', '', :'w1', null),
+ (:'wq7', :'wg', :'we2', 101, 'exam', 'mcq', '', 'Rifampin induces which enzymes?', '{CYP450,MAO,COX,ACE}', 'one', '', :'w2', null),
+ (:'wq8', :'wg', :'we2', 102, 'exam', 'mcq', '', 'Isoniazid hepatotoxicity is higher in which acetylators?', '{Slow,Fast}', 'one', 'Isoniazid', :'w2', null),
+ (:'wq9', :'wg', :'we8', 1, 'exam', 'mcq', '', 'Penicillin G is given how?', '{IV,PO,Topical,Inhaled}', 'one', '', :'w1', null),
+ (:'wqa', :'wgx', :'wex', 1, 'exam', 'mcq', '', 'Isoniazid and what?', '{A,B,C,D}', 'one', '', :'w3', null);
+insert into public.study_question_keys (question_id, answer, key_origin) values
+ (:'wq1', 0, 'exam'), (:'wq2', 0, 'exam'), (:'wq3', 0, 'exam'), (:'wq4', null, null), (:'wq7', 0, 'sheet'), (:'wq8', 0, 'solved'), (:'wq9', 0, 'exam')
+on conflict (question_id) do update set answer = excluded.answer, key_origin = excluded.key_origin;
+insert into public.study_question_requests (id, group_id, lecture_id, round, level, count, parts, styles, difficulty, style_note, created_by) values
+ (:'wr1', :'wg', :'wl1', 1, 'full', 4, '{0,1}', '{case,mechanism}', 'exam', '', :'w1'),
+ (:'wr2', :'wg', :'wl1', 2, 'full', 4, '{0,1}', '{case,mechanism}', 'exam', '', :'w1'),
+ (:'wr3', :'wg', :'wl1', 3, 'full', 4, '{0,1}', '{case,mechanism}', 'exam', 'שאלה קצרה עם מקרה', :'w1'),
+ (:'wr4', :'wg', :'wl2', 1, 'full', 4, '{0}', '{case,mechanism}', 'exam', '', :'w1');
+insert into public.study_qsets (id, group_id, kind, title, lecture_id, want, state, created_by) values
+ (:'ws1', :'wg', 'lecture', 'סט בדוי לפי קבצים', :'wl1', 4, 'making', :'w1'),
+ (:'ws2', :'wg', 'lecture', 'סט בדוי לפי טקסט', :'wl1', 4, 'making', :'w1'),
+ (:'ws3', :'wg', 'lecture', 'סט בדוי בלי קבצים', :'wl2', 4, 'making', :'w1');
+insert into public.study_qset_requests (set_id, request_id) values (:'ws1', :'wr1'), (:'ws2', :'wr3'), (:'ws3', :'wr4');
+-- One call as a person ('' for no one), its first column as text or the error.
+create or replace function pg_temp.wtx(p_user text, p_sql text) returns text language plpgsql as $$
+declare r text;
+begin
+  perform set_config('request.jwt.claim.sub', p_user, true);
+  execute p_sql into r;
+  return coalesce(r, 'null');
+exception when others then
+  return 'error: ' || sqlerrm;
+end $$;
+create or replace function pg_temp.wtok(p_label text, p_ok boolean, p_what text) returns text language sql as $$
+  select p_label || case when coalesce(p_ok, false) then '. ok: ' else '. FAIL: ' end || p_what $$;
+\pset tuples_only on
+
+-- ── The registry and the words ──
+select pg_temp.wtok('WT-1', (public.study_schema() ->> 'WT')::int = 1
+  and study_private.wt_tokens('A traveller with P. falciparum malaria, viruses, abscesses, therapies, HIV and B12 in 2024')
+      = '{abscess,b12,falciparum,hiv,malaria,traveller}'::text[]
+  and study_private.wt_tokens('Mechanism of action of drugs') = '{}'::text[]
+  and study_private.wt_tokens('Beta-lactamase inhibitors') = '{lactamase}'::text[]
+  and study_private.wt_tokens('אנמיה של Isoniazid') = '{isoniazid}'::text[]
+  and study_private.wt_tokens(null) = '{}'::text[]
+  and study_private.wt_weight('exam', null) = 3 and study_private.wt_weight('sheet', null) = 1
+  and study_private.wt_weight('sheet', 'high') = 3 and study_private.wt_weight('exam', 'low') = 0.5,
+  'the registry says WT 1; English words, singular, without numbers, the generic ones or Hebrew; an exam weighs 3, a practice file 1, low 0.5');
+
+-- ── The grants ──
+select pg_temp.wtok('WT-2', has_function_privilege('authenticated', 'public.study_lecture_sources(uuid)', 'execute')
+  and has_function_privilege('authenticated', 'public.study_exam_weight_set(uuid, text)', 'execute')
+  and has_function_privilege('authenticated', 'public.study_request_sources_set(uuid, jsonb, text)', 'execute')
+  and has_function_privilege('authenticated', 'public.study_request_style_items(uuid)', 'execute')
+  and has_function_privilege('authenticated', 'public.study_qset_sources(uuid)', 'execute')
+  and has_function_privilege('authenticated', 'public.study_my_choices(uuid[])', 'execute')
+  and has_function_privilege('authenticated', 'public.study_exam_heat(uuid, uuid[])', 'execute')
+  and not has_function_privilege('anon', 'public.study_lecture_sources(uuid)', 'execute')
+  and not has_function_privilege('anon', 'public.study_my_choices(uuid[])', 'execute')
+  and not has_function_privilege('anon', 'public.study_exam_heat(uuid, uuid[])', 'execute')
+  and not has_function_privilege('authenticated', 'study_private.wt_tokens(text)', 'execute')
+  and not has_function_privilege('authenticated', 'study_private.wt_weight(text, text)', 'execute')
+  and not has_column_privilege('authenticated', 'public.study_exams', 'weight', 'update')
+  and not has_column_privilege('authenticated', 'public.study_exams', 'weight', 'insert')
+  and not has_column_privilege('authenticated', 'public.study_question_requests', 'sources', 'update'),
+  'members run the seven, visitors none, nobody the helpers; a member writes no weight and no sources by hand');
+
+-- ── "לפי מה לכתוב": the course's files ──
+set role authenticated;
+select pg_temp.wtx(:'w2', format('select public.study_lecture_sources(%L)::text', :'wl1')) as wt_src \gset
+reset role;
+select pg_temp.wtok('WT-3', (:'wt_src'::jsonb ->> 'course_id')::uuid
+    = (select c.id from public.study_courses c where c.group_id = :'wg' and c.name_key = study_private.course_key('פרמקולוגיה בדויה'))
+  and :'wt_src'::jsonb ->> 'course' = 'פרמקולוגיה בדויה'
+  and (select string_agg(f ->> 'title', ',' order by n) from jsonb_array_elements(:'wt_src'::jsonb -> 'files') with ordinality x(f, n))
+      = 'מבחן 2025,מבחן 2023,דף תרגילים 3,מבחן 2024,מבחן 2019'
+  and (select string_agg(concat_ws('/', f ->> 'kind', f ->> 'status', f ->> 'items', coalesce(f ->> 'weight', '-'), f ->> 'hidden'), ',' order by n)
+         from jsonb_array_elements(:'wt_src'::jsonb -> 'files') with ordinality x(f, n))
+      = 'exam/uploading/0/-/false,exam/reading/0/-/false,sheet/ready/2/-/false,exam/ready/5/-/false,exam/ready/1/-/true',
+  'the course''s files by its key (any spelling), newest first: an upload of the last day, one being read and the read ones; never a deleted file, another course''s, another group''s or an upload left for two days; items are the active ones');
+select pg_temp.wtok('WT-4', (select jsonb_agg(f -> 'points' order by n) from jsonb_array_elements(:'wt_src'::jsonb -> 'files') with ordinality x(f, n))
+    = jsonb_build_array(null, null, jsonb_build_array(:'wp3', :'wp4'), jsonb_build_array(:'wp1', :'wp2', :'wp3', :'wp4'), jsonb_build_array(:'wp5')),
+  'a read file names the lecture''s points its items mention (by the subject''s words: "P. falciparum" finds Plasmodium falciparum); a file not read yet none');
+set role authenticated;
+select pg_temp.wtok('WT-5', pg_temp.wtx(:'w2', format('select public.study_lecture_sources(%L)::text', :'wl2'))::jsonb = '{"course": "", "files": [], "course_id": null}'::jsonb
+  and pg_temp.wtx(:'w3', format('select public.study_lecture_sources(%L)::text', :'wl1')) = 'error: lecture not found'
+  and pg_temp.wtx('', format('select public.study_lecture_sources(%L)::text', :'wl1')) = 'error: not signed in'
+  and pg_temp.wtx(:'w2', format('select jsonb_array_length(public.study_lecture_sources(%L) -> ''files'')::text', :'wl3')) = '5',
+  'a lecture without a course has no files; another group''s member and a visitor are refused; the course''s other lecture lists the same files');
+reset role;
+
+-- ── A file's weight ──
+set role authenticated;
+select pg_temp.wtok('WT-6', pg_temp.wtx(:'w2', format('select public.study_exam_weight_set(%L, ''high'')', :'we2')) = 'high'
+  and pg_temp.wtx(:'w2', format('select public.study_exam_weight_set(%L, ''high'')', :'we1')) = 'high'
+  and pg_temp.wtx(:'w2', format('select public.study_exam_weight_set(%L, ''low'')', :'we8')) = 'low'
+  and pg_temp.wtx(:'w2', format('select public.study_exam_weight_set(%L, null)', :'we8')) = 'high'
+  and pg_temp.wtx(:'w2', format('select public.study_exam_weight_set(%L, ''huge'')', :'we1')) = 'error: bad weight'
+  and pg_temp.wtx(:'w3', format('select public.study_exam_weight_set(%L, ''low'')', :'we1')) = 'error: file not found'
+  and pg_temp.wtx(:'w2', format('select public.study_exam_weight_set(%L, ''low'')', :'we4')) = 'error: file not found'
+  and pg_temp.wtx(:'w2', format('update public.study_exams set weight = ''low'' where id = %L returning weight', :'we1')) like 'error: permission denied%',
+  'a member sets a file''s weight (null: back to its kind''s); a bad weight, another group''s member and a deleted file are refused; no update by hand');
+reset role;
+select pg_temp.wtok('WT-7', (select string_agg(coalesce(weight, '-'), ',' order by id) from public.study_exams where id in (:'we1', :'we2', :'we8')) = '-,high,-',
+  'the kind''s own weight is stored as null (an exam set high, a file put back); another weight is stored');
+update public.study_exams set weight = null where id = :'we2';
+
+-- ── A request's files: the server, for the request's author, once ──
+set role authenticated;
+select pg_temp.wtok('WT-8', pg_temp.wtx(:'w1', format('select public.study_request_sources_set(%L, ''[]'', null)::text', :'wr1')) = 'error: forbidden'
+  and pg_temp.wtx(:'w2', format('select public.study_request_sources_set(%L, ''[]'', %L)::text', :'wr1', :'wtkey')) = 'error: request not found'
+  and pg_temp.wtx(:'w3', format('select public.study_request_sources_set(%L, ''[]'', %L)::text', :'wr1', :'wtkey')) = 'error: request not found'
+  and pg_temp.wtx(:'w1', format('select public.study_request_sources_set(%L, %L, %L)::text', :'wr1',
+        jsonb_build_array(jsonb_build_object('exam', :'we1', 'weight', 'high'), jsonb_build_object('exam', :'we2', 'weight', 'regular', 'title', 'שם מהטלפון')), :'wtkey'))
+      = jsonb_build_array(jsonb_build_object('exam', :'we1', 'kind', 'exam', 'title', 'מבחן 2024', 'weight', 'high'),
+                          jsonb_build_object('exam', :'we2', 'kind', 'sheet', 'title', 'דף תרגילים 3', 'weight', 'regular'))::text
+  and pg_temp.wtx(:'w1', format('select public.study_request_sources_set(%L, ''[]'', %L)::text', :'wr1', :'wtkey')) = 'error: sources set',
+  'only with the server key, only for the request''s author: the files stored with the kind and title read from the row (never the phone''s); a second time is refused');
+select pg_temp.wtok('WT-9', pg_temp.wtx(:'w1', format('select public.study_request_sources_set(%L, %L, %L)::text', :'wr2',
+        (select jsonb_agg(jsonb_build_object('exam', :'we1', 'weight', 'high')) from generate_series(1, 7)), :'wtkey')) = 'error: bad sources'
+  and pg_temp.wtx(:'w1', format('select public.study_request_sources_set(%L, %L, %L)::text', :'wr2',
+        jsonb_build_array(jsonb_build_object('exam', :'we1', 'weight', 'high'), jsonb_build_object('exam', :'we1', 'weight', 'low')), :'wtkey')) = 'error: bad sources'
+  and pg_temp.wtx(:'w1', format('select public.study_request_sources_set(%L, %L, %L)::text', :'wr2', jsonb_build_array(jsonb_build_object('exam', :'wex', 'weight', 'high')), :'wtkey')) = 'error: bad sources'
+  and pg_temp.wtx(:'w1', format('select public.study_request_sources_set(%L, %L, %L)::text', :'wr2', jsonb_build_array(jsonb_build_object('exam', :'we4', 'weight', 'high')), :'wtkey')) = 'error: bad sources'
+  and pg_temp.wtx(:'w1', format('select public.study_request_sources_set(%L, %L, %L)::text', :'wr2', jsonb_build_array(jsonb_build_object('exam', :'we5', 'weight', 'high')), :'wtkey')) = 'error: bad sources'
+  and pg_temp.wtx(:'w1', format('select public.study_request_sources_set(%L, %L, %L)::text', :'wr2', jsonb_build_array(jsonb_build_object('exam', :'we1', 'weight', 'huge')), :'wtkey')) = 'error: bad sources'
+  and pg_temp.wtx(:'w1', format('select public.study_request_sources_set(%L, %L, %L)::text', :'wr2', jsonb_build_array(jsonb_build_object('exam', 'x')), :'wtkey')) = 'error: bad sources'
+  and pg_temp.wtx(:'w1', format('select public.study_request_sources_set(%L, %L, %L)::text', :'wr2', '{"exam": 1}', :'wtkey')) = 'error: bad sources'
+  and pg_temp.wtx(:'w1', format('select public.study_request_sources_set(%L, %L, %L)::text', :'wr2', jsonb_build_array(jsonb_build_object('exam', :'we3', 'weight', 'high')), :'wtkey')) = 'error: source not ready'
+  and pg_temp.wtx(:'w1', format('select public.study_request_sources_set(%L, %L, %L)::text', :'wr4', jsonb_build_array(jsonb_build_object('exam', :'we1', 'weight', 'high')), :'wtkey')) = 'error: bad sources'
+  and pg_temp.wtx(:'w1', format('select public.study_request_sources_set(%L, ''[]'', %L)::text', :'wr2', :'wtkey')) = '[]',
+  'at most 6, each once, a weight it knows, a file of the group and the lecture''s course (a lecture without one has none), not deleted and read; [] is the lecture alone');
+reset role;
+select pg_temp.wtok('WT-10', (select sources from public.study_question_requests where id = :'wr2') = '[]'::jsonb
+  and (select sources is null from public.study_question_requests where id = :'wr3')
+  and (select jsonb_array_length(sources) from public.study_question_requests where id = :'wr1') = 2,
+  'what was refused left nothing behind');
+
+-- ── The writer's style items ──
+set role authenticated;
+select pg_temp.wtok('WT-11', pg_temp.wtx(:'w2', format('select string_agg(concat_ws(''/'', exam_no, file_kind, weight, has_key), '','' order by ord) from (select *, row_number() over () as ord from public.study_request_style_items(%L)) x', :'wr1'))
+    = '101/sheet/regular/t,102/sheet/regular/f,1/exam/high/t,2/exam/high/t,3/exam/high/t,4/exam/high/f'
+  and pg_temp.wtx(:'w2', format('select count(*)::text from public.study_request_style_items(%L)', :'wr2')) = '0'
+  and pg_temp.wtx(:'w2', format('select count(*)::text from public.study_request_style_items(%L)', :'wr3')) = '0'
+  and pg_temp.wtx(:'w3', format('select count(*)::text from public.study_request_style_items(%L)', :'wr1')) = 'error: request not found',
+  'the files'' active one-answer items, newest file first, with the kind and the weight chosen; a key counts from the exam, its sheet or a member, not a solved one; no files, no items; another group is refused');
+reset role;
+
+-- ── "נכתב לפי" ──
+update public.study_exams set title = 'דף תרגילים 3 (מתוקן)' where id = :'we2';
+set role authenticated;
+select pg_temp.wtok('WT-12', pg_temp.wtx(:'w2', format('select string_agg(concat_ws(''/'', kind, title, weight, gone), '','') from public.study_qset_sources(%L)', :'ws1'))
+    = 'exam/מבחן 2024/high/f,sheet/דף תרגילים 3 (מתוקן)/regular/f'
+  and pg_temp.wtx(:'w2', format('select string_agg(concat_ws(''/'', kind, coalesce(exam_id::text, ''-''), weight), '','') from public.study_qset_sources(%L)', :'ws2')) = 'text/-/regular'
+  and pg_temp.wtx(:'w2', format('select count(*)::text from public.study_qset_sources(%L)', :'ws3')) = '0'
+  and pg_temp.wtx(:'w3', format('select count(*)::text from public.study_qset_sources(%L)', :'ws1')) = 'error: set not found',
+  'the files in the order chosen, with the title they have now; a pasted example as a regular source; none for the lecture alone; another group is refused');
+reset role;
+update public.study_exams set deleted_at = now() where id = :'we2';
+set role authenticated;
+select pg_temp.wtok('WT-13', pg_temp.wtx(:'w2', format('select string_agg(concat_ws(''/'', kind, title, gone), '','') from public.study_qset_sources(%L)', :'ws1'))
+    = 'exam/מבחן 2024/f,sheet/דף תרגילים 3/t',
+  'a file deleted since keeps the title it had, marked gone');
+reset role;
+update public.study_exams set deleted_at = null, title = 'דף תרגילים 3' where id = :'we2';
+update public.study_qsets set deleted_at = now() where id = :'ws3';
+set role authenticated;
+select pg_temp.wtok('WT-14', pg_temp.wtx(:'w2', format('select count(*)::text from public.study_qset_sources(%L)', :'ws3')) = 'error: set not found',
+  'a deleted set is not found');
+reset role;
+
+-- ── The caller's own choices ──
+insert into public.study_answers (user_id, question_id, choice, choices, value, correct, mode, answered_at) values
+ (:'w2', :'wq1', 2, null, null, false, 'exam', now() - interval '2 hours'),
+ (:'w2', :'wq1', null, null, null, false, 'exam', now() - interval '1 hour'),
+ (:'w2', :'wq2', 1, null, null, false, 'exam', now() - interval '1 hour'),
+ (:'w2', :'wq3', 0, null, null, true, 'exam', now() - interval '3 hours'),
+ (:'w2', :'wq7', null, '{0,2}', null, false, 'exam', now() - interval '1 hour'),
+ (:'w2', :'wq4', null, null, 2.5, false, 'exam', now() - interval '1 hour'),
+ (:'w2', :'wq8', 1, null, null, false, 'exam', now() - interval '1 hour'),
+ (:'w1', :'wq2', 3, null, null, false, 'exam', now());
+set role authenticated;
+select pg_temp.wtok('WT-15', pg_temp.wtx(:'w2', format('select string_agg(concat_ws(''/'', exam_no, coalesce(c.choice::text, ''-''), coalesce(c.choices::text, ''-''), coalesce(c.value::text, ''-''), c.correct, c.dont_know), '','' order by exam_no)
+          from public.study_my_choices(%L) c join public.study_questions q on q.id = c.question_id', array[:'wq1', :'wq2', :'wq3', :'wq4', :'wq7', :'wq8', :'wq9']::uuid[]))
+    = '1/-/-/-/f/t,2/1/-/-/f/f,3/0/-/-/t/f,4/-/-/2.5/f/f,101/-/{0,2}/-/f/f'
+  and pg_temp.wtx(:'w3', format('select count(*)::text from public.study_my_choices(%L)', array[:'wq1', :'wq2']::uuid[])) = '0'
+  and pg_temp.wtx(:'w2', format('select count(*)::text from public.study_my_choices(%L)', (select array_agg(gen_random_uuid()) || :'wq2'::uuid from generate_series(1, 400)))) = '0',
+  'the latest answer to each: "לא יודעים" apart from a wrong choice, the options and the number as given (none for an unsure solved key, which keeps no answer); only the caller''s own; more than 400 ids read nothing');
+reset role;
+
+-- ── The topics' heat for smart practice ──
+set role authenticated;
+select pg_temp.wtok('WT-16', pg_temp.wtx(:'w2', format('select string_agg(concat_ws(''/'', l.title, h.part_idx, h.items, h.heat, h.exam), '','' order by ord) from (select *, row_number() over () as ord from public.study_exam_heat(%L, %L)) h join public.study_lectures l on l.id = h.lecture_id', :'wg', array[:'wl1', :'wl2', :'wl3', :'wlx']::uuid[]))
+    = 'הרצאה בדויה על תרופות/1/4/2.200/t,הרצאה בדויה על תרופות/0/2/1.200/t,הרצאה בדויה שנייה/0/2/1.100/t',
+  'per part: the items that mention it and Σ weight × its share of each file (an exam 3, a practice file 1), hottest first; never a hidden, deleted, unread or other group''s file, nor a lecture without a course or of another group');
+reset role;
+update public.study_exams set weight = 'high' where id = :'we2';
+set role authenticated;
+select pg_temp.wtok('WT-17', pg_temp.wtx(:'w2', format('select string_agg(concat_ws(''/'', part_idx, heat), '','' order by part_idx) from public.study_exam_heat(%L, %L)', :'wg', array[:'wl1']::uuid[]))
+    = '0/1.200,1/4.200'
+  and pg_temp.wtx(:'w3', format('select count(*)::text from public.study_exam_heat(%L, %L)', :'wg', array[:'wl1']::uuid[])) = 'error: group not found'
+  and pg_temp.wtx(:'w2', format('select count(*)::text from public.study_exam_heat(%L, %L)', :'wg', (select array_agg(gen_random_uuid()) from generate_series(1, 61)))) = 'error: too many lectures',
+  'a practice file set high counts as an exam; another group is refused; at most 60 lectures');
+reset role;
+
+-- ── The fixtures go ──
+reset role;
+set request.jwt.claim.sub = '';
+delete from public.study_groups where id in (:'wg', :'wgx');
+delete from auth.users where id in (:'w1', :'w2', :'w3');
+select pg_temp.wtok('WT-end', not exists (select 1 from public.study_exams where group_id in (:'wg', :'wgx'))
+  and not exists (select 1 from public.study_lectures where group_id in (:'wg', :'wgx'))
+  and not exists (select 1 from public.study_courses where group_id in (:'wg', :'wgx')),
+  'the fixtures are gone');
+-- ════ END SECTION WT ════
