@@ -46,21 +46,29 @@ function toRow(x: unknown): ReviewRow | null {
     cases: ids.map((_, i) => cases[i] === true),
     read_day: date(r.read_day),
     sat_today: r.sat_today === true,
+    gone: r.gone === true,
   };
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** The member's review rows in the group, oldest due first (study_my_review).
- *  The questions she hid on this device (״להסתיר ממני״) go with the read, so
- *  the database leaves them out of the key questions: never asked, and never
- *  waited for (ids only: anything else would fail the read; none hidden, the
- *  key is not sent). */
-export async function myReview(groupId: string, userId: string): Promise<ReviewRow[]> {
+/** study_my_review's rows as sent, gone ones too, oldest due first. The
+ *  questions hidden on this device (״להסתיר ממני״) go with the read: the
+ *  database never asks them and never waits for them, while answers already
+ *  given to them still count (ids only: anything else would fail the read;
+ *  none hidden, the key is not sent). */
+async function readRows(groupId: string, userId: string): Promise<ReviewRow[]> {
   const hidden = [...loadHidden(userId)].filter((id) => UUID.test(id));
   const { data, error } = await client().rpc("study_my_review", { p_group: groupId, ...(hidden.length ? { p_hidden: hidden } : {}) });
   if (error) fail(error);
   return (Array.isArray(data) ? data : []).map(toRow).filter((r): r is ReviewRow => r !== null);
+}
+
+/** The member's review rows in the group, oldest due first (study_my_review),
+ *  without the gone ones (a lecture stopped or in the plan, sat today: only
+ *  ״החזרה של היום״ counts those, through reviewToday). */
+export async function myReview(groupId: string, userId: string): Promise<ReviewRow[]> {
+  return (await readRows(groupId, userId)).filter((r) => !r.gone);
 }
 
 /** The after-reading card's ״ענית היום…״ line's end: when this lecture comes back (reviewSoonLine), or null. */
@@ -70,9 +78,10 @@ export async function reviewSoon(groupId: string, userId: string, lectureId: str
 }
 
 /** ״החזרה של היום״'s review rows (TODAY_SLOTS.review): the steps due by today's
- *  study day, and those sat today (they count toward the day's rows). */
+ *  study day, and those sat today, gone ones too (they count toward the
+ *  day's rows). */
 export async function reviewToday(groupId: string, userId: string): Promise<QueueItem[]> {
-  return reviewItems(await myReview(groupId, userId), studyDay(Date.now()));
+  return reviewItems(await readRows(groupId, userId), studyDay(Date.now()));
 }
 
 /** The minutes chosen on ״היום״ on this device (lib/today.ts's, read here

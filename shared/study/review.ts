@@ -38,6 +38,10 @@ export type ReviewRow = {
   /** She worked on the lecture's review today (a step done today, or the open
    *  one answered today): ״החזרה של היום״ counts it toward the day's rows. */
   sat_today: boolean;
+  /** The lecture is stopped or in the group's active plan, and the row comes
+   *  only because it was sat today: ״החזרה של היום״ counts it toward the
+   *  day's rows, and nothing else shows it. */
+  gone: boolean;
 };
 
 /** "מחר", "בעוד יומיים", "בעוד {d} ימים" (practiceFirstCopy's rule; shared cannot import src). */
@@ -51,12 +55,12 @@ export function reviewChip(days: number): string {
 
 /** ״החזרה של היום״'s review items: the rows due by `today` (a study day), each
  *  a session on its lecture (scope u.<lecture>), and the rows sat today, as
- *  items marked `sat` that are never shown. today.ts's cutQueue keeps the
- *  oldest due of them, as many as the day has left, and sizes each to the
- *  minutes. */
+ *  items marked `sat` that are never shown (a gone row only so). today.ts's
+ *  cutQueue keeps the oldest due of them, as many as the day has left, and
+ *  sizes each to the minutes. */
 export function reviewItems(rows: readonly ReviewRow[], today: number): QueueItem[] {
   return rows
-    .filter((r) => r.state === "due" || r.sat_today)
+    .filter((r) => r.sat_today || (r.state === "due" && !r.gone))
     .map((r) =>
       r.sat_today
         ? { key: `review:${r.lecture_id}`, kind: "review" as const, seconds: 0, at: r.due_day, sat: true }
@@ -81,11 +85,12 @@ export function reviewQuestions(row: Pick<ReviewRow, "question_ids" | "asked" | 
 }
 
 /** The session's end line, from the lecture's row before and after it (null
- *  when it has no row after: the switch went off, a plan took it…). A later
- *  step than before is the next review; without the row before, a step due
- *  after tomorrow is (one begun and not done is due tomorrow). */
+ *  when it has no row after, or a gone one: the switch went off, a plan took
+ *  it…). A later step than before is the next review; without the row
+ *  before, a step due after tomorrow is (one begun and not done is due
+ *  tomorrow). */
 export function reviewEndLine(after: ReviewRow | null | undefined, before: ReviewRow | null | undefined, today: number): string | null {
-  if (!after) return null;
+  if (!after || after.gone) return null;
   if (after.state === "done") return "סיימת את כל החזרות על ההרצאה.";
   const gap = dayOfDate(after.due_day) - today;
   if (before ? after.step > before.step : gap > 1) return `החזרה הבאה על ההרצאה ${inDays(Math.max(1, gap))}.`;
@@ -93,9 +98,9 @@ export function reviewEndLine(after: ReviewRow | null | undefined, before: Revie
 }
 
 /** The after-reading card's line: when the lecture comes back, or null (no
- *  row, every review done, or due already). */
+ *  row or a gone one, every review done, or due already). */
 export function reviewSoonLine(row: ReviewRow | null | undefined, today: number): string | null {
-  if (!row || row.state === "done") return null;
+  if (!row || row.gone || row.state === "done") return null;
   const d = dayOfDate(row.due_day) - today;
   if (d < 1) return null;
   return `${inDays(d)} ההרצאה תופיע שוב ב״החזרה של היום״.`;

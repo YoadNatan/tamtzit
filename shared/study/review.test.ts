@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { dayOfDate } from "./day.js";
 import { REVIEW_GAPS, reviewChip, reviewEndLine, reviewItems, reviewQuestions, reviewSoonLine, type ReviewRow } from "./review.js";
+import { cutQueue } from "./today.js";
 
 /* Slice 2 (spec F5; docs/study/review.md): study_my_review's rows as
  * ״החזרה של היום״'s items, a session's questions, its end line and the
@@ -25,6 +26,7 @@ const row = (o: Partial<ReviewRow> = {}): ReviewRow => ({
   cases: Array(8).fill(false),
   read_day: date(TODAY - 1),
   sat_today: false,
+  gone: false,
   ...o,
 });
 
@@ -89,6 +91,27 @@ test("reviewItems: a row sat today comes as a `sat` marker, never shown, whateve
   assert.deepEqual(items[1], { key: "review:b", kind: "review", seconds: 0, at: date(TODAY + 1), sat: true }, "no title, chip or route: nothing to show");
 });
 
+test("reviewItems: a gone row (stopped or in the plan, sat today) is only a `sat` marker: it counts toward the day's rows, nothing shows it", () => {
+  const rows = [
+    // Sat today (the step done, the next in 3 days), then stopped.
+    row({ lecture_id: "a", state: "later", step: 2, due_day: date(TODAY + 3), sat_today: true, gone: true }),
+    row({ lecture_id: "b", due_day: date(TODAY - 1), read_day: date(TODAY - 2) }),
+    // Never sent so (a gone row comes only while sat today): nothing.
+    row({ lecture_id: "c", due_day: date(TODAY - 2), gone: true }),
+  ];
+  const items = reviewItems(rows, TODAY);
+  assert.deepEqual(items.map((i) => [i.key, i.sat === true]), [
+    ["review:a", true],
+    ["review:b", false],
+  ]);
+  assert.deepEqual(items[0], { key: "review:a", kind: "review", seconds: 0, at: date(TODAY + 3), sat: true }, "no title, chip or route");
+  // At 10 minutes it is the day's one: b waits for tomorrow; at 20, b is the second.
+  const all = () => true;
+  assert.deepEqual(cutQueue(items, 10, all).items, []);
+  assert.equal(cutQueue(items, 10, all).rest, 1);
+  assert.deepEqual(cutQueue(items, 20, all).items.map((i) => i.key), ["review:b"]);
+});
+
 test("reviewQuestions: 4 at 10 minutes, 8 at 20 or 45; a begun step only what is left, never more than the minutes ask", () => {
   assert.deepEqual(reviewQuestions(row(), 10), ids(4));
   assert.deepEqual(reviewQuestions(row(), 20), ids(8));
@@ -108,7 +131,7 @@ test("reviewQuestions: the questions hidden on this device are left out before t
   assert.deepEqual(reviewQuestions(row(), 10, new Set(ids(8))), [], "all hidden: nothing to ask");
 });
 
-test("the session's end: the next review in {gap} days, all done, or the rest tomorrow", () => {
+test("the session's end: the next review in {gap} days, all done, or the rest tomorrow; nothing without a row or with a gone one", () => {
   const before = row({ step: 1 });
   assert.equal(reviewEndLine(row({ step: 2, state: "later", due_day: date(TODAY + 3) }), before, TODAY), "החזרה הבאה על ההרצאה בעוד 3 ימים.");
   assert.equal(reviewEndLine(row({ step: 3, state: "later", due_day: date(TODAY + 7) }), row({ step: 2 }), TODAY), "החזרה הבאה על ההרצאה בעוד 7 ימים.");
@@ -125,9 +148,10 @@ test("the session's end: the next review in {gap} days, all done, or the rest to
   assert.equal(reviewEndLine(row({ step: 3, state: "later", due_day: date(TODAY + 7) }), null, TODAY), "החזרה הבאה על ההרצאה בעוד 7 ימים.");
   assert.equal(reviewEndLine(left, null, TODAY), "השאלות שנשארו יחזרו מחר ב״החזרה של היום״.");
   assert.equal(reviewEndLine(null, before, TODAY), null, "no row after (the switch went off): no line");
+  assert.equal(reviewEndLine(row({ step: 2, state: "later", due_day: date(TODAY + 3), sat_today: true, gone: true }), before, TODAY), null, "a gone row (stopped, in the plan): no line");
 });
 
-test("the after-reading line: tomorrow, in 2 days, in {d} days; nothing when due, done or missing", () => {
+test("the after-reading line: tomorrow, in 2 days, in {d} days; nothing when due, done, missing or gone", () => {
   const later = (d: number) => row({ state: "later", due_day: date(TODAY + d) });
   assert.equal(reviewSoonLine(later(1), TODAY), "מחר ההרצאה תופיע שוב ב״החזרה של היום״.");
   assert.equal(reviewSoonLine(later(2), TODAY), "בעוד יומיים ההרצאה תופיע שוב ב״החזרה של היום״.");
@@ -136,6 +160,7 @@ test("the after-reading line: tomorrow, in 2 days, in {d} days; nothing when due
   assert.equal(reviewSoonLine(row({ due_day: date(TODAY - 2) }), TODAY), null, "overdue");
   assert.equal(reviewSoonLine(row({ state: "done", step: 5, due_day: date(TODAY + 3) }), TODAY), null, "every review done");
   assert.equal(reviewSoonLine(null, TODAY), null);
+  assert.equal(reviewSoonLine(row({ state: "later", due_day: date(TODAY + 3), sat_today: true, gone: true }), TODAY), null, "a gone row (stopped, in the plan)");
 });
 
 test("the voice: gershayim only, no ״!״, no ASCII quotes, no emoji, nothing gendered for the reader", () => {

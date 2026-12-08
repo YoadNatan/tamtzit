@@ -34,7 +34,13 @@
 //   23. 320 px: the header's three buttons fit, each a 44 px target; ״אוטומציות״ has no sideways scroll;
 //   24. errors: a failed switch rolls back with failText's line; a failed stop leaves the row;
 //   26. a question hidden on this device: the read sends it, the session never asks it, and the
-//      step is done without it (4 key questions, one hidden: 3 right are enough).
+//      step is done without it (4 key questions, one hidden: 3 right are enough);
+//   27. a step begun (3 right of 4): the next day one question, one not answered since the reading
+//      (not one hidden on the device, not one already right), and one right answer ends the step
+//      (a right answer to a question hidden later still counts);
+//   28. at 10 minutes with two due: one sat (one wrong), then stopped on the end: on Today no
+//      review row (the stopped one, sat today, is the day's one); the toast's ״ביטול״ brings its
+//      usual row back (the next day at 20 minutes, both).
 // Without VITE_STUDY_REVIEW (set pf): 25. the header keeps ״א-״ and ״א+״, ״שלי״ has no
 // ״אוטומציות״, ?v=autos lands on Today and s=u.<id> on the lecture's practice with no notice,
 // Today has no review row, the after-reading line is slice 1's, and section D 2 is never called.
@@ -1060,6 +1066,97 @@ const firstWords = (t) => {
     );
     check("26 hidden: the session asks the other three, never the hidden one", r.stems.length === 3 && r.positions[0] === "שאלה 1 מתוך 3" && r.stems.every((x, i) => x === stemOf(qs[i + 1])), JSON.stringify(r));
     check("26 hidden: three right without it are the step (the next review in 3 days)", line === W.next3 && rowsOf(uid)[0].step === 2, JSON.stringify({ line, step: rowsOf(uid)[0].step }));
+  });
+
+  /* ── 27. A step begun: the next day asks what is not right yet, and one right answer ends it ── */
+  scenario(27, "step begun", async () => {
+    const uid = member("אלון");
+    const lid = addLecture("מרחיבי סימפונות (Bronchodilators)");
+    const qs = addQuestions(lid, 8);
+    read(uid, lid, daysAgo(1));
+    // qs[0] answered right on the reading day: since the last review (the reading), before the step was due.
+    R.seed(uid, [{ lecture_id: lid, step: 1, due_day: today(), read_day: today() - 1, question_ids: qs, seen: { [qs[0]]: true } }]);
+    // The step's day: three right in the lecture's practice, one short of the four the step needs.
+    for (const q of qs.slice(1, 4)) answer(uid, q, Date.now() - 60_000);
+    let page = await open("אלון", "/?v=today", { storage: { ...minutes(20), ...tipsOff(uid) } });
+    const day1 = await reviewLabels(page);
+    const row1 = (R.sent.get(uid) ?? []).find((r) => r.lecture_id === lid);
+    check(
+      "27 begun: three right of the four the step needs: one left for tomorrow, sat today (no review line today)",
+      day1.length === 0 && row1?.state === "later" && row1.key_left === 1 && row1.asked === 3 && row1.sat_today === true && row1.gone === false,
+      JSON.stringify({ day1, row1 }),
+    );
+    // The next day, with one of the three hidden on this device (״להסתיר ממני״).
+    R.nextDay();
+    const hide = { [`study-question-hidden:${uid}`]: JSON.stringify([qs[1]]) };
+    page = await open("אלון", `/?v=practice&s=u.${lid}`, { storage: { ...minutes(20), ...tipsOff(uid), ...hide } });
+    const r = await solve(page);
+    check(
+      "27 next day: one question, one not answered since the reading (not the hidden one, not those already right)",
+      r.stems.length === 1 && r.positions[0] === "שאלה 1 מתוך 1" && r.stems[0] === stemOf(qs[4]),
+      JSON.stringify({ r, want: stemOf(qs[4]) }),
+    );
+    const line = await endLine(page);
+    check(
+      "27 next day: one right answer ends the step (the hidden question's right answer still counts): the next review in 3 days",
+      line === W.next3 && rowsOf(uid)[0].step === 2,
+      JSON.stringify({ line, step: rowsOf(uid)[0].step }),
+    );
+  });
+
+  /* ── 28. Sat today, then stopped: it still fills the day's review ── */
+  scenario(28, "stopped after sitting", async () => {
+    const uid = member("נטע");
+    const A = { title: "חוסמי תעלות סידן (Calcium channel blockers)" };
+    const B = { title: "דיגוקסין (Digoxin)" };
+    for (const [x, d] of [[A, 3], [B, 2]]) {
+      x.id = addLecture(x.title);
+      x.qs = addQuestions(x.id, 8);
+      read(uid, x.id, daysAgo(d));
+    }
+    R.seed(uid, [
+      { lecture_id: A.id, step: 1, due_day: today() - 2, read_day: today() - 3, question_ids: A.qs },
+      { lecture_id: B.id, step: 1, due_day: today() - 1, read_day: today() - 2, question_ids: B.qs },
+    ]);
+    const store = { ...minutes(10), ...tipsOff(uid) };
+    let t = await open("נטע", "/?v=today", { storage: store });
+    const first = await reviewLabels(t);
+    check("28 10 minutes, two due: one review line, the oldest (A)", JSON.stringify(first) === JSON.stringify([label(A.title)]), JSON.stringify(first));
+    // A sat (one wrong: what is left comes back tomorrow), then stopped on the end.
+    const wrong = stemOf(A.qs[1]);
+    const end = await open("נטע", `/?v=practice&s=u.${A.id}`, { storage: store });
+    await solve(end, (x) => x === wrong);
+    const line0 = await endLine(end);
+    await end.locator(".rv-stop").click();
+    await end.locator(".a-toast .toast-act").waitFor({ timeout: 10000 });
+    // Today, while the end's toast (with ״ביטול״) is still up.
+    t = await open("נטע", "/?v=today", { storage: store });
+    const stopped = await reviewLabels(t);
+    const rowA = () => (R.sent.get(uid) ?? []).find((r) => r.lecture_id === A.id);
+    const a1 = rowA();
+    check(
+      "28 stopped after sitting: on Today no review row (A, sat today, is the day's one: B does not take its place)",
+      line0 === W.left && stopped.length === 0 && R.prefs.get(uid)?.skip.includes(A.id) && a1?.gone === true && a1.sat_today === true,
+      JSON.stringify({ line0, stopped, a1 }),
+    );
+    // ״ביטול״: A is not stopped; the end's line and link come back, and so does its usual row.
+    const act = (await count(end, ".a-toast .toast-act")) ? await text(end, ".a-toast .toast-act") : "";
+    if (act) await end.locator(".a-toast .toast-act").click();
+    await until(async () => (await count(end, ".rv-stop")) === 1, 10000, "the link back").catch(() => undefined);
+    const line1 = (await count(end, ".rv-end-line")) ? await text(end, ".rv-end-line") : "";
+    t = await open("נטע", "/?v=today", { storage: store });
+    const back = await reviewLabels(t);
+    const a2 = rowA();
+    check(
+      "28 ״ביטול״: A not stopped, the end's line back, its row as before (sat today, not gone): still no review row today",
+      act === W.undo && !R.prefs.get(uid).skip.includes(A.id) && line1 === line0 && back.length === 0 && a2?.gone === false && a2.sat_today === true,
+      JSON.stringify({ act, line1, back, a2 }),
+    );
+    // The next day at 20 minutes: B, then A (its step due again).
+    R.nextDay();
+    t = await open("נטע", "/?v=today", { storage: { ...minutes(20), ...tipsOff(uid) } });
+    const next = await reviewLabels(t);
+    check("28 the next day (20 minutes): B, then A", JSON.stringify(next) === JSON.stringify([label(B.title), label(A.title)]), JSON.stringify(next));
   });
 
   /* ── 25. Without the flag ── */
