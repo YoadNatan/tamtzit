@@ -4,7 +4,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { type NumberedBlock, numberBlocks } from "../../shared/study/blocks.js";
 import { type Box, isBox } from "../../shared/study/figureGeo.js";
 import { isSetForm, weightOf } from "../../shared/study/forms.js";
-import type { Difficulty, Style, WriteLine } from "../../shared/study/practice2.js";
+import { shareOut, type Difficulty, type Style, type Weight, type WriteLine } from "../../shared/study/practice2.js";
+import { kindWeight, WEIGHT_VALUE, weightedMedian } from "../../shared/study/sources.js";
 import { estimateUsd, imageTokens, reserve } from "./budget.js";
 import { figureList, type Figure } from "./cards.js";
 import { cleanSchema, type Effort, generateItems, settleFor } from "./claude.js";
@@ -228,6 +229,102 @@ export async function courseStyle(sb: SupabaseClient, lecture: Pick<Lecture, "gr
     );
   if (items.error) throw new HttpError(500, items.error.message);
   return styleInput(course, rows, (items.data ?? []) as ExamItemRow[]);
+}
+
+/* ── Files with weights (phase 1C, docs/study/weights.md) ── */
+
+/** A request's file as study_request_sources_set kept it. */
+type SourceSnap = { exam: string; kind: string; title: string; weight: string };
+/** A row of study_request_style_items: a chosen file's one-answer item. */
+export type SourceItemRow = ExamItemRow & { exam_created_at: string; file_kind: string; weight: string | null };
+
+const TAG_KIND: Record<string, string> = { exam: "past exam", sheet: "practice file" };
+
+/** The examples each file gives, out of 6: shared out by the file's weight
+ *  (the largest remainder), at least one for each file with keyed items
+ *  while there is room, never more than a file has. */
+export function exampleQuotas(files: ReadonlyArray<{ weight: Weight; keyed: number }>, total = STYLE_EXAMPLES): number[] {
+  return shareOut(
+    total,
+    files.map((f) => (f.keyed > 0 ? WEIGHT_VALUE[f.weight] : 0)),
+    files.map((f) => f.keyed),
+  );
+}
+
+/** The style input of the files a request chose (pure; styleFor reads the
+ *  rows): null under 5 items; else the counts weighted by each file's
+ *  weight (the most weighted option count, the weighted share of cases
+ *  rounded to 10, the weighted median stem), and 6 keyed examples shared
+ *  out by weight, the heaviest file first (then the newest), alternating
+ *  case and direct within a file, each tagged with its file's kind and
+ *  weight. The snapshot's weight counts, the file's own otherwise. */
+export function sourcesStyle(course: string, sources: readonly SourceSnap[], items: readonly SourceItemRow[]): StyleInput | null {
+  if (items.length < STYLE_MIN_ITEMS) return null;
+  const snap = new Map(sources.map((s) => [s.exam, s]));
+  const weightOfFile = (examId: string, kind: string, own: string | null): Weight => {
+    const w = snap.get(examId)?.weight ?? own;
+    return w === "low" || w === "regular" || w === "high" ? w : kindWeight(kind);
+  };
+  const w = (i: SourceItemRow) => WEIGHT_VALUE[weightOfFile(i.exam_id, i.file_kind, i.weight)];
+  const isCase = (i: ExamItemRow) => i.kind === "case" || i.vignette.trim() !== "";
+  const counts = new Map<number, number>();
+  for (const i of items) counts.set(i.options.length, (counts.get(i.options.length) ?? 0) + w(i));
+  const optionCount = [...counts].sort((a, b) => b[1] - a[1] || b[0] - a[0])[0][0];
+  const total = items.reduce((s, i) => s + w(i), 0);
+  const casePercent = Math.round((100 * items.filter(isCase).reduce((s, i) => s + w(i), 0)) / total / 10) * 10;
+  const stemWords = weightedMedian(items.map((i) => ({ v: `${i.vignette} ${i.question}`.trim().split(/\s+/).filter(Boolean).length, w: w(i) })));
+
+  // The files: the heaviest first, then the newest; each its keyed items by number.
+  const files = new Map<string, { id: string; kind: string; weight: Weight; created: string; keyed: SourceItemRow[] }>();
+  for (const i of items) {
+    const f = files.get(i.exam_id) ?? { id: i.exam_id, kind: i.file_kind, weight: weightOfFile(i.exam_id, i.file_kind, i.weight), created: i.exam_created_at, keyed: [] };
+    if (i.has_key) f.keyed.push(i);
+    files.set(i.exam_id, f);
+  }
+  const order = [...files.values()].sort(
+    (a, b) => WEIGHT_VALUE[b.weight] - WEIGHT_VALUE[a.weight] || (a.created < b.created ? 1 : a.created > b.created ? -1 : a.id.localeCompare(b.id)),
+  );
+  const quotas = exampleQuotas(order.map((f) => ({ weight: f.weight, keyed: f.keyed.length })));
+  const examples: StyleInput["examples"] = [];
+  order.forEach((f, k) => {
+    const sorted = [...f.keyed].sort((a, b) => (a.exam_no ?? 0) - (b.exam_no ?? 0) || a.id.localeCompare(b.id));
+    const queues = [sorted.filter(isCase), sorted.filter((i) => !isCase(i))];
+    const tag = `${TAG_KIND[f.kind] ?? "past exam"} · ${f.weight}`;
+    let taken = 0;
+    for (let turn = 0; taken < quotas[k] && (queues[0].length || queues[1].length); turn ^= 1) {
+      const next = queues[turn].shift() ?? queues[turn ^ 1].shift();
+      if (!next) break;
+      examples.push({ vignette: next.vignette.trim(), question: next.question.trim(), options: next.options, tag });
+      taken += 1;
+    }
+  });
+  return {
+    course,
+    optionCount,
+    casePercent,
+    stemWords,
+    examples,
+    sources: order.map((f) => ({ kind: f.kind === "sheet" ? ("sheet" as const) : ("exam" as const), weight: f.weight })),
+  };
+}
+
+/** The writer's style for a batch: with section WT 1 and the request's
+ *  files kept (study_request_sources_set), those files' items
+ *  (study_request_style_items), or none for [] (the lecture alone); else the
+ *  course's past exams, as before (courseStyle). */
+export async function styleFor(sb: SupabaseClient, lecture: Pick<Lecture, "group_id" | "course">, requestId: string | null): Promise<StyleInput | null> {
+  if (requestId && (await schemaHas(sb, { WT: 1 }))) {
+    const r = await sb.from("study_question_requests").select("sources").eq("id", requestId).maybeSingle();
+    if (r.error) throw new HttpError(500, r.error.message);
+    const sources = (r.data as { sources?: unknown } | null)?.sources;
+    if (Array.isArray(sources)) {
+      if (!sources.length) return null;
+      const items = await sb.rpc("study_request_style_items", { p_request: requestId });
+      if (items.error) throw new HttpError(500, items.error.message);
+      return sourcesStyle(lecture.course.trim() || "—", sources as SourceSnap[], (items.data ?? []) as SourceItemRow[]);
+    }
+  }
+  return courseStyle(sb, lecture);
 }
 
 type EditRow = { anchor: number; rev: number; before_text: string; after_text: string; note: string };
@@ -1245,7 +1342,8 @@ export async function questionsWriteOp(req: Request, body: AiBody, started: numb
     let pending: Known[];
     [known, style, part, drafts, pending] = await Promise.all([
       knownQuestions(sb, lectureId),
-      courseStyle(sb, lecture),
+      // The files the set's request chose (phase 1C), else the course's past exams.
+      styleFor(sb, lecture, row.request_id ?? null),
       // A request's batch also reads the pictures' labels (question types); a release-1 round never writes them.
       readPart(sb, lectureId, claim, row.request_id ? lecture : undefined),
       row.request_id ? draftMode(sb, batchId, row) : Promise.resolve(undefined),

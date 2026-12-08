@@ -181,28 +181,60 @@ export function shareOut(total: number, weights: readonly number[], caps?: reado
 /** A part's points and red flags; `uncovered`, when the bank's coverage is
  *  known (fresh first, practice sets D5), the points no active bank question
  *  tests yet. */
-export type PartCount = { part_idx: number; points: number; red_flags: number; uncovered?: number };
+export type PartCount = {
+  part_idx: number;
+  points: number;
+  red_flags: number;
+  uncovered?: number;
+  /** With a boost (files with weights, phase 1C): `share`, the boosts of the
+   *  points counted (the uncovered ones when the coverage is known, else all),
+   *  and `room`, the most questions the part can take (2 × each point's boost). */
+  boost?: { share: number; room: number };
+};
+
+/** A point's boost (×1 to ×3), 1 when the boost does not name it. */
+const boostAt = (boost: ReadonlyMap<string, number> | undefined, id: string): number => Math.min(3, Math.max(1, boost?.get(id) ?? 1));
 
 /** Each chosen part's points and red flags, in part order; with `covered`
- *  (the point ids active bank questions test), its uncovered points too. */
-export function partCounts(points: readonly PlanPoint[], parts?: readonly number[], covered?: ReadonlySet<string>): PartCount[] {
+ *  (the point ids active bank questions test), its uncovered points too;
+ *  with `boost` (point id → ×1 to ×3, files with weights), its share and room. */
+export function partCounts(
+  points: readonly PlanPoint[],
+  parts?: readonly number[],
+  covered?: ReadonlySet<string>,
+  boost?: ReadonlyMap<string, number>,
+): PartCount[] {
   const chosen = parts ? new Set(parts) : null;
   const by = new Map<number, PartCount>();
   for (const p of points) {
     if (chosen && !chosen.has(p.part_idx)) continue;
-    const c = by.get(p.part_idx) ?? { part_idx: p.part_idx, points: 0, red_flags: 0, ...(covered ? { uncovered: 0 } : {}) };
+    const c = by.get(p.part_idx) ?? {
+      part_idx: p.part_idx,
+      points: 0,
+      red_flags: 0,
+      ...(covered ? { uncovered: 0 } : {}),
+      ...(boost ? { boost: { share: 0, room: 0 } } : {}),
+    };
     c.points += 1;
     if (p.red_flag) c.red_flags += 1;
     if (covered && !covered.has(p.id)) c.uncovered = (c.uncovered ?? 0) + 1;
+    if (c.boost) {
+      const b = boostAt(boost, p.id);
+      c.boost.room += CUSTOM_PER_POINT * b;
+      if (!covered || !covered.has(p.id)) c.boost.share += b;
+    }
     by.set(p.part_idx, c);
   }
+  for (const c of by.values()) if (c.boost) c.boost.room = Math.round(c.boost.room);
   return [...by.values()].sort((a, b) => a.part_idx - b.part_idx);
 }
 
 /** A part's weight when questions are shared out: its uncovered points when
  *  the coverage is known (at least 1, so a covered part can still get a
- *  question when the size needs it), else all its points. */
-const freshWeight = (c: PartCount) => (c.uncovered === undefined ? c.points : Math.max(1, c.uncovered));
+ *  question when the size needs it), else all its points; with a boost, the
+ *  same points' boosts (a topic the chosen files ask about weighs up to 3). */
+const freshWeight = (c: PartCount) =>
+  c.boost ? (c.uncovered === undefined ? c.boost.share : Math.max(1, c.boost.share)) : c.uncovered === undefined ? c.points : Math.max(1, c.uncovered);
 
 /** The questions of each chosen part for a level (and for משלי, `count`),
  *  at most REQUEST_MAX in all: over it, shared out by the largest remainder.
@@ -210,14 +242,23 @@ const freshWeight = (c: PartCount) => (c.uncovered === undefined ? c.points : Ma
  *  uncovered points when the counts carry them (fresh first); without them
  *  every count is as before. */
 export function questionsPerPart(level: Level, counts: readonly PartCount[], count?: number): number[] {
-  const fresh = counts.some((c) => c.uncovered !== undefined);
+  const fresh = counts.some((c) => c.uncovered !== undefined || c.boost !== undefined);
   if (level === "custom") {
-    const room = counts.map((c) => c.points * CUSTOM_PER_POINT);
+    const room = counts.map((c) => c.boost?.room ?? c.points * CUSTOM_PER_POINT);
     const want = Math.max(0, Math.min(Math.floor(count ?? 0), REQUEST_MAX, room.reduce((s, x) => s + x, 0)));
     return shareOut(want, counts.map(freshWeight), room);
   }
   const raw = counts.map((c) => partQuestions(level, c.points, c.red_flags));
   const total = raw.reduce((s, x) => s + x, 0);
+  // Files with weights: the level's own total, shared out by the parts' boosted
+  // shares, so a topic the chosen files ask about takes up to three times its
+  // share (at most its room, 2 a point at its boost).
+  if (counts.some((c) => c.boost))
+    return shareOut(
+      Math.min(total, REQUEST_MAX),
+      counts.map((c, i) => (raw[i] > 0 ? freshWeight(c) : 0)),
+      counts.map((c, i) => (raw[i] > 0 ? Math.max(raw[i], c.boost?.room ?? 0) : 0)),
+    );
   return total <= REQUEST_MAX ? raw : shareOut(REQUEST_MAX, fresh ? counts.map((c, i) => (raw[i] > 0 ? freshWeight(c) : 0)) : raw, raw);
 }
 
@@ -234,9 +275,11 @@ export function levelCounts(points: readonly PlanPoint[], parts?: readonly numbe
  *  practice sets D5) the points no active bank question tests yet, then
  *  weight, then the paragraphs' order. */
 const priorityOf =
-  (covered?: ReadonlySet<string>) =>
+  (covered?: ReadonlySet<string>, boost?: ReadonlyMap<string, number>) =>
   (a: PlanPoint, b: PlanPoint): number =>
     Number(b.red_flag) - Number(a.red_flag) ||
+    // Files with weights: the topics the chosen files ask about most, after red flags.
+    (boost ? boostAt(boost, b.id) - boostAt(boost, a.id) : 0) ||
     (covered ? Number(covered.has(a.id)) - Number(covered.has(b.id)) : 0) ||
     b.weight - a.weight ||
     a.n - b.n;
@@ -245,11 +288,17 @@ const priorityOf =
  *  question (every red flag first); מלא and מקיף all of them; משלי the most
  *  important two per question. With `covered`, the uncovered ones before
  *  the covered (after red flags). In the paragraphs' order. */
-export function chosenPoints(level: Level, partPoints: readonly PlanPoint[], questions: number, covered?: ReadonlySet<string>): PlanPoint[] {
+export function chosenPoints(
+  level: Level,
+  partPoints: readonly PlanPoint[],
+  questions: number,
+  covered?: ReadonlySet<string>,
+  boost?: ReadonlyMap<string, number>,
+): PlanPoint[] {
   if (questions <= 0) return [];
   const take = level === "focused" ? questions : level === "custom" ? questions * CUSTOM_PER_POINT : partPoints.length;
   return [...partPoints]
-    .sort(priorityOf(covered))
+    .sort(priorityOf(covered, boost))
     .slice(0, Math.max(take, level === "focused" ? partPoints.filter((p) => p.red_flag).length : 0))
     .sort((a, b) => a.n - b.n);
 }
@@ -291,7 +340,12 @@ export function styleQuota(style: Style, f: PartFacts): number {
  *  is the older form of the facts (tables only). `covered` (the point ids
  *  the lecture's active bank questions test) plans fresh first: uncovered
  *  points before covered ones, parts weighted by their uncovered points, and
- *  `covers` counting only new points. Without it the plan is as before. */
+ *  `covers` counting only new points. Without it the plan is as before.
+ *  `boost` (files with weights, phase 1C; boostOf in sources.ts): a part's
+ *  share is its points' boosts instead of their count, and inside a part the
+ *  most boosted points come first after red flags, so a topic the chosen
+ *  exam asks about gets up to three times the questions. Without it (or with
+ *  every point at ×1) the plan is as before. */
 export function planRequest(o: {
   points: readonly PlanPoint[];
   level: Level;
@@ -301,8 +355,10 @@ export function planRequest(o: {
   tableParts?: ReadonlySet<number>;
   partFacts?: ReadonlyMap<number, PartFacts>;
   covered?: Iterable<string>;
+  boost?: ReadonlyMap<string, number>;
 }): Plan {
   const covered = o.covered ? new Set(o.covered) : undefined;
+  const boost = o.boost && [...o.boost.values()].some((b) => b > 1) ? o.boost : undefined;
   const styles = STYLES.filter((s) => o.styles.includes(s));
   const factsOf = (part: number): PartFacts | null => {
     if (o.partFacts) return o.partFacts.get(part) ?? emptyFacts();
@@ -314,7 +370,7 @@ export function planRequest(o: {
     return !f || canStyle(s, f) || (s === "label" && canStyle("image", f));
   };
   const usableParts = o.parts.filter((p) => styles.some((s) => fits(s, p)));
-  const counts = partCounts(o.points, usableParts, covered);
+  const counts = partCounts(o.points, usableParts, covered, boost);
   // A part whose every fitting style has a quota (only pictures, only staged cases) writes at most their sum.
   const room = (part: number) => {
     const f = factsOf(part);
@@ -335,7 +391,7 @@ export function planRequest(o: {
   counts.forEach((c, i) => {
     const questions = perPart[i];
     const partPoints = o.points.filter((p) => p.part_idx === c.part_idx);
-    const cover = chosenPoints(o.level, partPoints, questions, covered);
+    const cover = chosenPoints(o.level, partPoints, questions, covered, boost);
     parts.push({
       part_idx: c.part_idx,
       points: c.points,
@@ -411,6 +467,13 @@ export function coverageAfter(
  *  signed by the server so a request carries only what it wrote. */
 export type StyleRead = { description: string; example: string; sig: string };
 
+/** A file's weight (files with weights, phase 1C; shared/study/sources.ts). */
+export const WEIGHTS = ["low", "regular", "high"] as const;
+export type Weight = (typeof WEIGHTS)[number];
+/** A file a set is written by, at its weight (study_exams.id). */
+export type SourcePick = { exam: string; weight: Weight };
+const PICK_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export type Options = {
   level: Level;
   /** משלי only: the number the member chose (1-40). */
@@ -422,11 +485,16 @@ export type Options = {
   /** "על מה להתמקד", at most 200 characters. */
   focus: string;
   style?: StyleRead;
+  /** Files with weights (phase 1C): the course's files the set is written by,
+   *  at most 6. Absent: as before (the course's exams lead the style). []:
+   *  the lecture alone. */
+  sources?: SourcePick[];
 };
 
 /** The options a request may carry, with their defaults, or the code that
  *  refuses them (400): bad level, count out of range, bad parts, bad styles, bad
- *  difficulty, focus too long, bad style (an example's read), bad request. */
+ *  difficulty, focus too long, bad style (an example's read), bad sources
+ *  (more than 6 files, an id twice, a weight not low, regular or high), bad request. */
 export function readOptions(raw: unknown): { ok: true; options: Options } | { ok: false; code: string } {
   const o = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
   const level = o.level === undefined ? DEFAULT_LEVEL : o.level;
@@ -465,6 +533,18 @@ export function readOptions(raw: unknown): { ok: true; options: Options } | { ok
     }
     style = { description: s.description, example: s.example, sig: s.sig };
   }
+  let sources: SourcePick[] | undefined;
+  if (o.sources !== undefined && o.sources !== null) {
+    const list = o.sources;
+    if (!Array.isArray(list) || list.length > 6) return { ok: false, code: "bad sources" };
+    sources = [];
+    for (const x of list as unknown[]) {
+      const r = x && typeof x === "object" && !Array.isArray(x) ? (x as Record<string, unknown>) : {};
+      const exam = typeof r.exam === "string" && PICK_ID.test(r.exam) ? r.exam.toLowerCase() : "";
+      if (!exam || !isOneOf(WEIGHTS, r.weight) || sources.some((p) => p.exam === exam)) return { ok: false, code: "bad sources" };
+      sources.push({ exam, weight: r.weight });
+    }
+  }
   return {
     ok: true,
     options: {
@@ -475,6 +555,7 @@ export function readOptions(raw: unknown): { ok: true; options: Options } | { ok
       difficulty,
       focus: focus.trim().replace(/\s+/g, " "),
       ...(style ? { style } : {}),
+      ...(sources ? { sources } : {}),
     },
   };
 }
