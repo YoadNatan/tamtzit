@@ -19,7 +19,7 @@
 // "הכול (n)", "קודם לבחור כמה בטוחים" above "לבדוק" with the bet card clear
 // of the bottom bar at 390 px, "שקף" for "ש׳", "שאלה משלי" without "רק לך",
 // "הבדיקה ענתה אחרת מהמפתח" with "מה הבדיקה ענתה ולמה" under it (section
-// D 3: closed until tapped), no "טבלה ריקה" card on a lecture without a
+// D 3: closed until tapped, also while the draft is rewritten), no "טבלה ריקה" card on a lecture without a
 // table); the create screen at 320×568 without a horizontal scroll, and the
 // four tabs unchanged at 1280 px.
 // Synthetic Hebrew content only; screenshots stay out of the repo.
@@ -358,7 +358,38 @@ const START = ".ph-foot .mk-start-btn";
     );
     await fold.evaluate((el) => el.scrollIntoView({ block: "center" }));
     await shot(shoham, "sets-14b-check-why");
-    P.drafts.pop();
+    // The same draft while its batch rewrites it ("נכתבת מחדש אוטומטית."): no buttons, and the fold is still there.
+    const REWRITE = "ba0000ff-0000-4000-8000-0000000000f1";
+    const failedRow = P.drafts.find((d) => d.id === FAILED);
+    const was = failedRow.batch_id;
+    P.batches.push({
+      id: REWRITE, lecture_id: L, round: rq.round ?? 1, part_idx: failedRow.part_idx, heading: "", slide_from: 1, slide_to: 1, wanted: 1, status: "writing", made: 0, rejected: 0,
+      model: null, cost_usd: 0, error: null, attempts: 1, created_by: null, created_at: new Date().toISOString(), updated_at: new Date().toISOString(), request_id: rq.id, seq: 99, points: [], styles: [failedRow.style],
+    });
+    failedRow.batch_id = REWRITE;
+    await shoham.goto(`${mock.base}/?v=practice&l=${L}&x=review&r=${rq.id}`);
+    const card = shoham.locator(`.pb-draft[data-draft="${FAILED}"]`);
+    await card.waitFor({ timeout: 15000 });
+    const fold2 = card.locator("details.pb-check");
+    const rw = {
+      text: norm(await card.innerText()).includes("נכתבת מחדש אוטומטית."),
+      actions: await card.locator(".pb-actions").count(),
+      folds: await fold2.count(),
+      closed: (await fold2.count()) === 1 && !(await fold2.evaluate((el) => el.open)),
+    };
+    await fold2.locator("summary").click();
+    await fold2.locator(".pb-check-lines li").first().waitFor({ timeout: 10000 });
+    const why2 = (await fold2.locator(".pb-check-lines li").allInnerTexts()).map(norm);
+    check(
+      "the review: a failed draft that is being rewritten keeps 'מה הבדיקה ענתה ולמה' (closed until tapped, the same four lines), without the buttons",
+      rw.text && rw.actions === 0 && rw.folds === 1 && rw.closed && P.detailReads === 2 && JSON.stringify(why2) === JSON.stringify(why),
+      JSON.stringify({ ...rw, why2 }),
+    );
+    await card.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await shot(shoham, "sets-14c-check-why-rewriting");
+    failedRow.batch_id = was;
+    P.batches.splice(P.batches.findIndex((b) => b.id === REWRITE), 1);
+    P.drafts.splice(P.drafts.findIndex((d) => d.id === FAILED), 1);
     P.draftKeys.delete(FAILED);
     P.checkNotes.delete(FAILED);
 
