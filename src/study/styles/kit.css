@@ -286,8 +286,9 @@ body.has-tabs .ph-foot {
   }
 }
 
-/* The tab bar: four tabs, an icon tile over a word. The current tab's tile
-   fills with the accent and stands on its edge; the others are quiet. */
+/* The tab bar: four tabs, icon tiles only (the word is for screen readers).
+   The current tab's tile fills with the accent and stands on its edge; the
+   others are quiet. */
 .ph-tabs {
   position: fixed;
   inset-inline: 0;
@@ -332,9 +333,9 @@ body.has-tabs .ph-foot {
 }
 .ph-tab svg {
   box-sizing: content-box;
-  width: 22px;
-  height: 22px;
-  padding: 4px 13px;
+  width: 24px;
+  height: 24px;
+  padding: 6px 16px;
   border-radius: 12px;
   transition: transform var(--t-press) ease;
 }

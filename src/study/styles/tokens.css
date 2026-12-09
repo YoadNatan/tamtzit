@@ -190,7 +190,7 @@
   --rail-w: 0px; /* the side rail (L), 0 below */
   --hit: 44px; /* every control's smallest hit area */
   --head-h: 56px; /* the top bar */
-  --tabbar-h: 60px; /* the tab bar, without the safe area */
+  --tabbar-h: 56px; /* the tab bar, without the safe area */
   --z-bar: 5; /* a screen's sticky top and bottom bars */
   --z-stack: 8; /* the live banner */
   --z-tabs: 15; /* the tab bar */

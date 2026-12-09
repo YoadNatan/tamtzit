@@ -142,10 +142,10 @@ export function TabBar({ active, go }: { active: Tab; go: Go }) {
     <nav className="ph-tabs" aria-label="ניווט ראשי">
       {tabLinks(flags).map((t) => (
         <RouteLink key={t.tab} to={t.route} go={go} className="ph-tab" current={t.tab === active}>
-          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             {ICON[t.tab]}
           </svg>
-          <span>{t.label}</span>
+          <span className="sr-only">{t.label}</span>
         </RouteLink>
       ))}
     </nav>
