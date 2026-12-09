@@ -11,13 +11,17 @@ import {
   chatMessages,
   checkQuick,
   readChatInput,
+  readStyle,
   renumber,
   type MessageRow,
 } from "./chat.js";
 import { CHAT_LIMITS, CHAT_MAX_TOKENS, DAILY_CHATS } from "./limits.js";
 import {
   CHAT_BASE,
+  CHECK_BOX,
   chatModeText,
+  DEFAULT_STYLE,
+  EXAM_BOX,
   followUps,
   hintText,
   memoryBlock,
@@ -135,6 +139,7 @@ test("the input: ids only, the limits, the acts; anything else is 400 bad input"
     chat: null,
     mode: "explain",
     level: "normal",
+    style: DEFAULT_STYLE,
     text: "מה המנגנון?",
     context: [{ k: "lecture", id: LECTURE_A }, { k: "mistakes" }],
     act: null,
@@ -165,8 +170,36 @@ test("the input: ids only, the limits, the acts; anything else is 400 bad input"
     { ...base, act: { k: "wrong" } }, // no chat to check
     { ...base, act: { k: "hint", q: Q1, quick: true } }, // a quick question lives in a chat
     { ...base, act: { k: "sing" } },
+    { ...base, style: "short" },
+    { ...base, style: [] },
+    { ...base, style: { length: "huge" } },
+    { ...base, style: { terms: "fr" } },
+    { ...base, style: { exam: "yes" } },
+    { ...base, style: { check: 1 } },
+    { ...base, style: { voice: "calm" } }, // a setting the server does not know
   ];
   for (const b of refused) assert.throws(() => readChatInput(b), (e: unknown) => (e as { status?: number; message?: string }).status === 400 && (e as Error).message === "bad input", JSON.stringify(b).slice(0, 120));
+});
+
+test("the answer settings: absent is the defaults, each key on its own, nothing else", () => {
+  assert.deepEqual(DEFAULT_STYLE, { length: "normal", terms: "en", exam: true, check: false });
+  assert.deepEqual(readStyle(undefined), DEFAULT_STYLE);
+  assert.deepEqual(readStyle(null), DEFAULT_STYLE);
+  assert.deepEqual(readStyle({}), DEFAULT_STYLE);
+  assert.deepEqual(readStyle({ length: "short" }), { ...DEFAULT_STYLE, length: "short" });
+  assert.deepEqual(readStyle({ length: "long", terms: "he", exam: false, check: true }), { length: "long", terms: "he", exam: false, check: true });
+  const base = { group: GROUP, mode: "explain", level: "normal", text: "x" };
+  assert.deepEqual(readChatInput({ ...base, style: { check: true } }).style, { ...DEFAULT_STYLE, check: true });
+  // The defaults add only the exam box; each setting adds its own line to the last block.
+  const plain = chatModeText("explain", "normal");
+  assert.ok(plain.includes(`"> **${EXAM_BOX}:** ..."`) && !plain.includes("LENGTH:") && !plain.includes("TERMS:") && !plain.includes(CHECK_BOX), plain);
+  const all = chatModeText("deep", "advanced", { length: "short", terms: "he", exam: true, check: true });
+  for (const want of ["LENGTH: short", "TERMS:", "(משתני לולאה)", `"> **${EXAM_BOX}:** ..."`, `"> **${CHECK_BOX}:** ...?"`, "Never give its answer"]) assert.ok(all.includes(want), want);
+  assert.ok(chatModeText("explain", "normal", { ...DEFAULT_STYLE, length: "long" }).includes("LENGTH: detailed"));
+  assert.ok(!chatModeText("explain", "normal", { ...DEFAULT_STYLE, exam: false }).includes(EXAM_BOX), "the exam box off");
+  // תרגול asks its own questions: no exam box and no self-check there.
+  const practice = chatModeText("practice", "normal", { ...DEFAULT_STYLE, check: true });
+  assert.ok(!practice.includes(EXAM_BOX) && !practice.includes(CHECK_BOX), practice);
 });
 
 test("what a tap says in the chat: gender-neutral, the talk names its question", () => {
@@ -174,7 +207,7 @@ test("what a tap says in the chat: gender-neutral, the talk names its question",
   assert.equal(actBody({ k: "hint", q: Q1, quick: false }, "", null), "רמז");
   assert.equal(actBody({ k: "wrong" }, "", null), "נראה לי שזה לא נכון");
   assert.equal(actBody({ k: "talk", q: Q1, quick: false, choice: 1 }, "", "מה   מפעיל את\nFabrimycin?"), "לדבר על השאלה: מה מפעיל את Fabrimycin?");
-  assert.equal(actBody({ k: "next" }, "עוד אחת", null), "עוד אחת", "her own words win");
+  assert.equal(actBody({ k: "next" }, "עוד אחת", null), "עוד אחת", "their own words win");
 });
 
 test("follow-ups: the last line becomes chips (at most 3), the text keeps the rest; a cut line is dropped", () => {
@@ -210,7 +243,7 @@ test("the stream never shows the follow-up line, and sends the final text exactl
   assert.ok(!shown.includes("המשך"));
 });
 
-test("the history: the last 8, cut, one side at a time, starting with hers; tags renumbered to this request", () => {
+test("the history: the last 8, cut, one side at a time, starting with theirs; tags renumbered to this request", () => {
   const rows: MessageRow[] = [
     { id: "0", role: "doctor", body: "שאלה ראשונה של הדוקטור", question_id: Q1, meta: null },
     { id: "1", role: "member", body: "x".repeat(CHAT_LIMITS.historyChars + 50), question_id: null, meta: {} },
@@ -227,17 +260,17 @@ test("the history: the last 8, cut, one side at a time, starting with hers; tags
   );
   assert.equal([...(h[0].content as string)].length, CHAT_LIMITS.historyChars, "cut at 4,000 characters");
   assert.equal(h[1].content, "תשובה. [הרצאה 1 · ש' 5] ועוד [הרצאה 2 · ש' 2]");
-  assert.equal(h[2].content, "ניסיון שנכשל\n\nועכשיו?", "two of hers in a row are one turn");
+  assert.equal(h[2].content, "ניסיון שנכשל\n\nועכשיו?", "two of theirs in a row are one turn");
   assert.equal(h[3].content, "רק הרצאה אחת. [הרצאה 2 · ש' 2]\n\n(a note)");
   // A lecture no longer in the material loses its number; one lecture now keeps the plain tag.
   assert.equal(renumber("[הרצאה 2 · ש' 5]", { list: [{ n: 2, id: LECTURE_B }], multi: true }, { list: [{ n: 1, id: LECTURE_A }], multi: false }), "[ש' 5]");
   assert.equal(renumber("[ש' 5]", { list: [{ n: 1, id: LECTURE_A }], multi: false }, { list: [{ n: 1, id: LECTURE_A }], multi: false }), "[ש' 5]");
-  // The new turn joins a last turn of hers (an answer that failed).
+  // The new turn joins a last turn of theirs (an answer that failed).
   assert.deepEqual(chatMessages([{ role: "user", content: "קודם" }], "עכשיו"), [{ role: "user", content: "קודם\n\nעכשיו" }]);
   assert.equal(rows.slice(-CHAT_LIMITS.history).length <= 8, true);
 });
 
-test("a question's text has its key only when she answered it", () => {
+test("a question's text has its key only when they answered it", () => {
   const q: ChatQuestion = {
     where: "this lecture, slides 2",
     vignette: "",
@@ -271,7 +304,7 @@ test("a quick question is kept only with four distinct options and a key among t
   assert.equal(checkQuick('{"stem": "cut sh'), null);
 });
 
-test("the memory block: her weak topics and the days to her exam, nothing else", () => {
+test("the memory block: their weak topics and the days to their exam, nothing else", () => {
   const b = memoryBlock(
     [
       { kind: "topic", value: "אמבות" },
@@ -296,7 +329,7 @@ const db = {
   messages: [] as Msg[],
   quickKeys: new Map<string, { answer: number; why: string; choice: number | null }>(),
   questions: [] as Q[],
-  /** Her answers: question → her last choice. */
+  /** Their answers: question → their last choice. */
   answers: new Map<string, number>(),
   mistakes: [] as string[],
   prefs: null as null | { memory_on: boolean },
@@ -323,7 +356,7 @@ const eq = (q: URLSearchParams, k: string) => q.get(k)?.replace(/^eq\./, "");
 const newId = () => `e0000000-0000-4000-8000-${String(++db.seq).padStart(12, "0")}`;
 
 /** study_doctor_questions as the SQL answers it: the group's, in the order
- *  asked, never a held one; the key and her choice only where she answered. */
+ *  asked, never a held one; the key and their choice only where they answered. */
 const doctorQuestions = (ids: string[]) =>
   ids
     .map((id) => db.questions.find((q) => q.id === id))
@@ -597,7 +630,7 @@ test("op: an answer about a lecture: reserved as chat/answer, the deck and summa
   assert.ok(!b.system.some((x: { text: string }) => x.text === NO_MATERIAL));
   assert.equal(userTurn(), "מה   המנגנון של Fabrimycin?");
   assert.equal(b.max_tokens, CHAT_MAX_TOKENS);
-  // Stored: her message, then the doctor's without the follow-up line, both with the server key.
+  // Stored: their message, then the doctor's without the follow-up line, both with the server key.
   const a = adds();
   assert.deepEqual(
     a.map((x) => [x.p_role, x.p_body, x.p_key]),
@@ -608,7 +641,7 @@ test("op: an answer about a lecture: reserved as chat/answer, the deck and summa
   );
   assert.deepEqual(a[1].p_meta.follow, ["לתת דוגמה", "מה ההבדל מ-Placebozole?"]);
   assert.deepEqual(a[1].p_context, [{ k: "lecture", id: LECTURE_A }], "ids only");
-  assert.ok(restCalls("/rest/v1/rpc/study_doctor_add").every((l) => l.auth?.endsWith(TOKEN)), "with her token");
+  assert.ok(restCalls("/rest/v1/rpc/study_doctor_add").every((l) => l.auth?.endsWith(TOKEN)), "with their token");
 });
 
 test("op: a chat goes on: its last messages are the history, read from the server's table; another's chat is 404", async () => {
@@ -631,6 +664,19 @@ test("op: a chat goes on: its last messages are the history, read from the serve
   assert.deepEqual([other.status, await other.json()], [404, { error: "not found" }]);
 });
 
+test("op: the answer settings go in the last block only, so they keep every cached block too", async () => {
+  db.chats.push({ id: CHAT, group_id: GROUP, user_id: USER, title: "שיחה", mode: "explain", level: "normal", context: [], pinned: false });
+  anthropicReplies.push(reply("תרופה שמשופעלת בגוף. [ש' 2]"), reply("בקצרה: תרופה לא פעילה. [ש' 2]"));
+  await readStream(await chat({ chat: CHAT, text: "מה זה prodrug?", context: [lecture] }));
+  const style = { length: "short", terms: "he", exam: false, check: true } as const;
+  await readStream(await chat({ chat: CHAT, text: "ושוב, בקצרה", context: [lecture], style }));
+  const [a, b] = [sentBody(0).system, sentBody(1).system] as Array<Array<{ text: string; cache_control?: unknown }>>;
+  assert.deepEqual(a.slice(0, -1), b.slice(0, -1), "the same cached bytes before the last block");
+  assert.deepEqual([a.at(-1)?.text, b.at(-1)?.text], [chatModeText("explain", "normal"), chatModeText("explain", "normal", style)]);
+  const off = await chat({ chat: CHAT, text: "שוב", context: [lecture], style: { tone: "warm" } });
+  assert.deepEqual([off.status, await off.json()], [400, { error: "bad input" }], "a setting the server does not know");
+});
+
 test("op: a switch of mode in the same chat keeps every cached block; only the last block, the mode, changes", async () => {
   db.chats.push({ id: CHAT, group_id: GROUP, user_id: USER, title: "שיחה", mode: "explain", level: "normal", context: [], pinned: false });
   anthropicReplies.push(reply("תרופה שמשופעלת בגוף. [ש' 2]"), reply("כי Examplase פועל רק בתנאים אנאירוביים. [ש' 2]"));
@@ -648,7 +694,7 @@ test("op: a switch of mode in the same chat keeps every cached block; only the l
 });
 
 test("op, תרגול: the next question comes from the bank with no model call and nothing counted; never its key", async () => {
-  db.answers.set(Q1, 1); // answered (wrong): the key exists for her, and still never goes to the phone here
+  db.answers.set(Q1, 1); // answered (wrong): the key exists for them, and still never goes to the phone here
   const res = await chat({ mode: "practice", text: "", context: [lecture], act: { k: "next" } });
   const { lines, raw } = await readStream(res);
   assert.equal(modelCalls().length, 0, "no model call");
@@ -677,7 +723,7 @@ test("op, תרגול: the next question comes from the bank with no model call a
   assert.deepEqual(picked.p_skip, [Q1]);
 });
 
-test("op, תרגול over her mistakes: her own, the most recent first, answered in mode mistakes", async () => {
+test("op, תרגול over their mistakes: their own, the most recent first, answered in mode mistakes", async () => {
   db.mistakes = [Q1, Q2]; // Q2 is the most recent
   db.answers.set(Q1, 1).set(Q2, 2);
   const res = await chat({ mode: "practice", text: "", context: [{ k: "mistakes" }], act: { k: "next" } });
@@ -709,7 +755,7 @@ test("op, תרגול with no bank question left: one quick question; its key goe
   assert.equal(restCalls("/rest/v1/rpc/study_reserve").length, 1, "the quick question is one of the 40");
 });
 
-test("op: a hint for a question she has not answered: the model gets the stem and options, never the key", async () => {
+test("op: a hint for a question they have not answered: the model gets the stem and options, never the key", async () => {
   anthropicReplies.push(reply("רמז: מה קורה בתנאים אנאירוביים? [ש' 2]"));
   const res = await chat({ mode: "practice", text: "", context: [lecture], act: { k: "hint", q: Q1 } });
   const { error } = await readStream(res);
@@ -724,7 +770,7 @@ test("op: a hint for a question she has not answered: the model gets the stem an
   assert.equal(restCalls("/rest/v1/rpc/study_question_feedback").length, 0, "keys come from study_doctor_questions only");
 });
 
-test('op: "לדבר על זה" needs her answer (409 not answered); then the key, the explanations and her choice', async () => {
+test('op: "לדבר על זה" needs their answer (409 not answered); then the key, the explanations and their choice', async () => {
   let res = await chat({ text: "", context: [{ k: "question", id: Q1 }], act: { k: "talk", q: Q1, choice: 1 } });
   assert.deepEqual([res.status, await res.json()], [409, { error: "not answered" }]);
   assert.equal(restCalls("/rest/v1/rpc/study_reserve").length, 0);
@@ -737,7 +783,7 @@ test('op: "לדבר על זה" needs her answer (409 not answered); then the key
   assert.ok(u.startsWith("The member answered the practice question below"));
   assert.match(u, /The member answered ב \(wrong\)\.\nThe correct answer: א\./);
   assert.match(u, /SECRET-EXPL-A/);
-  // Her message names the question (and the chat), both sides point at it; the deck is the question's lecture.
+  // Their message names the question (and the chat), both sides point at it; the deck is the question's lecture.
   const a = adds();
   assert.equal(a[0].p_body, "לדבר על השאלה: מה מפעיל את Fabrimycin?");
   assert.deepEqual([a[0].p_question, a[1].p_question], [Q1, Q1]);
@@ -785,7 +831,7 @@ test("op: the month's cap spent (the reservation refused): 402 budget, and nothi
   assert.equal(modelCalls().length, 0);
 });
 
-test("op: a refusal by the model is settled and stored as nothing (her message stays)", async () => {
+test("op: a refusal by the model is settled and stored as nothing (their message stays)", async () => {
   anthropicReplies.push(reply("", "refusal"));
   const res = await chat({ text: "שאלה", context: [lecture] });
   const { error } = await readStream(res);

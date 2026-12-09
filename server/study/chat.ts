@@ -12,10 +12,13 @@ import { ASK_LINE_MS, CHAT_EFFORT, CHAT_LIMITS, CHAT_MAX_TOKENS, COLLAB_TIME_LIM
 import type { Op } from "./ops/types.js";
 import { correctionsBlock } from "./prompts/collab.js";
 import {
+  CHAT_LENGTHS,
   CHAT_LEVELS,
   CHAT_MODES,
+  CHAT_TERMS,
   CHAT_BASE,
   chatModeText,
+  DEFAULT_STYLE,
   chatUserText,
   focusText,
   followUps,
@@ -31,9 +34,12 @@ import {
   topicBlock,
   WRONG_TASK,
   type ChatFocus,
+  type ChatLength,
   type ChatLevel,
   type ChatMode,
   type ChatQuestion,
+  type ChatStyle,
+  type ChatTerms,
   type MemoryItem,
   type NumberedLecture,
 } from "./prompts/doctor.js";
@@ -44,16 +50,16 @@ import { anthropic, HttpError, lectureBlock, loadLecture, memberClient, serverKe
  *
  * One personal chat with the study assistant. The phone sends ids only (the
  * context chips, the chat, the act); everything is read here with the
- * member's token (RLS: her group's, her own chats), and the chat's messages
- * are written by the server alone (study_doctor_add: her token and the
+ * member's token (RLS: their group's, their own chats), and the chat's messages
+ * are written by the server alone (study_doctor_add: their token and the
  * server key), so the history the model reads back is the server's own.
  *
  * Before anything is reserved or stored: 400 "bad input", 403 "off" (the
  * switch `doctor`), 402 "chat_line" (the group's chat spend this month has
  * reached STUDY_CHAT_MONTHLY_USD), 404 "not found", 409 "not answered" (talk
- * about a question she has not answered) or "no questions", and the
+ * about a question they have not answered) or "no questions", and the
  * budget's own refusals (reserve: 402 budget/member_share, 429 daily_limit).
- * Then the chat is opened (or created) and her message stored, and the
+ * Then the chat is opened (or created) and their message stored, and the
  * answer streams as textStream()'s NDJSON:
  *   {"t":"chat","id","title"}
  *   {"t":"ctx","items":[{k,label,lecture?}],"lectures":[{n,id,title}]}
@@ -65,10 +71,10 @@ import { anthropic, HttpError, lectureBlock, loadLecture, memberClient, serverKe
  * The keys: a bank question offered in "תרגול" comes from
  * study_doctor_question (no key column); the questions of the context come
  * from study_doctor_questions, which leaves out every question a live quiz
- * holds and returns the key, the explanations and her choice only for those
- * she answered; a quick question's key goes to study_private through
+ * holds and returns the key, the explanations and their choice only for those
+ * they answered; a quick question's key goes to study_private through
  * study_doctor_quick_key and comes back only from study_doctor_quick_answer
- * after her answer is stored. So no key of a question she has not answered
+ * after their answer is stored. So no key of a question they have not answered
  * reaches the model or the phone. */
 
 // ── The request ──
@@ -88,7 +94,7 @@ export type Act =
   | { k: "hint"; q: string; quick: boolean }
   | { k: "talk"; q: string; quick: boolean; choice: number | null }
   | { k: "wrong" };
-export type ChatInput = { group: string; chat: string | null; mode: ChatMode; level: ChatLevel; text: string; context: Chip[]; act: Act | null };
+export type ChatInput = { group: string; chat: string | null; mode: ChatMode; level: ChatLevel; style: ChatStyle; text: string; context: Chip[]; act: Act | null };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const chars = (s: string) => [...s].length;
@@ -155,12 +161,30 @@ export function readAct(v: unknown, mode: ChatMode): Act | null {
   }
 }
 
+/** The member's answer settings: absent means the defaults (the phone sends
+ *  them only when one differs); a key it does not know, or a value off, is bad input. */
+export function readStyle(v: unknown): ChatStyle {
+  if (v === undefined || v === null) return DEFAULT_STYLE;
+  if (typeof v !== "object" || Array.isArray(v)) bad();
+  const o = v as Record<string, unknown>;
+  if (Object.keys(o).some((k) => !["length", "terms", "exam", "check"].includes(k))) bad();
+  const pick = <T>(x: unknown, all: readonly T[], d: T): T => (x === undefined ? d : all.includes(x as T) ? (x as T) : bad());
+  const flag = (x: unknown, d: boolean): boolean => (x === undefined ? d : typeof x === "boolean" ? x : bad());
+  return {
+    length: pick<ChatLength>(o.length, CHAT_LENGTHS, DEFAULT_STYLE.length),
+    terms: pick<ChatTerms>(o.terms, CHAT_TERMS, DEFAULT_STYLE.terms),
+    exam: flag(o.exam, DEFAULT_STYLE.exam),
+    check: flag(o.check, DEFAULT_STYLE.check),
+  };
+}
+
 /** The body of op "chat", checked (400 "bad input" for anything off). */
 export function readChatInput(body: Record<string, unknown>): ChatInput {
   const group = uuid(body.group);
   const chat = body.chat === undefined || body.chat === null ? null : uuid(body.chat);
   const mode = CHAT_MODES.includes(body.mode as ChatMode) ? (body.mode as ChatMode) : bad();
   const level = CHAT_LEVELS.includes(body.level as ChatLevel) ? (body.level as ChatLevel) : bad();
+  const style = readStyle(body.style);
   const text = body.text === undefined || body.text === null ? "" : typeof body.text === "string" ? body.text.trim() : bad();
   if (chars(text) > CHAT_LIMITS.text) bad();
   const raw = body.context === undefined || body.context === null ? [] : Array.isArray(body.context) ? body.context : bad();
@@ -175,10 +199,10 @@ export function readChatInput(body: Record<string, unknown>): ChatInput {
   if (!act && !text) bad();
   // "wrong" checks the chat's last answer, and a quick question lives in a chat.
   if (!chat && (act?.k === "wrong" || ((act?.k === "hint" || act?.k === "talk") && act.quick))) bad();
-  return { group, chat, mode, level, text, context, act };
+  return { group, chat, mode, level, style, text, context, act };
 }
 
-/** What her message says in the chat when she only tapped (member-facing copy). */
+/** What their message says in the chat when they only tapped (member-facing copy). */
 export function actBody(act: Act | null, text: string, stem: string | null): string {
   if (text) return text;
   switch (act?.k) {
@@ -221,7 +245,7 @@ const firstRow = <T>(data: unknown): T | null => ((Array.isArray(data) ? data[0]
 export type MessageRow = { id: string; role: "member" | "doctor"; body: string; question_id: string | null; meta: Record<string, unknown> | null };
 type ChatRow = { id: string; group_id: string; title: string };
 
-/** Her chat (RLS: her own) and its last messages, oldest first. */
+/** Their chat (RLS: their own) and its last messages, oldest first. */
 async function readChat(sb: SupabaseClient, group: string, id: string): Promise<{ chat: ChatRow; messages: MessageRow[] }> {
   const c = await sb.from("study_doctor_chats").select("id, group_id, title").eq("id", id).maybeSingle();
   if (c.error) throw new HttpError(500, c.error.message);
@@ -273,8 +297,8 @@ export function renumber(text: string, then: Numbering | null, now: Numbering): 
 
 /** The chat's last messages as the model reads them: at most 8, each cut
  *  at 4,000 characters, the doctor's tags renumbered; two messages of the
- *  same side in a row (an answer that failed) joined; starting with hers.
- *  `notes` adds a line to a message (her answer to a question it asked). */
+ *  same side in a row (an answer that failed) joined; starting with theirs.
+ *  `notes` adds a line to a message (their answer to a question it asked). */
 export function chatHistory(rows: readonly MessageRow[], now: Numbering, notes: ReadonlyMap<string, string> = new Map()): Anthropic.Beta.BetaMessageParam[] {
   const out: Array<{ role: "user" | "assistant"; content: string }> = [];
   for (const r of rows.slice(-CHAT_LIMITS.history)) {
@@ -292,7 +316,7 @@ export function chatHistory(rows: readonly MessageRow[], now: Numbering, notes: 
   return out;
 }
 
-/** The history, then her new turn (joined to a last turn of hers). */
+/** The history, then their new turn (joined to a last turn of theirs). */
 export function chatMessages(history: Anthropic.Beta.BetaMessageParam[], userText: string): Anthropic.Beta.BetaMessageParam[] {
   const out = history.map((m) => ({ ...m }));
   const last = out[out.length - 1];
@@ -324,7 +348,7 @@ export type QuestionRow = {
 };
 
 /** The questions, as study_doctor_questions gives them (never a held one;
- *  keys only where she answered), in the order asked, at most 30 a call. */
+ *  keys only where they answered), in the order asked, at most 30 a call. */
 async function questionsOf(sb: SupabaseClient, group: string, ids: readonly string[]): Promise<QuestionRow[]> {
   if (!ids.length) return [];
   const { data, error } = await sb.rpc("study_doctor_questions", { p_group: group, p_ids: ids.slice(0, 30) });
@@ -378,7 +402,7 @@ async function paragraphOf(sb: SupabaseClient, lectureId: string, part: number, 
   return row && block?.text ? { heading: row.title, text: block.text } : null;
 }
 
-/** A lecture's title (RLS: her group's, not deleted), or 404. */
+/** A lecture's title (RLS: their group's, not deleted), or 404. */
 async function lectureTitle(sb: SupabaseClient, id: string): Promise<string> {
   const l = await sb.from("study_lectures").select("id, title").eq("id", id).is("deleted_at", null).maybeSingle();
   if (l.error) throw new HttpError(500, l.error.message);
@@ -405,7 +429,7 @@ const countLabel = (n: number) => (n === 1 ? "שאלה אחת" : `${n} שאלו�
 
 type LectureChip = Extract<Chip, { k: "lecture" | "paragraph" | "slide" }>;
 
-/** Everything the chips (and an act's question) bring, read with her token.
+/** Everything the chips (and an act's question) bring, read with their token.
  *  `deckFirst`: the lecture to read in full first (an act's question's).
  *  `light` ("תרגול"'s next bank question, no model call): the lectures'
  *  titles only, not their slides, summaries and the rest. */
@@ -545,11 +569,13 @@ function whereOf(r: Pick<QuestionRow, "lecture_id" | "slides" | "exam_no">, m: P
  *  (cached), then the blocks that change: the recording's notes, the
  *  corrections and the answered threads (as "לשאול"), the lectures' numbers,
  *  other lectures' summaries, a topic's paragraphs, the attached questions,
- *  the memory, and last the mode and level of this message (a switch keeps
- *  the deck's cache). */
+ *  the memory, and last the mode, level and settings of this message (a
+ *  switch keeps the deck's cache). */
 export function chatSystem(o: {
   mode: ChatMode;
   level: ChatLevel;
+  /** The member's answer settings (the defaults when absent). */
+  style?: ChatStyle;
   m: Material;
   memory: string | null;
   /** The act's bank question (in the user turn, not again in the block). */
@@ -589,7 +615,7 @@ export function chatSystem(o: {
   if (qs.length) blocks.push({ type: "text", text: questionsBlock(qs.map((q) => asChatQuestion(q, whereOf(q, m)))) });
   if (!m.deck && !m.others.length && !m.topic && !qs.length && !o.about) blocks.push({ type: "text", text: NO_MATERIAL });
   if (o.memory) blocks.push({ type: "text", text: o.memory });
-  blocks.push({ type: "text", text: chatModeText(o.mode, o.level) });
+  blocks.push({ type: "text", text: chatModeText(o.mode, o.level, o.style) });
   return blocks;
 }
 
@@ -599,7 +625,7 @@ export function chatSystem(o: {
 export const israelToday = (now = Date.now()) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(now));
 
-/** Her memory block, or null: when the switch is off (or cannot be read),
+/** Their memory block, or null: when the switch is off (or cannot be read),
  *  nothing is read and the model gets no memory. */
 async function memoryFor(sb: SupabaseClient, group: string): Promise<string | null> {
   const p = await sb.from("study_doctor_prefs").select("memory_on").eq("group_id", group).maybeSingle();
@@ -683,7 +709,7 @@ export function answerLines(write: (line: string) => void, ms: number) {
 
 type Ctx = { sb: SupabaseClient; key: string; input: ChatInput };
 
-/** Opens (or creates) the chat and stores her message. */
+/** Opens (or creates) the chat and stores their message. */
 async function openAndStore(o: Ctx & { body: string; question: string | null; meta: Record<string, unknown>; chat: ChatRow | null }): Promise<{ chat: ChatRow; title: string }> {
   const { sb, key, input } = o;
   const opened = await sb.rpc("study_doctor_open", {
@@ -698,7 +724,7 @@ async function openAndStore(o: Ctx & { body: string; question: string | null; me
   const chat = firstRow<ChatRow>(opened.data);
   if (!chat?.id) throw new HttpError(500, "no chat");
   await addMessage(o, chat.id, "member", o.body, o.question, o.meta);
-  // The first message of hers names the chat (study_doctor_add's rule).
+  // The first message of theirs names the chat (study_doctor_add's rule).
   const title = chat.title || [...o.body.replace(/\s+/g, " ").trim()].slice(0, 60).join("");
   return { chat, title };
 }
@@ -754,7 +780,7 @@ async function nextQuestion(sb: SupabaseClient, group: string, m: Material, aske
 
 /** The question an act is about: a bank question (study_doctor_questions:
  *  404 when it is held or not the group's) or a quick one of this chat
- *  (its key through study_doctor_quick_answer, only once she answered). */
+ *  (its key through study_doctor_quick_answer, only once they answered). */
 async function actQuestion(o: Ctx, act: Extract<Act, { k: "hint" | "talk" }>): Promise<{ row: QuestionRow; quick: boolean }> {
   const { sb, input } = o;
   if (!act.quick) {
@@ -767,7 +793,7 @@ async function actQuestion(o: Ctx, act: Extract<Act, { k: "hint" | "talk" }>): P
   const quick = (msg.data as { meta?: { quick?: { stem?: unknown; options?: unknown } } } | null)?.meta?.quick;
   if (!quick || typeof quick.stem !== "string" || !Array.isArray(quick.options)) throw new HttpError(404, "not found");
   const ans = await sb.rpc("study_doctor_quick_answer", { p_message: act.q, p_choice: null });
-  // 'bad choice' with no choice: she has not answered it, so nothing of its key comes back.
+  // 'bad choice' with no choice: they have not answered it, so nothing of its key comes back.
   if (ans.error && ans.error.message !== "bad choice") throw rpcError(ans.error);
   const k = ans.error ? null : firstRow<{ answer: number; correct: boolean; why: string; choice: number }>(ans.data);
   return {
@@ -793,8 +819,8 @@ async function actQuestion(o: Ctx, act: Extract<Act, { k: "hint" | "talk" }>): P
   };
 }
 
-/** Her answer to the last question the chat asked, as a line the history
- *  adds to it (the key only because she answered: study_doctor_questions). */
+/** Their answer to the last question the chat asked, as a line the history
+ *  adds to it (the key only because they answered: study_doctor_questions). */
 async function answerNotes(o: Ctx, rows: readonly MessageRow[]): Promise<Map<string, string>> {
   const notes = new Map<string, string>();
   const last = [...rows.slice(-CHAT_LIMITS.history)].reverse().find((r) => r.role === "doctor" && (r.question_id || r.meta?.quick));
@@ -813,7 +839,7 @@ async function answerNotes(o: Ctx, rows: readonly MessageRow[]): Promise<Map<str
   return notes;
 }
 
-/** POST /api/study/ai { op: "chat", group, chat, mode, level, text, context, act } */
+/** POST /api/study/ai { op: "chat", group, chat, mode, level, style?, text, context, act } */
 export const chatOp: Op = async (req, body, started) => {
   const input = readChatInput(body);
   const { sb } = await memberClient(req);
@@ -891,7 +917,7 @@ export const chatOp: Op = async (req, body, started) => {
   else if (act?.k === "next") task = chatUserText(input.text, QUICK_TASK);
   else task = chatUserText(input.text, null);
   const userText = focusText(m.focus, task);
-  const system = chatSystem({ mode: input.mode, level: input.level, m, memory, skip: about && !about.quick ? about.row.id : null, about: !!about });
+  const system = chatSystem({ mode: input.mode, level: input.level, style: input.style, m, memory, skip: about && !about.quick ? about.row.id : null, about: !!about });
   const messages = chatMessages(history, userText);
   const quick = act?.k === "next";
   const model = await modelFor(sb, input.group, "chat");

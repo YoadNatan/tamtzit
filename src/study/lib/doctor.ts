@@ -1,10 +1,11 @@
+import type { StyleBody } from "./doctorStyle";
 import { lectureTitles, postStudy, readLines, sb } from "./api";
 
 /* ── הדוקטור: the data (docs/study/doctor.md; SQL section DR 1, op chat) ──
  *
  * The phone sends ids only (the chips) and the member's own words; the
- * server reads everything with her token. Her chats, their messages and her
- * prefs are hers alone (RLS); the doctor's side of a chat is written only by
+ * server reads everything with their token. Their chats, their messages and their
+ * prefs are theirs alone (RLS); the doctor's side of a chat is written only by
  * the server. Nothing here is in the entry chunk, nor in the button's
  * chunk (lib/doctorPlace.ts is): it loads with the chat (DoctorScreen).
  * Every wrapper throws Error(code) with the server's code, which the screens
@@ -97,7 +98,8 @@ export type ChatLine =
   | { t: "a"; d: string }
   | { t: "done"; id: string | null; stop: string | null; follow: string[]; left: number | null };
 
-export type ChatBody = { group: string; chat: string | null; mode: Mode; level: Level; text: string; context: Chip[]; act?: Act };
+/** style: the answer settings, only when one differs from the defaults (lib/doctorStyle.ts). */
+export type ChatBody = { group: string; chat: string | null; mode: Mode; level: Level; style?: StyleBody; text: string; context: Chip[]; act?: Act };
 
 /** Sends one message; each line of the answer goes to onLine as it arrives. */
 export async function chatStream(body: ChatBody, onLine: (l: ChatLine) => void, signal?: AbortSignal): Promise<void> {
@@ -143,7 +145,7 @@ export async function listChats(group: string): Promise<ChatRow[]> {
   return (data ?? []) as ChatRow[];
 }
 
-/** One chat of hers (null: not hers, or gone). */
+/** One chat of theirs (null: not theirs, or gone). */
 export async function getChat(chat: string): Promise<ChatRow | null> {
   const { data, error } = await client().from("study_doctor_chats").select("id, title, mode, level, pinned, updated_at, context").eq("id", chat).maybeSingle();
   if (error) fail(error);
@@ -216,7 +218,7 @@ export async function forget(group: string, item: string): Promise<void> {
 
 /* ── Questions in the chat ── */
 
-/** A question as the chat shows it; its key only once she answered it. */
+/** A question as the chat shows it; its key only once they answered it. */
 export type ChatQ = {
   id: string;
   /** The doctor's message that shows it. */
@@ -228,7 +230,7 @@ export type ChatQ = {
   quick: boolean;
   /** How a bank question is answered (study_answer_question's mode). */
   mode: "lecture" | "mistakes" | null;
-  /** After the answer: her choice, the key, and why. */
+  /** After the answer: their choice, the key, and why. */
   done?: { choice: number; answer: number; correct: boolean; why: string };
 };
 
@@ -246,7 +248,7 @@ type QuestionRow = {
   takeaway: string | null;
 };
 
-/** Bank questions by id (study_doctor_questions: the key only of the ones she answered, none held by a live quiz). */
+/** Bank questions by id (study_doctor_questions: the key only of the ones they answered, none held by a live quiz). */
 export async function questionsById(group: string, ids: string[]): Promise<Map<string, QuestionRow>> {
   if (!ids.length) return new Map();
   const { data, error } = await client().rpc("study_doctor_questions", { p_group: group, p_ids: ids.slice(0, 30) });
@@ -283,7 +285,7 @@ export async function answerQuick(msg: string, choice: number): Promise<ChatQ["d
   return { choice: Number(r.choice), answer: Number(r.answer), correct: Boolean(r.correct), why: (r.why ?? "").trim() };
 }
 
-/** A quick question's answer when she already gave one, else null ('bad choice': not answered). */
+/** A quick question's answer when they already gave one, else null ('bad choice': not answered). */
 async function quickDone(msg: string): Promise<ChatQ["done"] | null> {
   const { data, error } = await client().rpc("study_doctor_quick_answer", { p_message: msg, p_choice: null });
   if (error) return null;
@@ -338,7 +340,7 @@ type ExamRow = { id: string; title: string; kind: string | null; course: string 
 type SetRow = { id: string; title: string };
 
 /** What the picker offers: "הטעויות שלי", the lectures, a topic in each
- *  course, the questions she answered lately, the ready sets, and the exams
+ *  course, the questions they answered lately, the ready sets, and the exams
  *  and sheets once read (status ready). None held by an open live quiz
  *  (study_doctor_questions). */
 export async function pickerRows(group: string): Promise<PickRow[]> {
@@ -356,7 +358,7 @@ export async function pickerRows(group: string): Promise<PickRow[]> {
   if (!mistakes.error && n) rows.push({ chip: { k: "mistakes" }, label: "הטעויות שלי", sub: countLabel(n), tab: "questions" });
   for (const l of (lectures.data ?? []) as Array<{ id: string; title: string; course: string }>) rows.push({ chip: { k: "lecture", id: l.id }, label: l.title, sub: l.course.trim() || undefined, tab: "lectures" });
   for (const c of (courses.data ?? []) as Array<{ id: string; name: string }>) rows.push({ chip: { k: "topic", course: c.id, q: "" }, label: `נושא בקורס: ${c.name}`, sub: "עד 12 פסקאות מהסיכומים, לפי השאלה", tab: "topics" });
-  // Her latest answer per question (study_my_latest; the app never reads study_answers itself), the newest 20.
+  // Their latest answer per question (study_my_latest; the app never reads study_answers itself), the newest 20.
   const latest = ((recent.data ?? []) as Array<{ question_id: string; answered_at: string }>).sort((a, b) => b.answered_at.localeCompare(a.answered_at));
   const ids = latest.map((r) => r.question_id).slice(0, 20);
   const qs = await questionsById(group, ids).catch(() => new Map<string, QuestionRow>());

@@ -4,7 +4,7 @@
 // part 15 (supabase/parts/15.sql) and server/study/chat.ts, with synthetic
 // answers about the fixture lecture (no course material, no model):
 //   - GET study_doctor_chats, study_doctor_messages, study_doctor_prefs: the
-//     caller's own rows only (the owner's RLS); DELETE study_doctor_chats her
+//     caller's own rows only (the owner's RLS); DELETE study_doctor_chats their
 //     own (its messages and quick keys go with it). Nobody inserts or updates
 //     them: the base mock's grants refuse that and record it;
 //   - GET study_qsets: the group's sets, not deleted, with the query's
@@ -159,7 +159,16 @@ function readInput(b) {
   }
   if (!act && !text) bad();
   if (!chat && (act?.k === "wrong" || ((act?.k === "hint" || act?.k === "talk") && act.quick))) bad();
-  return { group, chat, mode, level, text, context, act };
+  return { group, chat, mode, level, style: readStyle(b.style, bad), text, context, act };
+}
+
+/** The answers' settings, as chat.ts readStyle checks them: absent is null here (the server reads the defaults). */
+function readStyle(v, bad) {
+  if (v === undefined || v === null) return null;
+  if (typeof v !== "object" || Array.isArray(v) || Object.keys(v).some((k) => !["length", "terms", "exam", "check"].includes(k))) bad();
+  const pick = (x, all, d) => (x === undefined ? d : all.includes(x) ? x : bad());
+  const flag = (x, d) => (x === undefined ? d : typeof x === "boolean" ? x : bad());
+  return { length: pick(v.length, ["short", "normal", "long"], "normal"), terms: pick(v.terms, ["en", "he"], "en"), exam: flag(v.exam, true), check: flag(v.check, false) };
 }
 
 /** The stem and the options, as the chat stores a question (prompts/doctor.ts questionBody). */
@@ -186,7 +195,7 @@ function actBody(act, text, stem) {
 function answerOf(input, m, about) {
   const tag = (lectureN, slide) => (m.multi ? `[הרצאה ${lectureN} · ש' ${slide}]` : `[ש' ${slide}]`);
   const act = input.act;
-  if (!m.lectures.length && !act)
+  if (!m.lectures.length && !m.pools.length && !act)
     return ["השקפים שנבחרו לא עוסקים בזה, כי לא נבחר חומר. ", "\n\n> **לא מהשקפים:** ", "Furosemide היא loop diuretic שמעכבת את NKCC2."];
   if (act?.k === "hint") return ["רמז: כדאי לחשוב באיזה מקטע של הנפרון נספג רוב ה-Na+ המסונן. ", tag(1, 2)];
   if (act?.k === "talk") {
@@ -205,6 +214,17 @@ function answerOf(input, m, about) {
   ];
   if (input.mode === "deep") out.push("\n\n> **לא מהשקפים:** ", "NKCC2 קיים רק בכליה, ", "בעוד ש-NKCC1 נמצא ברקמות רבות.");
   if (input.level === "basic") out.unshift("בקצרה: ");
+  // The answers' settings (prompts/doctor.ts styleLines), only when the phone sent them.
+  const st = input.style;
+  if (!st) return out;
+  if (st.length === "short") out.splice(2, out.length - 2);
+  if (st.length === "long") out.push("\n\n| מקטע | ספיגת Na+ |\n|---|---|\n| thick ascending limb | עד 25% |\n| DCT | כ-5% |");
+  if (st.terms === "he") {
+    const i = out.findIndex((x) => x.includes("Loop diuretics"));
+    if (i >= 0) out[i] = out[i].replace("Loop diuretics", "Loop diuretics (משתני לולאה)");
+  }
+  if (input.mode !== "practice" && st.exam) out.push(`\n\n> **למבחן:** Loop diuretics מעכבות את NKCC2, ולכן הן החזקות ביותר. ${tag(1, 6)}`);
+  if (input.mode !== "practice" && st.check) out.push("\n\n> **לבדיקה:** איפה פועלות Thiazides, ולמה הן חלשות יותר?");
   return out;
 }
 const FOLLOW = {
@@ -251,7 +271,7 @@ module.exports = {
 
     if (TABLES.includes(table)) {
       if (method === "GET") {
-        // The owner's RLS: her own rows, whatever the query asks.
+        // The owner's RLS: their own rows, whatever the query asks.
         const all = table === "study_doctor_chats" ? D.chats : table === "study_doctor_messages" ? D.messages : D.prefs;
         const rows = read(all.filter((r) => r.user_id === me), query, table, check, where);
         return single ? (rows.length === 1 ? json(rows[0]) : json({ message: "JSON object requested, multiple (or no) rows returned" }, 406)) : json(rows);
@@ -432,7 +452,7 @@ module.exports = {
       }
       if (!m.lectures.length) return fail(409, "no questions");
     }
-    // A model call: the reservation (no count a day), then her message.
+    // A model call: the reservation (no count a day), then their message.
     if (DAILY !== null && (D.used.get(uid) ?? 0) >= DAILY) return fail(429, "daily_limit");
     if (D.refuse) {
       const [status, code] = D.refuse;
@@ -492,7 +512,7 @@ function stamp(D) {
   return new Date(D.clock).toISOString();
 }
 
-/** study_doctor_open and her message (study_doctor_add): the first one names the chat. */
+/** study_doctor_open and their message (study_doctor_add): the first one names the chat. */
 function openAndStore(D, uid, input, chat0, body, question, meta) {
   let chat = chat0;
   const t = stamp(D);
@@ -514,7 +534,7 @@ function add(D, uid, input, chatId, role, body, question, meta) {
   return id;
 }
 
-/** Her latest answer per question (study_answers, read only by the SQL). */
+/** Their latest answer per question (study_answers, read only by the SQL). */
 function latestOf(db, uid) {
   const by = new Map();
   for (const a of db.practice?.answers ?? []) {
@@ -535,7 +555,7 @@ function practicable(db, q) {
   );
 }
 
-/** study_doctor_questions: in the order given, the group's only, none an open live quiz holds; the key only if she answered. */
+/** study_doctor_questions: in the order given, the group's only, none an open live quiz holds; the key only if they answered. */
 function questionsOf(db, uid, group, ids) {
   const P = db.practice;
   if (!P) return [];
@@ -555,7 +575,7 @@ function questionsOf(db, uid, group, ids) {
   return out;
 }
 
-/** Her open mistakes, the most recent first (study_my_mistakes, as the server reverses it). */
+/** Their open mistakes, the most recent first (study_my_mistakes, as the server reverses it). */
 function mistakesOf(db, uid, group) {
   return [...latestOf(db, uid).values()]
     .filter((a) => !a.correct && db.practice.questions.some((q) => q.id === a.question_id && q.group_id === group && !q.retired_at))
@@ -644,7 +664,7 @@ function nextQuestion(db, uid, group, m, asked) {
   return { row: questionsOf(db, uid, group, [q.id])[0], mode: "lecture" };
 }
 
-/** study_doctor_memory: the picked mode and level, her weak topics (answered at least twice, under 60% right now), the plan's exam. */
+/** study_doctor_memory: the picked mode and level, their weak topics (answered at least twice, under 60% right now), the plan's exam. */
 function memoryOf(db, uid, group) {
   const D = db.doctor;
   const p = D.prefs.find((x) => x.user_id === uid && x.group_id === group) ?? null;

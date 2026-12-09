@@ -1,4 +1,4 @@
-/* ── הדוקטור's modes, message by message (docs/study/doctor.md "Modes") ──
+/* ── הדוקטור's modes, message by message (docs/study/doctor.md "Modes in one chat") ──
  *
  * One chat holds every mode: each message is answered in its own mode, and
  * the answer shows which. The member picks one, or "אוטומטי" (the default):
@@ -8,7 +8,7 @@
  * composer's pill shows the mode coming) and when they send. Pinned by
  * doctorMode.test.ts. Imported only by the chat's lazy chunk. */
 
-import type { Act, Mode } from "./doctor";
+import type { Act, Chip, Mode } from "./doctor";
 
 /** The member's choice: one mode, or "auto" (each message's own). */
 export type Pick = Mode | "auto";
@@ -74,14 +74,55 @@ export function chipMode(text: string, pick: Pick, last: Mode | null): Mode {
   return cueOf(text) ?? (pick === "auto" ? (last ?? "explain") : pick);
 }
 
-/** Where a chat's start points: one of each mode, in the member's words. */
-export const STARTERS: ReadonlyArray<{ mode: Mode; text: string }> = [
-  { mode: "explain", text: "להסביר את העיקר בקצרה" },
-  { mode: "deep", text: "מה חשוב להבין כאן לעומק?" },
-  { mode: "practice", text: "לבחון אותי על זה" },
+export type Starter = { mode: Mode; text: string };
+const three = (explain: string, deep: string, practice: string): readonly Starter[] => [
+  { mode: "explain", text: explain },
+  { mode: "deep", text: deep },
+  { mode: "practice", text: practice },
 ];
+
+/** Where a chat's start points: one of each mode, in the member's words. */
+export const STARTERS: readonly Starter[] = three("להסביר את העיקר בקצרה", "מה חשוב להבין כאן לעומק?", "לבחון אותי על זה");
 /** The practice starter, and the step to practice after an answer. */
 export const PRACTICE_IT = STARTERS[2].text;
+
+/** A chat's start about one thing names it: the paragraph, the slide, the
+ *  question, the mistakes, the set, the exam, the course's topic. */
+const ABOUT = {
+  paragraph: three("להסביר את הפסקה בפשטות", "מה עומד מאחורי הפסקה לעומק?", "לבחון אותי על הפסקה"),
+  slide: three("להסביר את השקף בפשטות", "איך השקף קשור לשאר ההרצאה?", "לבחון אותי על השקף"),
+  question: three("להסביר את השאלה בפשטות", "מה עומד מאחורי השאלה לעומק?", "לבחון אותי על השאלה"),
+  questions: three("להסביר את השאלות בפשטות", "מה הקשר בין השאלות?", "לבחון אותי על השאלות"),
+  mistakes: three("להסביר את הטעויות שלי בפשטות", "מה הקשר בין הטעויות שלי?", "לבחון אותי על הטעויות שלי"),
+  set: three("לסכם את הנושאים בסט בקצרה", "מה הקשר בין הנושאים בסט?", "לבחון אותי על שאלות מהסט"),
+  exam: three("לסכם את הנושאים במבחן בקצרה", "מה הקשר בין הנושאים במבחן?", "לבחון אותי על שאלות מהמבחן"),
+  topic: three("לסכם את הנושא בקצרה", "מה הקשר בין ההרצאות בנושא?", "לבחון אותי על הנושא"),
+} satisfies Record<string, readonly Starter[]>;
+/** Most specific first: what the chat is most about decides its start. */
+const SPECIFIC = ["paragraph", "slide", "question", "questions", "mistakes", "set", "exam", "topic"] as const;
+
+/** A new chat's three steps for its chips (an exam's one question is a question). */
+export function startersFor(chips: readonly Chip[]): readonly Starter[] {
+  const kinds = new Set(chips.map((c) => (c.k === "exam" && c.no !== undefined ? "question" : c.k)));
+  const k = SPECIFIC.find((x) => kinds.has(x));
+  return k ? ABOUT[k] : STARTERS;
+}
+/** Every start the chat can show, for the words' tests. */
+export const ALL_STARTERS: readonly Starter[] = [...STARTERS, ...Object.values(ABOUT).flat()];
+
+/** "עוד" on the last answer: the same again another way, in the member's
+ *  words. A null mode is the answer's own; the rest are their words' own. */
+export const REDO: ReadonlyArray<{ text: string; mode: Mode | null }> = [
+  { text: "להסביר שוב בפשטות", mode: "explain" },
+  { text: "לסכם בקצרה, בנקודות", mode: "explain" },
+  { text: "לסדר את זה בטבלה", mode: null },
+  { text: "להרחיב לעומק", mode: "deep" },
+  { text: "לתת דוגמה קלינית", mode: "deep" },
+];
+/** "תשובה אחרת": the last question answered again, in that answer's mode. */
+export const AGAIN = "לענות שוב, בדרך אחרת";
+/** The chat so far, in short (הסבר). */
+export const SUM_CHAT = "לסכם את השיחה עד כאן";
 
 const KEY = "study-dr-pick";
 /** The pick on this phone ("auto" until another is chosen). */

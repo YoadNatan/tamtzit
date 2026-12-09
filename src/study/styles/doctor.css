@@ -52,8 +52,17 @@ html:has(main > .ph-foot, main.today:not(.t-session) > .t-start) body.has-tabs .
   .dr-fab:active {
     transform: none;
   }
-  .dr-shift {
+  .dr-shift,
+  .dr-msgs > .dr-a,
+  .dr-msgs > .dr-q,
+  .dr-msgs > .dr-me,
+  .dr-msgs > .dr-follow,
+  .dr-down {
     animation: none;
+  }
+  .dr-dots > i {
+    animation: none;
+    opacity: 0.7;
   }
 }
 
@@ -277,6 +286,29 @@ html:has(body.dr-fab-on) {
 .dr-msgs > * {
   min-width: 0;
 }
+/* The text size (איך הדוקטור עונה, "תצוגה"): the chat's own type grows or
+   shrinks, the chrome around it stays. The kit's sizes are variables, so the
+   answers, the bubbles, the questions and their options follow; the smallest
+   stays 14 px (--text-small, P3). */
+.dr-layer[data-size="s"] .dr-msgs {
+  --text-para: 0.90625rem;
+  --text-btn: 0.875rem;
+  --text-body: 0.9375rem;
+}
+.dr-layer[data-size="l"] .dr-msgs {
+  --text-para: 1.125rem;
+  --text-btn: 1.0625rem;
+  --text-body: 1.125rem;
+  --text-small: 0.9375rem;
+  --text-tag: 0.875rem;
+}
+/* A message comes in from just below. */
+.dr-msgs > .dr-a,
+.dr-msgs > .dr-q,
+.dr-msgs > .dr-me,
+.dr-msgs > .dr-follow {
+  animation: dr-in 0.28s ease-out both;
+}
 .dr-intro {
   display: grid;
   gap: var(--sp-7);
@@ -377,6 +409,64 @@ html:has(body.dr-fab-on) {
   border-color: var(--extra-line);
   background: var(--extra-bg);
 }
+/* "> **למבחן:** …" (one line worth keeping for the exam) and "> **לבדיקה:** …"
+   (a question to check oneself), when the settings ask for them. */
+.dr-a .a-callout.exam {
+  border-color: var(--warn-line);
+  background: var(--warn-bg);
+}
+.dr-a .a-callout.check {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+/* Under an answer: "העתקה"; under the last one, "תשובה אחרת" and "עוד". */
+.dr-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-1) var(--sp-2);
+  margin-inline-start: calc(-1 * var(--sp-4));
+}
+.dr-act {
+  gap: var(--sp-2);
+  padding-inline: var(--sp-4);
+}
+.dr-act > svg {
+  flex: none;
+}
+/* The answer being written, before its first words: three dots that breathe. */
+.dr-typing {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+}
+.dr-dots {
+  display: inline-flex;
+  gap: 4px;
+}
+.dr-dots > i {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--r-pill);
+  background: var(--accent);
+  opacity: 0.35;
+  animation: dr-breathe 1.2s ease-in-out infinite;
+}
+.dr-dots > i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.dr-dots > i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes dr-breathe {
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+  60% {
+    opacity: 0.35;
+    transform: none;
+  }
+}
 .dr-a p.a-small {
   margin: 0;
 }
@@ -423,6 +513,20 @@ button.dr-f:not(.dr-wrong) {
   background: transparent;
   color: var(--muted);
 }
+/* A step's words in one piece: a Latin word inside keeps its place (a flex
+   gap between the pieces of an isolated word would open holes). */
+.dr-f-t {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* "תשובות נכונות בשיחה: 2 מתוך 3", while the chat practices: a quiet line,
+   never red (0 out of 1 is a start, not a mistake). */
+.dr-score {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+  font-weight: 600;
+}
 
 /* The composer, under the messages. */
 .dr-foot {
@@ -435,6 +539,28 @@ button.dr-f:not(.dr-wrong) {
 }
 html[style*="--kb"] .dr-foot {
   padding-bottom: var(--sp-4);
+}
+.dr-foot {
+  position: relative;
+}
+/* "לסוף השיחה": over the composer, at the end of the line (over the send
+   button), once the member scrolled up. Not in the middle: that is where the
+   toast shows ("התשובה הועתקה." after copying an answer further up). */
+.dr-down {
+  position: absolute;
+  bottom: calc(100% + var(--sp-4));
+  inset-inline-end: var(--gutter-left);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: var(--b) solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+  color: var(--accent);
+  cursor: pointer;
+  animation: dr-in 0.2s ease-out both;
 }
 .dr-foot p {
   margin: 0;
@@ -545,13 +671,96 @@ html[style*="--kb"] .dr-foot {
 .dr-how-text > b {
   color: var(--mode-ink);
 }
-.dr-how-level {
-  display: flex;
-  flex-wrap: wrap;
+/* The sheet's parts: the mode, the answers, the view; each under a quiet heading. */
+.dr-set {
+  display: grid;
+  gap: var(--sp-4);
+  padding-top: var(--sp-5);
+  border-top: 1px solid var(--line);
+}
+.dr-set:first-of-type {
+  padding-top: 0;
+  border-top: 0;
+}
+.dr-set p {
+  margin: 0;
+}
+.dr-set-h {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-small);
+  font-weight: 700;
+}
+/* A setting with a few values: its name at the start, the values beside it;
+   on a narrow phone, the values under the name. */
+.dr-set-row {
+  display: grid;
+  grid-template-columns: minmax(0, 6.5rem) minmax(0, 1fr);
   align-items: center;
   gap: var(--sp-3) var(--sp-5);
 }
+.dr-set-name {
+  font-weight: 700;
+}
+/* A setting's few words: no word alone on their last line. */
+.dr-set-note {
+  grid-column: 1 / -1;
+  text-wrap: pretty;
+}
+@media (max-width: 400px) {
+  .dr-set-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.dr-switch {
+  justify-content: space-between;
+  padding-inline: 0;
+}
+.dr-switch-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  font-weight: 700;
+}
+.dr-switch-text > .a-small {
+  font-weight: 400;
+  text-wrap: pretty;
+}
+.dr-set-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--line);
+}
+/* "עוד על התשובה": each way with its mode's dot and tag. */
+.dr-more .a-li.dr-line {
+  align-items: center;
+}
+.dr-more .a-li.dr-line > .dr-dot {
+  margin-top: 0;
+}
+.dr-more .a-li.dr-line > svg {
+  flex: none;
+  color: var(--accent);
+}
+.dr-more-t {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+}
 
+/* "השיחות שלי": the search and the filter, then the groups. */
+.dr-find {
+  display: grid;
+  gap: var(--sp-3);
+}
+.dr-chat-group {
+  display: grid;
+  gap: var(--sp-2);
+}
 .dr-chat-row {
   display: grid;
   gap: var(--sp-1);

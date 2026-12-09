@@ -16,6 +16,7 @@
 import { failText } from "./failText";
 import type { Act, Level, MemoryItem, Mode } from "./doctor";
 import type { Pick } from "./doctorMode";
+import type { Length, Size, Terms } from "./doctorStyle";
 
 export const DR = {
   name: "הדוקטור",
@@ -34,6 +35,29 @@ export const DR = {
     practice: "שאלה אחת בכל פעם, עם רמז כשצריך.",
   } satisfies Record<Pick, string>,
   howNote: "אפשר להחליף בכל רגע, באותה שיחה.",
+  // the answer settings, in the same sheet (lib/doctorStyle.ts)
+  setMode: "מצב",
+  setAnswers: "התשובות",
+  setLength: "אורך",
+  lengths: { short: "קצר", normal: "רגיל", long: "מפורט" } satisfies Record<Length, string>,
+  setTerms: "מונחים",
+  terms: { en: "כמו בשקפים", he: "גם בעברית" } satisfies Record<Terms, string>,
+  termsWhat: { en: "המונחים כמו שהם כתובים בשקפים.", he: "המונח מהשקפים, ובפעם הראשונה גם השם שלו בעברית." } satisfies Record<Terms, string>,
+  setExam: "נקודה למבחן",
+  setExamWhat: "משפט אחד מהחומר שכדאי לזכור למבחן, כשיש כזה.",
+  setCheck: "שאלת בדיקה בסוף",
+  setCheckWhat: "שאלה קצרה בסוף ההסבר, כדי לבדוק שהעיקר ברור.",
+  setView: "תצוגה",
+  setSize: "גודל הטקסט",
+  sizes: { s: "קטן", m: "רגיל", l: "גדול" } satisfies Record<Size, string>,
+  setFollow: "הצעות להמשך",
+  setFollowWhat: "שאלות המשך שהדוקטור מציע אחרי כל תשובה.",
+  setKept: "ההגדרות נשמרות במכשיר הזה.",
+  setReset: "לחזור להגדרות הרגילות",
+  setDone: "ההגדרות חזרו לרגילות.",
+  // what the pill's row says is not as usual
+  pillLength: { short: "תשובות קצרות", long: "תשובות מפורטות" } satisfies Record<Exclude<Length, "normal">, string>,
+  pillTerms: "מונחים גם בעברית",
   shift: { practice: "עוברים לתרגול", explain: "עוברים להסבר", deep: "עוברים להעמקה" } satisfies Record<Mode, string>,
   // the start of a chat
   hello: "שואלים, מעמיקים ומתרגלים, באותה שיחה.",
@@ -72,6 +96,17 @@ export const DR = {
   quick: "שאלה חדשה מהחומר · לא נשמרת בבנק",
   copied: "התשובה הועתקה.",
   copy: "העתקה",
+  // an answer's actions, and its "עוד" (lib/doctorMode.ts REDO)
+  again: "תשובה אחרת",
+  more: "עוד",
+  moreTitle: "עוד על התשובה",
+  moreWays: "בדרך אחרת",
+  moreChat: "השיחה",
+  copyChat: "להעתיק את כל השיחה",
+  chatCopied: "השיחה הועתקה.",
+  myMsg: "ההודעה שלי",
+  chatWith: "שיחה עם הדוקטור",
+  toEnd: "לסוף השיחה",
   privacy: "השיחה גלויה רק לך. היא נשמרת 30 יום מההודעה האחרונה, אלא אם מצמידים אותה.",
   intro: {
     practice: "שאלה אחת בכל פעם, מהבנק של הקבוצה או חדשה מהחומר. אפשר לבקש רמז לפני שעונים.",
@@ -84,6 +119,10 @@ export const DR = {
   chatsEmpty: "עוד אין שיחות. שיחה חדשה נפתחת מכל מסך, בכפתור ״הדוקטור״.",
   chatsKeep: "שיחה שלא מצמידים נמחקת 30 יום אחרי ההודעה האחרונה.",
   chatsError: "השיחות לא נטענו. כדאי לבדוק את החיבור ולנסות שוב.",
+  chatsFind: "לחפש בשיחות",
+  chatsFilter: "לפי מצב",
+  chatsNone: "אין שיחות שמתאימות לחיפוש.",
+  when: { pinned: "מוצמדות", today: "היום", week: "השבוע", older: "קודם" },
   untitled: "שיחה בלי כותרת",
   pin: "להצמיד",
   unpin: "לבטל הצמדה",
@@ -136,6 +175,20 @@ export function actLine(act: Act | null, text: string, stem: string): string {
     default:
       return "";
   }
+}
+
+/** "תשובות נכונות בשיחה: 2 מתוך 3", under the chat's practice. */
+export const scoreLine = (right: number, all: number): string => `תשובות נכונות בשיחה: ${right} מתוך ${all}`;
+
+/** A whole chat as text, to copy: its title, then each message under who wrote it. */
+export function chatText(title: string, msgs: ReadonlyArray<{ role: "member" | "doctor"; mode?: Mode; body: string }>): string {
+  const parts = msgs.flatMap((m) => {
+    const body = m.body.trim();
+    if (!body) return [];
+    const who = m.role === "member" ? DR.myMsg : m.mode ? `${DR.name} · ${DR.modes[m.mode]}` : DR.name;
+    return [`${who}:\n${body}`];
+  });
+  return [title.replace(/\s+/g, " ").trim() || DR.chatWith, ...parts].join("\n\n");
 }
 
 /** "להסיר: ההרצאה הזו", a chip's ✕. */

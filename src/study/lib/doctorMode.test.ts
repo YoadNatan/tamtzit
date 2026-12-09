@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Mode } from "./doctor";
-import { actMode, autoMode, chipMode, cueOf, keepPick, PICKS, PRACTICE_IT, readPick, STARTERS } from "./doctorMode";
+import { actMode, AGAIN, ALL_STARTERS, autoMode, chipMode, cueOf, keepPick, PICKS, PRACTICE_IT, readPick, REDO, startersFor, STARTERS, SUM_CHAT } from "./doctorMode";
 
 /* הדוקטור's modes, message by message (docs/study/doctor.md "Modes"): what
  * "אוטומטי" reads in a message's words, what an act and a suggestion bring,
@@ -86,6 +86,32 @@ test("the starters are one of each mode, and their words say so", () => {
   for (const s of STARTERS) assert.equal(cueOf(s.text), s.mode, s.text);
   assert.equal(PRACTICE_IT, "לבחון אותי על זה");
   assert.deepEqual(PICKS, ["auto", "explain", "deep", "practice"]);
+});
+
+test("a chat's start names what it is about, the most specific chip first; each step's words say its mode", () => {
+  const texts = (chips: Parameters<typeof startersFor>[0]) => startersFor(chips).map((s) => s.text);
+  assert.deepEqual(startersFor([]), STARTERS, "no chips: the lecture's (the field asks for material anyway)");
+  assert.deepEqual(startersFor([{ k: "lecture", id: "a" }]), STARTERS);
+  assert.deepEqual(texts([{ k: "lecture", id: "a" }, { k: "paragraph", id: "a", part: 1, anchor: 2 }]), ["להסביר את הפסקה בפשטות", "מה עומד מאחורי הפסקה לעומק?", "לבחון אותי על הפסקה"]);
+  assert.deepEqual(texts([{ k: "slide", id: "a", n: 4 }]), ["להסביר את השקף בפשטות", "איך השקף קשור לשאר ההרצאה?", "לבחון אותי על השקף"]);
+  assert.deepEqual(texts([{ k: "question", id: "q" }])[2], "לבחון אותי על השאלה");
+  assert.deepEqual(texts([{ k: "exam", id: "e", no: 3 }])[0], "להסביר את השאלה בפשטות", "an exam's one question is a question");
+  assert.deepEqual(texts([{ k: "exam", id: "e" }])[2], "לבחון אותי על שאלות מהמבחן");
+  assert.deepEqual(texts([{ k: "questions", ids: ["a", "b"] }])[1], "מה הקשר בין השאלות?");
+  assert.deepEqual(texts([{ k: "mistakes" }, { k: "lecture", id: "a" }])[0], "להסביר את הטעויות שלי בפשטות");
+  assert.deepEqual(texts([{ k: "set", id: "s" }]), ["לסכם את הנושאים בסט בקצרה", "מה הקשר בין הנושאים בסט?", "לבחון אותי על שאלות מהסט"]);
+  assert.deepEqual(texts([{ k: "topic", course: "c", q: "" }, { k: "lecture", id: "a" }])[0], "לסכם את הנושא בקצרה", "a topic before a lecture");
+  assert.deepEqual(texts([{ k: "set", id: "s" }, { k: "slide", id: "a", n: 1 }])[0], "להסביר את השקף בפשטות", "a slide before a set");
+  assert.equal(ALL_STARTERS.length, 27);
+  for (const s of ALL_STARTERS) assert.equal(cueOf(s.text), s.mode, s.text);
+  assert.equal(new Set(ALL_STARTERS.map((s) => s.text)).size, ALL_STARTERS.length, "no step twice");
+});
+
+test("״עוד״ on an answer: each way's words ask for its mode (a null one goes on in the answer's own); ״תשובה אחרת״ asks nothing new", () => {
+  for (const r of REDO) assert.equal(cueOf(r.text), r.mode, r.text);
+  assert.ok(REDO.some((r) => r.mode === null));
+  assert.equal(cueOf(AGAIN), null, "the answer's own mode, not its words'");
+  assert.equal(cueOf(SUM_CHAT), "explain");
 });
 
 test("the pick: אוטומטי until another is chosen, kept on the phone; no storage is no error", () => {
