@@ -3,7 +3,7 @@
 Phase 2 of the chat proposal (`scratchpad/proposal/proposal.html`: ״שיחה
 אישית ושיחה קבוצתית. ‏@ קורא לסוכן או לחבר בקבוצה, ‏# מצרף חומר
 מהאפליקציה״; the box ״פרטיות, בשתי השיחות״). Built on `feat/group-chat`,
-10 Dec 2026. Yoad's steps are in [`RELEASE-GC.md`](RELEASE-GC.md). The
+9 Dec 2026. Yoad's steps are in [`RELEASE-GC.md`](RELEASE-GC.md). The
 personal chat is [`doctor.md`](doctor.md); nothing of it changes.
 
 ## Decisions (Yoad, Dec 2026; not reopened)
@@ -124,3 +124,44 @@ asked reads a short NDJSON stream (`{"t":"sent","id","answer"}`, then
   and no names: only the lecture's material, the quoted paragraph and the
   channel's last messages without their authors' names.
 - Nothing is pushed but a call by name, with no name and no text.
+
+## Status (9 Dec 2026): built, not released
+
+Everything above is on `feat/group-chat`, behind `VITE_STUDY_GROUP_CHAT`
+and health's `schema.GC`. With the flag off nothing changes: no card, no
+chip, no ״לצטט בצ׳אט״, a channel's link goes to ״יחד״, and nothing calls
+the chat (`e2e/study/group-chat.cjs` on the set `wt`).
+
+### Files
+
+- SQL: section GC 1 at the end of `supabase/study-schema.sql`, cut as
+  `supabase/parts/18.sql` (`tools/sql-parts.mjs`, its last section);
+  `supabase/tests/study.sql` GC-1 to GC-21.
+- Server: `server/study/groupChat.ts` (op `group_chat`, wired in
+  `api/study/ai.ts`), `server/study/prompts/groupChat.ts` (the group's
+  rules), `VARIANT_SCHEMA.group_chat` in `server/study/study.ts`.
+- Shared: the notice kind `chat_mention` (`shared/study/notifyCopy.ts`), its
+  route and object (`shared/study/notifyRoute.ts`), the flag
+  (`shared/study/flags.ts`).
+- App: the files under "The app" above; the route (`lib/route.ts`: `c`, `at`,
+  the screen key `chat` and Back's ״→ לצ׳אט״), הדוקטור's button hidden on a
+  channel (`lib/doctorPlace.ts`), ״יחד״ (`Group.tsx`), the lecture
+  (`LectureView.tsx`: the chip; `SlideSheet` is now lazy there, to keep the
+  entry chunk under its limit), the paragraph's sheet (`ParagraphSheet.tsx`).
+  Bundle owner GC (`tools/study-bundle.mjs`, 600 B cap, the slot only).
+- Words: `docs/study/COPY.md`, ״The group's chat״.
+
+### Tests
+
+- Unit: `server/study/groupChat.test.ts` (input, chips, the channel's recent
+  lines without names, the refusals, a lecture's and the group's answers, a
+  failure marks the row), `src/study/lib/groupChat.test.ts` (channels,
+  merging live rows, a quote's words, calls by name, refusals, every word in
+  COPY.md), `notifyCopy.test.ts`, `notifyRoute.test.ts`, `route.test.ts`,
+  `sqlParts.test.ts`.
+- SQL: `supabase/tests/study.sql` GC-1 to GC-21 (RLS, the server key, busy,
+  stale flights, mentions and notices, unread, delete, the switch), run twice.
+- E2E: `e2e/study/group-chat.cjs` with `e2e/study/mocks/groupChat.cjs`, on
+  the flag set `gc` (`wt` with the flag) and `wt` (off); screenshots at
+  390 px, light and dark, at twice the density.
+
