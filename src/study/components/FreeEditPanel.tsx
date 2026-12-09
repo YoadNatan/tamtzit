@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { tidy } from "../../../shared/study/blocks";
-import { blockSources, compose, editableParts, tableCells, tableText, type Block } from "../../../shared/study/edits";
+import { blockSources, compose, editableParts, tableCells, tableText, type Block, type BlockKind } from "../../../shared/study/edits";
 import { checkFreeEdit, FIXED_KINDS, fromEditor, segmentShape, spanText, toolBold, toolLines, type FreeCheck, type FreeOp, type FreeOpts } from "../../../shared/study/freeEdit";
 import { getSections, type Section } from "../lib/api";
 import { sourceLine, type Edit } from "../lib/collab";
@@ -276,7 +276,7 @@ export default function FreeEditPanel({ lc, spot, onClose }: { lc: LectureCtx; s
                     <SummaryView markdown={r.after} compact />
                   </div>
                 ) : (
-                  <Diff before={r.before} after={r.after} kind={r.kind} />
+                  <Change before={r.before} after={r.after} kind={r.kind} />
                 )}
                 {deleted && r.rev ? (
                   <button className="a-link" disabled={busy} onClick={() => void bringBack(r.rev!)}>
@@ -355,6 +355,25 @@ function findAgain(md: string, text: string, anchor: number, span: number): numb
   let best: number | null = null;
   for (let a = 0; a + span <= n; a++) if (spanText(md, a, span) === text && (best === null || Math.abs(a - anchor) < Math.abs(best - anchor))) best = a;
   return best;
+}
+
+/** A change: a word diff when it is one block for one, else the old text struck and the new one rendered
+ *  (a paragraph that became a paragraph and a list reads as a list, not as Markdown). */
+function Change({ before, after, kind }: { before: string; after: string; kind: string }) {
+  const many = (t: string) => (segmentShape(t)?.length ?? 1) > 1;
+  if (FIXED_KINDS.has(kind as BlockKind) || !(many(before) || many(after))) return <Diff before={before} after={after} kind={kind} />;
+  return (
+    <div className="a-stack ed-change">
+      {before ? (
+        <s className="a-muted ed-gone">
+          <SummaryView markdown={before} compact />
+        </s>
+      ) : null}
+      <div className="ed-added">
+        <SummaryView markdown={after} compact />
+      </div>
+    </div>
+  );
 }
 
 type Start = { md: string; rev: number; gen: number; anchor: number; text: string };
@@ -612,7 +631,7 @@ function FreeEditor({
       {changed ? (
         <div className="a-card flat k-preview" aria-label="תצוגה מקדימה">
           <span className="a-small a-muted">כך זה ייראה</span>
-          {op === "edit" && (fixed || (segmentShape(after)?.length ?? 1) <= 1) ? <Diff before={was} after={after} kind={fixed ? (block.kind ?? "paragraph") : "paragraph"} /> : <SummaryView markdown={after} compact />}
+          {op === "edit" ? <Change before={was} after={after} kind={fixed ? (block.kind ?? "paragraph") : "paragraph"} /> : <SummaryView markdown={after} compact />}
         </div>
       ) : null}
       {check0 && !check0.ok ? (

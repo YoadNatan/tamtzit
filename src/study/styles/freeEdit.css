@@ -41,3 +41,8 @@
 .ed-history .original {
   gap: var(--sp-2);
 }
+.ed-change s.ed-gone {
+  display: block;
+  background: none;
+  opacity: 0.75;
+}

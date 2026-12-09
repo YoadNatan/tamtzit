@@ -197,9 +197,11 @@ const tidy = (md) => md.replace(/(\d)\s*–\s*(\d)/g, "$1-$2").replace(/[‎‏�
     await sheet(noa).locator(".ed-conflict", { hasText: "תוספת של שוהם." }).waitFor({ timeout: 5000 });
     await sheet(noa).locator(".ed-conflict .k-mine", { hasText: "תוספת של נועה." }).waitFor({ timeout: 5000 });
     ok.push("both texts are shown");
+    await noa.locator(".a-toast").waitFor({ state: "detached", timeout: 15000 }).catch(() => {}); // the first save's toast
     await shot(noa, "ed-5-conflict");
     const before4 = db.revisions.length;
     await sheet(noa).getByRole("button", { name: "להחיל את שלי מעליו" }).click();
+    await until("״להחיל את שלי מעליו״ saved", async () => db.revisions.length === before4 + 1);
     await toast(noa, "נשמר לכל הקבוצה.");
     const r4 = db.revisions.at(-1);
     expect(db.revisions.length === before4 + 1 && r4.author_id === NOA && r4.before_text.endsWith("תוספת של שוהם.") && r4.after_text.endsWith("תוספת של נועה."), "״להחיל את שלי מעליו״ saves over it, and שוהם's text stays in the history");
