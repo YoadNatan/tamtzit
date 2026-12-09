@@ -11,7 +11,7 @@ import { Sheet } from "./Shell";
 
 /* ── "שיתוף": the link, the PDF, or the device's printing (design-platform §1.B) ──
  * "קישור לסיכום" shares the lecture's link (it opens only for the group's
- * members). "קובץ PDF" (with VITE_STUDY_PDF, once the server PDF ships)
+ * members). "קובץ PDF" (on unless VITE_STUDY_PDF is "0"; docs/study/pdf.md)
  * sends the print layout to /api/study/pdf and offers the file to the share
  * sheet on a fresh tap ("שליחה") or saves it ("שמירה"). "הדפסה מהמכשיר"
  * prints the same layout here, without the server; an iPhone prints it

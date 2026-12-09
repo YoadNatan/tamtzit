@@ -67,8 +67,9 @@ Vercel → הפרויקט הישן → Settings → Environment Variables. לה�
 `VITE_STUDY_MARATHONS` `VITE_STUDY_GROUP_PLAN` `VITE_STUDY_NEEDS_ME`
 `VITE_STUDY_EVE` `VITE_STUDY_MUSEUM` `VITE_STUDY_BOSS` `VITE_STUDY_TRAPS`
 `VITE_STUDY_BLANK_TABLE` `VITE_STUDY_GUIDE` `VITE_STUDY_INSTALL` `VITE_STUDY_ACCOUNT`
-`VITE_STUDY_PDF` `VITE_STUDY_RECORDINGS` `VITE_STUDY_EXAMS`
-(ו-`VITE_STUDY_FAKE_ASR` לעולם לא ב-Production).
+`VITE_STUDY_RECORDINGS` `VITE_STUDY_EXAMS`
+(ו-`VITE_STUDY_FAKE_ASR` לעולם לא ב-Production). `VITE_STUDY_PDF` דולק בלי
+משתנה, ו-`0` מכבה אותו (`docs/study/pdf.md`).
 
 אחרי שינוי משתנים: Redeploy.
 

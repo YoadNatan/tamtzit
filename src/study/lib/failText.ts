@@ -445,6 +445,8 @@ const FALLBACK: Partial<Record<Area, string>> = {
   corrections: "לא נשמר. כדאי לבדוק את החיבור ולנסות שוב.",
   plan: "התוכנית לא נשמרה. אפשר לנסות שוב.",
   practice: "משהו השתבש בתרגול. אפשר לנסות שוב.",
+  // the server PDF: a timeout or an answer that is not the function's own still offers device printing
+  pdf: "לא הצלחנו להכין PDF. אפשר לנסות שוב, או להשתמש בהדפסה מהמכשיר.",
 };
 const OTHER_FALLBACK = "משהו השתבש. אפשר לנסות שוב.";
 

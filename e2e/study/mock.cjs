@@ -101,8 +101,9 @@ const schemaFor = (set) => ({ ...(SQL_SETS.includes(set) ? SCHEMA_SQL : SCHEMA_A
  *  VITE_STUDY_GUIDE, so guide.cjs sees that nothing shows for a flag that is
  *  off), against this branch's SQL (the guide needs no section); "prod"
  *  (production's set: every VITE_STUDY_* flag but ACCOUNT, QUIZ_ROUNDS,
- *  EXAMS, PDF, RECORDINGS and FAKE_ASR, i.e. "guide" without QUIZ_ROUNDS,
- *  which no script tells apart), against this branch's SQL;
+ *  EXAMS, RECORDINGS and FAKE_ASR, i.e. "guide" without QUIZ_ROUNDS,
+ *  which no script tells apart), against this branch's SQL. The server PDF
+ *  is on in every set unless a build sets VITE_STUDY_PDF=0 (docs/study/pdf.md);
  *  "s1" (courses, docs/study/sources.md phase 1: "prod" with
  *  VITE_STUDY_COURSES, against this branch's SQL, which has section S at 1);
  *  "s2" (past exams, sources.md phase 2: "s1" with VITE_STUDY_EXAMS, which

@@ -13,6 +13,9 @@
 //     into every page load);
 //   - no chunk of the study app may say "מבחן חי", "תחרותי" or "נקודות על
 //     תשובה נכונה ומהירה" (decision 2's names: F-15);
+//   - no chunk of the build may hold the server PDF's renderer: Chromium
+//     (@sparticuz/chromium), Playwright (playwright-core) or server/ code
+//     (only api/study/pdf.ts loads them, docs/study/pdf.md);
 //
 // and lists each package's static share of the entry chunk (budget: 8 kB a
 // package; F's shell and the libraries have none). A package of the wave has
@@ -41,6 +44,7 @@
 //
 //   npm run test:bundle
 //   node tools/study-bundle.mjs --flags off      the same with every flag off
+//                                                (each VITE_STUDY_* "0": the PDF is on unless "0")
 //
 // It writes nothing: no dist/, no cache outside node_modules/.cache.
 import { build } from "vite";
@@ -57,10 +61,7 @@ const FLAGS = [
   "NOTIFY", "MAKE", "SETS", "SHEETS", "SHEETS_FORMS", "SIMILAR", "MODELS", "PRACTICE_FIRST", "REVIEW", "TITLES", "NAMES", "SMART",
   "DOCTOR", "WEIGHTS",
 ];
-for (const f of FLAGS) {
-  if (flagsOff) delete process.env[`VITE_STUDY_${f}`];
-  else process.env[`VITE_STUDY_${f}`] = "1";
-}
+for (const f of FLAGS) process.env[`VITE_STUDY_${f}`] = flagsOff ? "0" : "1";
 
 const LIMIT = 410_000;
 const PACKAGE_BUDGET = 8_000;
@@ -216,6 +217,15 @@ for (const f of reach) {
   for (const bad of FORBIDDEN) if (code.includes(bad)) problems.push(`${f} says "${bad}" (the approved names: "מבחן קבוצתי", "כולנו נגד המבחן", "מירוץ")`);
 }
 
+// The server PDF's renderer stays on the server: no chunk of the build may hold it.
+const SERVER_ONLY = /[\\/]node_modules[\\/](?:@sparticuz[\\/]chromium|playwright-core)[\\/]|^server[\\/]/;
+for (const c of chunks) {
+  for (const id of Object.keys(c.modules)) {
+    const rel = relative(root, id.split("?")[0]).split(sep).join("/");
+    if (SERVER_ONLY.test(id) || SERVER_ONLY.test(rel)) problems.push(`${c.fileName} holds ${rel}: the server PDF's renderer (Chromium, Playwright, server/) never goes into the app`);
+  }
+}
+
 // Each package's static share of the entry chunk.
 const share = {};
 for (const [id, m] of Object.entries(entry.modules)) {
@@ -248,4 +258,4 @@ if (problems.length) {
   console.error(`\nThe bundle check failed:\n${problems.map((p) => `  ${p}`).join("\n")}`);
   process.exit(1);
 }
-console.log("ok: under the limit, each capped package within its cap, no package screen in the entry chunk, none of the replaced quiz names");
+console.log("ok: under the limit, each capped package within its cap, no package screen in the entry chunk, none of the replaced quiz names, no Chromium or Playwright in any chunk");
