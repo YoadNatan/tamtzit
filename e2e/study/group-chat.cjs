@@ -128,9 +128,11 @@ const MECH = `[data-part="2"] [data-blk="2"]`;
       await p.locator(".k-sheet").waitFor({ timeout: 10000 });
       await p.waitForTimeout(400);
       expect((await p.getByText("לצטט בצ׳אט").count()) === 0, "off: no ״לצטט בצ׳אט״ in a paragraph's sheet");
+      // allowed() shows the nearest route that is on while rendering (the link may keep its words).
       await p.goto(`${mock.base}/?v=group&c=g`);
-      await p.waitForURL((u) => !u.search.includes("c="), { timeout: 15000 });
-      expect((await p.locator(".gc-screen").count()) === 0, "off: a channel's link goes to ״יחד״");
+      await p.locator(".ph-head h1.t").first().waitFor({ timeout: 15000 });
+      await p.waitForTimeout(600);
+      expect((await p.locator(".gc-screen").count()) === 0 && norm(await p.locator(".ph-head h1.t").first().innerText()) === "יחד", "off: a channel's link shows ״יחד״");
       expect(chatCalls().length === 0 && G.calls.length === 0 && G.rpcs.length === 0, "off: nothing calls the chat", chatCalls());
     } else {
       /* ── 1. ״יחד״: the card ── */
