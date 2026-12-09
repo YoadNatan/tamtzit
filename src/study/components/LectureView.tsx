@@ -45,6 +45,8 @@ import { useLectureV } from "../features/var";
 import { useLectureJ } from "../features/wall";
 import { useLectureRV } from "../features/review";
 import { useLectureW, useWriting } from "../features/writing";
+import { stylesOn } from "../lib/stylesOn";
+import "../styles/summaries.css";
 import type { LectureCtx, LectureExt, ParagraphAction, PartExtras, ScreenProps, SheetTab, Spot } from "../features/types";
 import { BackLink, Head, openSheets, pushSheet, readSize, RouteLink, saveSize, SIZES } from "./Shell";
 import { Icon } from "./Icon";
@@ -56,6 +58,11 @@ import { QuestionsSheet, RoomBar, type FollowState } from "./Together";
 const GeoBackfill = lazy(() => import("./GeoBackfill"));
 /** A lecture's names (VITE_STUDY_TITLES, section TL): its file and "לשנות שם", under the reader. */
 const LectureNames = lazy(() => import("./LectureNames"));
+/** Versions in another length (section SM): "באורך אחר" under the title, and ?ver=<key> read as it is. */
+const VersionReader = lazy(() => import("./VersionView"));
+const VersionChip = lazy(() => import("./VersionView").then((m) => ({ default: m.VersionChip })));
+// The line under the title (pages, reading time, the style): with the versions, outside the entry chunk.
+const LectureSize = lazy(() => import("./VersionView").then((m) => ({ default: m.LectureSize })));
 /** Its pictures have no label geometry yet (GeoBackfill's needsGeo, without loading it). */
 const needsGeo = (l: Pick<Lecture, "slides">) => {
   const figures = l.slides.flatMap((s) => s.figures ?? []);
@@ -244,6 +251,20 @@ export default function LectureView({ route, ctx }: ScreenProps<"lecture">) {
       </main>
     );
   }
+  // A version in another length (docs/study/summaries.md): read as it is, beside the group's text.
+  if (route.ver)
+    return (
+      <Suspense
+        fallback={
+          <main className="lecture">
+            <Head back={back} />
+            <p className="a-muted loading">טוען…</p>
+          </main>
+        }
+      >
+        <VersionReader ctx={ctx} lecture={lecture} sections={sections} versionKey={route.ver} back={back} />
+      </Suspense>
+    );
   return (
     <Reader
       key={lecture.id}
@@ -773,6 +794,18 @@ function Reader({ route, ctx, lecture, sections, refresh, patchSection, together
 
   const readyCount = sections.filter((s) => s.status === "ready").length;
   const stoppedParts = sections.filter((s) => s.status === "failed" && !startedOver(s)).length;
+  // How long the summary is (pages as the PDF lays them out, a study pace) and, with section SM,
+  // how it was written and its versions in another length (docs/study/summaries.md).
+  const allReady = sections.length > 0 && readyCount === sections.length;
+  const [smOn, setSmOn] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void stylesOn().then((on) => live && setSmOn(on));
+    return () => {
+      live = false;
+    };
+  }, []);
+  const versionsHere = smOn && allReady && !lecture.deleted_at;
   const meta = [lecture.lecturer, formatDate(lecture.lecture_date), lecture.course].filter(Boolean).join(" · ");
 
   /* ── deep links: at, slide (marked 2 s), read=1, follow=1 ──
@@ -936,6 +969,12 @@ function Reader({ route, ctx, lecture, sections, refresh, patchSection, together
                 : `נכתבו ${readyCount} מתוך ${sections.length} חלקים`}
             </p>
           ) : null}
+          {/* About how long it is once written, and how it was asked to be written (from the start). */}
+          {allReady || smOn ? (
+            <Suspense fallback={null}>
+              <LectureSize lectureId={lecture.id} sections={sections} allReady={allReady} />
+            </Suspense>
+          ) : null}
           {sections.length && readyCount < sections.length && !ext.top ? (
             <div className="a-bar writing-bar" aria-hidden="true">
               <i style={{ width: `${Math.round((100 * readyCount) / sections.length)}%` }} />
@@ -952,7 +991,7 @@ function Reader({ route, ctx, lecture, sections, refresh, patchSection, together
               </button>
             </div>
           ) : null}
-          {chips.length || ext.chips || flags.guide ? (
+          {chips.length || ext.chips || flags.guide || versionsHere ? (
             <nav className="lecture-actions" aria-label="פעולות על ההרצאה">
               {flags.guide ? <ReaderGuideChip /> : null}
               {chips.map((c) => (
@@ -961,6 +1000,11 @@ function Reader({ route, ctx, lecture, sections, refresh, patchSection, together
                 </RouteLink>
               ))}
               {ext.chips}
+              {versionsHere ? (
+                <Suspense fallback={null}>
+                  <VersionChip ctx={ctx} lecture={lecture} sections={sections} />
+                </Suspense>
+              ) : null}
             </nav>
           ) : null}
         </header>

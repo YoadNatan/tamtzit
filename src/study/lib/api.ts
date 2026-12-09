@@ -1,4 +1,5 @@
 import type { Box, FigureGeo } from "../../../shared/study/figureGeo";
+import type { SummaryStyle } from "../../../shared/study/summaryStyle";
 import {
   createClient,
   isAuthApiError,
@@ -81,6 +82,11 @@ export type LectureRow = {
    *  "member": typed, or saved with "לשנות שם") and the Hebrew line under it. */
   title_source?: "file" | "content" | "member";
   subtitle?: string | null;
+  /** How the summary is written (section SM): only what differs from the
+   *  default; null or missing is the default. Read with lib/versions.ts's
+   *  lectureStyle (the lecture's columns leave it out, so a database without
+   *  SM still answers). */
+  style?: Partial<SummaryStyle> | null;
 };
 export type Lecture = LectureRow & { slides: StoredSlide[] };
 export type SectionStatus = "pending" | "writing" | "ready" | "failed";
@@ -918,6 +924,10 @@ export type NewLecture = {
    *  filled in (the server may then name the lecture from its content),
    *  "member" when it was typed. */
   titleSource?: "file" | "member";
+  /** How the summary is written (section SM, only with it): what differs
+   *  from the default (summaryStyle.ts's storedStyle); left out for the
+   *  default, so a database without the column takes the insert as before. */
+  style?: Partial<SummaryStyle> | null;
 };
 
 /** Saves a new lecture's pictures and slides. Returns the lecture as saved and
@@ -962,6 +972,7 @@ export async function createLecture(
     source_kind: input.kind,
     slides: stored,
     title_source: flags.titles ? input.titleSource : undefined, // left out of the JSON when undefined
+    style: input.style || undefined, // the same: only a style other than the default
   };
   const { error } = await c.from("study_lectures").insert(row);
   if (error) fail(error);

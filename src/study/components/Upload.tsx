@@ -1,4 +1,4 @@
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { createLecture, type Group, type Lecture } from "../lib/api";
 import { BankAfterUpload } from "../features/bank";
 import { UploadManyScreen } from "../features/courses";
@@ -12,6 +12,10 @@ import { baseName, figuresOf, fileProblem, readDeck, type Parsed } from "../lib/
 import type { Route } from "../lib/route";
 import { pickerDir } from "../lib/bidi";
 import { cleanTitle } from "../../../shared/study/titles";
+import { expectedSize, sizeLine } from "../../../shared/study/summarySize";
+import { storedStyle, type SummaryLength } from "../../../shared/study/summaryStyle";
+import { lastStyle, rememberStyle, slideCounts, stylesOn } from "../lib/versions";
+import StylePicker from "./StylePicker";
 
 /* ── Adding a lecture ──
  * The deck is read right here in the browser (nothing big leaves the phone
@@ -24,7 +28,11 @@ import { cleanTitle } from "../../../shared/study/titles";
  * With VITE_STUDY_TITLES the name it fills in is cleaned of the file's
  * leftovers (docs/study/titles.md), and the lecture says whether it was
  * typed: a name left as filled in is the server's to replace with the
- * topic's name once the outline is planned; a typed one stays. */
+ * topic's name once the outline is planned; a typed one stays.
+ * With section SM in the database, "איך לכתוב את הסיכום" chooses the
+ * summary's length and options (docs/study/summaries.md), with about how
+ * long each length comes out for these slides; the choice is kept on the
+ * lecture and remembered on this device for the next upload. */
 
 type Props = {
   group: Group;
@@ -68,6 +76,18 @@ function UploadOne({ group, courses, ctx }: Props) {
   /** Small print under a reading error: the build and where it failed, for a screenshot. */
   const [detail, setDetail] = useState("");
   const [saved, setSaved] = useState<Lecture | null>(null);
+  /** Section SM is there: the summary's length and options can be chosen. */
+  const [styles, setStyles] = useState(false);
+  const [style, setStyle] = useState(lastStyle);
+  useEffect(() => {
+    let live = true;
+    void stylesOn().then((on) => live && setStyles(on));
+    return () => {
+      live = false;
+    };
+  }, []);
+  const counts = useMemo(() => (parsed ? slideCounts(parsed.slides, parsed.kind) : []), [parsed]);
+  const sizeOf = (length: SummaryLength) => (counts.length ? sizeLine(expectedSize(counts, { ...style, length })) : null);
 
   const pick = async (file: File | undefined) => {
     if (!file) return;
@@ -111,9 +131,11 @@ function UploadOne({ group, courses, ctx }: Props) {
           slides: parsed.slides,
           figures,
           titleSource: title.trim() === filled.trim() ? "file" : "member",
+          style: styles ? storedStyle(style) : undefined,
         },
         (done, total) => setProgress({ done, total }),
       );
+      if (styles) rememberStyle(style);
       guideMark("upload"); // the guide's first step "להעלות הרצאה ראשונה" (nothing without VITE_STUDY_GUIDE)
       await afterUpload(lecture, figurePaths).catch(() => undefined);
       setSaved({ ...lecture, id });
@@ -212,6 +234,7 @@ function UploadOne({ group, courses, ctx }: Props) {
             <span>תאריך ההרצאה</span>
             <input className="a-input" type="date" dir={pickerDir()} value={date} onChange={(e) => setDate(e.target.value)} />
           </label>
+          {styles ? <StylePicker value={style} onChange={setStyle} sizeOf={sizeOf} disabled={!!progress} /> : null}
         </div>
       ) : null}
 

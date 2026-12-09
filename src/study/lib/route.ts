@@ -1,4 +1,5 @@
 import type { Flags } from "./flags";
+import { STYLE_KEY } from "../../../shared/study/styleKey";
 
 /* ── Routes: query strings on the app's one page (spec §5.2; §12.2.1) ──
  * As ?l= and ?join= were before, so vercel.json needs no rewrite. The type is
@@ -28,7 +29,7 @@ export type Route =
   | { v: "library" } // explicit from F1Δ on (?v=library)
   | { v: "upload"; c?: string; many?: true } // c: the course's id (sources.md, phase 1); many: "העלאה של כמה קבצים"
   | { v: "help" } // #howto scrolls to the guide's "איך עושים…?"
-  | { v: "lecture"; l: string; at?: At; slide?: number; mk?: string; read?: true; follow?: true }
+  | { v: "lecture"; l: string; at?: At; slide?: number; mk?: string; read?: true; follow?: true; ver?: string } // ver: a version in another length (section SM: "long", "short-exam"…)
   | { v: "practice"; l?: string; s?: string; n?: "5" | "10" | "20" | "all"; x?: PracticeStep; r?: string; from?: "m" }
   //   s: l.<lecture> · c.<course> · m (my mistakes) · m.<lecture> · t.<topic key> · e.<exam> · q.<quiz> (a live quiz's questions)
   //      · p.<lecture>.<part>.<anchor> (N: a paragraph's questions) · b.<lecture>.<slide> (E: a blank table) · r.<group> (Q-2: another wording)
@@ -293,7 +294,17 @@ export function parseRoute(search: string, _hash?: string): Route {
 }
 
 function lecture(l: string, q: URLSearchParams): Route {
-  return clean({ v: "lecture" as const, l, at: at(q.get("at")), slide: slide(q.get("slide")), mk: id(q.get("mk")), read: one(q.get("read")), follow: one(q.get("follow")) });
+  const ver = q.get("ver");
+  return clean({
+    v: "lecture" as const,
+    l,
+    at: at(q.get("at")),
+    slide: slide(q.get("slide")),
+    mk: id(q.get("mk")),
+    read: one(q.get("read")),
+    follow: one(q.get("follow")),
+    ver: ver && STYLE_KEY.test(ver) ? ver : undefined,
+  });
 }
 
 /** "/?v=…" for a route; the home (Today) is APP_PATH, "/". */
@@ -318,6 +329,7 @@ export function routeUrl(r: Route): string {
       put("mk", r.mk);
       put("read", r.read);
       put("follow", r.follow);
+      put("ver", r.ver);
       break;
     case "practice":
       put("v", r.v);

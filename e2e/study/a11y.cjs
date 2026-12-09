@@ -63,6 +63,9 @@ module.exports = async function a11y(page, o = {}) {
       const s = getComputedStyle(el);
       if (s.visibility === "hidden" || Number(s.opacity) === 0) return false;
       for (let n = el; n; n = n.parentElement) if (getComputedStyle(n).display === "none") return false;
+      // What a closed <details> folds is not shown (only its summary is), though it has a box.
+      const folded = el.closest("details:not([open])");
+      if (folded && !folded.querySelector(":scope > summary")?.contains(el)) return false;
       return r.bottom > 0 && r.top < innerHeight;
     };
     const name = (el) => `${el.tagName.toLowerCase()}${el.className && typeof el.className === "string" ? "." + el.className.trim().split(/\s+/).join(".") : ""} "${(el.innerText || el.getAttribute("aria-label") || "").trim().slice(0, 30)}"`;

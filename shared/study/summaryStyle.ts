@@ -24,6 +24,8 @@
  * lecture keeps in study_lectures.style and a version's key in
  * study_versions.style. */
 
+import { STYLE_KEY } from "./styleKey.js";
+
 export type SummaryLength = "short" | "normal" | "long";
 export type SummaryStyle = { length: SummaryLength; boxes: boolean; hebrew: boolean; exam: boolean };
 
@@ -68,9 +70,7 @@ export function storedStyle(s: SummaryStyle): Partial<SummaryStyle> | null {
   return Object.keys(out).length ? out : null;
 }
 
-/** A version's key, one per style, in a fixed order: "short", "long-exam",
- *  "normal-nobox-he". The SQL check is the same pattern. */
-export const STYLE_KEY = /^(short|normal|long)(-nobox)?(-he)?(-exam)?$/;
+export { STYLE_KEY };
 
 export function styleKey(s: SummaryStyle): string {
   return [s.length, s.boxes ? "" : "nobox", s.hebrew ? "he" : "", s.exam ? "exam" : ""].filter(Boolean).join("-");
@@ -80,6 +80,13 @@ export function styleFromKey(key: string): SummaryStyle | null {
   const m = STYLE_KEY.exec(key);
   if (!m) return null;
   return { length: m[1] as SummaryLength, boxes: !m[2], hebrew: !!m[3], exam: !!m[4] };
+}
+
+/** How much text a part writes in this style, against the default's: its
+ *  length's factor, and a little more for the "למבחן" box (shared/study/
+ *  batch.ts prices a batch with it). */
+export function outputFactor(s: SummaryStyle): number {
+  return LENGTH_FACTOR[s.length] + (s.exam ? 0.1 : 0);
 }
 
 /** The part's word target in this length: the default's own number for

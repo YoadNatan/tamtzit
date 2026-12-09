@@ -1,6 +1,9 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { batchCost, type DeckSize } from "../../../shared/study/batch";
 import { batchTitles } from "../../../shared/study/titles";
+import { outputFactor, storedStyle } from "../../../shared/study/summaryStyle";
+import { lastStyle, rememberStyle, stylesOn } from "../lib/versions";
+import StylePicker from "./StylePicker";
 import { createLecture, getLecture, groupSpent, health, listLectures } from "../lib/api";
 import {
   BATCH_MAX,
@@ -51,7 +54,10 @@ const NotifyOffer = lazy(() => import("./NotifyParts").then((m) => ({ default: m
  * Before the first file the list is written on the phone (lib/batch.ts); a
  * tab closed half way comes back to "הועלו 3. נשארו 11 קבצים", and the files
  * picked again skip the ones already up. While it uploads, closing or
- * reloading the tab asks first. */
+ * reloading the tab asks first.
+ * With section SM in the database, the card before the upload also chooses
+ * how the summaries are written (one choice for the whole batch, as the
+ * single upload's StylePicker), and what fits this month counts with it. */
 
 type RowState = "reading" | "ready" | "bad" | "already" | "waiting" | "uploading" | "done" | "failed";
 type Row = {
@@ -100,6 +106,16 @@ export default function UploadMany({ ctx, courses, courseId }: { ctx: Ctx; cours
   const [note, setNote] = useState("");
   const [all, setAll] = useState(false);
   const [noCourse, setNoCourse] = useState(false);
+  /** Section SM is there: the summaries' length and options can be chosen. */
+  const [styles, setStyles] = useState(false);
+  const [style, setStyle] = useState(lastStyle);
+  useEffect(() => {
+    let live = true;
+    void stylesOn().then((on) => live && setStyles(on));
+    return () => {
+      live = false;
+    };
+  }, []);
   const courseInput = useRef<HTMLInputElement>(null);
   const reading = useRef<Promise<void>>(Promise.resolve());
   const serverWrites = writingHelp().serverWrites;
@@ -226,9 +242,10 @@ export default function UploadMany({ ctx, courses, courseId }: { ctx: Ctx; cours
         ? batchCost(
             toUpload.map((r) => r.size!),
             { spentUsd: money?.spent ?? 0, capUsd: money?.cap ?? Number.POSITIVE_INFINITY, ahead: money?.ahead },
+            styles ? outputFactor(style) : 1,
           )
         : null,
-    [toUpload, money],
+    [toUpload, money, styles, style],
   );
   // The summaries past this month's budget, in upload order (the last ones).
   const fits = cost && money ? toUpload.length - cost.waiting : toUpload.length;
@@ -247,6 +264,7 @@ export default function UploadMany({ ctx, courses, courseId }: { ctx: Ctx; cours
     if (phase === "pick") for (const r of list) r.later = waitsNextMonth(r.key);
     setPhase("running");
     setBatchRunning(true);
+    if (styles) rememberStyle(style);
     setNote("");
     window.scrollTo({ top: 0 }); // the progress card, at the top
     void holdScreen(true);
@@ -275,7 +293,20 @@ export default function UploadMany({ ctx, courses, courseId }: { ctx: Ctx; cours
         const named = nameOf(r.file);
         const title = titles?.get(named) ?? named;
         const { lecture, figurePaths } = await createLecture(
-          { groupId, title, titleSource: "file", lecturer: "", course: name, date: "", sourceName: r.file.name, kind: parsed.kind, slides: parsed.slides, figures: figuresOf(parsed), id },
+          {
+            groupId,
+            title,
+            titleSource: "file",
+            lecturer: "",
+            course: name,
+            date: "",
+            sourceName: r.file.name,
+            kind: parsed.kind,
+            slides: parsed.slides,
+            figures: figuresOf(parsed),
+            id,
+            style: styles ? storedStyle(style) : undefined,
+          },
           (done, total) => patch(r.key, { saved: { done, total } }),
         );
         // A summary past this month's money waits: the lecture is up, its writing starts from the 1st.
@@ -487,6 +518,7 @@ export default function UploadMany({ ctx, courses, courseId }: { ctx: Ctx; cours
             <h2>לפני ההעלאה</h2>
           </div>
           <p className="line">{toUpload.length === 1 ? "סיכום להרצאה אחת, לכל הקבוצה" : `סיכומים ל-${toUpload.length} הרצאות, לכל הקבוצה`}</p>
+          {styles ? <StylePicker value={style} onChange={setStyle} title={toUpload.length === 1 ? "איך לכתוב את הסיכום" : "איך לכתוב את הסיכומים"} /> : null}
           {cost && money && cost.waiting ? (
             <p className="a-callout warn">
               {cost.waiting === 1
