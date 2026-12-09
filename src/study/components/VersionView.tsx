@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { scaledSize, sizeLine, summarySize } from "../../../shared/study/summarySize";
 import { isDefault, styleKey, type SummaryLength, type SummaryStyle } from "../../../shared/study/summaryStyle";
@@ -23,6 +23,9 @@ import StylePicker from "./StylePicker";
 import SummaryView from "./SummaryView";
 import "../styles/summaries.css";
 
+const ShareSheet = lazy(() => import("./ShareSheet"));
+const noExtras = () => undefined;
+
 /* ── "לכתוב באורך אחר": versions of a summary in another length ──
  *
  * docs/study/summaries.md, section SM. A ready summary can be written again
@@ -37,7 +40,8 @@ import "../styles/summaries.css";
  *
  *   LectureSize    the line under the title: pages, reading time, the style
  *   VersionChip    the action under the title, with the sheet behind it
- *   VersionReader  ?l=<lecture>&ver=<key>: one version, read only
+ *   VersionReader  ?l=<lecture>&ver=<key>: one version, read only, with
+ *                  "שיתוף" (its link, its PDF, printing: ShareSheet)
  *
  * Nothing here shows on a database without section SM (lib/versions.ts). */
 
@@ -267,23 +271,9 @@ function VersionSheet({
 
 /* ─────────────── one version, read only ─────────────── */
 
-export default function VersionReader({
-  ctx,
-  lecture,
-  sections,
-  versionKey,
-  back,
-  extra,
-}: {
-  ctx: Ctx;
-  lecture: Lecture;
-  sections: Section[];
-  versionKey: string;
-  back: ReactNode;
-  /** More actions on the version (the PDF, when the share sheet offers it). */
-  extra?: (version: Version) => ReactNode;
-}) {
+export default function VersionReader({ ctx, lecture, sections, versionKey, back }: { ctx: Ctx; lecture: Lecture; sections: Section[]; versionKey: string; back: ReactNode }) {
   const [version, setVersion] = useState<Version | null | undefined>(undefined);
+  const [sharing, setSharing] = useState(false);
   const [others, setOthers] = useState<Version[]>([]);
   const [error, setError] = useState("");
   const figureUrl = useFigures(lecture);
@@ -306,6 +296,18 @@ export default function VersionReader({
     [version, state?.done],
   );
   const toGroup = () => ctx.go({ v: "lecture", l: lecture.id });
+  /** "שיתוף": the version's parts as the share sheet lays them out, each the
+   *  group's part (its title and slides) with the version's text. */
+  const shared = useMemo<Section[]>(
+    () =>
+      (version?.parts ?? []).map((p) => {
+        const own = sections.find((s) => s.idx === p.idx);
+        const ready = p.status === "ready" && Boolean(p.markdown);
+        const base = own ?? { lecture_id: lecture.id, idx: p.idx, title: "", slide_from: 0, slide_to: 0, markdown: "", status: "pending" as const, error: null, updated_at: "" };
+        return { ...base, markdown: ready ? (p.markdown ?? "") : "", status: ready ? ("ready" as const) : ("pending" as const) };
+      }),
+    [version, sections, lecture.id],
+  );
 
   return (
     <main className="lecture version">
@@ -343,7 +345,11 @@ export default function VersionReader({
               <button type="button" className="a-btn small primary" onClick={toGroup}>
                 לסיכום של הקבוצה
               </button>
-              {version && extra ? extra(version) : null}
+              {version ? (
+                <button type="button" className="a-btn small" onClick={() => setSharing(true)}>
+                  שיתוף
+                </button>
+              ) : null}
             </div>
           </div>
         </header>
@@ -392,6 +398,20 @@ export default function VersionReader({
           </div>
         ) : null}
       </article>
+      {sharing && version ? (
+        <Suspense fallback={null}>
+          <ShareSheet
+            lecture={lecture}
+            sections={shared}
+            groupName={ctx.group.name}
+            say={ctx.say}
+            hasNotes={false}
+            extrasFor={noExtras}
+            onClose={() => setSharing(false)}
+            version={{ key: version.key, name: keyName(version.key) }}
+          />
+        </Suspense>
+      ) : null}
     </main>
   );
 }

@@ -8,8 +8,9 @@ import { postStudy } from "./api";
  * share files (it must follow a fresh tap), else saves it. printHere prints
  * the layout on this device with the same stylesheet. */
 
-/** The server's PDF of a print layout: the file, named after the lecture, and its page count. */
-export async function requestPdf(lectureId: string, doc: HTMLElement): Promise<{ file: File; pages: number }> {
+/** The server's PDF of a print layout: the file, named after the lecture (and
+ *  the version, "<title> - נוסח מפורט"), and its page count. */
+export async function requestPdf(lectureId: string, doc: HTMLElement, suffix?: string): Promise<{ file: File; pages: number }> {
   const res = await postStudy("/api/study/pdf", { lectureId, html: doc.outerHTML });
   if (!res.ok) {
     let code = `http_${res.status}`;
@@ -27,6 +28,7 @@ export async function requestPdf(lectureId: string, doc: HTMLElement): Promise<{
   } catch {
     /* a name that is not URI-encoded: the default */
   }
+  if (suffix) name = `${name.replace(/\.pdf$/i, "").trim() || "סיכום"} - ${suffix}`;
   return { file: new File([blob], fileName(name), { type: "application/pdf" }), pages: Number(res.headers.get("x-pages") ?? 0) || 0 };
 }
 

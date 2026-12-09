@@ -18,8 +18,9 @@
 //      then a version: a row per part, written part by part (the script plays
 //      the server), "לקריאה" once a part is ready;
 //   5. the version, read only: the banner, the parts written so far and the
-//      ones still waiting, then all of them with their size, and back to the
-//      group's summary;
+//      ones still waiting, then all of them with their size; "שיתוף": its PDF
+//      (its own text, "נוסח מפורט" under the title and in the file's name)
+//      and its link; back to the group's summary;
 //   6. another member's version: "לבקשת נועה", no "למחוק" for it, and the
 //      switch between versions in the reader;
 //   7. three versions: no fourth is offered; deleting one being written is
@@ -273,6 +274,40 @@ const sizes = (...ts) => ts.map((t) => `${pagesIn(t)} pages ${minutesIn(t)} min`
     await page.evaluate(() => window.scrollTo(0, 0));
     await shot("summaries-version");
     await noSideScroll("the version");
+    // "שיתוף" on the version: its PDF (its own text, its name under the title
+    // and in the file's name) and its link.
+    await page.evaluate(() => {
+      window.__shared = [];
+      navigator.canShare = (d) => Boolean(d && d.files && d.files.length);
+      navigator.share = async (d) => {
+        window.__shared.push(d.files ? { files: d.files.map((f) => f.name) } : { text: d.text });
+      };
+    });
+    await page.locator(".ver-banner-acts").getByRole("button", { name: "שיתוף", exact: true }).click();
+    const vsheet = page.locator('[role="dialog"][aria-label="שיתוף הנוסח"]');
+    await vsheet.waitFor({ timeout: 10000 });
+    const vnames = await vsheet.locator(".share-option .share-title").allInnerTexts();
+    expect(same(vnames, ["קישור לנוסח", "קובץ PDF", "הדפסה מהמכשיר"]), `the version's share sheet: ${vnames.join(", ")}`);
+    await shot("summaries-version-share");
+    const asked = db.pdfBodies.length;
+    await vsheet.locator(".share-option", { hasText: "קובץ PDF" }).click();
+    await vsheet.getByText("ה-PDF מוכן: 9 עמודים").waitFor({ timeout: 20000 });
+    const vbody = db.pdfBodies.at(-1);
+    expect(db.pdfBodies.length === asked + 1 && vbody.lectureId === L, "one PDF, asked for the lecture");
+    expect(
+      vbody.html.includes('<p class="pd-meta pd-variant">נוסח מפורט</p>') && vbody.html.includes("בהרחבה: המנגנון צעד אחר צעד") && (vbody.html.match(/class="part"/g) || []).length === 8,
+      "the PDF is the version: its name under the title, its own text, all 8 parts",
+    );
+    await vsheet.getByRole("button", { name: "שליחה" }).click();
+    await until("the file shared", async () => (await page.evaluate(() => window.__shared.length)) === 1);
+    const lectureTitle = db.lectures.find((l) => l.id === L).title;
+    const sentFile = await page.evaluate(() => window.__shared[0]);
+    expect(same(sentFile, { files: [`${lectureTitle} - נוסח מפורט.pdf`] }), `the file named for the version: ${JSON.stringify(sentFile)}`);
+    await vsheet.locator(".share-option", { hasText: "קישור לנוסח" }).click();
+    await until("the link shared", async () => (await page.evaluate(() => window.__shared.length)) === 2);
+    const sentLink = await page.evaluate(() => window.__shared[1].text);
+    expect(sentLink.startsWith(`${lectureTitle} (נוסח מפורט): `) && sentLink.includes(`?l=${L}&ver=long`), `the link opens the version: ${sentLink}`);
+    await vsheet.waitFor({ state: "detached", timeout: 10000 });
     await page.getByRole("button", { name: "לסיכום של הקבוצה" }).first().click();
     await page.waitForURL((u) => !/ver=/.test(u.search), { timeout: 10000 });
     await page.locator(".lecture-size").waitFor({ timeout: 10000 });
