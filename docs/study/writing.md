@@ -39,7 +39,7 @@ pg_cron, every minute ─► study_private.dispatch() ─► pg_net POST ──�
 
 ## Sharing and printing
 
-"שיתוף" opens the share sheet (`ShareSheet.tsx`): "קישור לסיכום"; "הדפסה מהמכשיר", which lays the summary out for paper (`PrintDoc.tsx`: a title page, a table of contents, each part on a new page) and prints it with `PRINT_CSS` (`shared/study/print-css.ts`); and, with `VITE_STUDY_PDF` once W3 ships, "קובץ PDF", which sends the same layout to `/api/study/pdf`. Both wait until every part is written. A downloaded PDF whose name is not plain ASCII is saved as `tamtzit-<date>.pdf` (Chromium names a Hebrew download "download").
+"שיתוף" opens the share sheet (`ShareSheet.tsx`): "קישור לסיכום"; "הדפסה מהמכשיר", which lays the summary out for paper (`PrintDoc.tsx`: a title page, a table of contents, each part on a new page) and prints it with `PRINT_CSS` (`shared/study/print-css.ts`); and "קובץ PDF", which sends the same layout to `/api/study/pdf` and gets the PDF back (W3, on unless `VITE_STUDY_PDF` is "0": [`pdf.md`](pdf.md)). Both wait until every part is written. A downloaded PDF whose name is not plain ASCII is saved as `tamtzit-<date>.pdf` (Chromium names a Hebrew download "download").
 
 ## Where things are
 

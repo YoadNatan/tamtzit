@@ -983,6 +983,22 @@ checks that each one is on this page.
 Kept on purpose: ״לשאול״ and everything of it where the flag is off, and
 on its own screen (`?v=ask`), which old links still open.
 
+### The server PDF (docs/study/pdf.md; W3, on unless `VITE_STUDY_PDF=0`)
+
+No new words: the share sheet's PDF rows were written with the design
+(§1.B) and are now seen in every build. The one line added is
+`FALLBACK.pdf`, the same words as ״pdf:pdf״, for an answer that is not the
+function's own (a timeout).
+
+| Where | Words |
+|---|---|
+| The sheet's rows | שיתוף הסיכום · קישור לסיכום · נפתח רק לחברי הקבוצה. · קובץ PDF · עם מספרי עמודים, עמוד שער ותוכן עניינים, לשליחה בוואטסאפ. · הדפסה מהמכשיר · ישר מהדפדפן. באייפון בלי מספרי עמודים. · לכלול את ההערות מההקלטה |
+| Before every part is written | ממתין · ה-PDF יהיה זמין כשכל החלקים ייכתבו. · ההדפסה תהיה זמינה כשכל החלקים ייכתבו. |
+| While it is made, then ready | מכינים PDF… (עד חצי דקה) · מכינים (chip) · ה-PDF מוכן: {n} עמודים · ✓ מוכן · שליחה · שמירה · הקובץ נשמר. |
+| The sheet's foot | קובץ PDF שנשלח יוצא מהאפליקציה, וכל מי שמקבלים אותו יכולים לקרוא אותו. |
+| Refusals (`failText(code, "pdf")`) | אפשר ליצור עד 10 קובצי PDF ביום. אפשר להדפיס מהמכשיר. · הסיכום ארוך מדי לקובץ אחד. אפשר להדפיס מהמכשיר. · לא הצלחנו להכין PDF. אפשר לנסות שוב, או להשתמש בהדפסה מהמכשיר. (the render failed, the renderer was busy, or a timeout) · ההרצאה הזו נמחקה או לא נמצאה. אפשר לבדוק ב״נמחקו לאחרונה״. |
+| In the file | the title page as PrintDoc lays it out; the running header ״{title} · תמצית״ and ״עמוד {i} מתוך {n}״ from page 2; the file's name ״{title}.pdf״ (״סיכום.pdf״ without a title) |
+
 ## Server-made text
 
 The SQL writes some text into rows. New rows use the new words; the file
