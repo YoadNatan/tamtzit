@@ -86,7 +86,7 @@ export function useLectureK(lc: LectureCtx): LectureExt {
   const { mod, data } = useLazyCorrections(flags.corrections ? lc.lecture.id : null);
   const [asking, setAsking] = useState<Spot | null>(null);
   const now = Date.now();
-  const part = mod && data?.loaded ? (s: Section) => ({ blockState: mod.blockStateOf(data, s, now) }) : undefined;
+  const part = mod && data?.loaded ? (s: Section) => ({ blockState: mod.blockStateOf(data, s, now, lc.ctx) }) : undefined;
   const followers = useReaderFollowers();
   const at = lc.reading && followers >= 2 ? lc.place : null;
   const waiting =

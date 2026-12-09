@@ -290,16 +290,17 @@ export default function SummaryView({
         </button>,
       );
     const state = blockState?.(a);
-    if (!quiet && onAction && state?.edited && state.edited > 0)
+    // K's store words both chips ("2 תיקונים", "תיקון ממתין לאישור"; with free editing "שינוי", "בעריכה אצל {שם}").
+    if (!quiet && onAction && state?.label)
       out.push(
-        <button key="edits" type="button" className="a-chip busy edit-dot" onClick={() => onAction("edit", a, quote())} aria-label={`תיקונים בפסקה: ${state.edited}. היסטוריה`}>
-          {state.edited === 1 ? "תיקון" : `${state.edited} תיקונים`}
+        <button key="edits" type="button" className="a-chip busy edit-dot" onClick={() => onAction("edit", a, quote())} aria-label={`${state.label}. היסטוריה`}>
+          {state.label}
         </button>,
       );
     if (!quiet && onAction && state?.pending)
       out.push(
         <button key="pending" type="button" className="a-chip warn edit-dot pending" onClick={() => onAction("edit", a, quote())}>
-          תיקון ממתין לאישור
+          {state.pending}
         </button>,
       );
     if (selected === a && (onAction || onNotes)) {
@@ -317,7 +318,7 @@ export default function SummaryView({
           <span key="actions" className="blk-actions" role="group" aria-label="פעולות על הפסקה">
             {shown.map((x) => (
               <button key={x} type="button" className="a-btn small" onClick={() => run(x)}>
-                {ACTION_LABEL[x]}
+                {(x === "edit" && state?.act) || ACTION_LABEL[x]}
               </button>
             ))}
           </span>,

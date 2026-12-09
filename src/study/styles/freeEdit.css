@@ -1,0 +1,48 @@
+/* ── The "עריכה" tab: free editing with history (section ED; docs/study/free-edit.md) ── */
+.ed-panel {
+  gap: var(--sp-4);
+}
+.ed-actions {
+  flex-wrap: wrap;
+}
+.ed-actions .a-btn.wide {
+  flex: 1 1 0;
+  min-width: 7rem;
+}
+.ed-propose,
+.ed-back {
+  align-self: flex-start;
+}
+.ed-tools {
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.ed-tool {
+  min-height: 2.25rem;
+}
+.ed-text {
+  min-height: 7rem;
+  line-height: 1.6;
+  resize: vertical;
+}
+.ed-why {
+  color: var(--ink);
+}
+.ed-added {
+  border-inline-start: 3px solid var(--ok-pop);
+  padding-inline-start: var(--sp-3);
+}
+.ed-gone {
+  background: var(--paper);
+}
+.ed-confirm {
+  gap: var(--sp-3);
+}
+.ed-history .original {
+  gap: var(--sp-2);
+}
+.ed-change s.ed-gone {
+  display: block;
+  background: none;
+  opacity: 0.75;
+}

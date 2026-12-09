@@ -66,7 +66,7 @@ function failWords(e: unknown): string {
 const WAITING = flags.meeting ? "חסר עוד אישור אחד מהקבוצה, או אישור בקול בפגישה." : "חסר עוד אישור אחד מהקבוצה.";
 
 /** A word diff: what went struck and muted, what came bold in the ok colour (corrections.html). */
-function Diff({ before, after, kind }: { before: string; after: string; kind: string }) {
+export function Diff({ before, after, kind }: { before: string; after: string; kind: string }) {
   if (kind === "table") return <TableDiff before={before} after={after} />;
   const parts = wordDiff(before, after);
   if (!parts)

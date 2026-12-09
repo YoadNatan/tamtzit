@@ -18,6 +18,7 @@ import {
   type Version,
 } from "../lib/versions";
 import type { Ctx } from "../features/types";
+import { edOn, listRevisions } from "../lib/freeEdit";
 import { Head, Sheet } from "./Shell";
 import StylePicker from "./StylePicker";
 import SummaryView from "./SummaryView";
@@ -43,7 +44,9 @@ const noExtras = () => undefined;
  *   VersionReader  ?l=<lecture>&ver=<key>: one version, read only, with
  *                  "שיתוף" (its link, its PDF, printing: ShareSheet)
  *
- * Nothing here shows on a database without section SM (lib/versions.ts). */
+ * Nothing here shows on a database without section SM (lib/versions.ts).
+ * With free editing (section ED), a version written before the group's last
+ * change says so under its banner: it keeps the text it was written with. */
 
 /** While a version is written, the sheet and the reader look again this often. */
 const POLL_MS = 8_000;
@@ -290,6 +293,20 @@ export default function VersionReader({ ctx, lecture, sections, versionKey, back
   }, [lecture.id, versionKey]);
   useEffect(load, [load]);
   const state = version ? versionState(version) : null;
+  // Free editing (section ED): the group's text changed after this version was written.
+  const [older, setOlder] = useState(false);
+  const since = version?.createdAt;
+  useEffect(() => {
+    if (!since) return;
+    let alive = true;
+    edOn()
+      .then((on) => (on ? listRevisions(lecture.id) : []))
+      .then((r) => alive && setOlder(r.some((x) => x.created_at > since)))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [since, lecture.id]);
   usePoll(Boolean(state && !state.done && !state.stopped), load);
   const size = useMemo(
     () => (version && state?.done ? summarySize(version.parts.map((p) => p.markdown ?? "")) : null),
@@ -324,6 +341,7 @@ export default function VersionReader({ ctx, lecture, sections, versionKey, back
               {version?.createdBy && version.createdBy !== ctx.userId && ctx.nameOf(version.createdBy) ? `, לבקשת ${ctx.nameOf(version.createdBy)}` : ""}. לקריאה בלבד: ההערות, השאלות
               והתיקונים של הקבוצה נמצאים בסיכום של הקבוצה.
             </p>
+            {older ? <p className="a-small ver-older">הנוסח נכתב לפני שינויים בסיכום של הקבוצה.</p> : null}
             {others.length > 1 ? (
               <nav className="ver-switch" aria-label="נוסחים">
                 {others

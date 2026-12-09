@@ -28649,3 +28649,625 @@ grant execute on function public.study_chat_send(uuid, uuid, text, jsonb, uuid, 
 insert into study_private.schema_sections (section, version) values ('GC', 1)
 on conflict (section) do update set version = excluded.version, loaded_at = now();
 -- ════ END SECTION GC ════
+
+-- ════ BEGIN SECTION ED · free editing of the group's summary, with history (free-edit) ════
+--  docs/study/free-edit.md. Any member changes the group's summary directly,
+--  at once, with no approval and no source ("לערוך" on a paragraph): its
+--  text with bold, lists and boxes, a table cell by cell, a heading's or a
+--  picture's caption's words; a new paragraph after it ("להוסיף פסקה
+--  אחריה"); or deleting it ("למחוק"). Every save is a revision, kept for
+--  good: who, when, the text before and after, an optional note, the
+--  operation; "לשחזר" writes an older text again as a new revision, and a
+--  deleted paragraph comes back with what was on it. Corrections with a
+--  source and a second approval (section K) stay as they are.
+--
+--  ED 1 (this version):
+--    study_revisions     one row per save: (lecture, part, gen) and the
+--                        part's rev it made, the anchor of the first block it
+--                        wrote (or where a deleted block stood), the
+--                        operation ('edit', 'add', 'delete', 'restore'), the
+--                        texts before and after, how many blocks it replaced
+--                        and wrote, the note, the author. Members read their
+--                        group's; only study_free_edit writes.
+--    study_edit_holds    "בעריכה אצל {שם}": one soft hold a member and
+--                        lecture (part, anchor, until). Never a lock: a save
+--                        checks the part's version, not the hold.
+--  Members (authenticated): study_free_edit (one block replaced by one or
+--  more blocks, blocks added after or before one, or one deleted; the part's
+--  version must be the one the editor opened on: 'edit conflict' otherwise)
+--  and study_edit_hold. A save that adds or removes blocks moves every anchor
+--  after it in the same transaction (study_private.ed_shift): comments,
+--  questions, cards, memory aids, the reader's place, corrections and
+--  proposals, disputes, the meeting's marks, the pulse's spots and this
+--  section's own rows, so each stays on its paragraph. The new text's blocks
+--  are counted by a grammar of its own (study_private.ed_shape: one-line
+--  paragraphs, list items, boxes), joined into the part with the phone's
+--  spacing (ed_glue, ed_join; shared/study/freeEdit.ts has the same rules).
+--
+--  Order: after SM (or after GC, section GC of part 18, when it is there:
+--  ED does not need it); part 19 of supabase/parts starts here. It needs
+--  F 1, W 2 and K 2 (the corrections' tables and rules); the check below
+--  names any that is not there yet. Two tables and functions: every
+--  statement can run again, and nothing that is there changes.
+
+do $$
+declare v_missing text;
+begin
+  if to_regclass('study_private.schema_sections') is null then
+    raise exception 'section ED needs F 1 first (run parts 1 to 17, then part 19)';
+  end if;
+  select string_agg(n.section || ' ' || n.version, ', ' order by n.ord) into v_missing
+    from (values (1, 'F', 1), (2, 'W', 2), (3, 'K', 2)) n(ord, section, version)
+   where coalesce((select s.version from study_private.schema_sections s where s.section = n.section), 0) < n.version;
+  if v_missing is not null then
+    raise exception 'section ED needs % first (run parts 1 to 17, then part 19)', v_missing;
+  end if;
+end $$;
+
+-- ED1-1. The history: one row per save.
+create table if not exists public.study_revisions (
+  id            uuid        primary key default gen_random_uuid(),
+  lecture_id    uuid        not null,
+  part_idx      int         not null,
+  gen           int         not null check (gen >= 0),
+  rev           int         not null check (rev >= 1),            -- the part's rev this save made
+  base_rev      int         not null check (base_rev >= 0),
+  -- the first block it wrote; a deletion: where the block stood (the block
+  -- after it now); 9999: nowhere (the history of a deleted paragraph)
+  anchor        int         not null check (anchor between 0 and 9999),
+  op            text        not null check (op in ('edit', 'add', 'delete', 'restore')),
+  kind          text        check (kind in ('heading', 'paragraph', 'item', 'box', 'table', 'figure')),   -- the block it started from
+  before_text   text        not null default '' check (char_length(before_text) <= 8000),
+  after_text    text        not null default '' check (char_length(after_text) <= 8000),
+  replaced      int         not null check (replaced between 0 and 200),  -- blocks it replaced (0: an addition)
+  blocks        int         not null check (blocks between 0 and 200),
+  note          text        not null default '' check (char_length(note) <= 300),
+  checked       boolean     not null default false,              -- "השאלות והכרטיסים צריכים בדיקה"
+  restore_of    uuid        references public.study_revisions (id) on delete set null,
+  restored_at   timestamptz,                                     -- a deletion that was brought back
+  author_id     uuid        default auth.uid() references auth.users (id) on delete set null,
+  created_at    timestamptz not null default now(),
+  foreign key (lecture_id, part_idx) references public.study_sections (lecture_id, idx) on delete cascade
+);
+create index if not exists study_revisions_block on public.study_revisions (lecture_id, part_idx, gen, anchor, rev);
+create index if not exists study_revisions_lecture on public.study_revisions (lecture_id, created_at desc);
+
+-- What a deletion took from its paragraph, to put back on restore (ids by
+-- table). Private: members read the history, not this.
+create table if not exists study_private.revision_moves (
+  revision_id uuid  primary key references public.study_revisions (id) on delete cascade,
+  moved       jsonb not null default '{}'::jsonb
+);
+
+alter table public.study_revisions enable row level security;
+revoke all on public.study_revisions from anon, authenticated;
+grant select on public.study_revisions to authenticated;
+drop policy if exists "study revisions read" on public.study_revisions;
+create policy "study revisions read" on public.study_revisions
+  for select using (public.study_is_member(public.study_lecture_group(lecture_id)));
+
+-- ED1-2. "בעריכה אצל {שם}": a member's hold on one paragraph of a lecture.
+create table if not exists public.study_edit_holds (
+  id         uuid        primary key default gen_random_uuid(),
+  lecture_id uuid        not null references public.study_lectures (id) on delete cascade,
+  part_idx   int         not null check (part_idx >= 0),
+  anchor     int         not null check (anchor between 0 and 9999),
+  user_id    uuid        not null default auth.uid() references auth.users (id) on delete cascade,
+  until      timestamptz not null,
+  unique (lecture_id, user_id)
+);
+alter table public.study_edit_holds enable row level security;
+revoke all on public.study_edit_holds from anon, authenticated;
+grant select on public.study_edit_holds to authenticated;
+drop policy if exists "study edit holds read" on public.study_edit_holds;
+create policy "study edit holds read" on public.study_edit_holds
+  for select using (public.study_is_member(public.study_lecture_group(lecture_id)));
+
+-- ED1-3. The grammar of a text the editor writes (shared/study/freeEdit.ts,
+-- segmentShape): runs separated by one blank line; a run is one paragraph
+-- line, one or more box lines, or list items of one marker (contiguous). The
+-- kinds of its blocks in order, or null when it is not of this shape.
+create or replace function study_private.ed_item_class(l text)
+returns text language sql immutable set search_path = public as $$
+  select case when l ~ '^[-*+][ \t]' then left(l, 1)
+              when l ~ '^[0-9]{1,9}[.)][ \t]' then substring(l from '^[0-9]{1,9}([.)])')
+         end
+$$;
+
+create or replace function study_private.ed_shape(p_seg text)
+returns text[] language plpgsql immutable set search_path = public as $$
+declare
+  ls  text[];
+  n   int;
+  i   int := 1;
+  l   text;
+  c   text;
+  out text[] := '{}';
+begin
+  if p_seg is null or p_seg = '' or position(E'\r' in p_seg) > 0 then return null; end if;
+  ls := string_to_array(p_seg, E'\n');
+  n := array_length(ls, 1);
+  if ls[1] = '' or ls[n] = '' then return null; end if;
+  while i <= n loop
+    l := ls[i];
+    if l = '' then
+      if ls[i + 1] = '' then return null; end if;           -- one blank line between runs
+      i := i + 1;
+      continue;
+    end if;
+    if i > 1 and ls[i - 1] <> '' then return null; end if;  -- a run starts after a blank line
+    if l ~ '^[ \t]' then return null; end if;
+    c := study_private.ed_item_class(l);
+    if c is not null then
+      loop
+        if l !~ '^([-*+]|[0-9]{1,9}[.)])[ \t]+[^ \t]'
+           or l ~ '^([-*_])([ \t]*\1){2,}[ \t]*$'
+           or l ~ '^([-*+]|[0-9]{1,9}[.)])([ \t]*(>|[-*+][ \t]|[0-9]{1,9}[.)][ \t]))*[ \t]*(```|~~~|<[A-Za-z!?/])' then
+          return null;
+        end if;
+        out := out || 'item'::text;
+        exit when i = n or ls[i + 1] = '';
+        i := i + 1;
+        l := ls[i];
+        if study_private.ed_item_class(l) is distinct from c then return null; end if;
+      end loop;
+    elsif l ~ '^>' then
+      while i < n and ls[i + 1] <> '' loop
+        i := i + 1;
+        if ls[i] !~ '^>' then return null; end if;
+      end loop;
+      out := out || 'box'::text;
+    else
+      if l ~ '^(#{1,6}([ \t]|$)|>|[-*+]([ \t]|$)|[0-9]{1,9}[.)]([ \t]|$)|\||```|~~~|<|\[[^]]*\]:|!\[)'
+         or l ~ '^([-*_])([ \t]*\1){2,}[ \t]*$' or l ~ '^=+[ \t]*$' then
+        return null;
+      end if;
+      if i < n and ls[i + 1] <> '' then return null; end if; -- a paragraph is one line
+      out := out || 'paragraph'::text;
+    end if;
+    i := i + 1;
+  end loop;
+  return out;
+end;
+$$;
+
+-- One block, as blockSources cuts it and the corrections' rules read it.
+create or replace function study_private.ed_one(p_text text)
+returns boolean language plpgsql immutable set search_path = public as $$
+declare
+  k  text := public.study_block_kind(p_text);
+  ls text[];
+  l  text;
+begin
+  if k is null or position(E'\r' in p_text) > 0 or p_text ~ '(^|\n)[ \t]*(\n|$)' then return false; end if;
+  ls := string_to_array(p_text, E'\n');
+  if k in ('heading', 'paragraph', 'item', 'figure') then return array_length(ls, 1) = 1; end if;
+  foreach l in array ls loop
+    if k = 'box' and l !~ '^ {0,3}>' then return false; end if;
+    if k = 'table' and (l !~ '^ {0,3}\|' or l !~ '\|[ \t]*$') then return false; end if;
+  end loop;
+  return k <> 'table' or array_length(ls, 1) >= 2;
+end;
+$$;
+
+-- ED1-4. Joining: the blank lines between two lines. One newline between
+-- list items of one marker (a list stays one tight list), else the blank
+-- lines there were, at least one (an item never becomes a lazy continuation
+-- line, a paragraph never runs into the next block).
+create or replace function study_private.ed_sep(a text, b text, orig int)
+returns text language sql immutable set search_path = public as $$
+  select case when study_private.ed_item_class(a) is not null
+                   and study_private.ed_item_class(a) = study_private.ed_item_class(b) then E'\n'
+              when orig >= 2 then repeat(E'\n', orig)
+              else E'\n\n' end
+$$;
+
+-- Two texts one after the other (a block and the blocks added after it).
+create or replace function study_private.ed_glue(a text, b text)
+returns text language sql immutable set search_path = public as $$
+  select a || study_private.ed_sep(substring(a from '[^\n]*$'), substring(b from '^[^\n]*'), 0) || b
+$$;
+
+-- p_md with its p_len characters at p_at (1-based, whole lines) replaced by
+-- p_seg ('' removes them).
+create or replace function study_private.ed_join(p_md text, p_at int, p_len int, p_seg text)
+returns text language plpgsql immutable set search_path = public as $$
+declare
+  pre     text := left(p_md, p_at - 1);
+  post    text := substr(p_md, p_at + p_len);
+  pre_t   text := rtrim(left(p_md, p_at - 1), E'\n');
+  post_t  text := ltrim(substr(p_md, p_at + p_len), E'\n');
+  pre_nl  int;
+  post_nl int;
+  prev    text;
+  nxt     text;
+  out_    text;
+begin
+  pre_nl := char_length(pre) - char_length(pre_t);
+  post_nl := char_length(post) - char_length(post_t);
+  prev := substring(pre_t from '[^\n]*$');
+  nxt := substring(post_t from '^[^\n]*');
+  if coalesce(p_seg, '') = '' then
+    if pre_t = '' then return post_t; end if;
+    if post_t = '' then return pre_t || repeat(E'\n', least(post_nl, 1)); end if;
+    return pre_t || study_private.ed_sep(prev, nxt, greatest(pre_nl, post_nl)) || post_t;
+  end if;
+  out_ := case when pre_t = '' then pre
+               else pre_t || study_private.ed_sep(prev, substring(p_seg from '^[^\n]*'), pre_nl) end || p_seg;
+  return out_ || case when post_t = '' then post
+                      else study_private.ed_sep(substring(p_seg from '[^\n]*$'), nxt, post_nl) || post_t end;
+end;
+$$;
+
+-- ED1-5. The rows that sit on a part's paragraphs, by anchor. Each table is
+-- used only if it is there with lecture_id, part_idx and anchor; a table
+-- with gen (or part_gen) keeps its other generations as they are.
+-- `derived`: a row the app makes again by itself (a hold, a pin, a winner, a
+-- draft's place), dropped where moving it would collide with another.
+create or replace function study_private.ed_tables()
+returns table (tbl text, derived boolean) language sql immutable set search_path = public as $$
+  values ('public.study_comments', false), ('public.study_questions', false), ('public.study_points', false),
+         ('public.study_question_drafts', false), ('public.study_cards', false), ('public.study_my_cards', false),
+         ('public.study_edits', false), ('public.study_edit_proposals', false), ('public.study_revisions', false),
+         ('public.study_read_places', true), ('public.study_meeting_taps', true), ('public.study_disputes', false),
+         ('public.study_updates', false), ('public.study_pulse_spots', true), ('public.study_aid_drafts', true),
+         ('study_private.aid_draft_holds', true), ('public.study_aids', false), ('public.study_aid_pins', true),
+         ('public.study_aid_winners', true), ('public.study_trap_drafts', false), ('public.study_edit_holds', true)
+$$;
+
+-- The filter of one table for one part and generation ('' when the table
+-- cannot be used).
+create or replace function study_private.ed_where(p_tbl text)
+returns text language plpgsql stable set search_path = public as $$
+declare
+  cols text[];
+begin
+  if to_regclass(p_tbl) is null then return ''; end if;
+  select array_agg(a.attname::text) into cols from pg_attribute a
+   where a.attrelid = to_regclass(p_tbl) and a.attnum > 0 and not a.attisdropped;
+  if not (cols @> array['lecture_id', 'part_idx', 'anchor']) then return ''; end if;
+  return 'lecture_id = $1 and part_idx = $2'
+      || case when 'gen' = any (cols) then ' and gen = $3'
+              when 'part_gen' = any (cols) then ' and (part_gen is null or part_gen = $3)'
+              else '' end;
+end;
+$$;
+
+-- Every anchor at or after p_from (never 9999, nowhere) moves by p_delta,
+-- row by row from the far end, so no unique key on an anchor meets itself.
+create or replace function study_private.ed_shift(p_lecture uuid, p_part int, p_gen int, p_from int, p_delta int)
+returns void language plpgsql volatile security definer set search_path = public as $$
+declare
+  t     record;
+  w     text;
+  rows_ tid[];
+  r     tid;
+begin
+  if coalesce(p_delta, 0) = 0 then return; end if;
+  for t in select * from study_private.ed_tables() loop
+    w := study_private.ed_where(t.tbl);
+    continue when w = '';
+    execute format('select coalesce(array_agg(ctid order by anchor %s), ''{}'') from %s where %s and anchor >= $4 and anchor < 9999',
+                   case when p_delta > 0 then 'desc' else 'asc' end, t.tbl, w)
+      into rows_ using p_lecture, p_part, p_gen, p_from;
+    foreach r in array rows_ loop
+      begin
+        execute format('update %s set anchor = least(greatest(anchor + $1, 0), 9998) where ctid = $2', t.tbl) using p_delta, r;
+      exception when unique_violation or check_violation then
+        if t.derived then execute format('delete from %s where ctid = $1', t.tbl) using r; end if;
+      end;
+    end loop;
+  end loop;
+end;
+$$;
+
+-- A deleted block's rows: its corrections, proposals and history go nowhere
+-- (9999), everything else to p_to. Returns the ids moved, by table, so a
+-- restore can bring them back.
+create or replace function study_private.ed_move(p_lecture uuid, p_part int, p_gen int, p_anchor int, p_to int)
+returns jsonb language plpgsql volatile security definer set search_path = public as $$
+declare
+  t     record;
+  w     text;
+  ids   uuid[];
+  rows_ tid[];
+  r     tid;
+  dest  int;
+  out_  jsonb := '{}'::jsonb;
+  has_id boolean;
+begin
+  for t in select * from study_private.ed_tables() loop
+    w := study_private.ed_where(t.tbl);
+    continue when w = '';
+    dest := case when t.tbl in ('public.study_edits', 'public.study_edit_proposals', 'public.study_revisions') then 9999 else p_to end;
+    continue when dest = p_anchor;
+    -- an earlier deletion's place (the gap before this block) stays where it is
+    if t.tbl = 'public.study_revisions' then w := w || ' and op <> ''delete'''; end if;
+    has_id := exists (select 1 from pg_attribute a where a.attrelid = to_regclass(t.tbl) and a.attname = 'id' and not a.attisdropped);
+    if has_id then
+      execute format('select coalesce(array_agg(id), ''{}'') from %s where %s and anchor = $4', t.tbl, w)
+        into ids using p_lecture, p_part, p_gen, p_anchor;
+      if cardinality(ids) > 0 then out_ := out_ || jsonb_build_object(t.tbl, to_jsonb(ids)); end if;
+    end if;
+    execute format('select coalesce(array_agg(ctid), ''{}'') from %s where %s and anchor = $4', t.tbl, w)
+      into rows_ using p_lecture, p_part, p_gen, p_anchor;
+    foreach r in array rows_ loop
+      begin
+        execute format('update %s set anchor = $1 where ctid = $2', t.tbl) using dest, r;
+      exception when unique_violation or check_violation then
+        if t.derived then execute format('delete from %s where ctid = $1', t.tbl) using r;
+        else execute format('update %s set anchor = 9999 where ctid = $1', t.tbl) using r;
+        end if;
+      end;
+    end loop;
+  end loop;
+  return out_;
+end;
+$$;
+
+-- A restored paragraph takes back what its deletion moved (where those rows still are).
+create or replace function study_private.ed_unmove(p_moved jsonb, p_anchor int)
+returns void language plpgsql volatile security definer set search_path = public as $$
+declare
+  k  text;
+  id uuid;
+begin
+  for k in select jsonb_object_keys(coalesce(p_moved, '{}'::jsonb)) loop
+    continue when k not in (select tbl from study_private.ed_tables()) or to_regclass(k) is null;
+    for id in select (jsonb_array_elements_text(p_moved -> k))::uuid loop
+      begin
+        execute format('update %s set anchor = $1 where id = $2', k) using p_anchor, id;
+      exception when unique_violation or check_violation then
+        null;
+      end;
+    end loop;
+  end loop;
+end;
+$$;
+
+-- ED1-6. "לערוך", "להוסיף פסקה אחריה", "למחוק", "לשחזר": the one way to
+-- change a part freely.
+--   p_anchor, p_before, p_occurrence: the block the member chose, its text
+--     as the phone parsed it (tidy) and which whole-line occurrence of it
+--     (1 = the first), as study_edit_block takes them.
+--   p_op: 'edit' (the block becomes p_after: one or more blocks), 'add'
+--     (p_after goes after the block, or before it with p_where 'before'),
+--     'delete' (p_after empty).
+--   p_base_rev, p_base_gen: the part's version when the editor opened. A
+--     newer version: 'edit conflict' (the phone shows the new text).
+--   p_restore_of: the revision whose text this brings back ("לשחזר"); a
+--     deletion brought back takes back what was on its paragraph.
+--   p_check: questions and cards on the paragraph go to checking, as after
+--     a correction (a question only with the switch spread_questions).
+--   p_span: an edit of several blocks at once (the blocks an earlier save
+--     wrote, brought back to one text by "לשחזר"): p_before is their text,
+--     of the grammar, p_span blocks long. What sat on the 2nd to last of
+--     them moves to the first.
+-- Errors: 'not signed in', 'forbidden', 'bad block' (also an unknown
+-- operation, a span that is not an edit, a restore of a revision not in the
+-- part), 'too long', 'part not found', 'part busy', 'part rewritten', 'edit
+-- conflict', 'no change', 'link'. Returns {revision_id, rev, gen, anchor,
+-- blocks}: the first block written (where a deleted one stood) and how many.
+drop function if exists public.study_free_edit(uuid, int, int, text, text, text, int, int, int, text, text, uuid, boolean);
+create or replace function public.study_free_edit(
+  p_lecture uuid, p_part int, p_anchor int, p_op text, p_before text, p_after text,
+  p_base_rev int, p_base_gen int, p_occurrence int default 1, p_note text default '',
+  p_where text default 'after', p_restore_of uuid default null, p_check boolean default false,
+  p_span int default 1)
+returns jsonb language plpgsql volatile security definer set search_path = public as $$
+declare
+  s       public.study_sections;
+  v_after text := public.study_tidy(coalesce(p_after, ''));
+  v_note  text := btrim(coalesce(p_note, ''));
+  v_kind  text := public.study_block_kind(p_before);
+  v_md    text;
+  v_pos   int[];
+  v_at    int;
+  v_new   text;
+  v_seg   text;
+  v_shape text[];
+  v_m     int;
+  v_first int;
+  v_rev   int;
+  v_id    uuid;
+  v_moved jsonb;
+  v_why   text;
+  v_span  int := coalesce(p_span, 1);
+  v_back  boolean := false;
+  rs      public.study_revisions;
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  if not coalesce(public.study_is_member(public.study_lecture_group(p_lecture)), false) then
+    raise exception 'forbidden';
+  end if;
+  if p_op is null or p_op not in ('edit', 'add', 'delete') or coalesce(p_where, 'after') not in ('after', 'before') then
+    raise exception 'bad block';
+  end if;
+  if p_anchor is null or p_anchor < 0 or p_anchor > 9998 or v_span < 1 or v_span > 200 then raise exception 'bad block'; end if;
+  if v_span > 1 and p_op <> 'edit' then raise exception 'bad block'; end if;
+  if char_length(v_note) > 300 or char_length(v_after) > 8000 then raise exception 'too long'; end if;
+  select * into s from public.study_sections x where x.lecture_id = p_lecture and x.idx = p_part for update;
+  if not found then raise exception 'part not found'; end if;
+  if s.status <> 'ready' then raise exception 'part busy'; end if;
+  if s.gen is distinct from p_base_gen then raise exception 'part rewritten'; end if;
+  if v_span = 1 and not coalesce(study_private.ed_one(p_before), false) then raise exception 'bad block'; end if;
+  if v_span > 1 and coalesce(cardinality(study_private.ed_shape(p_before)), 0) <> v_span then raise exception 'bad block'; end if;
+  if p_restore_of is not null then
+    select * into rs from public.study_revisions x
+     where x.id = p_restore_of and x.lecture_id = p_lecture and x.part_idx = p_part and x.gen = s.gen;
+    if not found then raise exception 'bad block'; end if;
+    -- a deleted block comes back as it was, whatever its kind (a table, a picture)
+    v_back := p_op = 'add' and rs.op = 'delete' and v_after = rs.before_text and coalesce(study_private.ed_one(v_after), false);
+  end if;
+
+  -- What the block becomes, by the rules of its kind.
+  if p_op = 'delete' then
+    if v_after <> '' or v_kind = 'heading' then raise exception 'bad block'; end if;
+    v_m := 0;
+  elsif v_back then
+    v_m := 1;
+  elsif p_op = 'edit' and v_span = 1 and v_kind in ('heading', 'table', 'figure') then
+    -- a heading's words, a table cell by cell, a caption: the corrections' rule (one block of the same kind)
+    v_why := public.study_block_edit_problem(p_before, v_after);
+    if v_why is not null then raise exception '%', v_why; end if;
+    v_m := 1;
+  else
+    v_shape := study_private.ed_shape(v_after);
+    if v_shape is null then raise exception 'bad block'; end if;
+    v_m := cardinality(v_shape);
+    if v_m > 200 then raise exception 'too long'; end if;
+    if p_op = 'edit' and v_after = p_before then raise exception 'no change'; end if;
+    -- no new links in the trusted reader (review M9), as a correction
+    if exists (select 1 from regexp_matches(v_after, '(https?://[^\s)\]]+|www\.[^\s)\]]+|\]\()', 'gi') m
+                where position(lower(m[1]) in lower(p_before)) = 0) then
+      raise exception 'link';
+    end if;
+  end if;
+
+  -- Where the block stands: on the version the editor opened, never another.
+  if s.rev is distinct from p_base_rev then raise exception 'edit conflict'; end if;
+  v_md := public.study_tidy(s.markdown);
+  v_pos := public.study_block_positions(v_md, p_before);
+  if p_occurrence is null or p_occurrence < 1 or p_occurrence > coalesce(array_length(v_pos, 1), 0) then
+    raise exception 'edit conflict';
+  end if;
+  v_at := v_pos[p_occurrence];
+  v_seg := case p_op when 'edit' then v_after
+                     when 'delete' then ''
+                     else case when coalesce(p_where, 'after') = 'after' then study_private.ed_glue(p_before, v_after)
+                               else study_private.ed_glue(v_after, p_before) end end;
+  v_new := study_private.ed_join(v_md, v_at, char_length(p_before), v_seg);
+  if char_length(v_new) > 200000 then raise exception 'too long'; end if;
+
+  -- The anchors after it move with the blocks added or removed.
+  v_first := case when p_op = 'add' and coalesce(p_where, 'after') = 'after' then p_anchor + 1 else p_anchor end;
+  if p_op = 'edit' then
+    -- a proposal waiting on these blocks was written for a text that is gone
+    update public.study_edit_proposals x set state = 'conflict', decided_at = now(), updated_at = now()
+     where x.lecture_id = p_lecture and x.part_idx = p_part and x.anchor between p_anchor and p_anchor + v_span - 1
+       and x.gen = s.gen and x.state = 'pending';
+    for k in 1 .. v_span - 1 loop
+      perform study_private.ed_move(p_lecture, p_part, s.gen, p_anchor + k, p_anchor);
+    end loop;
+    perform study_private.ed_shift(p_lecture, p_part, s.gen, p_anchor + v_span, v_m - v_span);
+  elsif p_op = 'add' then
+    perform study_private.ed_shift(p_lecture, p_part, s.gen, v_first, v_m);
+  else
+    -- a proposal waiting on the deleted block cannot be applied any more
+    update public.study_edit_proposals x set state = 'conflict', decided_at = now(), updated_at = now()
+     where x.lecture_id = p_lecture and x.part_idx = p_part and x.anchor = p_anchor and x.gen = s.gen and x.state = 'pending';
+    v_moved := study_private.ed_move(p_lecture, p_part, s.gen, p_anchor, greatest(p_anchor - 1, 0));
+    perform study_private.ed_shift(p_lecture, p_part, s.gen, p_anchor + 1, -1);
+  end if;
+
+  update public.study_sections x
+     set markdown = v_new,
+         -- the part's own heading is also its title (table of contents, placeholders, prompts)
+         title = case when p_op = 'edit' and v_at = 1 and p_before ~ '^## ' then left(btrim(regexp_replace(v_after, '^##[ \t]+', '')), 120) else x.title end,
+         updated_at = now()
+   where x.lecture_id = p_lecture and x.idx = p_part
+  returning x.rev into v_rev;
+
+  insert into public.study_revisions (lecture_id, part_idx, gen, rev, base_rev, anchor, op, kind, before_text, after_text,
+                                      replaced, blocks, note, checked, restore_of)
+  values (p_lecture, p_part, s.gen, v_rev, p_base_rev, v_first,
+          case when p_restore_of is not null then 'restore' else p_op end, case when p_op = 'add' then null else v_kind end,
+          case when p_op = 'add' then '' else p_before end,
+          case when p_op = 'delete' then '' else v_after end,
+          case p_op when 'add' then 0 when 'edit' then v_span else 1 end, v_m, v_note, coalesce(p_check, false) and p_op = 'edit', p_restore_of)
+  returning id into v_id;
+  if v_moved is not null and v_moved <> '{}'::jsonb then
+    insert into study_private.revision_moves (revision_id, moved) values (v_id, v_moved);
+  end if;
+
+  -- A deletion brought back: what was on its paragraph comes back to it, once.
+  if p_restore_of is not null and rs.op = 'delete' and rs.restored_at is null and p_op = 'add' then
+    perform study_private.ed_unmove((select m.moved from study_private.revision_moves m where m.revision_id = rs.id), v_first);
+    update public.study_revisions x set restored_at = now() where x.id = rs.id;
+  end if;
+
+  -- "השאלות והכרטיסים על הפסקה צריכים בדיקה", as a correction marks them (section V's spread).
+  if coalesce(p_check, false) and p_op = 'edit' then
+    if to_regclass('public.study_questions') is not null
+       and exists (select 1 from pg_attribute a where a.attrelid = 'public.study_questions'::regclass and a.attname = 'stale_edit')
+       and study_private.feature_on('spread_questions') then
+      execute 'update public.study_questions q set stale_at = now(), stale_edit = $1
+                where q.lecture_id = $2 and q.part_idx = $3 and q.anchor = $4
+                  and (q.part_gen is null or q.part_gen = $5) and q.retired_at is null'
+        using v_id, p_lecture, p_part, p_anchor, s.gen;
+    end if;
+    if exists (select 1 from pg_attribute a where a.attrelid = 'public.study_cards'::regclass and a.attname = 'stale_edit') then
+      execute 'update public.study_cards c set stale_at = now(), stale_edit = $1
+                where c.lecture_id = $2 and c.part_idx = $3 and c.anchor = $4
+                  and (c.part_gen is null or c.part_gen = $5) and c.deleted_at is null'
+        using v_id, p_lecture, p_part, p_anchor, s.gen;
+    end if;
+  end if;
+
+  -- The editor's hold ends with the save (an update, which Realtime sends
+  -- through a lecture's filter, where a delete would not reach the others).
+  update public.study_edit_holds h set until = now() where h.lecture_id = p_lecture and h.user_id = auth.uid() and h.until > now();
+  return jsonb_build_object('revision_id', v_id, 'rev', v_rev, 'gen', s.gen, 'anchor', v_first, 'blocks', v_m);
+end;
+$$;
+
+-- ED1-7. "בעריכה אצל {שם}": a hold for 90 seconds (the editor renews it
+-- every 40), or let go. Expired holds of the lecture go on the way.
+-- Errors: 'not signed in', 'forbidden', 'bad block'. Returns its end.
+create or replace function public.study_edit_hold(p_lecture uuid, p_part int, p_anchor int, p_on boolean default true)
+returns timestamptz language plpgsql volatile security definer set search_path = public as $$
+declare v_until timestamptz;
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  if not coalesce(public.study_is_member(public.study_lecture_group(p_lecture)), false) then
+    raise exception 'forbidden';
+  end if;
+  delete from public.study_edit_holds h where h.lecture_id = p_lecture and h.until < now() - interval '1 minute';
+  if not coalesce(p_on, true) then
+    update public.study_edit_holds h set until = now() where h.lecture_id = p_lecture and h.user_id = auth.uid() and h.until > now();
+    return null;
+  end if;
+  if p_part is null or p_part < 0 or p_anchor is null or p_anchor < 0 or p_anchor > 9998
+     or not exists (select 1 from public.study_sections x where x.lecture_id = p_lecture and x.idx = p_part) then
+    raise exception 'bad block';
+  end if;
+  insert into public.study_edit_holds (lecture_id, part_idx, anchor, user_id, until)
+  values (p_lecture, p_part, p_anchor, auth.uid(), now() + interval '90 seconds')
+  on conflict (lecture_id, user_id) do update set part_idx = excluded.part_idx, anchor = excluded.anchor, until = excluded.until
+  returning until into v_until;
+  return v_until;
+end;
+$$;
+
+-- ── Privileges ──
+revoke all on function study_private.ed_item_class(text), study_private.ed_shape(text), study_private.ed_one(text),
+  study_private.ed_sep(text, text, int), study_private.ed_glue(text, text), study_private.ed_join(text, int, int, text),
+  study_private.ed_tables(), study_private.ed_where(text), study_private.ed_shift(uuid, int, int, int, int),
+  study_private.ed_move(uuid, int, int, int, int), study_private.ed_unmove(jsonb, int)
+  from public;
+revoke all on study_private.revision_moves from public, anon, authenticated;
+revoke all on function public.study_free_edit(uuid, int, int, text, text, text, int, int, int, text, text, uuid, boolean, int),
+  public.study_edit_hold(uuid, int, int, boolean)
+  from public, anon;
+grant execute on function public.study_free_edit(uuid, int, int, text, text, text, int, int, int, text, text, uuid, boolean, int),
+  public.study_edit_hold(uuid, int, int, boolean)
+  to authenticated;
+
+-- ── Realtime: the history and the holds reach every open phone (the text
+--    itself through study_sections, already published) ──
+do $$
+begin
+  execute 'alter publication supabase_realtime add table public.study_revisions';
+exception when duplicate_object then
+  null;
+end $$;
+do $$
+begin
+  execute 'alter publication supabase_realtime add table public.study_edit_holds';
+exception when duplicate_object then
+  null;
+end $$;
+
+insert into study_private.schema_sections (section, version) values ('ED', 1)
+on conflict (section) do update set version = excluded.version, loaded_at = now();
+-- ════ END SECTION ED ════
