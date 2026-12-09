@@ -7,7 +7,8 @@ import { noticesFrom, type NameNotice } from "./namesPure";
  * names are on): the group's names and the sign-in by name
  * (/api/study/names, no member token), the member's own status, lock and
  * notices (section I 2's RPCs), the opener's reset, "לנתק", this device's
- * own random id and the notices it answered. A refusal throws NamesError:
+ * own random id (or its browser's, in a home-screen app that browser
+ * added) and the notices it answered. A refusal throws NamesError:
  * its message is the server's code ("wrong lock", "held", "network", …),
  * `left` the tries before the hold when the server said. Nothing here
  * logs: not a lock, a device's id or a token. */
@@ -56,6 +57,19 @@ export function deviceId(): string {
     /* private mode */
   }
   return device;
+}
+
+/** The id this phone's browser handed to the home-screen app added there
+ *  (lib/iconHand.ts): the same device, so neither shows the other's
+ *  sign-in as a new device's. Only before this app signs in. */
+export function adoptDevice(id: string): void {
+  if (!/^[A-Za-z0-9_-]{16,64}$/.test(id)) return;
+  device = id;
+  try {
+    localStorage.setItem(DEVICE, id);
+  } catch {
+    /* private mode: this page's id */
+  }
 }
 
 /** A touch screen: an iPad's Safari says "Macintosh" (server/study/names.ts deviceLabel). */

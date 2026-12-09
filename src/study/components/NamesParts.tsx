@@ -2,9 +2,11 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { namesOn, type NamesIn } from "../features/names";
 import type { Ctx, Say } from "../features/types";
 import { groupCode } from "../lib/api";
-import { copyText } from "../lib/personalCode";
+import { dropHand, pointManifest, readHand } from "../lib/iconHand";
+import { copyText, standalone } from "../lib/personalCode";
 import { APP_PATH, routeUrl, shareUrl } from "../lib/route";
 import {
+  adoptDevice,
   cutOthers,
   listNames,
   markSeen,
@@ -140,12 +142,20 @@ function LockPad({ title, error, busy = false, onDone }: { title?: string; error
 
 /* ── The join screen: the group's names ── */
 
+/** The icon's hand is offered once a page: not again once its names were shown. */
+let handSeen = false;
+
 /** The names of the group whose link this device has (`code`, the
  *  address's or the form's), else the way to paste it; a tap signs in (the
  *  pad first for a locked name), and StudyApp's `onIn` takes the member
- *  in. `pick`: the name the join form found taken, picked at once. */
+ *  in. `pick`: the name the join form found taken, picked at once. In the
+ *  home-screen app, the hand it came with (lib/iconHand.ts) brings its group
+ *  and its name, picked at once too, and its browser's device id (the same
+ *  phone), taken before that sign-in; the hand is used up then, whatever the
+ *  name turns out to need. */
 export function NamesPanel({ code: given, pick = "", onIn, onCode }: { code: string; pick?: string; onIn: NamesIn; onCode?: (code: string) => void }) {
-  const [code, setCode] = useState<string | null>(() => groupCodeFrom(given));
+  const [hand] = useState(() => (!handSeen && standalone() ? readHand() : null));
+  const [code, setCode] = useState<string | null>(() => groupCodeFrom(hand?.code || given));
   const [names, setNames] = useState<NameRow[] | null>(null);
   const [error, setError] = useState("");
   const [paste, setPaste] = useState<"" | "hand" | "other" | "bad">("");
@@ -212,14 +222,30 @@ export function NamesPanel({ code: given, pick = "", onIn, onCode }: { code: str
     } else void enter(row, null);
   };
 
+  // The hand's group is the join form's too (its "הצטרפות").
   useEffect(() => {
-    if (!names || !pick || picked.current) return;
+    if (!hand) return;
+    handSeen = true;
+    onCode?.(hand.code);
+    // Once, as the panel first comes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // The hand's name, while its group's names are the ones shown.
+  const mine = hand && code === hand.code ? hand : null;
+  const want = pick || (mine?.name ?? "");
+  useEffect(() => {
+    if (!names || !want || picked.current) return;
     picked.current = true;
-    const row = names.find((n) => n.name.trim().toLowerCase() === pick.trim().toLowerCase());
+    if (mine && !pick) {
+      if (mine.device) adoptDevice(mine.device);
+      dropHand();
+    }
+    const row = names.find((n) => n.name.trim().toLowerCase() === want.trim().toLowerCase());
     if (row) act(row);
     // Once, when the names first come.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [names, pick]);
+  }, [names, want]);
 
   const choose = (c: string) => {
     setError("");
@@ -692,14 +718,7 @@ export function LabGate({ ctx, head, children }: { ctx: Ctx; head: ReactNode; ch
  *  and so does the address (iOS has taken either as the icon's start). The
  *  address goes back when the step leaves, if it is still this one. */
 function startOnNames(code: string): () => void {
-  const href = `/api/study/names?manifest=${encodeURIComponent(code)}`;
-  let tag = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
-  if (!tag) {
-    tag = document.createElement("link");
-    tag.rel = "manifest";
-    document.head.appendChild(tag);
-  }
-  tag.href = href;
+  pointManifest(code);
   const here = `${APP_PATH}?join=${encodeURIComponent(code)}`;
   const before = location.pathname + location.search;
   if (before !== here) history.replaceState(history.state, "", here + location.hash);

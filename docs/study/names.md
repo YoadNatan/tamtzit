@@ -144,6 +144,44 @@ there and the link is already on the clipboard: the add step says "באייקו�
 בוחרים את השם שלך. אין שמות? לוחצים ״להדביק את קישור הקבוצה״." This has not
 run on a real iPhone yet; it is the release's smoke test.
 
+### The icon signs in by itself (`lib/iconHand.ts`)
+
+Since iOS and iPadOS 17.2, Safari copies the site's cookies into a
+home-screen app as "הוספה" is tapped (its local storage is not copied). So a
+browser where a member is signed in keeps one cookie, **`study-icon`**, for
+the icon it may add, and nobody has to do anything else:
+
+- **The hand**: `{v:1, c:<invite code>, n:<name>, d:<this browser's device
+  id>}`, URI-encoded; `Max-Age` 7 days (Safari's cap for a cookie a page
+  writes), `Path=/`, `SameSite=Strict`, `Secure` on https. Written on
+  every start (the week starts again) where `handWanted`: Safari and the
+  other browsers on an iPhone or an iPad, and a Mac's Safari. Never in the
+  icon, another app's browser, Android (its installed app shares the
+  browser's cookies, so a sign-out there would not hold) or a computer's
+  other browsers. The manifest link points at the group too, as on the
+  install step (`/api/study/names?manifest=<code>`), the address untouched.
+- **Dropped** with nobody signed in, with names off on the server (health's
+  `names`), and in the icon once a member is in.
+- **In the icon**, with nobody signed in, the first names panel reads the
+  hand once: the group's names (no paste), and the hand's name picked at
+  once, as if tapped. The device id goes first (the icon is the same phone
+  as its Safari: no "נכנסו בשם שלך ממכשיר חדש" either way), and the hand is
+  used up. A name with a lock opens its pad: the 4 digits are still needed.
+  An owner with no lock cannot sign in by name at all, so that icon shows
+  the names with the owner's closed; the old icon (its own storage) keeps
+  working.
+- **What it holds**: the invite code and a name (the join screen shows both
+  to anyone with the link) and the random device id the notices use. No
+  session, token or lock, so it signs in nobody a link and a tap would not.
+  It goes to this site only, and the server never reads it.
+- **Weight**: the entry chunk has only `useIconHand`'s check
+  (`features/names.tsx`); `lib/iconHandSync.ts` loads where there is
+  something to do (a hand here, or a member in a browser on an iPhone, iPad
+  or Mac), and the icon's side is in `NamesParts` (lazy).
+- **Not run on a real iPhone yet.** If the cookie does not come, the icon
+  opens as before: the names by the manifest's start, else "להדביק את
+  קישור הקבוצה".
+
 Another app's browser (WhatsApp's, Instagram's) shows the same first step
 ("איתו בוחרים את השם שלך גם בדפדפן אחר.") before "פותחים בספארי". Android's
 install line: "נפתח באייקון מסך כניסה? בוחרים שם את השם שלך."
@@ -273,6 +311,10 @@ Names trade a secret for visibility, on purpose: it is an app for ~6 friends.
 - **The icon's start on a real iPhone** is unverified: whether iOS takes
   the swapped manifest's `start_url` or the replaced address. Either way the
   paste works (the release's smoke test).
+- **The icon's hand** (`study-icon`) is unverified on a real iPhone too:
+  Safari copies cookies into an icon from iOS 17.2. Without it the icon
+  opens as above. A hand whose name was renamed picks nothing (the names
+  stay, a tap signs in).
 - **The clipboard**: Safari asks before a page reads it ("Paste" bubble);
   refused, the field to paste by hand appears.
 - **Notices are in the app only**: a member who does not open the app on
@@ -339,4 +381,9 @@ in "שלי" whenever they like.
   link parser, the notices, the flag and health.
 - `supabase/tests/study.sql` I20 to I29: section I 2 on a real Postgres.
 - `e2e/study/names.cjs` (flag set `nm`, with `e2e/study/mocks/names.cjs`
-  running the real handler): every screen above at 390 px, light and dark.
+  running the real handler): every screen above at 390 px, light and dark;
+  scenario 11 is the icon's hand (Safari writes it; an icon given Safari's
+  cookies signs in by itself, a locked name opens its pad, an owner with no
+  lock does not; an icon already in, a visitor and Android).
+- `src/study/lib/iconHand.test.ts`: the cookie's value and line, where a
+  hand is written, and the entry's check.

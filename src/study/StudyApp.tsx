@@ -8,7 +8,7 @@ import { markRestored } from "./lib/guideMark";
 import { retryImport } from "./lib/staleChunk";
 import { allowed, APP_PATH, parseRoute, routeUrl, screenKey, type Route } from "./lib/route";
 import { AccountLayer, accountStartup, openAccount, type PendingLink } from "./features/account";
-import type { NamesIn } from "./features/names";
+import { useIconHand, type NamesIn } from "./features/names";
 import { BossScreen } from "./features/boss";
 import { CardsScreen } from "./features/cards";
 import { CourseScreen } from "./features/courses";
@@ -319,6 +319,9 @@ export default function StudyApp() {
     () => (session && group ? { group, session, userId: session.user.id, go, say, nameOf } : null),
     [session, group, go, say, nameOf],
   );
+
+  // A home-screen icon added from this browser signs in as this member by itself (lib/iconHand.ts).
+  useIconHand(session === undefined || (session && !groupsLoaded) ? undefined : (ctx?.group.id ?? ""), ctx?.group.me ?? "");
 
   // Back with the personal code: the toast, once the member's group is in.
   useEffect(() => {

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState, type ComponentType } from "react";
 import ErrorBoundary from "../components/ErrorBoundary";
 import { flags } from "../lib/flags";
-import { healthOnce, namesKnownOn, rememberNames } from "../lib/personalCode";
+import { healthOnce, namesKnownOn, rememberNames, standalone } from "../lib/personalCode";
 import { retryImport } from "../lib/staleChunk";
 import type { Ctx } from "./types";
 
@@ -41,6 +41,22 @@ export function useNamesOn(): boolean | null {
   return on;
 }
 
+/** The home-screen icon signs in by itself (lib/iconHand.ts): its hand,
+ *  kept by lib/iconHandSync.ts as the member signed in here stands
+ *  (`groupId`/`name`; "" for nobody, undefined while not known yet). That
+ *  loads only where there is something to do: a hand here ("study-icon",
+ *  HAND_COOKIE), or a member signed in to a browser on an iPhone, iPad or
+ *  Mac ("iP", "Mac": the one place one is written, handWanted says exactly). */
+export function useIconHand(groupId: string | undefined, name: string): void {
+  useEffect(() => {
+    let alive = flags.names && groupId !== undefined && (document.cookie.includes("study-icon=") || (!!groupId && !standalone() && /iP|Mac/.test(navigator.userAgent)));
+    if (alive) void import("../lib/iconHandSync").then((m) => m.syncHand(groupId, name, () => alive)).catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [groupId, name]);
+}
+
 /** A part of NamesParts, once names are on, in its own boundary. */
 function part<P extends object>(name: keyof typeof import("../components/NamesParts")): ComponentType<P> {
   const C = lazy(retryImport(() => import("../components/NamesParts").then((m) => ({ default: m[name] as unknown as ComponentType<P> })))) as unknown as ComponentType<P>;
@@ -58,7 +74,8 @@ function part<P extends object>(name: keyof typeof import("../components/NamesPa
 /** Takes in the member a name brought (StudyApp's, as the code's). */
 export type NamesIn = (r: { userId: string; same: boolean }) => Promise<void>;
 
-/** The join screen's names: the group's link when the address has none, the pad. */
+/** The join screen's names: the group's link when the address has none, the
+ *  pad; in the home-screen app, the icon's hand (lib/iconHand.ts) at once. */
 export const NamesPanel = part<{ code: string; pick?: string; onIn: NamesIn; onCode?: (code: string) => void }>("NamesPanel");
 /** "היום" (the library until Today): an owner's prompt for a lock, or the newest notice. */
 export const NamesBanner = part<{ ctx: Ctx }>("NamesBanner");

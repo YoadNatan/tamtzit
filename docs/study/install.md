@@ -146,7 +146,9 @@ card (Today's "החזרה של היום"); "קוד חדש" moves it to the confi
   compact bar under RTL (the arrow stays centred until then); that the switch
   is on by default; paste in the icon's "כניסה עם הקוד האישי". With names:
   whether the icon opens on the group's names or on "להדביק את קישור
-  הקבוצה" ([`RELEASE-I2.md`](RELEASE-I2.md), step 6).
+  הקבוצה" ([`RELEASE-I2.md`](RELEASE-I2.md), step 6); added from Safari
+  while signed in, whether it opens signed in by itself (the icon's hand,
+  [`names.md`](names.md), iOS 17.2 and later).
 - WhatsApp on iOS: links still open in Safari. Instagram on iOS: whether
   "פתיחה בספארי" (`x-safari-https://…`) opens Safari.
 - Android Chrome: that `beforeinstallprompt` comes for a member without the

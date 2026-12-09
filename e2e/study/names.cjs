@@ -26,7 +26,14 @@
 //   9. The opener's "לאפס נעילה ולנתק" for נועה.
 //  10. The iPhone's install steps start by copying the group's link, and the
 //      icon's start (the manifest and the address) carries the group.
-//  11. Help and "איך עושים…?" name the way in; with the switch off nothing of
+//  11. The icon signs in by itself: Safari keeps the member's hand (the
+//      cookie "study-icon": the group, the name, the phone's id) and points
+//      the manifest at the group; an icon added there gets Safari's cookies
+//      (iOS 17.2+), and starts in as that member with no tap, the same
+//      phone's id, no notice on either; a name with a lock gets its pad at
+//      once; an owner's name with no lock stays closed; an icon signed in
+//      already keeps its member; nobody signed in, or Android: no hand.
+//  12. Help and "איך עושים…?" name the way in; with the switch off nothing of
 //      names shows; the server's log: the step, the status and the code only.
 //
 //   E2E_FLAGS=nm NODE_PATH=$(npm root -g) node e2e/study/names.cjs <dist> <out dir> [set]
@@ -511,7 +518,96 @@ const LOG_LINE = /^study names: ((list|signin|manifest|-) \d{3} [a-z -]+|sign-in
     await i.locator(".me-screen").waitFor({ timeout: 10000 });
     check("install: back to שלי, the group's code gone from the address", new URL(i.url()).searchParams.get("v") === "me" && !i.url().includes("join="), i.url());
 
-    /* ── 11. Help, "איך עושים…?", the switch off, the log ── */
+    /* ── 11. The icon signs in by itself (lib/iconHand.ts) ── */
+    // Safari, נועה signed in: the hand, written for an icon added from here.
+    const seenAll = String(Math.max(0, ...N.events.map((e) => e.id)));
+    const { page: sf, ctx: sfCtx } = await mock.open(browser, "נועה", { ...PHONE, storage: { ...old("נועה"), [`study-names-seen:${noa}`]: seenAll }, path: "/" });
+    contexts.push(sfCtx);
+    await homeReady(sf);
+    const handOf = async (c) => (await c.cookies()).find((k) => k.name === "study-icon");
+    const until = async (what, ms = 10000) => {
+      for (const end = Date.now() + ms; Date.now() < end; await sf.waitForTimeout(100)) if (await what()) return true;
+      return false;
+    };
+    await until(async () => Boolean(await handOf(sfCtx)));
+    const hand = await handOf(sfCtx);
+    const devSafari = await mem(sf, "study-device-id");
+    const handVal = hand ? JSON.parse(decodeURIComponent(hand.value)) : null;
+    check("Safari: the hand, the group's code, נועה and this phone's id", handVal?.v === 1 && handVal.c === "ABC123" && handVal.n === "נועה" && handVal.d === devSafari && /^[A-Za-z0-9_-]{22}$/.test(devSafari ?? ""), JSON.stringify(handVal));
+    const days = hand ? (hand.expires * 1000 - Date.now()) / DAY : 0;
+    check("Safari: the hand for a week, the whole app, this site only", hand?.path === "/" && hand.sameSite === "Strict" && days > 6.9 && days <= 7, JSON.stringify(hand));
+    const sfManifest = await sf.evaluate(() => document.querySelector('link[rel="manifest"]')?.getAttribute("href") ?? "");
+    check("Safari: the manifest's start at the group, the address as it was", sfManifest === "/api/study/names?manifest=ABC123" && new URL(sf.url()).search === "", `${sfManifest} ${sf.url()}`);
+    const copied1 = (await sfCtx.cookies()).filter((k) => k.name === "study-icon");
+    /** A home-screen app added from that Safari: nobody signed in, Safari's cookies copied in (iOS 17.2+). */
+    const icon = async (cookies, o = {}) => {
+      const { page, ctx } = await mock.open(browser, o.who ?? null, { ...PHONE, standalone: true, storage: o.storage });
+      contexts.push(ctx);
+      await ctx.addCookies(cookies);
+      await page.goto(mock.base + (o.path ?? "/"));
+      return { page, ctx };
+    };
+    const joinsBefore2 = joins();
+    const { page: ic, ctx: icCtx } = await icon(copied1);
+    await ic.locator(".ph-tabs").waitFor({ timeout: 20000 });
+    await toast(ic, T.welcome("נועה"));
+    check("the icon: in as נועה by itself, no tap, no join", (await userOf(ic)) === noa && joins() === joinsBefore2 && mock.db.members.length === membersBefore, String(await userOf(ic)));
+    check("the icon: the hand used up", !(await handOf(icCtx)));
+    check("the icon: the same phone's id as its Safari", (await mem(ic, "study-device-id")) === devSafari);
+    const evIcon = eventsOf(noa).at(-1);
+    check("the icon's sign-in: an iPhone, its Safari's id", evIcon?.kind === "signin" && evIcon.label === "iphone" && evIcon.device === devSafari && evIcon.id > Number(seenAll), JSON.stringify(evIcon));
+    await homeReady(ic);
+    await ic.waitForTimeout(800);
+    check("the icon: no notice of its own sign-in", (await ic.locator(".nm-notice").count()) === 0);
+    await sf.reload();
+    await homeReady(sf);
+    await sf.waitForTimeout(800);
+    check("Safari: no notice of its own phone's icon", (await sf.locator(".nm-notice").count()) === 0);
+    await shot(ic, "icon-by-itself");
+    // An owner's hand: the name's lock at once (שוהם has 4826, step 8).
+    const { page: so, ctx: soCtx } = await mock.open(browser, "שוהם", { ...PHONE, storage: old("שוהם"), path: "/" });
+    contexts.push(soCtx);
+    await homeReady(so);
+    await until(async () => Boolean(await handOf(soCtx)));
+    const ownerHand = (await soCtx.cookies()).filter((k) => k.name === "study-icon");
+    const { page: io } = await icon(ownerHand);
+    await io.locator(".nm-pad-title", { hasText: T.padTitle("שוהם") }).waitFor({ timeout: 15000 });
+    check("the icon, a name with a lock: its pad at once, nothing tapped", (await io.locator(".nm-names").count()) === 0);
+    await shot(io, "icon-pad");
+    await typePad(io, "4826");
+    await io.locator(".ph-tabs").waitFor({ timeout: 20000 });
+    check("the icon: in as שוהם with the lock", (await userOf(io)) === shoham);
+    // An owner's name with no lock stays closed: the names, nothing signed in.
+    const keep = N.locks.get(shoham);
+    N.locks.delete(shoham);
+    const { page: in2, ctx: in2Ctx } = await icon(ownerHand);
+    await in2.locator(".nm-names").waitFor({ timeout: 15000 });
+    await in2.waitForTimeout(800);
+    check("the icon, an owner with no lock: the names, the name closed, nobody in", (await in2.locator(".nm-own").count()) === 1 && (await userOf(in2)) === null && !(await handOf(in2Ctx)));
+    N.locks.set(shoham, keep);
+    // An icon already signed in keeps its member; the hand goes.
+    const { page: in3, ctx: in3Ctx } = await icon(copied1, { who: "שוהם", storage: old("שוהם") });
+    await homeReady(in3);
+    await until(async () => !(await handOf(in3Ctx)));
+    check("an icon already signed in: its own member, the hand gone", (await userOf(in3)) === shoham && !(await handOf(in3Ctx)));
+    // Signed out in Safari: no hand there.
+    const { page: so2, ctx: so2Ctx } = await mock.open(browser, null, PHONE);
+    contexts.push(so2Ctx);
+    await so2Ctx.addCookies(copied1);
+    await so2.goto(`${mock.base}/?join=ABC123`);
+    await so2.locator(".code-input").waitFor({ timeout: 15000 });
+    await until(async () => !(await handOf(so2Ctx)));
+    check("a browser with nobody signed in: no hand", !(await handOf(so2Ctx)));
+    // Android: the installed app shares Chrome's storage, so no hand and the manifest as it is.
+    const ANDROID = "Mozilla/5.0 (Linux; Android 15; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36";
+    const { page: an, ctx: anCtx } = await mock.open(browser, "נועה", { userAgent: ANDROID, isMobile: true, hasTouch: true, viewport: { width: 412, height: 915 }, storage: old("נועה"), path: "/" });
+    contexts.push(anCtx);
+    await homeReady(an);
+    await an.waitForTimeout(1500);
+    const anManifest = await an.evaluate(() => document.querySelector('link[rel="manifest"]')?.getAttribute("href") ?? "");
+    check("Android: no hand, the app's own manifest", !(await handOf(anCtx)) && anManifest === "/manifest.webmanifest", anManifest);
+
+    /* ── 12. Help, "איך עושים…?", the switch off, the log ── */
     await i.goto(`${mock.base}/?v=help`);
     await i.locator("main.help").waitFor({ timeout: 15000 });
     const helpRow = i.locator(".help-rows details", { has: i.locator("summary", { hasText: T.helpRow }) });

@@ -19,8 +19,10 @@ import { formatCode, parseCode, standalone } from "../lib/personalCode";
  * (VITE_STUDY_NAMES and health's "names", docs/study/names.md) a member
  * picks their name instead: "כבר בקבוצה? בוחרים את השם שלך" above the form,
  * and in the home-screen app (whose storage is its own) the names first,
- * with "עוד לא בקבוצה? הצטרפות" under them. The code's link steps aside
- * there; a pasted code or a failed #k= link still opens its panel. */
+ * with "עוד לא בקבוצה? הצטרפות" under them; an icon added from a browser
+ * where a member is signed in brings that member's hand (lib/iconHand.ts),
+ * and the names sign them in at once. The code's link steps aside there; a
+ * pasted code or a failed #k= link still opens its panel. */
 
 type Props = {
   initialCode: string;

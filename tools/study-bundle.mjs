@@ -144,7 +144,7 @@ const LIB = {
   Y: ["models", "modelsPure", "modelsCopy"],
   PF: ["practiceFirst", "practiceFirstCopy", "tipsStore"],
   RV: ["reviewRows"],
-  NM: ["names", "namesPure"],
+  NM: ["names", "namesPure", "iconHand", "iconHandSync"],
   SM: ["smart"],
   DR: ["doctor", "doctorCopy", "doctorPlace"],
   WT: ["sources", "sourcesCopy"],
