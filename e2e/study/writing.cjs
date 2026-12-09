@@ -19,9 +19,10 @@
 //   R  "המשך כתיבה" with the server off: four taps on parts that only wait
 //      write them and are not counted; it restarts a part that failed 4
 //      times; a fourth restart in a day shows the retry limit's words
-//   B1 "שיתוף" opens the share sheet (the PDF option with VITE_STUDY_PDF),
-//      PDF and printing wait for every part
-//   B2-B4 (VITE_STUDY_PDF) the print layout sent to /api/study/pdf, "ה-PDF
+//   B1 "שיתוף" opens the share sheet (the PDF option is on unless the build
+//      set VITE_STUDY_PDF=0, then run with E2E_PDF=0), PDF and printing wait
+//      for every part
+//   B2-B4 (the PDF on) the print layout sent to /api/study/pdf, "ה-PDF
 //      מוכן", "שליחה" shares one PDF file, "שמירה" downloads it
 //   B5 printing on the device: in print media (dark), the layout alone, ink
 //      paragraphs, no page numbers of ours
@@ -48,7 +49,9 @@
 //   NODE_PATH=$(npm root -g) node e2e/study/writing.cjs <dist> <out dir> [off|rel1|notoday|all]
 // The third argument (or E2E_FLAGS) names the build's flags (mock.cjs's
 // flagSetOf). "off" and "rel1" (release 1's three) run against the registry
-// this branch's SQL writes; B2-B4 and C3 need every flag (notoday or all).
+// this branch's SQL writes; C3 needs every flag (notoday or all). B2-B4 run
+// in every set: the server PDF is on unless VITE_STUDY_PDF is "0" (E2E_PDF=0
+// tells this script so).
 const fs = require("fs");
 const path = require("path");
 const { chromium } = require("playwright");
@@ -65,8 +68,9 @@ if (!dist || !out) {
 fs.mkdirSync(out, { recursive: true });
 const flags = flagSetOf(flagArg);
 const flagSet = flags.set;
-// VITE_STUDY_PDF and VITE_STUDY_RECORDINGS are on only when every flag is.
+// VITE_STUDY_RECORDINGS is on only when every flag is; the PDF unless the build said VITE_STUDY_PDF=0.
 const all = flagSet === "all" || flagSet === "notoday";
+const pdfOn = process.env.E2E_PDF !== "0";
 const now = () => new Date().toISOString();
 const minutes = (n) => new Date(Date.now() + n * 60_000).toISOString();
 const uuid = (n) => `eeeeeeee-0000-4000-8000-${String(n).padStart(12, "0")}`;
@@ -495,19 +499,19 @@ const pdfName = (title) => `${title.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "-").
     const sheet = page.locator('[role="dialog"][aria-label="שיתוף הסיכום"]');
     await sheet.waitFor({ timeout: 10000 });
     const names = await sheet.locator(".share-option .share-title").allInnerTexts();
-    const pdfOff = all ? await sheet.locator(".share-option", { hasText: "קובץ PDF" }).isDisabled() : true;
+    const pdfOff = pdfOn ? await sheet.locator(".share-option", { hasText: "קובץ PDF" }).isDisabled() : true;
     const printOff = await sheet.locator(".share-option", { hasText: "הדפסה מהמכשיר" }).isDisabled();
     check(
       "B1 the sheet's options; the PDF and printing wait for every part",
-      JSON.stringify(names) === JSON.stringify(all ? ["קישור לסיכום", "קובץ PDF", "הדפסה מהמכשיר"] : ["קישור לסיכום", "הדפסה מהמכשיר"]) && pdfOff && printOff,
+      JSON.stringify(names) === JSON.stringify(pdfOn ? ["קישור לסיכום", "קובץ PDF", "הדפסה מהמכשיר"] : ["קישור לסיכום", "הדפסה מהמכשיר"]) && pdfOff && printOff,
       JSON.stringify({ names, pdfOff, printOff }),
     );
     a11y.push(...(await snap(page, out, "writing-7-share-waiting")));
     await page.keyboard.press("Escape");
     await sheet.waitFor({ state: "detached", timeout: 10000 });
 
-    // ── B2-B4: the server's PDF (VITE_STUDY_PDF) ──
-    if (all) {
+    // ── B2-B4: the server's PDF (on unless VITE_STUDY_PDF=0) ──
+    if (pdfOn) {
       await page.goto(`${mock.base}/?l=${L1}`);
       await page.evaluate(() => {
         window.__shared = [];
@@ -535,6 +539,8 @@ const pdfName = (title) => `${title.replace(/[\\/:*?"<>|\u0000-\u001f]+/g, "-").
           !/note-dot|note-add|room-bar/.test(html),
         JSON.stringify({ tocIds: tocIds.length, headings, start: html.slice(0, 40) }),
       );
+      // The body as sent, to render the mock's lecture with the real renderer (docs/study/pdf.md).
+      fs.writeFileSync(path.join(out, "writing-8-pdf-body.json"), JSON.stringify(db.pdfBodies.at(-1) ?? null));
       a11y.push(...(await snap(page, out, "writing-8-pdf-ready")));
       await sheet.getByRole("button", { name: "שליחה" }).click();
       await page.waitForFunction(() => window.__shared.length > 0, null, { timeout: 10000 });

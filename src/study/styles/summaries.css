@@ -1,0 +1,161 @@
+/* ── How a summary is written, how long it is, and its versions ──
+   docs/study/summaries.md: "איך לכתוב את הסיכום" (StylePicker), the line
+   under a summary's title, "לכתוב באורך אחר" (VersionSheet) and a version
+   while it is read (the banner over its text). Tokens of the kit only. */
+
+.sum-style {
+  display: grid;
+  gap: var(--sp-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.sum-style-title {
+  padding: 0;
+  margin-block-end: var(--sp-2);
+  font-weight: 700;
+}
+.sum-style-len > .a-btn {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0;
+  line-height: 1.25;
+}
+.sum-style-own {
+  font-size: var(--text-small);
+  font-weight: 400;
+  opacity: 0.85;
+}
+.sum-style-note {
+  margin: 0;
+  text-wrap: pretty;
+}
+.sum-style-size {
+  display: block;
+  color: var(--ink);
+  font-weight: 600;
+}
+.sum-style-more > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--hit);
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+.sum-style-opt {
+  justify-content: space-between;
+  padding-inline: 0;
+}
+.sum-style-opt-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  font-weight: 700;
+}
+.sum-style-opt-text > .a-small {
+  font-weight: 400;
+  text-wrap: pretty;
+}
+.sum-style-reset {
+  justify-self: start;
+  margin-block-start: var(--sp-2);
+}
+
+/* The line under the title: pages and reading time, and how it is written. */
+.lecture-size {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  margin: 0;
+}
+.lecture-style {
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding-inline: var(--sp-3);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+
+/* "באורך אחר" under the title: a dot while a version is written. */
+.ver-chip {
+  gap: var(--sp-2);
+}
+.ver-chip .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ver-chip .dot {
+    animation: ver-pulse 1.6s ease-in-out infinite;
+  }
+}
+@keyframes ver-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* "לכתוב באורך אחר": the versions, then a new one. */
+.ver-sheet .sum-style {
+  margin-block-start: var(--sp-3);
+}
+.ver-list {
+  margin-block-end: var(--sp-4);
+}
+.ver-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-4);
+}
+.ver-row-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.ver-row-name {
+  font-weight: 700;
+}
+.ver-row-acts {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: var(--sp-2);
+}
+.ver-row .a-bar {
+  grid-column: 1 / -1;
+}
+.ver-own {
+  color: var(--muted);
+}
+
+/* A version while it is read: whose text this is, and the way back. */
+.ver-banner {
+  display: grid;
+  gap: var(--sp-3);
+  margin-block: var(--sp-4);
+}
+.ver-banner p {
+  margin: 0;
+  text-wrap: pretty;
+}
+.ver-banner-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-3);
+}
+.ver-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}

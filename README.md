@@ -124,7 +124,7 @@ order are in [`docs/study/`](docs/study/README.md); the move out of the
 | `index.html` | the one page, served at `/` |
 | `src/study/` | the app (React) |
 | `shared/study/` | code used by both the page and the server |
-| `api/study/*.ts` | the Vercel functions: `health`, `outline`, `section`, `work`, `ai`, `code` (the personal code, `docs/study/personal-code.md`) |
+| `api/study/*.ts` | the Vercel functions: `health`, `outline`, `section`, `work`, `ai`, `code` (the personal code, `docs/study/personal-code.md`), `names`, `pdf` (a summary's PDF, `docs/study/pdf.md`) |
 | `server/study/` | the functions' shared code (outside `api/`, so Vercel does not count it as a function) |
 | `supabase/study-schema.sql` | the whole database; `supabase/parts/` the same in 15 parts |
 | `supabase/tests/` | SQL behaviour and concurrency tests, the stubs, a test copy of the board app's schema |
@@ -313,6 +313,11 @@ deleting the secret turns server writing off, and the phones write.
   part is written twice. The prompts are in `server/study/prompts/`; the
   writer is described in [`docs/study/writing.md`](docs/study/writing.md).
   The Anthropic key lives only on Vercel.
+- **The PDF.** "שיתוף" → "קובץ PDF" sends the summary's print layout to
+  `api/study/pdf.ts`, which renders it in Chromium (@sparticuz/chromium with
+  playwright-core) with page numbers and a filled table of contents, 10 a
+  member a day, nothing cached; device printing needs no server
+  ([`docs/study/pdf.md`](docs/study/pdf.md)).
 - **Who sees what.** Members sign in anonymously. The functions read and
   write as the signed-in member, so Row Level Security decides everything;
   there is no service-role key. A group's lectures, summaries and pictures

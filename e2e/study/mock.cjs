@@ -35,9 +35,9 @@ const FIXTURES = path.join(__dirname, "fixtures");
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".json": "application/json", ".png": "image/png", ".woff2": "font/woff2", ".wasm": "application/wasm" };
 const now = () => new Date().toISOString();
 const uuid = (n) => `${String(n).padStart(8, "0")}-0000-4000-8000-${String(n).padStart(12, "0")}`;
-/** A database with every section loaded, at the versions the approved features
- *  need (spec §2.11, §12.2.2): the SQL always runs before a release's flags. */
-const SCHEMA_ALL = { F: 1, A: 1, W: 2, Q: 3, Z: 3, C: 3, K: 2, P: 3, M: 3, N: 1, V: 1, U: 3, J: 1, H: 3, B: 1, G: 2, E: 1, T: 3, X: 1, S: 2, Y: 1, D: 2, TL: 1, DR: 1, WT: 1 };
+/** Sections ahead of this branch's SQL, at the versions the approved features
+ *  need (spec §2.11, §12.2.2): A (the saved account) is never built. */
+const SCHEMA_AHEAD = { F: 1, A: 1, W: 2, Q: 3, Z: 3, C: 3, K: 2, P: 3, M: 3, N: 1, V: 1, U: 3, J: 1, H: 3, B: 1, G: 2, E: 1, T: 3, X: 1, S: 2, Y: 1, D: 2, TL: 1, DR: 1, WT: 1, SM: 1 };
 /** The registry this branch's SQL writes (each section's last statement in
  *  supabase/study-schema.sql): what production's study_schema() answers once
  *  the release's SQL has run. Builds with every flag off and release 1's
@@ -51,6 +51,13 @@ function sqlSchema() {
   return out;
 }
 const SCHEMA_SQL = sqlSchema();
+/** A database with every section loaded: the SQL always runs before a
+ *  release's flags. The SQL's registry and the sections ahead of it, each at
+ *  the higher version, so a build with every flag on meets the gate as the
+ *  SQL grows (R, L, O and I were missing from a hand list until 9 Dec 2026). */
+const SCHEMA_ALL = Object.fromEntries(
+  [...new Set([...Object.keys(SCHEMA_AHEAD), ...Object.keys(SCHEMA_SQL)])].map((k) => [k, Math.max(SCHEMA_AHEAD[k] ?? 0, SCHEMA_SQL[k] ?? 0)]),
+);
 /** The database a flag set's build runs against: this branch's SQL for "off",
  *  "rel1", "rel2", "k" (wave 3: corrections run against the real W 2 and K 2
  *  the SQL registers, never a stand-in), "v" (wave 4's V: the SQL's V 1),
@@ -101,8 +108,9 @@ const schemaFor = (set) => ({ ...(SQL_SETS.includes(set) ? SCHEMA_SQL : SCHEMA_A
  *  VITE_STUDY_GUIDE, so guide.cjs sees that nothing shows for a flag that is
  *  off), against this branch's SQL (the guide needs no section); "prod"
  *  (production's set: every VITE_STUDY_* flag but ACCOUNT, QUIZ_ROUNDS,
- *  EXAMS, PDF, RECORDINGS and FAKE_ASR, i.e. "guide" without QUIZ_ROUNDS,
- *  which no script tells apart), against this branch's SQL;
+ *  EXAMS, RECORDINGS and FAKE_ASR, i.e. "guide" without QUIZ_ROUNDS,
+ *  which no script tells apart), against this branch's SQL. The server PDF
+ *  is on in every set unless a build sets VITE_STUDY_PDF=0 (docs/study/pdf.md);
  *  "s1" (courses, docs/study/sources.md phase 1: "prod" with
  *  VITE_STUDY_COURSES, against this branch's SQL, which has section S at 1);
  *  "s2" (past exams, sources.md phase 2: "s1" with VITE_STUDY_EXAMS, which
@@ -544,6 +552,8 @@ async function createMock(o) {
     study_recording_notes: () => db.recordingNotes ?? [],
     // Section M: the group's meetings (package M's plugin keeps them; members read them).
     study_meetings: () => db.meetingMock?.meetings ?? [],
+    // Section SM: versions of a summary in another length (mocks/summaries.cjs writes them).
+    study_versions: () => db.versions ?? [],
   };
   const lectureOf = (row) => db.lectures.find((l) => l.id === row.lecture_id);
   const embedRow = (table, row, e) => {

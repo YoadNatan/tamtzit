@@ -21,6 +21,8 @@ export type PrintProps = {
   local?: boolean;
   /** A part's "מההקלטה" boxes, when they are included. */
   extrasFor?: (s: Section) => ((anchor: number) => ReactNode) | undefined;
+  /** A version in another length: its name under the title ("נוסח מפורט"). */
+  variant?: string;
 };
 
 const dmy = (d: Date) => `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}`;
@@ -39,7 +41,7 @@ export function printToc(sections: Section[]): Array<{ id: string; level: number
   );
 }
 
-const PrintDoc = forwardRef<HTMLDivElement, PrintProps>(function PrintDoc({ lecture, sections, figureUrl, groupName, local, extrasFor }, ref) {
+const PrintDoc = forwardRef<HTMLDivElement, PrintProps>(function PrintDoc({ lecture, sections, figureUrl, groupName, local, extrasFor, variant }, ref) {
   const meta = [lecture.lecturer, lectureDate(lecture.lecture_date), lecture.course].filter(Boolean).join(" · ");
   const toc = printToc(sections);
   return createPortal(
@@ -47,6 +49,7 @@ const PrintDoc = forwardRef<HTMLDivElement, PrintProps>(function PrintDoc({ lect
       <section className="pd-title">
         <p className="pd-eyebrow">סיכום הרצאה · תמצית</p>
         <h1 dir="auto">{lecture.title}</h1>
+        {variant ? <p className="pd-meta pd-variant">{variant}</p> : null}
         {meta ? (
           <p className="pd-meta" dir="auto">
             {meta}

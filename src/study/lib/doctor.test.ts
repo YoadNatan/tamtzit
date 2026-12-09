@@ -4,7 +4,8 @@ import { join } from "node:path";
 import { before, test } from "node:test";
 import { POLICY } from "../../../server/study/budget";
 import type { Chip, NumberedLecture } from "./doctor";
-import { actLine, DOCTOR_FAIL_CODES, doctorFail, DR, keyLine, leftLine, memoryLine, removeLabel } from "./doctorCopy";
+import { actLine, chatText, DOCTOR_FAIL_CODES, doctorFail, DR, keyLine, leftLine, memoryLine, removeLabel, scoreLine } from "./doctorCopy";
+import { AGAIN, ALL_STARTERS, REDO, SUM_CHAT } from "./doctorMode";
 import { fabHidden, routeChips } from "./doctorPlace";
 import { failText } from "./failText";
 import type { Route } from "./route";
@@ -179,7 +180,7 @@ test("no day's count (one budget): DAILY is the server's, none, and nothing is r
 });
 
 test("the member's side of an act, as the server stores it", () => {
-  assert.equal(actLine(null, "מה זה?", ""), "מה זה?", "her own words first");
+  assert.equal(actLine(null, "מה זה?", ""), "מה זה?", "their own words first");
   assert.equal(actLine({ k: "next" }, "", ""), "שאלה הבאה");
   assert.equal(actLine({ k: "hint", q: ID }, "", "x"), "רמז");
   assert.equal(actLine({ k: "wrong" }, "", ""), "נראה לי שזה לא נכון");
@@ -189,6 +190,18 @@ test("the member's side of an act, as the server stores it", () => {
   assert.equal([...long].length, 120);
   assert.ok(long.endsWith("…"));
   assert.equal(actLine(null, "", ""), "");
+});
+
+test("a whole chat as text: its title, then each message under who wrote it; the practice line", () => {
+  const t = chatText("  למה  Loop diuretics?  ", [
+    { role: "member", mode: "explain", body: "למה Loop diuretics?" },
+    { role: "doctor", mode: "explain", body: "כי NKCC2. [ש' 6]\n" },
+    { role: "doctor", mode: "deep", body: "  " },
+    { role: "member", body: "ועוד" },
+  ]);
+  assert.equal(t, "למה Loop diuretics?\n\nההודעה שלי:\nלמה Loop diuretics?\n\nהדוקטור · הסבר:\nכי NKCC2. [ש' 6]\n\nההודעה שלי:\nועוד");
+  assert.equal(chatText("", [{ role: "doctor", body: "x" }]), "שיחה עם הדוקטור\n\nהדוקטור:\nx", "no title, no mode");
+  assert.equal(scoreLine(2, 3), "תשובות נכונות בשיחה: 2 מתוך 3");
 });
 
 test("the memory's lines, the chip's ✕ and the key", () => {
@@ -221,9 +234,14 @@ const COPY = [
   memoryLine({ item: "l", kind: "level", value: "basic", source: "picked" }).replace("בסיס", "{level}"),
   removeLabel("{chip}"),
   keyLine("{letter}"),
+  scoreLine(7, 9).replace("7", "{right}").replace("9", "{all}"),
+  ...ALL_STARTERS.map((s) => s.text),
+  ...REDO.map((r) => r.text),
+  AGAIN,
+  SUM_CHAT,
 ];
-/** The member speaks in these (her own message, her own choice, her own chats). */
-const HER_OWN = new Set([DR.wrong, DR.mine, DR.chatsTitle]);
+/** The member speaks in these (their own message, their own choice, their own chats, a step they send). */
+const HER_OWN = new Set([DR.wrong, DR.mine, DR.chatsTitle, DR.myMsg, ...ALL_STARTERS.map((s) => s.text), ...REDO.map((r) => r.text), AGAIN, SUM_CHAT]);
 const END = "(?=$|[\\s.,:;?״…)])";
 const FIRST_PERSON = new RegExp(`(^|[\\s״(])(אני|אנחנו|אותי|אצלי|לי|אשמח|אסביר|אעזור|אנסה|הבנתי|חשבתי)${END}`);
 const GENDERED = new RegExp(`(^|[\\s״(])(אתה|לחץ|לחצי|תבחר|תבחרי|מוכן|מוכנה|תוכל|תוכלי|אליך|עליך)${END}`);

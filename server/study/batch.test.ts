@@ -12,6 +12,7 @@ import {
   WRITERS_AT_ONCE,
   type DeckSize,
 } from "../../shared/study/batch.js";
+import { DEFAULT_STYLE, outputFactor } from "../../shared/study/summaryStyle.js";
 import { DEFAULT_MODEL } from "../../shared/study/prices.js";
 import { costUsd, estimateUsd, POLICY } from "./budget.js";
 import { MODEL } from "./study.js";
@@ -93,6 +94,23 @@ test("the card counts against the writers' worst-case reservations, not the usua
   assert.equal(POLICY.points.share, 1, "one budget: the points go on to the cap, as the summaries do (no last fifth kept)");
   assert.equal(POLICY.points.aheadShare, 1, "and so does the read ahead");
   assert.equal(batchCost([], { spentUsd: 0, capUsd: 33 }).headroomUsd, 0);
+});
+
+test("the length chosen at upload: only the text the parts write scales; the default is the price it always was", () => {
+  const d = deck(40, 30_000, 20);
+  const usual = summaryUsd(d);
+  assert.equal(summaryUsd(d, 1), usual);
+  assert.equal(summaryUsd(d, outputFactor(DEFAULT_STYLE)), usual, "the default's factor is 1");
+  const short = summaryUsd(d, outputFactor({ ...DEFAULT_STYLE, length: "short" }));
+  const long = summaryUsd(d, outputFactor({ ...DEFAULT_STYLE, length: "long" }));
+  const longExam = summaryUsd(d, outputFactor({ ...DEFAULT_STYLE, length: "long", exam: true }));
+  assert.ok(short < usual && usual < long && long < longExam, `${short} < ${usual} < ${long} < ${longExam}`);
+  assert.ok(long < usual * 1.4, "the deck's reading and the outline do not scale");
+  assert.ok(long < 1.2, `a detailed summary of a usual deck: still about a dollar (${long})`);
+  const files = Array.from({ length: 4 }, () => d);
+  const c = batchCost(files, { spentUsd: 0, capUsd: 33 }, outputFactor({ ...DEFAULT_STYLE, length: "long" }));
+  assert.ok(Math.abs(c.summariesUsd - 4 * long) < 1e-9);
+  assert.equal(c.headroomUsd, batchCost(files, { spentUsd: 0, capUsd: 33 }).headroomUsd, "a part reserves the same worst case in any length");
 });
 
 test("dollars on the card: whole from $5, else up to the next 10 cents", () => {

@@ -58,8 +58,11 @@ export const POINTS_AHEAD_USD = 0.2;
  *  deck once (written to the cache), then each part reads it from the
  *  cache with its own pictures and writes its text. A typical figure for
  *  "כ-", not the worst case each call reserves. A 40-slide deck of 30,000
- *  characters and 20 pictures: about $0.85 ("A lecture costs under $1"). */
-export function summaryUsd(d: DeckSize): number {
+ *  characters and 20 pictures: about $0.85 ("A lecture costs under $1").
+ *  `factor` scales the text the parts write (the length chosen at upload,
+ *  summaryStyle.ts's outputFactor: 0.7 to 1.5); the outline and each part's
+ *  own overhead stay as they are. */
+export function summaryUsd(d: DeckSize, factor = 1): number {
   const slides = Math.max(1, Math.round(d.slides) || 1);
   const deck = Math.max(0, d.chars) / CHARS_PER_TOKEN + PROMPT_TOKENS;
   const parts = Math.max(1, Math.round(slides / SLIDES_PER_PART));
@@ -68,7 +71,7 @@ export function summaryUsd(d: DeckSize): number {
   const writing =
     parts * (deck * SUMMARY_PRICES.hit + PROMPT_TOKENS * SUMMARY_PRICES.in) +
     pictures * SUMMARY_PRICES.in +
-    (parts * PART_OUT_BASE + slides * PART_OUT_PER_SLIDE) * SUMMARY_PRICES.out;
+    (parts * PART_OUT_BASE + slides * PART_OUT_PER_SLIDE * Math.max(0.5, factor)) * SUMMARY_PRICES.out;
   return (outline + writing) / 1_000_000;
 }
 
@@ -105,9 +108,14 @@ export const LOW_LEFT_USD = 10;
 
 /** The card's numbers for these lectures, from the month's spend and cap
  *  (`share` × cap is where summaries stop: 1, as POLICY's outline and part;
- *  `ahead`: the points are read ahead after each summary). */
-export function batchCost(files: DeckSize[], money: { spentUsd: number; capUsd: number; share?: number; ahead?: boolean }): BatchCost {
-  const perFile = files.map(summaryUsd);
+ *  `ahead`: the points are read ahead after each summary), written in the
+ *  length chosen for them (`factor`, as summaryUsd's). */
+export function batchCost(
+  files: DeckSize[],
+  money: { spentUsd: number; capUsd: number; share?: number; ahead?: boolean },
+  factor = 1,
+): BatchCost {
+  const perFile = files.map((d) => summaryUsd(d, factor));
   const line = Math.max(0, money.capUsd) * (money.share ?? 1);
   const leftUsd = Math.max(0, line - Math.max(0, money.spentUsd));
   const headroomUsd = files.length ? WRITERS_AT_ONCE * Math.max(...files.map(partReserveUsd)) : 0;

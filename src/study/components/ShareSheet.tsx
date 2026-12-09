@@ -11,7 +11,9 @@ import { Sheet } from "./Shell";
 
 /* ── "שיתוף": the link, the PDF, or the device's printing (design-platform §1.B) ──
  * "קישור לסיכום" shares the lecture's link (it opens only for the group's
- * members). "קובץ PDF" (with VITE_STUDY_PDF, once the server PDF ships)
+ * members). A version in another length (docs/study/summaries.md) is shared
+ * the same way: "קישור לנוסח" opens that version, and its PDF says the
+ * version's name under the title and in the file's name. "קובץ PDF" (on unless VITE_STUDY_PDF is "0"; docs/study/pdf.md)
  * sends the print layout to /api/study/pdf and offers the file to the share
  * sheet on a fresh tap ("שליחה") or saves it ("שמירה"). "הדפסה מהמכשיר"
  * prints the same layout here, without the server; an iPhone prints it
@@ -27,11 +29,15 @@ type Props = {
   hasNotes: boolean;
   extrasFor: (s: Section) => ((anchor: number) => ReactNode) | undefined;
   onClose: () => void;
+  /** A version in another length: its key ("long", "short-exam") and name ("מפורט"). */
+  version?: { key: string; name: string };
 };
 
 type PdfState = { s: "idle" } | { s: "building" } | { s: "ready"; file: File; pages: number } | { s: "error"; text: string };
 
-export default function ShareSheet({ lecture, sections, groupName, say, hasNotes, extrasFor, onClose }: Props) {
+export default function ShareSheet({ lecture, sections, groupName, say, hasNotes, extrasFor, onClose, version }: Props) {
+  const variant = version ? `נוסח ${version.name}` : undefined;
+  const what = version ? "הנוסח" : "הסיכום";
   const ready = sections.length > 0 && sections.every((s) => s.status === "ready");
   const [withNotes, setWithNotes] = useState(true);
   const [layout, setLayout] = useState<null | { local: boolean; urls: Record<string, string> }>(null);
@@ -61,13 +67,14 @@ export default function ShareSheet({ lecture, sections, groupName, say, hasNotes
       return;
     }
     addPrintCss();
-    requestPdf(lecture.id, el)
+    requestPdf(lecture.id, el, variant)
       .then(({ file, pages }) => setPdf({ s: "ready", file, pages }))
       .catch((e: unknown) => setPdf({ s: "error", text: failText(e instanceof Error ? e.message : "", "pdf") }));
-  }, [layout, lecture.id]);
+  }, [layout, lecture.id, variant]);
 
   const link = async (close: () => void) => {
-    const text = `${lecture.title || "סיכום"}: ${shareUrl(`?l=${lecture.id}`)}`;
+    const title = `${lecture.title || "סיכום"}${variant ? ` (${variant})` : ""}`;
+    const text = `${title}: ${shareUrl(`?l=${lecture.id}${version ? `&ver=${version.key}` : ""}`)}`;
     try {
       if (navigator.share) await navigator.share({ text });
       else {
@@ -109,14 +116,14 @@ export default function ShareSheet({ lecture, sections, groupName, say, hasNotes
 
   return (
     <>
-      <Sheet label="שיתוף הסיכום" className="share-sheet" head={<h2>שיתוף הסיכום</h2>} onClose={onClose}>
+      <Sheet label={`שיתוף ${what}`} className="share-sheet" head={<h2>שיתוף {what}</h2>} onClose={onClose}>
         {(sheet) => (
           <div className="a-stack share-body">
             <ul className="a-list share-options">
               <li>
                 <button type="button" className="a-li share-option" onClick={() => void link(sheet.close)}>
                   <div>
-                    <b className="share-title">קישור לסיכום</b>
+                    <b className="share-title">{version ? "קישור לנוסח" : "קישור לסיכום"}</b>
                     <span className="m share-sub">נפתח רק לחברי הקבוצה.</span>
                   </div>
                   <span className="share-icon" aria-hidden="true">
@@ -195,6 +202,7 @@ export default function ShareSheet({ lecture, sections, groupName, say, hasNotes
           groupName={groupName}
           local={layout.local}
           extrasFor={hasNotes && withNotes ? extrasFor : undefined}
+          variant={variant}
         />
       ) : null}
     </>

@@ -51,6 +51,9 @@ export type Lecture = {
   lecture_date: string | null;
   source_kind: "pptx" | "pdf";
   slides: StoredSlide[];
+  /** How the group asked for its summary to be written (section SM,
+   *  shared/study/summaryStyle.ts); absent or null: the default. */
+  style?: unknown;
 };
 
 export class HttpError extends Error {
@@ -233,6 +236,10 @@ export const VARIANT_SCHEMA: Readonly<Record<string, Readonly<Record<string, num
   // הדוקטור (docs/study/doctor.md): op "chat" (not one of §12.2.2's) needs
   // its chats and memory (DR 1) and K's end (the ask grounding it shares).
   chat: { K: 2, DR: 1 },
+  // A summary's versions in another length (section SM,
+  // docs/study/summaries.md): work.ts's {version} branch claims, reads and
+  // saves through SM 1.
+  versions: { SM: 1 },
 };
 
 /** What a call of `op` (or of a variant, VARIANT_SCHEMA) needs of the

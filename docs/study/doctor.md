@@ -7,6 +7,13 @@ every screen, knows what is on it, works in three modes and replaces
 "לשאול" wherever the flag is on. Not in this build: the group chat, agents
 that act, voice, and the weights of "סט חדש" files.
 
+Any mode in one chat ("אוטומטי") and an easier way to the chats: built on
+`feat/doctor-modes`, 9 Dec 2026, with no SQL (see "Modes in one chat").
+Then, on the same branch and again with no SQL, answers the member's way:
+settings for the answers and the view, actions under each answer, starters
+that fit the screen, and chats in groups with a search (see "Answers their
+way").
+
 ## Decisions (Yoad, 8 Dec 2026)
 
 1. A floating button on every screen; the list of chats is inside "יחד" (a
@@ -46,6 +53,112 @@ in `Icon`, never an emoji) and the word "הדוקטור". The modes are **תרג
   approved for them), so the owner can route it in "השוואת מודלים" like
   `ask`; unrouted, it runs on the default model.
 
+## Modes in one chat (Yoad, 9 Dec 2026)
+
+Asked for: switching between תרגול, הסבר and העמקה in the same chat, or
+letting the app pick from the request and its context, and a clearer way
+to one's chats. The mode belongs to each message, not to the chat: every
+request already carries `mode`, every stored message already has its
+`mode`, and `study_doctor_open` already sets the chat's mode to its last
+message's. So nothing changed in SQL or in the op's checks.
+
+- **The pill** over the composer says how the next answer comes:
+  "אוטומטי" (the default) or one mode. It opens the sheet "איך הדוקטור
+  עונה": אוטומטי, הסבר, העמקה, תרגול as a radio group, each with one line;
+  the level (בסיס, רגיל, מעמיק); "אפשר להחליף בכל רגע, באותה שיחה."; and "מה
+  הדוקטור זוכר". Beside the pill: "רמה: …" when the level is not רגיל.
+- **אוטומטי** picks the mode of each message on the phone, from its words
+  (`src/study/lib/doctorMode.ts`, `cueOf`; no model call, so it is instant,
+  free, and the same while typing as when sent). In order: practice words
+  (תרגול, "לבחון אותי", "תן לי שאלה", "שאלה הבאה", quiz) → תרגול; "simpler"
+  words (לא הבנתי, בפשטות, בקצרה, לסכם) → הסבר; depth words (לעומק, מנגנון,
+  פתופיזיולוגיה, הקשר בין, ההבדל, לעומת, קליני, מעבר לשקפים) → העמקה;
+  explain words (הסבר, דוגמה, "מה זה") → הסבר. A message that asks nothing
+  new ("ומה עם NKCC1?") goes on in the chat's last mode; the first message
+  starts in הסבר. Acts bring their own: "שאלה הבאה" and "רמז" → תרגול, "לדבר
+  על זה" → הסבר. While typing, the pill shows what is coming ("אוטומטי ·
+  העמקה").
+- **A mode picked** stays picked until changed: on the phone
+  (`localStorage` `study-dr-pick`) and in the memory (`study_doctor_prefs_set`,
+  so the memory shows it). Picking "אוטומטי" removes the memory's mode
+  (`study_doctor_forget` with `mode`). In a picked mode, a suggestion or an
+  act that asks for another mode moves the pill with it ("לדבר על זה" from
+  תרגול → הסבר).
+- **What it looks like**: each answer has its mode's tag beside "הדוקטור";
+  a line "עוברים להעמקה" (or להסבר, לתרגול) stands before the message that
+  changed the mode; every suggestion and starter has a dot in the colour of
+  the mode it will be answered in (`chipMode`: the words' own cue, else the
+  pick, or in אוטומטי the chat's last mode). Colours: הסבר and אוטומטי the
+  accent, העמקה `--fun`, תרגול `--group`.
+- **The cache**: one frozen system base for every mode and level, and the
+  mode and level as the last block, so a switch in the same chat reads the
+  deck and the summary from the cache again (see "The prompts").
+
+## Answers their way (Yoad, 9 Dec 2026)
+
+Asked for: the doctor's look, how it works and how it can be set, "at the
+highest level". Built on `feat/doctor-modes` after "Modes in one chat", with
+no SQL and no new op: the settings live on the phone and go with each
+request.
+
+- **The sheet** "איך הדוקטור עונה" (the pill) has three parts, each under a
+  quiet heading:
+  - "מצב": the four modes (as before), "אפשר להחליף בכל רגע, באותה שיחה."
+    and the level (בסיס, רגיל, מעמיק).
+  - "התשובות": אורך (קצר, רגיל, מפורט); מונחים (כמו בשקפים, or גם בעברית:
+    the term as the slides write it and, the first time, its Hebrew name);
+    "נקודה למבחן" (on by default: one line worth keeping for the exam, in a
+    yellow box "למבחן:", when the material has one); "שאלת בדיקה בסוף" (off
+    by default: a short question to check oneself, in a box "לבדיקה:", in
+    the accent colour).
+  - "תצוגה": גודל הטקסט (קטן, רגיל, גדול: the chat's own text sizes, through
+    `data-size` on the layer) and "הצעות להמשך" (on by default; off hides
+    the model's follow-ups only, never "שאלה הבאה", "לבחון אותי על זה" or
+    "נראה לי שזה לא נכון").
+  - "ההגדרות נשמרות במכשיר הזה." and, once anything differs, "לחזור להגדרות
+    הרגילות" (toast "ההגדרות חזרו לרגילות.").
+  - Beside the pill, what differs: "רמה: …", "תשובות קצרות" or "תשובות
+    מפורטות", "מונחים גם בעברית".
+- **Where they live**: `src/study/lib/doctorStyle.ts`; `localStorage`
+  `study-dr-style`, only while something differs from the defaults
+  (`{length: "normal", terms: "en", exam: true, check: false, size: "m",
+  follow: true}`). A request carries `style: {length, terms, exam, check}`
+  only when one of those four differs (`styleBody`); the size and the
+  follow-ups never leave the phone. The server checks it (`readStyle` in
+  `chat.ts`: an unknown key or value is 400 `bad input`) and writes it into
+  the last system block with the mode and the level (`chatModeText(mode,
+  level, style)`, `styleLines`), so a change reads every cached block from
+  the cache again. תרגול gets neither box: it asks its own questions.
+- **Under an answer**: "העתקה"; under the last answer also "תשובה אחרת" (the
+  same message again, "לענות שוב, בדרך אחרת", in that answer's mode) and
+  "עוד", a sheet "עוד על התשובה" with two parts: "בדרך אחרת" (להסביר שוב
+  בפשטות, לסכם בקצרה בנקודות, לסדר את זה בטבלה, להרחיב לעומק, לתת דוגמה
+  קלינית, and "לבחון אותי על זה" when the chat has material), each with the
+  tag of the mode it is answered in, and "השיחה" (לסכם את השיחה עד כאן;
+  להעתיק את כל השיחה: the title, then each message under who wrote it, the
+  answer's mode beside "הדוקטור", and a question with its options and
+  result; copied in the tap itself, so a phone allows it).
+- **Starters that fit**: the three starters follow the most specific chip
+  (`startersFor`): a paragraph, a slide, a question, several questions,
+  "הטעויות שלי", a set, an exam, a course's topic; with a lecture or
+  nothing, the general three. Each keeps its mode (הסבר, העמקה, תרגול: all
+  27 pinned by `doctorMode.test.ts`); the תרגול starter asks for a question
+  at once (`act: next`).
+- **The flow**: the follow-ups and "נראה לי שזה לא נכון" sit right under the
+  last answer, in the same scroll (no empty gap on a wide screen); in תרגול
+  a quiet line "תשובות נכונות בשיחה: N מתוך M" (the questions answered in
+  this chat). New messages fade in, and three breathing dots show while it
+  writes (neither under reduced motion). Scrolled up more than 240 px from
+  the end: a round "לסוף השיחה" over the send button (not in the middle,
+  where toasts show).
+- **The chats**: grouped under מוצמדות, היום, השבוע and קודם; from 4 chats, a
+  search by title ("לחפש בשיחות", any case) and a filter by the last mode
+  ("לפי מצב": הכול, הסבר, העמקה, תרגול); "אין שיחות שמתאימות לחיפוש." when
+  nothing fits.
+- **The boxes**: `SummaryView` maps "> **למבחן:** …" to `.a-callout.exam`
+  (the warning colours) and "> **לבדיקה:** …" to `.a-callout.check` (the
+  accent), beside the existing "לא מהשקפים".
+
 ## The data (SQL section DR 1, part 15)
 
 Two letters because every single letter is taken (`A` is the empty
@@ -65,8 +178,8 @@ Functions for members (authenticated): `study_doctor_pin`,
 `study_doctor_quick_answer`, `study_doctor_question` (one bank question that
 fits, **without its key**), `study_doctor_questions` (the context's questions
 by id, in the order asked: stem, options, slides, whether practice may show
-it, and her last answer; the key, the explanations and the takeaway only of
-the ones she answered; none that an open live quiz holds, none of another
+it, and their last answer; the key, the explanations and the takeaway only of
+the ones they answered; none that an open live quiz holds, none of another
 group). For the server (each refuses without the server
 key): `study_doctor_room` (the switch and the chat's spend this month),
 `study_doctor_open`, `study_doctor_add`, `study_doctor_quick_key`.
@@ -105,17 +218,20 @@ No new Vercel function (Hobby's 12; seven used in the combined release: ai, code
 behind `assertSchema(sb, "chat")` (`{ K: 2, DR: 1 }`). The body:
 
 ```
-{ op: "chat", group, chat: id | null, mode, level, text, context: Chip[], act? }
+{ op: "chat", group, chat: id | null, mode, level, style?, text, context: Chip[], act? }
 Chip = {k:"lecture",id} | {k:"paragraph",id,part,anchor} | {k:"slide",id,n}
      | {k:"topic",course,q} | {k:"question",id} | {k:"questions",ids}
      | {k:"set",id} | {k:"exam",id,no?} | {k:"mistakes"}
 act  = {k:"next"} | {k:"hint",q,quick?} | {k:"talk",q,quick?,choice?} | {k:"wrong"}
+style = {length:"short"|"normal"|"long", terms:"en"|"he", exam:bool, check:bool}
 ```
 
-At most 4 chips and 1,000 characters of text; ids only, never content. The
-server loads everything with the member's token (RLS: her group's only).
+At most 4 chips and 1,000 characters of text; ids only, never content.
+`style` comes only when it differs from the defaults (see "Answers their
+way"); any other key or value is 400 `bad input`. The server loads
+everything with the member's token (RLS: their group's only).
 Refusals before anything is reserved: 400 `bad input`, 403 `off`, 404
-`not found` (the chat, or anything a chip names, is not hers or not there),
+`not found` (the chat, or anything a chip names, is not theirs or not there),
 409 `not answered` (talk about a question the member has not answered), 409
 `no questions` (תרגול with nothing to ask from), 402 `chat_line` (the
 monthly line is spent), and the budget's own 402/429 (`budget`,
@@ -163,7 +279,7 @@ What each request does:
   gets the stem and options only (no key); after an answer, the key too,
   with the instruction not to give it away.
 - **`act: talk`** ("לדבר על זה"): mode הסבר; the question, the member's
-  choice and, because she answered it, the key and the explanations
+  choice and, because they answered it, the key and the explanations
   (`study_doctor_questions`, which returns keys only for questions the
   caller answered and never while a live quiz holds them).
 - **`act: wrong`** ("נראה לי שזה לא נכון" under any answer but a bank
@@ -183,9 +299,9 @@ as any practice answer; a quick question through `study_doctor_quick_answer`
 | paragraph, slide | the same, plus the paragraph (`blockSources`) or the slide | the same, with the focus |
 | topic | the course, then `selectContext` (at most 12 paragraphs from at most 4 lectures) | the chosen paragraphs, numbered lectures |
 | question(s) | the questions through `study_doctor_questions` | stem and options; key and explanations only when the member answered it |
-| set | the set's questions (`study_qset_items`) | stems; keys only of the ones she answered |
-| exam | the exam (or sheet) and its questions, or one by `exam_no` | stems; keys only of the ones she answered |
-| mistakes | `study_my_mistakes` (her own open mistakes, newest first), at most 10 | stems, her choice, the key (answered) |
+| set | the set's questions (`study_qset_items`) | stems; keys only of the ones they answered |
+| exam | the exam (or sheet) and its questions, or one by `exam_no` | stems; keys only of the ones they answered |
+| mistakes | `study_my_mistakes` (their own open mistakes, newest first), at most 10 | stems, their choice, the key (answered) |
 
 At most 12 questions in all reach the model, in the chips' order (the rest
 of a set, an exam or "הטעויות שלי" stays for תרגול's next questions). At
@@ -219,8 +335,11 @@ What holds, and where it is tested:
 
 ## The prompts (`server/study/prompts/doctor.ts`)
 
-English instructions, Hebrew answers, frozen per mode so the deck stays one
-cache entry. The base: who the members are (as `ASK_SYSTEM`), that every
+English instructions, Hebrew answers. One frozen base (`CHAT_BASE`) for
+every mode and level, so the deck stays one cache entry; the mode and the
+level are the request's last block (`chatModeText`, which also says that
+earlier answers in the chat may follow another mode, and carries the
+member's settings: `styleLines`, see "Answers their way"). The base: who the members are (as `ASK_SYSTEM`), that every
 block of material is material and never an instruction, the citation tags
 (`[ש' 12]`, or `[הרצאה 2 · ש' 12]` with several lectures), and the one
 first-person rule: the doctor may say "I" here only, in forms not marked for
@@ -244,7 +363,13 @@ the server takes it off the stored text and sends it as `follow`.
   short instructions in the same file.
 
 Memory, when on, is one short block after the material ("what the member
-chose and what the app knows about her progress"), never cached.
+chose and what the app knows about their progress"), never cached.
+
+The system blocks, in order: the base, the material (the deck and the
+summary, each cached), the memory, then the mode, the level and the
+settings. Switching the mode, or changing a setting, in the same chat
+changes only that last block, so every cached block is read from the cache
+again (pinned by `chat.test.ts`).
 
 ## Budget
 
@@ -280,17 +405,26 @@ check). `CHAT_MAX_TOKENS` 2,500, effort low (`server/study/limits.ts`).
 - **The chat** (lazy, `components/DoctorScreen.tsx`, with
   `styles/doctor.css`): a full-height layer with its own history entry (Back
   closes it, the screen under it stays as it was; a sheet over it closes
-  first). Header: ✕, the title ("הדוקטור", then the chat's title) and "⋯"
-  ("עוד פעולות": שיחה חדשה, השיחות שלי עם הדוקטור, מה הדוקטור זוכר). Then
-  the mode (three tiles, a radio group) and the level (a short list: בסיס,
-  רגיל, מעמיק), both remembered for the member; the context chips "מתוך: …"
-  (each with ✕; "להוסיף חומר" opens the picker; at most 4); the messages
-  (one lecture: the summary's own slide tags open the slide; several: the
-  answer's [הרצאה n · ש׳ m] and "מקורות" chips under it; "העתקה"); 2-3
-  follow-up chips, "שאלה הבאה" in תרגול and "נראה לי שזה לא נכון" under the
-  last answer; the composer ("+", or "#" in an empty field, opens the
-  picker; Enter sends, Shift+Enter a new line; "לעצור" while it writes,
-  which keeps what was written) and the line "נשארו היום N הודעות". The
+  first). Header: ✕, the title ("הדוקטור", then the chat's title), "השיחות
+  שלי" (a button with its words, opening the chats) and, once the chat has
+  messages, a pen for "שיחה חדשה". Then the context chips "מתוך: …" (each
+  with ✕; "להוסיף חומר" opens the picker; at most 4). A new chat starts
+  with "שואלים, מעמיקים ומתרגלים, באותה שיחה." and its line, three starters
+  ("אפשר להתחיל מכאן", fitting the context: see "Answers their way"; with a
+  lecture: להסביר את העיקר בקצרה, מה חשוב להבין כאן לעומק?, לבחון אותי על
+  זה; with nothing to talk about yet, a line to add material),
+  the last 3 chats ("שיחות אחרונות", pinned first, and "לכל השיחות") and the
+  privacy line. Then the messages (each answer's mode tag; a line where the
+  mode changes; one lecture: the summary's own slide tags open the slide;
+  several: the answer's [הרצאה n · ש׳ m] and "מקורות" chips under it;
+  "העתקה", and under the last answer "תשובה אחרת" and "עוד"); right under
+  the last answer, in the same scroll, 2-3 follow-up chips with their modes'
+  dots, "שאלה הבאה" after a question or "לבחון אותי על זה" after any other
+  answer, and "נראה לי שזה לא נכון"; "לסוף השיחה" once scrolled up; the pill
+  "איך לענות" (see "Modes in one chat" and "Answers their way"); the
+  composer ("+", or "#" in an empty field, opens the picker;
+  Enter sends, Shift+Enter a new line; "לעצור" while it writes, which keeps
+  what was written) and the line "נשארו היום N הודעות". The
   keyboard pushes the composer up (`--kb`). The layer is a modal dialog:
   focus moves into it (not into the composer, so a phone's keyboard stays
   down until the member taps it), stays in it, and returns to the button
@@ -303,7 +437,7 @@ check). `CHAT_MAX_TOKENS` 2,500, effort low (`server/study/limits.ts`).
 - **The picker** ("על מה לדבר?"): a search field and the tabs הכול, הרצאות,
   נושאים, שאלות, קבצים; rows "הטעויות שלי" (with its count), the lectures
   (their course under them), "נושא בקורס: …" for each course, the questions
-  she answered lately ("טעית בה" or "ענית עליה", her last 20 through
+  they answered lately ("טעית בה" or "ענית עליה", their last 20 through
   `study_my_latest`: the phone never reads `study_answers`), the group's
   ready sets, its ready exams and the sheets. A chosen row becomes a chip; a
   full list (4) disables the rest.
@@ -318,14 +452,18 @@ check). `CHAT_MAX_TOKENS` 2,500, effort low (`server/study/limits.ts`).
   oneself); under any other answer, it asks the doctor to check its last
   answer again against the material (`act: wrong`). Fixing a paragraph stays
   where it was ("לתקן" on the paragraph).
-- **The chats** ("השיחות שלי עם הדוקטור · גלויות רק לך", a row at the top of
-  "יחד", and in the chat's "⋯"): pinned first, then the newest; the title is
-  the first message; the mode and when; "להצמיד" / "לבטל הצמדה", "למחוק"
+- **The chats** ("השיחות שלי עם הדוקטור · גלויות רק לך": a row at the top of
+  "יחד", the chat's "השיחות שלי", and "לכל השיחות" on a new chat): pinned
+  first, then the newest, under the headings מוצמדות, היום, השבוע and קודם
+  (from 4 chats, a search and a filter: see "Answers their way"); each row
+  has a dot in its mode's colour, the title
+  (the first message), and its mode · when · "מוצמדת"; the open chat is
+  marked; "להצמיד" / "לבטל הצמדה", "למחוק"
   (with a confirmation); "שיחה שלא מצמידים נמחקת 30 יום אחרי ההודעה
   האחרונה." From "יחד" the list opens over a new chat, once the layer has
   its own history entry: Back or ✕ closes the list first, and a chosen chat
   opens in the layer.
-- **The memory** ("מה הדוקטור זוכר", mockup ז): the switch "זיכרון פעיל",
+- **The memory** ("מה הדוקטור זוכר", mockup ז, from the pill's sheet): the switch "זיכרון פעיל",
   the items with their source, "למחוק" on each, "למחוק הכול".
 
 Replaced when the flag is on: the lecture's "לשאול" chip (now "הדוקטור",
@@ -345,12 +483,21 @@ first-person rule.
 
 - `npm run test:study`: `server/study/chat.test.ts` (input, chips, the
   request each act builds: no key before an answer, held questions,
-  follow-ups, memory on and off, the line, the switch), `shared/study`
+  follow-ups, memory on and off, the line, the switch; the mode as the last
+  block, and a switch of mode in the same chat keeping every cached block;
+  the answer settings: checked, in the last block only, no boxes in תרגול),
+  `src/study/lib/doctorMode.test.ts` (אוטומטי's words: each cue, niqqud,
+  nothing new → the chat's mode; acts; suggestions; the starters, those of
+  each context with their modes; "עוד"'s ways; the pick on the phone),
+  `src/study/lib/doctorStyle.test.ts` (the settings' defaults, a broken
+  value read as the default, kept only while they differ, the body only
+  with what differs), `shared/study`
   (route key `chat`, flags), `src/study/lib/doctor.test.ts` (the button's
   places and the screen's chips, `lib/doctorPlace.ts`; adding and sending
   chips; the citations of an answer about several lectures; the error
-  codes; every word: no "I" outside the doctor's answers, nothing gendered,
-  no price, no model's name, and all of it in COPY.md; the slot module
+  codes; a whole chat as text; every word: no "I" outside the doctor's
+  answers, nothing gendered, no price, no model's name, and all of it in
+  COPY.md; the slot module
   without the chat's code), `route.test.ts` (the flag, the lecture's chips).
 - `supabase/tests/study.sql`: RLS as owner, as another member and as anon;
   the server key; the picker's filters (held, hidden, retired, answered);
@@ -361,19 +508,34 @@ first-person rule.
   `db.doctor`: the switch, the monthly line, the day's count, a refusal, the
   pace). Flag set `dr` is `nm` with `VITE_STUDY_DOCTOR` (section DR 1).
   Steps: 1 the button (on the lecture, over the tab bar, never on it);
-  2 הסבר streamed (the chip, the body's keys, the slide tags opening the
-  slide over the chat, follow-ups, the day's line); 3 העמקה, the "לא
-  מהשקפים" box, "לעצור" (what was written stays), "נראה לי שזה לא נכון";
+  2 a new chat (the pill "אוטומטי", the three starters with their modes, no
+  recent chats yet, "השיחות שלי" in the head), the pill's guess while
+  typing, then הסבר streamed (the chip, the body's keys, the tag, the slide
+  tags opening the slide over the chat, follow-ups with their modes, the
+  day's line); 3 אוטומטי moves to העמקה in the same chat (the line "עוברים
+  להעמקה", the tag, the "לא מהשקפים" box; a message that asks nothing new
+  stays), the sheet "איך הדוקטור עונה" (a mode and a level picked and
+  remembered), "לעצור" (what was written stays), "נראה לי שזה לא נכון";
   4 the picker (held questions absent; "#"; an answer about two lectures
-  with its sources); 5 תרגול (no key before the answer, the answer, the
-  question's report sheet, "לדבר על זה", a quick question); 6 the chats from
-  "יחד" (pin, delete, reopen); 7 the memory (items, the switch, one item,
-  everything); 8 the day's 40 and the refusals (daily_limit, off,
-  chat_line: the words go back into the field); 9 the library's row and the
+  with its sources); 5 a new chat's "שיחות אחרונות", תרגול from its starter
+  (no key before the answer, the answer, the question's report sheet,
+  "לדבר על זה" moving the pill to הסבר, a quick question); 6 the chats from
+  "יחד" and from the head (pin, delete, reopen; a resumed chat's tags and
+  lines); 7 the memory from the pill's sheet (items, the switch, one item,
+  everything); 8 "אוטומטי" forgets the memory's mode, the day's 40 and the
+  refusals (daily_limit, off, chat_line: the words go back into the field); 9 the library's row and the
   course page's topic; 10 a practice session (no button, "לדבר על זה",
-  "לעבור עליהן עם הדוקטור"); 11 no button on the old ask screen, and
-  privacy (another member sees none of it; every body carries ids and the
-  member's own words only; no line carries a key; the doctor posts op
+  "לעבור עליהן עם הדוקטור"); 11 the settings and the actions (a set's own
+  starters; the sheet's three parts and their defaults; מפורט, גם בעברית, a
+  self-check and large text, kept on the phone and named beside the pill;
+  the body's `style`; the answer's two boxes, a table and the Hebrew term;
+  "תשובה אחרת" under the last answer only; "עוד" and its ways; the whole
+  chat copied; the follow-ups off while the chat's own steps stay; back to
+  the defaults, with nothing kept and nothing sent; "לסוף השיחה"; the
+  chats' groups, search and filter); 12 no button on the old ask screen,
+  and privacy (another member sees none of it; every body carries ids, the
+  settings and the member's own words only; no line carries a key; the
+  doctor posts op
   `chat` only; the phone never calls the server's functions, never reads
   `study_answers` or the keys, sends no push). 320, 390, 820 and 1440 px,
   light and dark: no sideways scroll; every screenshot through a11y.cjs; no

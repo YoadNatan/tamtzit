@@ -3998,6 +3998,14 @@
     "required": 1
    }
   ],
+  "study_style_ok": [
+   {
+    "args": [
+     "s"
+    ],
+    "required": 1
+   }
+  ],
   "study_tidy": [
    {
     "args": [
@@ -4124,6 +4132,78 @@
      "p_update"
     ],
     "required": 1
+   }
+  ],
+  "study_version_claim": [
+   {
+    "args": [
+     "p_lecture",
+     "p_style",
+     "p_key"
+    ],
+    "required": 2
+   }
+  ],
+  "study_version_delete": [
+   {
+    "args": [
+     "p_lecture",
+     "p_style"
+    ],
+    "required": 2
+   }
+  ],
+  "study_version_finish": [
+   {
+    "args": [
+     "p_lecture",
+     "p_style",
+     "p_idx",
+     "p_lease",
+     "p_status",
+     "p_error",
+     "p_text",
+     "p_model",
+     "p_usage",
+     "p_cost",
+     "p_key",
+     "p_charge"
+    ],
+    "required": 6
+   }
+  ],
+  "study_version_input": [
+   {
+    "args": [
+     "p_lecture",
+     "p_style",
+     "p_key"
+    ],
+    "required": 2
+   }
+  ],
+  "study_version_progress": [
+   {
+    "args": [
+     "p_lecture",
+     "p_style",
+     "p_idx",
+     "p_lease",
+     "p_text",
+     "p_key"
+    ],
+    "required": 5
+   }
+  ],
+  "study_version_start": [
+   {
+    "args": [
+     "p_lecture",
+     "p_style",
+     "p_figures",
+     "p_until"
+    ],
+    "required": 2
    }
   ],
   "study_withdraw_edit": [
@@ -4696,7 +4776,8 @@
    "retry_day",
    "retries",
    "title_source",
-   "subtitle"
+   "subtitle",
+   "style"
   ],
   "study_loot": [
    "user_id",
@@ -5548,6 +5629,23 @@
    "cost_usd",
    "created_at",
    "settled_at"
+  ],
+  "study_versions": [
+   "lecture_id",
+   "style",
+   "idx",
+   "markdown",
+   "status",
+   "error",
+   "attempts",
+   "lease_id",
+   "lease_until",
+   "retry_at",
+   "model",
+   "usage",
+   "created_by",
+   "created_at",
+   "updated_at"
   ]
  },
  "member": {
@@ -5777,7 +5875,8 @@
     "source_name",
     "source_kind",
     "slides",
-    "title_source"
+    "title_source",
+    "style"
    ],
    "update": [
     "course",
@@ -6148,6 +6247,11 @@
    "delete": false
   },
   "study_usage": {
+   "insert": [],
+   "update": [],
+   "delete": false
+  },
+  "study_versions": {
    "insert": [],
    "update": [],
    "delete": false

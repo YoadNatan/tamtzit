@@ -55,14 +55,12 @@ export function writerFigurePaths(lecture: Pick<Lecture, "source_kind" | "slides
  *  `retryFailed` ("המשך כתיבה") its failed parts start over first, server or
  *  not; a fourth tap in a study day throws Error("retry limit"). A lecture
  *  deleted meanwhile throws Error("lecture not found"): nobody writes it. */
-export async function queueWriting(
-  lecture: Pick<Lecture, "id" | "source_kind" | "slides">,
-  o: { retryFailed?: boolean; figurePaths?: string[] } = {},
-): Promise<boolean> {
-  if (!sb) return false;
-  const paths = o.figurePaths ?? writerFigurePaths(lecture);
+/** The writer's pictures signed for the server (48 hours, as many as the
+ *  queue takes; the rest are signed by the phone that writes them), and
+ *  until when. Also for a version in another length (lib/versions.ts). */
+export async function serverFigures(paths: string[]): Promise<{ figures: Record<string, string>; until: string }> {
   const figures: Record<string, string> = {};
-  if (paths.length) {
+  if (sb && paths.length) {
     try {
       const { data } = await sb.storage.from("study").createSignedUrls(paths, QUEUE_SECONDS);
       let size = 2;
@@ -76,10 +74,19 @@ export async function queueWriting(
       /* no fresh links: the queue keeps the ones it has */
     }
   }
+  return { figures, until: new Date(Date.now() + QUEUE_SECONDS * 1000).toISOString() };
+}
+
+export async function queueWriting(
+  lecture: Pick<Lecture, "id" | "source_kind" | "slides">,
+  o: { retryFailed?: boolean; figurePaths?: string[] } = {},
+): Promise<boolean> {
+  if (!sb) return false;
+  const { figures, until } = await serverFigures(o.figurePaths ?? writerFigurePaths(lecture));
   const { data, error } = await sb.rpc("study_queue", {
     p_lecture: lecture.id,
     p_figures: figures,
-    p_until: new Date(Date.now() + QUEUE_SECONDS * 1000).toISOString(),
+    p_until: until,
     p_retry_failed: o.retryFailed === true,
   });
   if (error) {

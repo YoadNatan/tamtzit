@@ -142,6 +142,9 @@ const CALLOUTS: Array<[RegExp, string]> = [
   [/^שימו לב/, "a-callout warn"],
   [/^דגש מהמרצה/, "a-callout rec"],
   [/^מההקלטה/, "a-callout rec"],
+  // הדוקטור's answers (its settings): one line for the exam, a question to check oneself.
+  [/^למבחן/, "a-callout exam"],
+  [/^לבדיקה/, "a-callout check"],
 ];
 
 /** The words of each paragraph action (the copy deck, §6.4 F/W 1.E). */

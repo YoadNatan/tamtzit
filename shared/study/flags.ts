@@ -37,7 +37,9 @@ export function flagsFrom(e: Record<string, unknown>) {
     corrections,
     ask: on(e.VITE_STUDY_ASK),
     recordings: on(e.VITE_STUDY_RECORDINGS),
-    pdf: on(e.VITE_STUDY_PDF),
+    // The server PDF (W3, docs/study/pdf.md) is on unless VITE_STUDY_PDF is "0":
+    // it needs no SQL and no variable of its own (the "pdf" ledger kind is F's).
+    pdf: on(e.VITE_STUDY_PDF ?? "1"),
     account: on(e.VITE_STUDY_ACCOUNT),
     progress,
     marathons: on(e.VITE_STUDY_MARATHONS),

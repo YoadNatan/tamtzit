@@ -1539,7 +1539,9 @@ begin
     select jsonb_build_object(
       'lecture', jsonb_build_object('id', l.id, 'group_id', l.group_id, 'course', l.course, 'title', l.title,
                                     'lecturer', l.lecturer, 'lecture_date', l.lecture_date,
-                                    'source_kind', l.source_kind, 'slides', l.slides),
+                                    'source_kind', l.source_kind, 'slides', l.slides,
+                                    -- how its summary is written: section SM's column (null without it or by default)
+                                    'style', to_jsonb(l) -> 'style'),
       'sections', coalesce((select jsonb_agg(jsonb_build_object('idx', s.idx, 'title', s.title, 'slide_from', s.slide_from,
                                                                  'slide_to', s.slide_to, 'status', s.status, 'error', s.error,
                                                                  'markdown', s.markdown,
@@ -1688,13 +1690,18 @@ grant update (title, lecturer, course, lecture_date, updated_at) on public.study
 revoke insert on public.study_lectures from authenticated;
 grant insert (id, group_id, title, lecturer, course, lecture_date, source_name, source_kind, slides)
   on public.study_lectures to authenticated;
--- And the kind of its title (section TL, later in the file, which adds the
--- column and grants it on its first run): a later run of this part keeps it.
+-- And the kind of its title (section TL) and how its summary is written
+-- (section SM), later in the file, which add the columns and grant them on
+-- their first run: a later run of this part keeps them.
 do $$
 begin
   if exists (select 1 from pg_attribute where attrelid = 'public.study_lectures'::regclass
                 and attname = 'title_source' and not attisdropped) then
     grant insert (title_source) on public.study_lectures to authenticated;
+  end if;
+  if exists (select 1 from pg_attribute where attrelid = 'public.study_lectures'::regclass
+                and attname = 'style' and not attisdropped) then
+    grant insert (style) on public.study_lectures to authenticated;
   end if;
 end $$;
 
@@ -27756,3 +27763,543 @@ grant execute on function public.study_exam_weight_set(uuid, text), public.study
 insert into study_private.schema_sections (section, version) values ('WT', 1)
 on conflict (section) do update set version = excluded.version, loaded_at = now();
 -- ════ END SECTION WT ════
+
+-- ════ BEGIN SECTION SM · how a summary is written, and its versions in another length (summaries) ════
+--  docs/study/summaries.md. The group chooses how a lecture's summary is
+--  written when it uploads it ("איך לכתוב את הסיכום": תמציתי, רגיל או
+--  מפורט; תיבות ״הרחבה״; מונחים גם בעברית; דגש למבחן), and can have a ready
+--  summary written again in another length ("לכתוב באורך אחר"). That text
+--  is a version kept beside the group's own, never in its place: the
+--  group's text keeps every comment, question, card, correction and mark on
+--  its paragraphs, and anyone can switch between the two while reading. The
+--  default writes exactly as before (shared/study/summaryStyle.ts).
+--
+--  SM 1 (this version):
+--    study_lectures.style   the upload's choice, only what differs from the
+--                           default: {length: "short"|"long", boxes: false,
+--                           hebrew: true, exam: true}; null: the default.
+--                           Sent with the lecture's insert (added to its
+--                           grant), so the writer never starts without it;
+--                           study_writing_input returns it.
+--    study_versions         one row per part of a version: (lecture, style
+--                           key, part), its text and its writing state. The
+--                           key names the style in a fixed order: "short",
+--                           "long-exam", "normal-nobox-he". Members read
+--                           their group's; only the functions below write.
+--  Members (authenticated): study_version_start (a version of a ready
+--  summary in a style other than its own, at most 3 a lecture; only the
+--  group's monthly budget limits how many, as every summary; the pictures'
+--  links signed for 48 hours, as with study_queue; asked again, its failed
+--  parts start over) and
+--  study_version_delete ("למחוק את הנוסח", by the member who asked for it).
+--  The server (refuses without the server key): study_version_claim,
+--  study_version_input, study_version_progress, study_version_finish. Each
+--  part is written by work.ts's {version} branch with the writer's own
+--  request in the version's style and the group's corrections of the part,
+--  reserved and settled through the ledger as a part (kind 'part', ref
+--  "v:<key>:<part>"). The sweeper study_private.version_dispatch (its own
+--  pg_cron job, study-version-dispatch) kicks it; a finish kicks the next
+--  part at once. Versions share the group's three writers at once with the
+--  summaries, past exams and similar questions (group_live, redefined here),
+--  and leave one to a lecture waiting to be written (exam_cap).
+--
+--  Order: last in this file, after WT; part 17 of supabase/parts starts here.
+--  It needs F 1, W 2, K 2 (the corrections), S 2 and O 3 (the writers the
+--  group shares); the check below names any that is not there yet. One
+--  nullable column, two tables and functions: every statement can run
+--  again, and nothing that is there changes, but group_live, which counts
+--  the versions' writers too.
+
+do $$
+declare v_missing text;
+begin
+  if to_regclass('study_private.schema_sections') is null then
+    raise exception 'section SM needs F 1 first (run parts 1 to 16, then part 17)';
+  end if;
+  select string_agg(n.section || ' ' || n.version, ', ' order by n.ord) into v_missing
+    from (values (1, 'F', 1), (2, 'W', 2), (3, 'K', 2), (4, 'S', 2), (5, 'O', 3)) n(ord, section, version)
+   where coalesce((select s.version from study_private.schema_sections s where s.section = n.section), 0) < n.version;
+  if v_missing is not null then
+    raise exception 'section SM needs % first (run parts 1 to 16, then part 17)', v_missing;
+  end if;
+end $$;
+
+-- SM1-1. A style as shared/study/summaryStyle.ts reads it (readStyle): an
+-- object of these four keys at most, each of its kind; and its key (styleKey).
+-- The column's check calls it for whoever writes a lecture (a member's
+-- insert, or the update of its title), so it is in public and left to all:
+-- it reads nothing.
+create or replace function public.study_style_ok(s jsonb)
+returns boolean language sql immutable set search_path = public as $$
+  select s is null or (
+    jsonb_typeof(s) = 'object'
+    and not exists (select 1 from jsonb_object_keys(s) k where k not in ('length', 'boxes', 'hebrew', 'exam'))
+    and (s -> 'length' is null or (jsonb_typeof(s -> 'length') = 'string' and (s ->> 'length') in ('short', 'normal', 'long')))
+    and (s -> 'boxes' is null or jsonb_typeof(s -> 'boxes') = 'boolean')
+    and (s -> 'hebrew' is null or jsonb_typeof(s -> 'hebrew') = 'boolean')
+    and (s -> 'exam' is null or jsonb_typeof(s -> 'exam') = 'boolean'))
+$$;
+
+-- "short", "long-exam", "normal-nobox-he"; null (the default) is "normal".
+create or replace function study_private.style_key(s jsonb)
+returns text language sql immutable set search_path = public as $$
+  select coalesce(s ->> 'length', 'normal')
+      || case when (s -> 'boxes') = 'false'::jsonb then '-nobox' else '' end
+      || case when (s -> 'hebrew') = 'true'::jsonb then '-he' else '' end
+      || case when (s -> 'exam') = 'true'::jsonb then '-exam' else '' end
+$$;
+
+create or replace function study_private.style_key_ok(k text)
+returns boolean language sql immutable set search_path = public as $$
+  select k is not null and k ~ '^(short|normal|long)(-nobox)?(-he)?(-exam)?$'
+$$;
+
+-- A key's style, only what differs from the default (storedStyle): {} for "normal".
+create or replace function study_private.style_of(k text)
+returns jsonb language sql immutable set search_path = public as $$
+  select jsonb_strip_nulls(jsonb_build_object(
+           'length', nullif(split_part(k, '-', 1), 'normal'),
+           'boxes', case when k ~ '-nobox' then false end,
+           'hebrew', case when k ~ '-he(-|$)' then true end,
+           'exam', case when k ~ '-exam$' then true end))
+$$;
+
+-- SM1-2. The upload's choice, sent with the insert (part 1 keeps the grant
+-- when it runs again: its block for the columns later sections add).
+alter table public.study_lectures add column if not exists style jsonb;
+alter table public.study_lectures drop constraint if exists study_lectures_style_ok;
+alter table public.study_lectures add constraint study_lectures_style_ok check (public.study_style_ok(style));
+grant insert (style) on public.study_lectures to authenticated;
+
+-- What a writer reads: section W's study_writing_input, which returns the
+-- style too (the same text there, so running part 1 again keeps it).
+create or replace function public.study_writing_input(p_lecture uuid, p_with_transcript boolean default false, p_key text default null)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+begin
+  if not study_private.may_write(p_lecture, p_key) then raise exception 'forbidden'; end if;
+  return (
+    select jsonb_build_object(
+      'lecture', jsonb_build_object('id', l.id, 'group_id', l.group_id, 'course', l.course, 'title', l.title,
+                                    'lecturer', l.lecturer, 'lecture_date', l.lecture_date,
+                                    'source_kind', l.source_kind, 'slides', l.slides,
+                                    -- how its summary is written: section SM's column (null without it or by default)
+                                    'style', to_jsonb(l) -> 'style'),
+      'sections', coalesce((select jsonb_agg(jsonb_build_object('idx', s.idx, 'title', s.title, 'slide_from', s.slide_from,
+                                                                 'slide_to', s.slide_to, 'status', s.status, 'error', s.error,
+                                                                 'markdown', s.markdown,
+                                                                 -- the group's corrections a rewrite must keep (design-collab §2.5)
+                                                                 'corrections', public.study_corrections_of(s.lecture_id, s.idx)) order by s.idx)
+                              from public.study_sections s where s.lecture_id = l.id), '[]'::jsonb),
+      'figures', coalesce((select j.figure_urls from study_private.jobs j where j.lecture_id = l.id), '{}'::jsonb),
+      'figures_until', (select j.urls_until from study_private.jobs j where j.lecture_id = l.id),
+      'recording', (select jsonb_build_object('has_times', r.has_times, 'duration_s', r.duration_s, 'status', r.status)
+                      from public.study_recordings r where r.lecture_id = l.id),
+      'transcript', case when p_with_transcript then
+                      (select string_agg(b.lines, E'\n' order by b.idx) from public.study_transcript_blocks b where b.lecture_id = l.id)
+                    end)
+    from public.study_lectures l where l.id = p_lecture);
+end;
+$$;
+
+-- SM1-3. The versions, one row per part.
+create table if not exists public.study_versions (
+  lecture_id  uuid        not null,
+  style       text        not null check (study_private.style_key_ok(style)),
+  idx         int         not null check (idx >= 0),
+  markdown    text        not null default '',
+  status      text        not null default 'pending' check (status in ('pending', 'writing', 'ready', 'failed')),
+  error       text,
+  attempts    int         not null default 0,
+  lease_id    uuid,
+  lease_until timestamptz,
+  retry_at    timestamptz,
+  model       text,
+  usage       jsonb,
+  created_by  uuid        default auth.uid() references auth.users (id) on delete set null,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now(),
+  primary key (lecture_id, style, idx),
+  -- A part the outline gave; a lecture deleted for good takes its versions.
+  foreign key (lecture_id, idx) references public.study_sections (lecture_id, idx) on delete cascade
+);
+
+alter table public.study_versions enable row level security;
+revoke all on public.study_versions from anon, authenticated;
+grant select on public.study_versions to authenticated;
+drop policy if exists "study versions read" on public.study_versions;
+create policy "study versions read" on public.study_versions
+  for select using (public.study_is_member(public.study_lecture_group(lecture_id)));
+
+-- A version being written: its pictures' links and the sweeper's kicks.
+create table if not exists study_private.version_jobs (
+  lecture_id        uuid        not null references public.study_lectures (id) on delete cascade,
+  style             text        not null,
+  figure_urls       jsonb       not null default '{}'::jsonb,
+  urls_until        timestamptz,
+  queued_by         uuid        references auth.users (id) on delete set null,
+  queued_at         timestamptz not null default now(),
+  last_kick_at      timestamptz,
+  kicks_since_claim int         not null default 0,
+  primary key (lecture_id, style)
+);
+revoke all on study_private.version_jobs from public, anon, authenticated;
+
+-- A part a writer may take now: waiting, a lease that ran out, or a failure
+-- whose retry time came; at most 4 tries.
+create or replace function study_private.version_due(p_status text, p_attempts int, p_lease_until timestamptz, p_retry_at timestamptz)
+returns boolean language sql stable set search_path = public as $$
+  select p_status = 'pending'
+      or (p_status = 'writing' and coalesce(p_lease_until, '-infinity') <= now() and p_attempts < 4)
+      or (p_status = 'failed' and p_attempts < 4 and p_retry_at is not null and p_retry_at <= now())
+$$;
+
+-- ── Redefined from section O 3: the group's units at once ──
+-- O 3's (summaries, notes, outlines, exam units, similar jobs) plus the
+-- versions' parts that hold a live lease, so all of them share the three of
+-- a group (two while a lecture waits to be written: exam_cap).
+create or replace function study_private.group_live(p_group uuid)
+returns int language sql stable security definer set search_path = public as $$
+  select ((select count(*) from public.study_sections s join public.study_lectures l on l.id = s.lecture_id
+            where l.group_id = p_group and s.status = 'writing'
+              and coalesce(s.lease_until, s.updated_at + interval '6 minutes') > now())
+        + (select count(*) from public.study_recording_notes n join public.study_lectures l on l.id = n.lecture_id
+            where l.group_id = p_group and n.status = 'writing' and n.lease_until > now())
+        + (select count(*) from public.study_lectures l
+            where l.group_id = p_group and l.status = 'outlining'
+              and coalesce(l.lease_until, l.updated_at + interval '3 minutes') > now())
+        + (select count(*) from study_private.exam_jobs j
+            where j.group_id = p_group and j.status = 'running' and j.lease_until > now())
+        + (select count(*) from study_private.similar_jobs j
+            where j.group_id = p_group and j.status = 'running' and j.lease_until > now())
+        + (select count(*) from public.study_versions v join public.study_lectures l on l.id = v.lecture_id
+            where l.group_id = p_group and v.status = 'writing' and v.lease_until > now()))::int
+$$;
+
+-- The sweeper (every minute, and at once from a start or a finish): for each
+-- version being written, gives up what nobody will write (a lease that ran
+-- out on the last try; everything still open a day after it was asked, or
+-- once its lecture is deleted), then kicks /api/study/work {version, style}
+-- for its parts due now: at most 2 of a version at once, within the group's
+-- writers (exam_cap less group_live), 2 minutes between the sweeper's own
+-- kicks, none after 15 kicks nobody claimed. A version with nothing left to
+-- write loses its job (and its pictures' links).
+create or replace function study_private.version_dispatch(p_lecture uuid default null, p_style text default null, p_now boolean default false)
+returns int language plpgsql volatile security definer set search_path = public as $$
+declare
+  q record; v_url text; v_key text; v_n int; v_live int; v_open int; v_total int := 0;
+begin
+  for q in select j.lecture_id, j.style, j.queued_at, j.last_kick_at, j.kicks_since_claim, l.group_id, l.deleted_at
+             from study_private.version_jobs j join public.study_lectures l on l.id = j.lecture_id
+            where p_lecture is null or (j.lecture_id = p_lecture and j.style = p_style)
+            order by j.queued_at loop
+    update public.study_versions x
+       set status = 'failed', error = 'writer', lease_id = null, lease_until = null, retry_at = null, updated_at = now()
+     where x.lecture_id = q.lecture_id and x.style = q.style
+       and x.status = 'writing' and x.lease_until <= now() and x.attempts >= 4;
+    if q.deleted_at is not null or q.queued_at < now() - interval '1 day' then
+      update public.study_versions x
+         set status = 'failed', error = 'stale', lease_id = null, lease_until = null, retry_at = null, updated_at = now()
+       where x.lecture_id = q.lecture_id and x.style = q.style
+         and (x.status = 'pending' or (x.status = 'writing' and x.lease_until <= now()) or (x.status = 'failed' and x.retry_at is not null));
+    end if;
+    select count(*) filter (where x.status = 'writing' and x.lease_until > now()),
+           count(*) filter (where study_private.version_due(x.status, x.attempts, x.lease_until, x.retry_at)),
+           count(*) filter (where x.status in ('pending', 'writing') or (x.status = 'failed' and x.retry_at is not null and x.attempts < 4))
+      into v_live, v_n, v_open
+      from public.study_versions x where x.lecture_id = q.lecture_id and x.style = q.style;
+    if v_open = 0 then
+      delete from study_private.version_jobs j where j.lecture_id = q.lecture_id and j.style = q.style;
+      continue;
+    end if;
+    if not study_private.server_on() then continue; end if;
+    v_n := least(v_n, 2 - v_live, study_private.exam_cap(q.group_id) - study_private.group_live(q.group_id));
+    if v_n <= 0 or (not p_now and q.last_kick_at > now() - interval '2 minutes') or q.kicks_since_claim >= 15 then
+      continue;
+    end if;
+    v_url := rtrim(study_private.secret('study_site_url'), '/') || '/api/study/work';
+    v_key := study_private.secret('study_worker_key');
+    for i in 1..v_n loop
+      perform net.http_post(
+        url := v_url,
+        body := jsonb_build_object('version', q.lecture_id, 'style', q.style),
+        headers := jsonb_build_object('Content-Type', 'application/json', 'Authorization', 'Bearer ' || v_key),
+        timeout_milliseconds := 10000);
+    end loop;
+    update study_private.version_jobs j set last_kick_at = now(), kicks_since_claim = j.kicks_since_claim + v_n
+     where j.lecture_id = q.lecture_id and j.style = q.style;
+    v_total := v_total + v_n;
+  end loop;
+  return v_total;
+end;
+$$;
+
+-- SM1-4. A member asks for a version. Answers {style, parts, ready}.
+-- Errors: 'forbidden', 'lecture not found', 'bad style', 'same style' (the
+-- group's text is written so already), 'not ready' (a part of the group's
+-- text is not written yet), 'bad figures', 'server off' (versions are
+-- written by the server only), 'too many versions' (3 a lecture). The
+-- budget is checked by each part's reservation, as a summary's.
+create or replace function public.study_version_start(p_lecture uuid, p_style text, p_figures jsonb default '{}'::jsonb,
+                                                      p_until timestamptz default null)
+returns jsonb language plpgsql volatile security definer set search_path = public as $$
+declare
+  l public.study_lectures;
+  k text;
+  v text;
+begin
+  if auth.uid() is null then raise exception 'forbidden'; end if;
+  -- The lecture's row is locked, so two taps at once ask once.
+  select * into l from public.study_lectures x where x.id = p_lecture for update;
+  if not found or not coalesce(public.study_is_member(l.group_id), false) then raise exception 'forbidden'; end if;
+  if l.deleted_at is not null then raise exception 'lecture not found'; end if;
+  if not study_private.style_key_ok(p_style) then raise exception 'bad style'; end if;
+  if p_style = study_private.style_key(l.style) then raise exception 'same style'; end if;
+  if not exists (select 1 from public.study_sections s where s.lecture_id = p_lecture)
+     or exists (select 1 from public.study_sections s where s.lecture_id = p_lecture and s.status <> 'ready') then
+    raise exception 'not ready';
+  end if;
+  if p_figures is not null and (jsonb_typeof(p_figures) <> 'object' or length(p_figures::text) > 300000) then
+    raise exception 'bad figures';
+  end if;
+  -- As study_queue (review M7): each link is one of THIS lecture's pictures, signed for its own path.
+  for k, v in select e.key, e.value from jsonb_each_text(coalesce(p_figures, '{}'::jsonb)) e loop
+    if not exists (select 1 from jsonb_array_elements(l.slides) s, jsonb_array_elements(coalesce(s -> 'figures', '[]'::jsonb)) f
+                    where f ->> 'path' = k)
+       or v !~ '^https://[^/?#@]+/storage/v1/object/sign/study/[^?#]+\?token=[A-Za-z0-9._-]+$'
+       or right(split_part(v, '?', 1), char_length('/storage/v1/object/sign/study/' || k)) <> '/storage/v1/object/sign/study/' || k then
+      raise exception 'bad figures';
+    end if;
+  end loop;
+  if not study_private.server_on() then raise exception 'server off'; end if;
+  if not exists (select 1 from public.study_versions x where x.lecture_id = p_lecture and x.style = p_style)
+     and (select count(distinct x.style) from public.study_versions x where x.lecture_id = p_lecture) >= 3 then
+    raise exception 'too many versions';
+  end if;
+  insert into public.study_versions (lecture_id, style, idx)
+  select p_lecture, p_style, s.idx from public.study_sections s where s.lecture_id = p_lecture
+  on conflict do nothing;
+  -- Asked again: the parts that failed start over now.
+  update public.study_versions x
+     set status = 'pending', attempts = 0, error = null, retry_at = null, updated_at = now()
+   where x.lecture_id = p_lecture and x.style = p_style and x.status = 'failed';
+  insert into study_private.version_jobs as j (lecture_id, style, figure_urls, urls_until, queued_by)
+  values (p_lecture, p_style, coalesce(p_figures, '{}'::jsonb), p_until, auth.uid())
+  on conflict (lecture_id, style) do update
+     set figure_urls = case when excluded.figure_urls = '{}'::jsonb then j.figure_urls else excluded.figure_urls end,
+         urls_until = case when excluded.figure_urls = '{}'::jsonb then j.urls_until else excluded.urls_until end,
+         queued_by = excluded.queued_by, queued_at = now(), kicks_since_claim = 0;
+  perform study_private.version_dispatch(p_lecture, p_style, true);
+  return jsonb_build_object(
+    'style', p_style,
+    'parts', (select count(*) from public.study_versions x where x.lecture_id = p_lecture and x.style = p_style),
+    'ready', (select count(*) from public.study_versions x where x.lecture_id = p_lecture and x.style = p_style and x.status = 'ready'));
+end;
+$$;
+
+-- "למחוק את הנוסח": the member who asked for the version (anyone in the
+-- group once that account is gone), when no part of it is being written.
+-- The group's text is never touched. False: no such version. 'busy': a part
+-- is being written.
+create or replace function public.study_version_delete(p_lecture uuid, p_style text)
+returns boolean language plpgsql volatile security definer set search_path = public as $$
+declare v_by uuid;
+begin
+  if auth.uid() is null then raise exception 'forbidden'; end if;
+  if not coalesce(public.study_is_member(public.study_lecture_group(p_lecture)), false) then raise exception 'forbidden'; end if;
+  select x.created_by into v_by from public.study_versions x
+   where x.lecture_id = p_lecture and x.style = p_style order by x.idx limit 1;
+  if not found then return false; end if;
+  if v_by is not null and v_by <> auth.uid() then raise exception 'forbidden'; end if;
+  if exists (select 1 from public.study_versions x where x.lecture_id = p_lecture and x.style = p_style
+                and x.status = 'writing' and x.lease_until > now()) then
+    raise exception 'busy';
+  end if;
+  delete from public.study_versions x where x.lecture_id = p_lecture and x.style = p_style;
+  delete from study_private.version_jobs j where j.lecture_id = p_lecture and j.style = p_style;
+  return true;
+end;
+$$;
+
+-- SM1-5. The server's (the key inside; with a member's token too, as
+-- study_claim's device path, though only work.ts calls them).
+
+-- The group's corrections of its text as it is now (its current generation),
+-- net per paragraph, as study_corrections_of gives an earlier one's.
+create or replace function study_private.current_corrections(p_lecture uuid, p_part int)
+returns jsonb language sql stable security definer set search_path = public as $$
+  with cur as (
+    select s.gen from public.study_sections s where s.lecture_id = p_lecture and s.idx = p_part
+  ), net as (
+    select e.anchor,
+           (array_agg(e.before_text order by e.rev))[1] as before_text,
+           (array_agg(e.after_text order by e.rev desc))[1] as after_text,
+           coalesce(string_agg(nullif(e.note, ''), ' · ' order by e.rev), '') as note
+      from public.study_edits e, cur
+     where e.lecture_id = p_lecture and e.part_idx = p_part and e.gen = cur.gen
+     group by e.anchor
+  )
+  select coalesce(jsonb_agg(jsonb_build_object('before', left(n.before_text, 1500), 'after', left(n.after_text, 1500),
+                                               'note', left(n.note, 300)) order by n.anchor), '[]'::jsonb)
+    from (select * from net where before_text <> after_text order by anchor limit 20) n
+$$;
+
+-- What a version's writer keeps: the group's corrections of its text as it
+-- is now, then of the generation before it, each once, at most 20.
+create or replace function study_private.version_corrections(p_lecture uuid, p_part int)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(d.e order by d.n), '[]'::jsonb)
+    from (select x.e, x.n
+            from (select distinct on (t.e ->> 'before', t.e ->> 'after') t.e, t.n
+                    from jsonb_array_elements(study_private.current_corrections(p_lecture, p_part)
+                                              || public.study_corrections_of(p_lecture, p_part)) with ordinality t(e, n)
+                   order by t.e ->> 'before', t.e ->> 'after', t.n) x
+           order by x.n limit 20) d
+$$;
+
+-- The next part due, under a new lease (330 s), one claim at a time per
+-- group as study_claim, and within the sweeper's bounds (2 parts of a
+-- version at once, the group's writers), so a kick more than needed finds
+-- nothing. Nothing back: nothing to do now, or another writer holds it.
+create or replace function public.study_version_claim(p_lecture uuid, p_style text, p_key text default null)
+returns table (idx int, lease uuid, effort text)
+language plpgsql volatile security definer set search_path = public as $$
+#variable_conflict use_variable
+declare
+  v_group uuid; v_idx int; v_prev text;
+  v_lease uuid := gen_random_uuid();
+begin
+  if not study_private.may_write(p_lecture, p_key) then raise exception 'forbidden'; end if;
+  if not study_private.style_key_ok(p_style) then raise exception 'bad style'; end if;
+  select l.group_id into v_group from public.study_lectures l where l.id = p_lecture and l.deleted_at is null;
+  if v_group is null then return; end if;
+  perform 1 from public.study_groups g where g.id = v_group for update;
+  if (select count(*) from public.study_versions x where x.lecture_id = p_lecture and x.style = p_style
+        and x.status = 'writing' and x.lease_until > now()) >= 2
+     or study_private.group_live(v_group) >= study_private.exam_cap(v_group) then
+    return;
+  end if;
+  select x.idx, x.error into v_idx, v_prev
+    from public.study_versions x
+   where x.lecture_id = p_lecture and x.style = p_style
+     and study_private.version_due(x.status, x.attempts, x.lease_until, x.retry_at)
+   order by x.idx limit 1;
+  if v_idx is null then return; end if;
+  if auth.uid() is null then
+    update study_private.version_jobs j set kicks_since_claim = 0 where j.lecture_id = p_lecture and j.style = p_style;
+  end if;
+  update public.study_versions x
+     set status = 'writing', error = null, markdown = '', lease_id = v_lease, lease_until = now() + interval '330 seconds',
+         attempts = x.attempts + 1, retry_at = null, updated_at = now()
+   where x.lecture_id = p_lecture and x.style = p_style and x.idx = v_idx;
+  return query select v_idx, v_lease, case when v_prev = 'timeout' then 'medium' else 'high' end;
+end;
+$$;
+
+-- What the version's writer reads: study_writing_input with the version's
+-- style, the version's parts (their states, no text) with the group's
+-- corrections, and the pictures' links the version was asked with.
+create or replace function public.study_version_input(p_lecture uuid, p_style text, p_key text default null)
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare v_in jsonb;
+begin
+  if not study_private.may_write(p_lecture, p_key) then raise exception 'forbidden'; end if;
+  if not study_private.style_key_ok(p_style) then raise exception 'bad style'; end if;
+  v_in := public.study_writing_input(p_lecture, false, p_key);
+  if v_in is null then return null; end if;
+  return jsonb_set(v_in, '{lecture,style}', study_private.style_of(p_style))
+    || jsonb_build_object(
+         'sections', coalesce((select jsonb_agg(jsonb_build_object('idx', s.idx, 'title', s.title, 'slide_from', s.slide_from,
+                                                                    'slide_to', s.slide_to, 'status', x.status, 'error', x.error,
+                                                                    'markdown', '',
+                                                                    'corrections', study_private.version_corrections(s.lecture_id, s.idx))
+                                                 order by s.idx)
+                                 from public.study_sections s
+                                 join public.study_versions x on x.lecture_id = s.lecture_id and x.idx = s.idx and x.style = p_style
+                                where s.lecture_id = p_lecture), '[]'::jsonb),
+         'figures', coalesce((select j.figure_urls from study_private.version_jobs j
+                               where j.lecture_id = p_lecture and j.style = p_style), '{}'::jsonb),
+         'figures_until', (select j.urls_until from study_private.version_jobs j where j.lecture_id = p_lecture and j.style = p_style),
+         'recording', null,
+         'transcript', null);
+end;
+$$;
+
+-- The text so far, every ~15 s while it grows. False: the lease is gone.
+create or replace function public.study_version_progress(p_lecture uuid, p_style text, p_idx int, p_lease uuid, p_text text,
+                                                         p_key text default null)
+returns boolean language plpgsql volatile security definer set search_path = public as $$
+begin
+  if not study_private.may_write(p_lecture, p_key) then raise exception 'forbidden'; end if;
+  update public.study_versions x
+     set markdown = left(coalesce(p_text, ''), 200000), updated_at = now()
+   where x.lecture_id = p_lecture and x.style = p_style and x.idx = p_idx and x.lease_id = p_lease and x.status = 'writing';
+  return found;
+end;
+$$;
+
+-- A part of a version is done (ready or failed): its cost settled as
+-- study_finish settles a part's (recorded even when the lease was lost: that
+-- writer still spent the money), then the next part is kicked at once.
+create or replace function public.study_version_finish(
+  p_lecture uuid, p_style text, p_idx int, p_lease uuid, p_status text, p_error text,
+  p_text text default null, p_model text default null, p_usage jsonb default null, p_cost numeric default 0,
+  p_key text default null, p_charge bigint default null)
+returns boolean language plpgsql volatile security definer set search_path = public as $$
+declare v_group uuid; v_ok boolean;
+begin
+  if not study_private.may_write(p_lecture, p_key) then raise exception 'forbidden'; end if;
+  if p_status not in ('ready', 'failed') or not study_private.style_key_ok(p_style) then raise exception 'bad finish'; end if;
+  select l.group_id into v_group from public.study_lectures l where l.id = p_lecture;
+  if v_group is null then return false; end if;
+  if p_charge is not null then
+    update public.study_usage u
+       set model = left(p_model, 80), usage = p_usage, settled_at = now(),
+           cost_usd = round(least(greatest(coalesce(p_cost, 0), 0), 99.99999), 5)
+     where u.id = p_charge and u.group_id = v_group and u.settled_at is null;
+  elsif coalesce(p_cost, 0) > 0 then
+    insert into public.study_usage (group_id, lecture_id, user_id, kind, ref, model, usage, cost_usd, settled_at)
+    values (v_group, p_lecture, auth.uid(), 'part', left('v:' || p_style || ':' || p_idx, 80), left(p_model, 80), p_usage,
+            round(least(p_cost, 99.99999), 5), now());
+  end if;
+  update public.study_versions x
+     set markdown = left(coalesce(p_text, ''), 200000), status = p_status, error = left(p_error, 200),
+         model = left(p_model, 80), usage = p_usage,
+         retry_at = study_private.retry_at(p_status, p_error, x.attempts),
+         lease_id = null, lease_until = null, updated_at = now()
+   where x.lecture_id = p_lecture and x.style = p_style and x.idx = p_idx and x.lease_id = p_lease;
+  v_ok := found;
+  -- The next part at once (a lost lease's writer leaves that to the one that took it).
+  if v_ok then perform study_private.version_dispatch(p_lecture, p_style, true); end if;
+  return v_ok;
+end;
+$$;
+
+revoke all on function study_private.style_key(jsonb), study_private.style_key_ok(text),
+  study_private.style_of(text), study_private.version_due(text, int, timestamptz, timestamptz), study_private.group_live(uuid),
+  study_private.version_dispatch(uuid, text, boolean), study_private.current_corrections(uuid, int),
+  study_private.version_corrections(uuid, int)
+  from public;
+revoke all on function public.study_version_start(uuid, text, jsonb, timestamptz), public.study_version_delete(uuid, text),
+  public.study_version_claim(uuid, text, text), public.study_version_input(uuid, text, text),
+  public.study_version_progress(uuid, text, int, uuid, text, text),
+  public.study_version_finish(uuid, text, int, uuid, text, text, text, text, jsonb, numeric, text, bigint)
+  from public, anon;
+grant execute on function public.study_version_start(uuid, text, jsonb, timestamptz), public.study_version_delete(uuid, text)
+  to authenticated;
+-- The worker's: the key inside; the worker calls as anon.
+grant execute on function public.study_version_claim(uuid, text, text), public.study_version_input(uuid, text, text),
+  public.study_version_progress(uuid, text, int, uuid, text, text),
+  public.study_version_finish(uuid, text, int, uuid, text, text, text, text, jsonb, numeric, text, bigint)
+  to anon, authenticated;
+
+-- The versions' sweeper: every minute, its own job (only with pg_cron).
+do $$
+begin
+  if to_regnamespace('cron') is not null then
+    perform cron.schedule('study-version-dispatch', '* * * * *', 'select study_private.version_dispatch()');
+  end if;
+end $$;
+
+insert into study_private.schema_sections (section, version) values ('SM', 1)
+on conflict (section) do update set version = excluded.version, loaded_at = now();
+-- ════ END SECTION SM ════
