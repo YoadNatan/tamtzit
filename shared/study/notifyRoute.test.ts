@@ -31,6 +31,8 @@ const ROUTES: Route[] = [
   { v: "course", c: L, seg: "exams" },
   { v: "mock", c: L, e: E },
   { v: "group" },
+  { v: "group", c: "g" },
+  { v: "group", c: L, at: { part: 1, anchor: 3 } },
   { v: "marathon", m: M, isNew: true, edit: true },
   { v: "me" },
   { v: "progress", t: "נושא", x: "danger" },
@@ -132,6 +134,9 @@ test("objOf: what each screen sees", () => {
   assert.equal(objOf({ v: "models", r: Q }), `lab:${Q}`, "a comparison's run sees its lab_new");
   assert.equal(objOf({ v: "models" }), "labs", "the list of runs to rate sees lab_new");
   assert.equal(objOf({ v: "models", x: "board", k: "solver" }), null);
+  assert.equal(objOf({ v: "group", c: "g" }), "chat:g", "the group's channel sees its chat_mention");
+  assert.equal(objOf({ v: "group", c: L }), `chat:${L}`, "a lecture's channel, its own");
+  assert.equal(objOf({ v: "group" }), null, "״יחד״ itself sees none");
   for (const r of [{ v: "today" }, { v: "me" }, { v: "library" }, { v: "quiz" }, { v: "quiz", isNew: true }, { v: "exams" }, { v: "lecture", l: "x" }, null, "lec"])
     assert.equal(objOf(r), null, JSON.stringify(r));
 });

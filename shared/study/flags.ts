@@ -164,6 +164,11 @@ export function flagsFrom(e: Record<string, unknown>) {
       on(e.VITE_STUDY_EXAMS) &&
       on(e.VITE_STUDY_SHEETS) &&
       on(e.VITE_STUDY_WEIGHTS),
+    // The group's chat (docs/study/group-chat.md): ״כל הקבוצה״ and a channel
+    // for each lecture, on ״יחד״, from a lecture and from a paragraph
+    // (״לצטט בצ׳אט״); "@" calls a member or, with `doctor`, הדוקטור. Shown
+    // only once health says section GC 1 (read at run time, as SM).
+    groupChat: on(e.VITE_STUDY_GROUP_CHAT),
   } as const;
 }
 

@@ -67,6 +67,8 @@ const PINNED: Array<[string, Record<string, unknown>, number, Surface, string, s
   ["similar_ready", { k: 14, kind: "sheet", course: "קורס בדוי" }, 1, "lock", "השאלות הדומות מוכנות", "קורס בדוי · 14 שאלות · אפשר לפתור מ״סטים של הקבוצה״"],
   ["similar_ready", { k: 1, kind: "sheet" }, 1, "inbox", "השאלות הדומות מוכנות", "שאלה אחת · אפשר לפתור מ״סטים של הקבוצה״"],
   ["similar_ready", { title: "כותרת בדויה" }, 1, "lock", "השאלות הדומות מוכנות", "אפשר לפתור מ״סטים של הקבוצה״"],
+  ["chat_mention", { lecture: "הרצאה בדויה" }, 1, "lock", "קראו לך בצ׳אט", "הרצאה בדויה"],
+  ["chat_mention", {}, 3, "inbox", "קראו לך 3 פעמים בצ׳אט", "כל הקבוצה"],
   ["summary_ready", { lecture: "הרצאה בדויה על Invented Kinetics" }, 1, "lock", "הסיכום מוכן", `הרצאה בדויה על ${FSI}Invented Kinetics${PDI}`],
   ["meeting_soon", { lecture: "Invented Kinetics", at: "2026-07-01T15:00:00Z" }, 1, "lock", "הפגישה מתחילה בעוד 15 דקות", `${FSI}Invented Kinetics${PDI} · 18:00`],
 ];
@@ -220,4 +222,13 @@ test("the copy covers the kind section Y adds through R, inbox only, with the ru
   assert.match(y, /study_private\.notice_group\(r\.group_id, r\.created_by, 'lab_new'/);
   assert.equal(KINDS.lab_new.cat, "inapp");
   assert.equal(catOf("lab_new"), "inapp");
+});
+
+test("the copy covers the kind section GC registers, in its category, to the channel", () => {
+  const sql = readFileSync(join(process.cwd(), "supabase", "study-schema.sql"), "utf8");
+  const gc = sql.slice(sql.indexOf("-- ════ BEGIN SECTION GC "), sql.indexOf("-- ════ END SECTION GC ════"));
+  const rows = [...gc.matchAll(/insert into study_private\.notice_kinds \(kind, cat, ttl, delay, push\) values \('([a-z_]+)', '([a-z]+)', '[^']+', '[^']+', (true|false)\)/g)].map((m) => [m[1], m[2], m[3]] as const);
+  assert.deepEqual(rows, [["chat_mention", "mine", "true"]]);
+  assert.equal(KINDS.chat_mention.cat, "mine");
+  assert.match(gc, /'chat_mention', jsonb_strip_nulls\(jsonb_build_object\('lecture', v_title\)\)/, "the lecture's title only");
 });

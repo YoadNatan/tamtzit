@@ -272,6 +272,16 @@ export const KINDS: Record<string, Kind> = {
     body: () => "לדרג תשובות בלי לדעת מי כתב",
   },
 
+  /* ── GC: the group's chat (docs/study/group-chat.md; registered by
+   * section GC) ── chat_mention: a member called by name in a channel,
+   * coalesced by channel, to the channel ("?v=group&c="). The lock screen
+   * says the lecture's title or ״כל הקבוצה״: never who called, never the text. */
+  chat_mention: {
+    cat: "mine",
+    title: ({ n }) => (n === 1 ? "קראו לך בצ׳אט" : `קראו לך ${n} פעמים בצ׳אט`),
+    body: ({ a }) => str(a, "lecture") || "כל הקבוצה",
+  },
+
   /* ── R: inbox only ── */
   update: { cat: "inapp", title: () => "תיקון בשורה שכבר למדת", body: ({ a }) => str(a, "lecture") },
   edit_wait: { cat: "inapp", title: () => "תיקון מחכה לאישור", body: ({ a }) => str(a, "lecture") },

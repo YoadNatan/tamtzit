@@ -43,6 +43,7 @@ const KEYS: Record<string, readonly string[]> = {
   notify: ["x"],
   sets: ["k", "l"],
   models: ["x", "r", "k"],
+  group: ["c", "at"],
 };
 
 type Json = Record<string, unknown>;
@@ -81,7 +82,8 @@ export function routeQuery(route: unknown): string {
 /** The object a screen shows, as section R's obj: 'lec:<id>', 'quiz:<id>',
  *  'exam:<id>', 'meet:<id>', 'disp:<id>', 'wall:<lecture>', a set's 'qset:<id>'
  *  and the group's shelf 'qsets' (section L), the list of comparisons to rate 'labs'
- *  (section Y's lab_new) and a run's 'lab:<run>'; null for any other screen. */
+ *  (section Y's lab_new) and a run's 'lab:<run>', a channel of the group's chat
+ *  'chat:g' or 'chat:<lecture>' (section GC); null for any other screen. */
 export function objOf(route: unknown): string | null {
   if (!isObj(route)) return null;
   const id = (k: string) => (typeof route[k] === "string" && /^[0-9a-f-]{36}$/.test(route[k] as string) ? (route[k] as string) : null);
@@ -106,6 +108,9 @@ export function objOf(route: unknown): string | null {
       // notice for several runs opens them all); a run's own 'lab:<run>' is
       // kept for a notice made before that.
       return id("r") ? `lab:${id("r")}` : route.x === undefined && route.k === undefined ? "labs" : null;
+    case "group":
+      // A channel of the group's chat sees its chat_mention (section GC).
+      return route.c === "g" ? "chat:g" : id("c") ? `chat:${id("c")}` : null;
     default:
       return null;
   }

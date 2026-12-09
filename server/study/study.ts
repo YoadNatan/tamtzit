@@ -240,6 +240,9 @@ export const VARIANT_SCHEMA: Readonly<Record<string, Readonly<Record<string, num
   // docs/study/summaries.md): work.ts's {version} branch claims, reads and
   // saves through SM 1.
   versions: { SM: 1 },
+  // The group's chat (docs/study/group-chat.md): op "group_chat" stores and
+  // answers through GC 1, and grounds as op "chat" does (K's end, DR 1).
+  group_chat: { K: 2, DR: 1, GC: 1 },
 };
 
 /** What a call of `op` (or of a variant, VARIANT_SCHEMA) needs of the
