@@ -15709,3 +15709,232 @@ select pg_temp.smok('SM-end', not exists (select 1 from public.study_versions wh
   and not exists (select 1 from public.study_lectures where group_id in (:'mg', :'mgx')),
   'the fixtures are gone');
 -- ════ END SECTION SM ════
+
+-- ════ BEGIN SECTION ED ════ (checks for supabase/tests/study.sql)
+-- Free editing of the group's summary, with history (ED 1,
+-- docs/study/free-edit.md): the grammar of an editor's text and the joins,
+-- the refusals, an edit that becomes three blocks (every anchor after it
+-- moves), a paragraph added after a list item, a deletion (its rows move or
+-- go nowhere, a proposal on it stops) and its restore (they come back), a
+-- table cell by cell, a heading and the part's title, "צריכים בדיקה", the
+-- holds, what members read, the grants and the registry. e1 edits, e2 is
+-- another member, e3 is in another group. On fixtures of their own, removed
+-- at the end; every title and text is invented.
+\set ON_ERROR_STOP 1
+reset role;
+set request.jwt.claim.sub = '';
+\set e1 'a9000000-0000-4000-8000-000000000001'
+\set e2 'a9000000-0000-4000-8000-000000000002'
+\set e3 'a9000000-0000-4000-8000-000000000003'
+\set eg 'a9000000-0000-4000-8001-000000000001'
+\set egx 'a9000000-0000-4000-8001-000000000002'
+\set el 'a9000000-0000-4000-8002-000000000001'
+\set elx 'a9000000-0000-4000-8002-000000000009'
+insert into auth.users (id, raw_user_meta_data) values
+ (:'e1', '{"app":"study","full_name":"רון"}'), (:'e2', '{"app":"study","full_name":"טל"}'), (:'e3', '{"app":"study","full_name":"עדי"}');
+insert into public.study_groups (id, name, join_code, created_by) values
+ (:'eg', 'קבוצת העריכה', 'EDS001', :'e1'), (:'egx', 'קבוצה זרה לעריכה', 'EDS002', :'e3');
+insert into public.study_members (group_id, user_id, name) values (:'eg', :'e1', 'רון'), (:'eg', :'e2', 'טל'), (:'egx', :'e3', 'עדי');
+insert into public.study_lectures (id, group_id, title, source_kind, slides, status, created_by) values
+ (:'el', :'eg', 'הרצאה בדויה לעריכה', 'pptx', '[{"n":1,"text":"שקף בדוי","figures":[]}]', 'ready', :'e1'),
+ (:'elx', :'egx', 'הרצאה בדויה של קבוצה אחרת', 'pptx', '[]', 'ready', :'e3');
+insert into public.study_sections (lecture_id, idx, title, slide_from, slide_to, status, markdown) values
+ (:'el', 0, 'כותרת בדויה', 1, 1, 'ready', E'## כותרת בדויה\n\nפסקה ראשונה בדויה. [ש'' 1]\n\n- פריט א\n- פריט ב\n- פריט ג\n\n> **הרחבה:** תיבה בדויה.\n\n| א | ב |\n| --- | --- |\n| 1 | 2 |\n\nפסקה אחרונה בדויה.\n'),
+ (:'el', 1, 'חלק שני', 1, 1, 'writing', ''),
+ (:'elx', 0, 'א', 1, 1, 'ready', E'## א\n\nסיכום בדוי של קבוצה אחרת.\n');
+-- blocks of part 0: 0 heading, 1 paragraph, 2-4 items, 5 box, 6 table, 7 paragraph
+-- Runs one statement as a member (the role authenticated and their sub), then
+-- comes back: the checks around it read the tables whole.
+create or replace function pg_temp.edx(p_user text, p_sql text) returns text language plpgsql as $$
+declare r text;
+begin
+  perform set_config('role', 'authenticated', true);
+  perform set_config('request.jwt.claim.sub', p_user, true);
+  execute p_sql into r;
+  perform set_config('role', 'none', true);
+  perform set_config('request.jwt.claim.sub', '', true);
+  return coalesce(r, 'null');
+exception when others then
+  return 'error: ' || sqlerrm;
+end $$;
+create or replace function pg_temp.edok(p_label text, p_ok boolean, p_what text) returns text language sql as $$
+  select p_label || case when coalesce(p_ok, false) then '. ok: ' else '. FAIL: ' end || p_what $$;
+-- A call of study_free_edit as a member: its answer, or 'error: …'.
+create or replace function pg_temp.ed(p_user text, p_anchor int, p_op text, p_before text, p_after text, p_rev int,
+  p_occ int default 1, p_where text default 'after', p_restore uuid default null, p_check boolean default false, p_lecture uuid default 'a9000000-0000-4000-8002-000000000001')
+returns text language sql as $$
+  select pg_temp.edx(p_user, format('select public.study_free_edit(%L, 0, %s, %L, %L, %L, %s, 0, %s, %L, %L, %L, %L)::text',
+                                    p_lecture, p_anchor, p_op, p_before, p_after, p_rev, p_occ, 'הערה בדויה', p_where, p_restore, p_check))
+$$;
+create or replace function pg_temp.md() returns text language sql as $$
+  select markdown from public.study_sections where lecture_id = 'a9000000-0000-4000-8002-000000000001' and idx = 0 $$;
+create or replace function pg_temp.at(p_body text) returns int language sql as $$
+  select anchor from public.study_comments where lecture_id = 'a9000000-0000-4000-8002-000000000001' and body = p_body $$;
+\pset tuples_only on
+
+-- What sits on the paragraphs: a comment on 1, 3 (item ב), 5 (the box) and 7;
+-- a card on 7; a correction of the box; a proposal waiting on 7; e2's place on 5.
+insert into public.study_comments (lecture_id, part_idx, anchor, quote, body, author_id) values
+ (:'el', 0, 1, 'פסקה ראשונה', 'על הפסקה הראשונה', :'e2'), (:'el', 0, 3, 'פריט ב', 'על פריט ב', :'e2'),
+ (:'el', 0, 5, 'הרחבה', 'על התיבה', :'e2'), (:'el', 0, 7, 'פסקה אחרונה', 'על הפסקה האחרונה', :'e2');
+insert into public.study_cards (id, group_id, lecture_id, part_idx, anchor, kind, front, back, part_gen) values
+ ('a9000000-0000-4000-8003-000000000001', :'eg', :'el', 0, 7, 'qa', 'שאלה בדויה?', 'תשובה בדויה', 0);
+insert into public.study_edits (id, lecture_id, part_idx, anchor, gen, rev, kind, before_text, after_text, author_id, source_kind) values
+ ('a9000000-0000-4000-8004-000000000001', :'el', 0, 5, 0, 1, 'box', '> **הרחבה:** תיבה ישנה.', '> **הרחבה:** תיבה בדויה.', :'e2', 'external');
+insert into public.study_edit_proposals (id, lecture_id, part_idx, anchor, gen, base_rev, kind, before_text, after_text, source_kind, source_note, proposed_by) values
+ ('a9000000-0000-4000-8005-000000000001', :'el', 0, 7, 0, 0, 'paragraph', 'פסקה אחרונה בדויה.', 'פסקה אחרונה מתוקנת.', 'external', 'ספר בדוי', :'e2');
+insert into public.study_read_places (user_id, lecture_id, part_idx, anchor) values (:'e2', :'el', 0, 5);
+
+-- ── The registry, the grammar and the joins ──
+select pg_temp.edok('ED-1', (public.study_schema() ->> 'ED')::int = 1
+  and study_private.ed_shape(E'פסקה') = '{paragraph}'
+  and study_private.ed_shape(E'פסקה\n\n- א\n- ב\n\n> **הרחבה:** ת') = '{paragraph,item,item,box}'
+  and study_private.ed_shape(E'1. א\n2. ב') = '{item,item}'
+  and study_private.ed_shape(E'> שורה\n> שורה שנייה') = '{box}'
+  and study_private.ed_shape(E'פסקה\nשורה שנייה') is null           -- a paragraph is one line
+  and study_private.ed_shape(E'- א\n1. ב') is null                  -- two lists need a blank line
+  and study_private.ed_shape(E'פסקה\n\n\nפסקה') is null              -- one blank line
+  and study_private.ed_shape(E'\nפסקה') is null and study_private.ed_shape('') is null
+  and study_private.ed_shape(E'## כותרת') is null and study_private.ed_shape(E'| א |') is null
+  and study_private.ed_shape(E'---') is null and study_private.ed_shape(E'    קוד') is null
+  and study_private.ed_shape(E'- ```') is null and study_private.ed_shape(E'> א\nפסקה') is null
+  and study_private.ed_join(E'- א\n- ב\n- ג', 5, 3, 'פסקה') = E'- א\n\nפסקה\n\n- ג'
+  and study_private.ed_join(E'- א\n- ב\n- ג', 5, 3, E'- ב1\n- ב2') = E'- א\n- ב1\n- ב2\n- ג'
+  and study_private.ed_join(E'- א\n- ב\n- ג', 5, 3, '') = E'- א\n- ג'
+  and study_private.ed_join(E'פסקה\n\nב\n\n- ג\n', 7, 1, '') = E'פסקה\n\n- ג\n'
+  and study_private.ed_join(E'פסקה\n1. א\n2. ב', 6, 4, '') = E'פסקה\n\n2. ב'
+  and study_private.ed_join(E'א\n\nב\n', 4, 1, '') = E'א\n'
+  and study_private.ed_glue('- א', '- ב') = E'- א\n- ב' and study_private.ed_glue('- א', '1. ב') = E'- א\n\n1. ב',
+  'the registry says ED 1; an editor''s text is paragraphs of one line, lists of one marker and boxes, one blank line apart; joining keeps a list a list and never leaves a numbered item as a continuation line');
+
+-- ── The refusals ──
+select pg_temp.edok('ED-2', pg_temp.ed(:'e3', 1, 'edit', 'פסקה ראשונה בדויה. [ש'' 1]', 'אחרת', 0) = 'error: forbidden'
+  and pg_temp.ed(:'e1', 1, 'edit', 'פסקה ראשונה בדויה. [ש'' 1]', 'אחרת', 0, p_lecture => :'elx') = 'error: forbidden'
+  and pg_temp.ed(:'e1', 1, 'move', 'פסקה ראשונה בדויה. [ש'' 1]', 'אחרת', 0) = 'error: bad op'
+  and pg_temp.ed(:'e1', 1, 'edit', E'פסקה ראשונה בדויה. [ש'' 1]\n\n- פריט א', 'אחרת', 0) = 'error: bad block'
+  and pg_temp.ed(:'e1', 1, 'edit', 'פסקה ראשונה בדויה. [ש'' 1]', E'שורה\nשורה', 0) = 'error: bad block'
+  and pg_temp.ed(:'e1', 1, 'edit', 'פסקה ראשונה בדויה. [ש'' 1]', 'פסקה ראשונה בדויה. [ש'' 1]', 0) = 'error: no change'
+  and pg_temp.ed(:'e1', 1, 'edit', 'פסקה ראשונה בדויה. [ש'' 1]', 'ראו https://example.com', 0) = 'error: link'
+  and pg_temp.ed(:'e1', 1, 'edit', 'פסקה ראשונה בדויה. [ש'' 1]', repeat('א', 8001), 0) = 'error: too long'
+  and pg_temp.ed(:'e1', 1, 'edit', 'פסקה ראשונה בדויה. [ש'' 1]', 'אחרת', 3) = 'error: edit conflict'
+  and pg_temp.ed(:'e1', 1, 'edit', 'פסקה שאיננה', 'אחרת', 0) = 'error: edit conflict'
+  and pg_temp.ed(:'e1', 0, 'delete', '## כותרת בדויה', '', 0) = 'error: bad block'
+  and pg_temp.ed(:'e1', 0, 'edit', '## כותרת בדויה', E'## כותרת\n\nפסקה', 0) = 'error: bad block'
+  and pg_temp.ed(:'e1', 6, 'edit', E'| א | ב |\n| --- | --- |\n| 1 | 2 |', E'| א | ב |\n| --- | --- |\n| 1 | 2 |\n| 3 | 4 |', 0) = 'error: bad block'
+  and pg_temp.edx(:'e1', format('select public.study_free_edit(%L, 1, 0, ''edit'', ''א'', ''ב'', 0, 0)::text', :'el')) = 'error: part busy'
+  and pg_temp.edx(:'e1', format('select public.study_free_edit(%L, 0, 1, ''edit'', ''א'', ''ב'', 0, 4)::text', :'el')) = 'error: part rewritten'
+  and pg_temp.ed(:'e1', 1, 'edit', 'פסקה ראשונה בדויה. [ש'' 1]', 'אחרת', 0, p_restore => gen_random_uuid()) = 'error: bad restore'
+  and pg_temp.md() like E'## כותרת בדויה\n\nפסקה ראשונה בדויה.%',
+  'a stranger, another group, an unknown operation, a block that is not one, two lines of a paragraph, no change, a new link, too long, an older version, a text not in the part, deleting or splitting a heading, a table of another shape, a part being written or written again, a restore of nothing: each refused, nothing written');
+
+-- ── An edit: one paragraph becomes three blocks ──
+-- (each save is a statement of its own: a check reads what it wrote)
+select pg_temp.ed(:'e1', 1, 'edit', 'פסקה ראשונה בדויה. [ש'' 1]', E'פסקה ראשונה מתוקנת. [ש'' 1]\n\n- תוספת א\n- תוספת ב', 0) as r \gset
+select pg_temp.edok('ED-3', :'r' like '{"gen": 0, "rev": 1, "anchor": 1, "blocks": 3, "revision_id": %}'
+  and pg_temp.md() = E'## כותרת בדויה\n\nפסקה ראשונה מתוקנת. [ש'' 1]\n\n- תוספת א\n- תוספת ב\n\n- פריט א\n- פריט ב\n- פריט ג\n\n> **הרחבה:** תיבה בדויה.\n\n| א | ב |\n| --- | --- |\n| 1 | 2 |\n\nפסקה אחרונה בדויה.\n'
+  and pg_temp.at('על הפסקה הראשונה') = 1 and pg_temp.at('על פריט ב') = 5 and pg_temp.at('על התיבה') = 7 and pg_temp.at('על הפסקה האחרונה') = 9
+  and (select anchor from public.study_cards where id = 'a9000000-0000-4000-8003-000000000001') = 9
+  and (select anchor from public.study_edits where id = 'a9000000-0000-4000-8004-000000000001') = 7
+  and (select anchor || state from public.study_edit_proposals where id = 'a9000000-0000-4000-8005-000000000001') = '9pending'
+  and (select anchor from public.study_read_places where user_id = :'e2' and lecture_id = :'el') = 7
+  and (select count(*) = 1 and bool_and(op = 'edit' and kind = 'paragraph' and anchor = 1 and replaced = 1 and blocks = 3 and rev = 1 and base_rev = 0
+                                        and before_text = 'פסקה ראשונה בדויה. [ש'' 1]' and note = 'הערה בדויה' and author_id = :'e1' and not checked)
+         from public.study_revisions where lecture_id = :'el'),
+  'the part has the new text (rev 1); what sat after the paragraph moved two blocks down (comments, the card, the correction, the proposal, the reader''s place), what sat on it stayed; one revision: who, the texts, the note');
+
+select pg_temp.ed(:'e2', 1, 'edit', 'פסקה ראשונה מתוקנת. [ש'' 1]', 'עוד שינוי', 0) as r \gset
+select pg_temp.edok('ED-4', :'r' = 'error: edit conflict'
+  and pg_temp.md() like E'%פסקה ראשונה מתוקנת.%',
+  'a save on the version before is refused (the phone shows the new text): never a silent overwrite');
+
+-- ── A paragraph added after a list item ──
+select pg_temp.ed(:'e2', 4, 'add', '- פריט א', '- פריט חדש', 1) as r \gset
+select pg_temp.edok('ED-5', :'r' like '{"gen": 0, "rev": 2, "anchor": 5, "blocks": 1, %'
+  and pg_temp.md() like E'%\n- פריט א\n- פריט חדש\n- פריט ב\n%'
+  and pg_temp.at('על הפסקה הראשונה') = 1 and pg_temp.at('על פריט ב') = 6 and pg_temp.at('על התיבה') = 8 and pg_temp.at('על הפסקה האחרונה') = 10
+  and (select anchor from public.study_cards where id = 'a9000000-0000-4000-8003-000000000001') = 10
+  and (select op || anchor || replaced || blocks || coalesce(kind, '-') || before_text from public.study_revisions where lecture_id = :'el' and rev = 2) = 'add501-',
+  'a new item goes right after its item, in the same list; everything after it moves one down; the revision says where it begins');
+
+-- ── A deletion and its restore ──
+select (pg_temp.ed(:'e1', 8, 'delete', '> **הרחבה:** תיבה בדויה.', '', 2)::jsonb ->> 'revision_id') as eddel \gset
+select pg_temp.edok('ED-6', pg_temp.md() = E'## כותרת בדויה\n\nפסקה ראשונה מתוקנת. [ש'' 1]\n\n- תוספת א\n- תוספת ב\n\n- פריט א\n- פריט חדש\n- פריט ב\n- פריט ג\n\n| א | ב |\n| --- | --- |\n| 1 | 2 |\n\nפסקה אחרונה בדויה.\n'
+  and pg_temp.at('על התיבה') = 7 and pg_temp.at('על הפסקה האחרונה') = 9 and pg_temp.at('על פריט ב') = 6
+  and (select anchor from public.study_edits where id = 'a9000000-0000-4000-8004-000000000001') = 9999
+  and (select anchor || state from public.study_edit_proposals where id = 'a9000000-0000-4000-8005-000000000001') = '9pending'
+  and (select anchor from public.study_read_places where user_id = :'e2' and lecture_id = :'el') = 7
+  and (select op || anchor || replaced || blocks || after_text from public.study_revisions where id = :'eddel') = 'delete810'
+  and (select anchor from public.study_revisions where lecture_id = :'el' and rev = 1) = 1,
+  'the box is gone; its comment and the reader''s place went to the block before it, its correction nowhere (9999); everything after moved up; the deletion keeps its place');
+select pg_temp.ed(:'e2', 7, 'add', '- פריט ג', '> **הרחבה:** תיבה בדויה.', 3, p_restore => :'eddel') as r \gset
+select pg_temp.edok('ED-7', :'r' like '{"gen": 0, "rev": 4, "anchor": 8, %'
+  and pg_temp.md() like E'%- פריט ג\n\n> **הרחבה:** תיבה בדויה.\n\n| א |%'
+  and pg_temp.at('על התיבה') = 8 and pg_temp.at('על הפסקה האחרונה') = 10
+  and (select anchor from public.study_edits where id = 'a9000000-0000-4000-8004-000000000001') = 8
+  and (select restored_at is not null from public.study_revisions where id = :'eddel')
+  and (select op || restore_of from public.study_revisions where lecture_id = :'el' and rev = 4) = 'restore' || :'eddel',
+  'the restore writes the box back where it stood (a new revision, "restore"), and its comment and correction come back to it');
+
+-- ── A table cell by cell; a heading and the part's title; the proposal on an edited paragraph ──
+select pg_temp.ed(:'e1', 9, 'edit', E'| א | ב |\n| --- | --- |\n| 1 | 2 |', E'| א | ב |\n| --- | --- |\n| 1 | 3 |', 4)
+    || pg_temp.ed(:'e1', 0, 'edit', '## כותרת בדויה', '## כותרת חדשה', 5)
+    || pg_temp.ed(:'e1', 10, 'edit', 'פסקה אחרונה בדויה.', 'פסקה אחרונה ששונתה.', 6) as r \gset
+select pg_temp.edok('ED-8', :'r' like '{"gen": 0, "rev": 5, "anchor": 9, "blocks": 1, %}{"gen": 0, "rev": 6, "anchor": 0, %}{"gen": 0, "rev": 7, %'
+  and (select title from public.study_sections where lecture_id = :'el' and idx = 0) = 'כותרת חדשה'
+  and (select state from public.study_edit_proposals where id = 'a9000000-0000-4000-8005-000000000001') = 'conflict'
+  and (select anchor from public.study_cards where id = 'a9000000-0000-4000-8003-000000000001') = 10
+  and pg_temp.at('על הפסקה האחרונה') = 10,
+  'a table changes a cell, a heading its words (and the part''s title with it); editing a paragraph with a proposal waiting turns the proposal into "conflict"; its card and comment stay on it');
+
+-- ── "צריכים בדיקה" ──
+select pg_temp.ed(:'e2', 10, 'edit', 'פסקה אחרונה ששונתה.', 'פסקה אחרונה ששונתה שוב.', 7, p_check => true) as r \gset
+select pg_temp.edok('ED-9', :'r' like '{"gen": 0, "rev": 8, %'
+  and (select stale_at is not null and stale_edit = (select id from public.study_revisions where lecture_id = :'el' and rev = 8)
+         from public.study_cards where id = 'a9000000-0000-4000-8003-000000000001')
+  and (select checked from public.study_revisions where lecture_id = :'el' and rev = 8),
+  'with "השאלות והכרטיסים צריכים בדיקה" the paragraph''s card goes to checking, as after a correction');
+
+-- ── The holds ──
+select pg_temp.edx(:'e1', format('select public.study_edit_hold(%L, 0, 3) > now()', :'el'))
+    || pg_temp.edx(:'e1', format('select public.study_edit_hold(%L, 0, 4) > now()', :'el'))
+    || pg_temp.edx(:'e2', format('select count(*)::text || max(anchor)::text from public.study_edit_holds where lecture_id = %L', :'el'))
+    || pg_temp.edx(:'e3', format('select count(*)::text from public.study_edit_holds where lecture_id = %L', :'el')) as r \gset
+select pg_temp.ed(:'e1', 2, 'add', '- תוספת א', '- תוספת ג', 8) as r2 \gset
+select pg_temp.edx(:'e2', format('select count(*)::text from public.study_edit_holds where lecture_id = %L', :'el'))
+    || pg_temp.edx(:'e2', format('select public.study_edit_hold(%L, 0, 6) is not null', :'el')) as r3 \gset
+select pg_temp.edx(:'e2', format('select public.study_edit_hold(%L, 0, 6, false) is null', :'el')) as r4 \gset
+select pg_temp.edok('ED-10', :'r' = 'truetrue140'
+  and pg_temp.edx(:'e3', format('select public.study_edit_hold(%L, 0, 3)', :'el')) = 'error: forbidden'
+  and pg_temp.edx(:'e1', format('select public.study_edit_hold(%L, 5, 3)', :'el')) = 'error: bad block'
+  and :'r2' like '{"gen": 0, "rev": 9, %' and :'r3' = '0true' and :'r4' = 'true'
+  and not exists (select 1 from public.study_edit_holds where lecture_id = :'el'),
+  'a hold is renewed in place, one a member; the group sees it and nobody else; a save or a let-go ends it');
+
+-- ── What members read; nobody writes the tables ──
+select pg_temp.edok('ED-11', pg_temp.edx(:'e2', format('select count(*)::text from public.study_revisions where lecture_id = %L', :'el')) = '9'
+  and pg_temp.edx(:'e3', format('select count(*)::text from public.study_revisions where lecture_id = %L', :'el')) = '0'
+  and pg_temp.edx(:'e1', format('insert into public.study_revisions (lecture_id, part_idx, gen, rev, base_rev, anchor, op, replaced, blocks) values (%L, 0, 0, 99, 0, 0, ''edit'', 1, 1) returning ''x''', :'el')) like 'error: permission denied%'
+  and pg_temp.edx(:'e1', format('update public.study_revisions set note = ''x'' where lecture_id = %L returning ''x''', :'el')) like 'error: permission denied%'
+  and pg_temp.edx(:'e1', format('insert into public.study_edit_holds (lecture_id, part_idx, anchor, until) values (%L, 0, 0, now()) returning ''x''', :'el')) like 'error: permission denied%'
+  and pg_temp.edx(:'e1', 'select count(*)::text from study_private.revision_moves') like 'error: permission denied%',
+  'members read their group''s revisions and holds, strangers nothing; only the functions write');
+select pg_temp.edok('ED-12', has_function_privilege('authenticated', 'public.study_free_edit(uuid, int, int, text, text, text, int, int, int, text, text, uuid, boolean)', 'execute')
+  and has_function_privilege('authenticated', 'public.study_edit_hold(uuid, int, int, boolean)', 'execute')
+  and not has_function_privilege('anon', 'public.study_free_edit(uuid, int, int, text, text, text, int, int, int, text, text, uuid, boolean)', 'execute')
+  and not has_function_privilege('anon', 'public.study_edit_hold(uuid, int, int, boolean)', 'execute')
+  and not has_function_privilege('authenticated', 'study_private.ed_shift(uuid, int, int, int, int)', 'execute')
+  and not has_function_privilege('authenticated', 'study_private.ed_move(uuid, int, int, int, int)', 'execute')
+  and exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'study_revisions')
+  and exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'study_edit_holds'),
+  'members call the two functions, anon neither; the helpers are nobody''s; both tables are published for Realtime');
+
+-- ── The fixtures go ──
+reset role;
+set request.jwt.claim.sub = '';
+delete from public.study_groups where id in (:'eg', :'egx');
+delete from auth.users where id in (:'e1', :'e2', :'e3');
+select pg_temp.edok('ED-end', not exists (select 1 from public.study_revisions where lecture_id in (:'el', :'elx'))
+  and not exists (select 1 from public.study_edit_holds where lecture_id in (:'el', :'elx'))
+  and not exists (select 1 from public.study_lectures where group_id in (:'eg', :'egx')),
+  'the fixtures are gone');
+-- ════ END SECTION ED ════

@@ -1017,6 +1017,17 @@
     "required": 3
    }
   ],
+  "study_edit_hold": [
+   {
+    "args": [
+     "p_lecture",
+     "p_part",
+     "p_anchor",
+     "p_on"
+    ],
+    "required": 3
+   }
+  ],
   "study_edit_proposal_checked": [
    {
     "args": [
@@ -1293,6 +1304,26 @@
      "p_key"
     ],
     "required": 3
+   }
+  ],
+  "study_free_edit": [
+   {
+    "args": [
+     "p_lecture",
+     "p_part",
+     "p_anchor",
+     "p_op",
+     "p_before",
+     "p_after",
+     "p_base_rev",
+     "p_base_gen",
+     "p_occurrence",
+     "p_note",
+     "p_where",
+     "p_restore_of",
+     "p_check"
+    ],
+    "required": 8
    }
   ],
   "study_group_code": [
@@ -4537,6 +4568,14 @@
    "hidden",
    "updated_at"
   ],
+  "study_edit_holds": [
+   "id",
+   "lecture_id",
+   "part_idx",
+   "anchor",
+   "user_id",
+   "until"
+  ],
   "study_edit_proposals": [
    "id",
    "lecture_id",
@@ -5507,6 +5546,27 @@
    "created_at",
    "updated_at"
   ],
+  "study_revisions": [
+   "id",
+   "lecture_id",
+   "part_idx",
+   "gen",
+   "rev",
+   "base_rev",
+   "anchor",
+   "op",
+   "kind",
+   "before_text",
+   "after_text",
+   "replaced",
+   "blocks",
+   "note",
+   "checked",
+   "restore_of",
+   "restored_at",
+   "author_id",
+   "created_at"
+  ],
   "study_sections": [
    "lecture_id",
    "idx",
@@ -5779,6 +5839,11 @@
    "delete": false
   },
   "study_doctor_prefs": {
+   "insert": [],
+   "update": [],
+   "delete": false
+  },
+  "study_edit_holds": {
    "insert": [],
    "update": [],
    "delete": false
@@ -6198,6 +6263,11 @@
     "updated_at"
    ],
    "delete": true
+  },
+  "study_revisions": {
+   "insert": [],
+   "update": [],
+   "delete": false
   },
   "study_sections": {
    "insert": [],
