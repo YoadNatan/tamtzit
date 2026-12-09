@@ -999,6 +999,26 @@ function's own (a timeout).
 | Refusals (`failText(code, "pdf")`) | אפשר ליצור עד 10 קובצי PDF ביום. אפשר להדפיס מהמכשיר. · הסיכום ארוך מדי לקובץ אחד. אפשר להדפיס מהמכשיר. · לא הצלחנו להכין PDF. אפשר לנסות שוב, או להשתמש בהדפסה מהמכשיר. (the render failed, the renderer was busy, or a timeout) · ההרצאה הזו נמחקה או לא נמצאה. אפשר לבדוק ב״נמחקו לאחרונה״. |
 | In the file | the title page as PrintDoc lays it out; the running header ״{title} · תמצית״ and ״עמוד {i} מתוך {n}״ from page 2; the file's name ״{title}.pdf״ (״סיכום.pdf״ without a title) |
 
+### How a summary is written, its size and its versions (docs/study/summaries.md; section SM)
+
+The choices name what changes and never promise more than the writer does:
+״בערך״ for the words, ״כ-״ for pages and minutes. A version is a ״נוסח״
+throughout, the group's text ״הסיכום של הקבוצה״. The words live in
+`src/study/components/StylePicker.tsx`, `VersionView.tsx`,
+`src/study/lib/versions.ts`, `versionsCopy.ts` and
+`shared/study/summarySize.ts` (all outside the entry chunk but the size line's).
+
+| Where | Words |
+|---|---|
+| The choice (the upload, the batch's card ״לפני ההעלאה״, the version sheet) | איך לכתוב את הסיכום (איך לכתוב את הסיכומים in a batch; באיזה אורך לכתוב, then נוסח חדש, in the sheet) · תמציתי · רגיל · מפורט · של הקבוצה (beside the group's length, in the sheet) · under the length picked: כל העובדות מהשקפים, במשפטים קצרים. בערך שליש פחות מילים. (תמציתי) · כמו שהסיכומים נכתבים תמיד. (רגיל) · כל מנגנון מוסבר צעד אחר צעד. בערך 40% יותר מילים. (מפורט), then its size once the slides are known: כ-{n} עמודים · זמן קריאה כ-{m} דקות. · עוד אפשרויות (· נבחרו when one is on and they are folded) · תיבות ״הרחבה״: ידע שלא נאמר בהרצאה, בתיבה נפרדת. בלי התיבות, הסיכום נשאר רק עם מה שבשקפים. · מונחים גם בעברית: המונח העברי בסוגריים, בפעם הראשונה שמונח באנגלית מופיע. · דגש למבחן: בסוף כל חלק, תיבה ״למבחן״ עם מה שהכי סביר שיישאל. · איפוס האפשרויות |
+| The size line (under the title, once every part is written; also without SM) | כ-{n} עמודים · זמן קריאה כ-{m} דקות (the minutes: כדקה · כ-{m} דקות · כשעה, כשעתיים or כ-{h} שעות, then ו-{m} דקות in fives when not round) · beside it, when the summary is not written the usual way: {length} · בלי הרחבות · מונחים בעברית · דגש למבחן (the parts that apply) |
+| ״באורך אחר״ (the row under the title) | באורך אחר · באורך אחר · {n} · נכתב עכשיו (the dot's label) |
+| Its sheet | לכתוב באורך אחר · נוסח נוסף של הסיכום, באורך או באפשרויות אחרות. הוא נשמר ליד הסיכום של הקבוצה ולא במקומו: ההערות, השאלות והתיקונים נשארים על הסיכום של הקבוצה. · הנוסחים של ההרצאה (the list's label) · a row: נוסח {name} · לבקשת {member} · מוכן לקריאה · נכתבו {r} מתוך {n} חלקים · בכתיבה, חלק אחרי חלק · נעצר: נכתבו {r} מתוך {n} חלקים · נעצר לפני שנכתב · לקריאה · להמשיך · למחוק (its question: למחוק את הנוסח ״{name}״? הסיכום של הקבוצה לא משתנה.) · כך כתוב הסיכום של הקבוצה. אפשר לבחור אורך או אפשרות אחרת. · הנוסח הזה כבר קיים ברשימה למעלה. · לכתוב נוסח {length} · שולחים… · הנוסח נכתב באותה דרך של הסיכום, עם התיקונים של הקבוצה, ונכנס לתקציב החודשי כמו סיכום. אפשר לסגור את האפליקציה בינתיים. · יש כבר 3 נוסחים להרצאה הזו. כדי לבקש נוסח אחר, צריך קודם למחוק אחד מהם. |
+| Its toasts | הנוסח נכתב עכשיו, חלק אחרי חלק. · הנוסח ממשיך להיכתב. · הנוסח נמחק. |
+| Refusals (`versionFail`) | הסיכום של הקבוצה כבר כתוב כך. אפשר לבחור אורך או אפשרות אחרת. · אפשר לבקש נוסח אחר כשכל חלקי הסיכום מוכנים. · יש כבר 3 נוסחים להרצאה הזו. כדי לבקש עוד, צריך קודם למחוק אחד מהם. · כתיבת הנוסחים לא זמינה כרגע. כדאי לנסות שוב מאוחר יותר. · ההרצאה נמחקה. · חלק מהנוסח נכתב ממש עכשיו. אפשר למחוק אותו בעוד כמה דקות. · רק מי שביקש את הנוסח יכול למחוק אותו. · זה לא הצליח. כדאי לפתוח את ההרצאה מחדש ולנסות שוב. · זה לא הצליח. כדאי לבדוק את החיבור ולנסות שוב. |
+| A version (read only) | נוסח {name}, לבקשת {member}. לקריאה בלבד: ההערות, השאלות והתיקונים של הקבוצה נמצאים בסיכום של הקבוצה. · נוסחים (the switch's label) · לסיכום של הקבוצה · שיתוף · בתור · בכתיבה · נעצר · חלק מהנוסח לא נכתב. אפשר להמשיך אותו מ״באורך אחר״ שבסיכום של הקבוצה. · הנוסח הזה נמחק. · הנוסח לא נטען. כדאי לבדוק את החיבור ולנסות שוב. · טוען… |
+| Sharing a version | שיתוף הנוסח · קישור לנוסח · the link's text: {title} (נוסח {name}): {link} · in the PDF, under the title: נוסח {name} · the file: {title} - נוסח {name}.pdf · the rest as the summary's sheet |
+
 ## Server-made text
 
 The SQL writes some text into rows. New rows use the new words; the file

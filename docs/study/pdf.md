@@ -24,6 +24,12 @@ JSON `{ lectureId, html }`, where `html` is the print layout's
 `.print-doc` element as PrintDoc renders it (`requestPdf` in
 `src/study/lib/pdf-export.ts` sends `outerHTML`). PrintDoc and `requestPdf`
 take the parts as data, so a layout of another length's parts goes the same way.
+A version in another length ([`summaries.md`](summaries.md)) is sent so:
+its own parts' text, PrintDoc's `variant` ("נוסח מפורט") as a line under the
+title (`<p class="pd-meta pd-variant">`, which the cleaner keeps), and
+`requestPdf`'s `suffix`, which names the file "{title} - נוסח מפורט.pdf" on
+the phone. The function itself does not know versions: the lecture it checks
+is the same, and so is the daily limit.
 
 | Answer | When |
 |---|---|
