@@ -4,26 +4,37 @@
 //   1. The button on the lecture (and the lecture's own "הדוקטור" in place of
 //      "לשאול"); room under it; it covers neither the tab bar nor a bottom
 //      bar's primary button.
-//   2. הסבר: the lecture's chip in the server's words, an answer streamed in
-//      pieces, its [ש' 6] opening the slide over the chat, follow-ups, the
-//      day's line. The op's body: ids and her words only.
-//   3. העמקה (remembered): the "לא מהשקפים" box. "לעצור" keeps what arrived
+//   2. A new chat: "אוטומטי" on the pill, a step of each mode, no chats yet;
+//      while they type, the pill shows the mode their words ask for. הסבר: the
+//      lecture's chip in the server's words, an answer streamed in pieces
+//      with its mode's tag, its [ש' 6] opening the slide over the chat,
+//      follow-ups with their modes' dots, no day's line. The op's body: ids
+//      and their words only.
+//   3. In the same chat, "אוטומטי" moves to העמקה by their words: the line
+//      "עוברים להעמקה", the tag, the "לא מהשקפים" box. The pill's sheet: a
+//      fixed mode and a level (remembered). "לעצור" keeps what arrived
 //      ("התשובה נעצרה כאן.", stored with stop "aborted"). "נראה לי שזה לא נכון"
 //      on an answer: the doctor checks again.
 //   4. The picker ("+", "#"): her mistakes, the lectures, a course's topic, her
 //      latest answers (never a question an open live quiz holds), the sets;
 //      two lectures: "מקורות" under the answer, each opening its slide.
-//   5. תרגול in a new chat: a bank question with no key on the phone until she
-//      answers (study_answer_question counts it), "✗ טעות" with the key and
-//      why, its report sheet from "נראה לי שזה לא נכון", "לדבר על זה" (הסבר),
-//      then a quick question from the material, answered right.
-//   6. "יחד"'s row: her chats (pin; delete with a confirm), a chat read back
-//      with its answered questions.
-//   7. The memory: the switch, the picked mode and level, a weak topic from
-//      her practice, the plan's exam; one item deleted, then all.
-//   8. No count a day (one month for everything, 8 Dec 2026): many
-//      messages, no day's line; the refusals in words, never a price: off,
-//      chat_line; the words go back to the field.
+//   5. A new chat from the head: the latest chat on its start, one tap from
+//      going on. תרגול picked: "לבחון אותי על זה", a bank question with no key
+//      on the phone until they answer (study_answer_question counts it), "✗
+//      טעות" with the key and why, its report sheet from "נראה לי שזה לא נכון",
+//      "לדבר על זה" (הסבר, the pick follows), then "לבחון אותי על זה" under the
+//      answer: a quick question from the material, answered right.
+//   6. "יחד"'s row and the head's "השיחות שלי": their chats (pin; delete with a
+//      confirm; the new chat under the list reads its latest chats again once
+//      the list closes), a chat read back with its answered questions and each
+//      message's mode.
+//   7. The memory (from the pill's sheet): the switch, the picked mode and
+//      level, a weak topic from their practice, the plan's exam; one item
+//      deleted, then all.
+//   8. "אוטומטי" again (the memory keeps no mode): a message that asks nothing
+//      new goes on in the chat's last mode. No count a day (one month for
+//      everything, 8 Dec 2026): many messages, no day's line; the refusals in
+//      words, never a price: off, chat_line; the words go back to the field.
 //   9. The library's ask bar ("הדוקטור: ״…״" sends at once) and the course
 //      page ("הדוקטור על כל הקורס", a topic).
 //  10. A practice session: no button; "לדבר על זה" after a wrong answer; the
@@ -172,6 +183,16 @@ const ITEMS = [
   };
   const lastCall = () => D.calls.at(-1);
   const lastAnswer = () => layer().locator(".dr-a").last();
+  /** How the doctor answers: the pill over the composer, and its sheet. */
+  const pill = () => layer().locator(".dr-pill");
+  const how = () => page.getByRole("dialog", { name: "איך הדוקטור עונה" });
+  /** Picks in the pill's sheet: a mode closes it, a level keeps it open. */
+  const choose = async (...names) => {
+    await pill().click();
+    await how().waitFor({ timeout: 5000 });
+    for (const name of names) await how().getByRole("radio", { name, exact: true }).click();
+    await how().waitFor({ state: "detached", timeout: 5000 });
+  };
   /** The chips' words (without their ✕). */
   const chipTexts = async () => (await layer().locator(".dr-chip").allInnerTexts()).map((t) => norm(t).replace(/\s*✕$/, ""));
   /** A practice question on screen (PracticeQuestion): pick an option that is not the key, bet if asked, check. */
@@ -247,8 +268,26 @@ const ITEMS = [
       await page.locator(".dr-fab").click();
       await layer().waitFor({ timeout: 10000 });
       await layer().locator(".dr-intro").waitFor({ timeout: 10000 });
-      expect((await layer().getByRole("radio", { name: "הסבר" }).getAttribute("aria-checked")) === "true", "2 opens in הסבר");
       await until(async () => (await chipTexts()).includes(db.lectures[0].title), "the lecture's chip");
+      await layer().locator(".dr-starters").waitFor({ timeout: 10000 });
+      const starters = (await layer().locator(".dr-start").evaluateAll((els) => els.map((e) => [e.textContent, e.dataset.mode]))).map(([t, m]) => [norm(t), m]);
+      expect(
+        (await pill().getAttribute("aria-label")) === "איך לענות: אוטומטי" &&
+          JSON.stringify(starters) === JSON.stringify([["להסביר את העיקר בקצרה", "explain"], ["מה חשוב להבין כאן לעומק?", "deep"], ["לבחון אותי על זה", "practice"]]) &&
+          (await layer().locator(".dr-recent").count()) === 0 &&
+          (await layer().getByRole("button", { name: "השיחות שלי" }).count()) === 1 &&
+          (await layer().getByRole("button", { name: "שיחה חדשה" }).count()) === 0,
+        "2 a new chat: אוטומטי, a step of each mode, no chats yet, ״השיחות שלי״ in the head",
+        starters,
+      );
+      await shot("doctor-1-start");
+      await field().fill("לבחון אותי על המנגנון");
+      await until(async () => (await pill().getAttribute("aria-label")) === "איך לענות: אוטומטי · תרגול" && (await pill().getAttribute("data-mode")) === "practice", "the pill: practice");
+      await field().fill("לא הבנתי את המנגנון");
+      await until(async () => (await pill().getAttribute("aria-label")) === "איך לענות: אוטומטי · הסבר", "the pill: explain");
+      await field().fill("");
+      await until(async () => (await pill().getAttribute("aria-label")) === "איך לענות: אוטומטי" && (await pill().getAttribute("data-mode")) === "auto", "the pill: auto");
+      expect(true, "2 while they type, the pill shows the mode their words ask for");
       await say("למה Loop diuretics הכי חזקים?");
       const c1 = lastCall();
       expect(
@@ -258,6 +297,13 @@ const ITEMS = [
       );
       expect((await lastAnswer().innerText()).includes("NKCC2") && (await lastAnswer().locator(".src-link").count()) >= 2, "2 the answer streamed, its tags open slides");
       expect((await layer().locator(".dr-follow .dr-f").count()) >= 2 && (await layer().locator(".dr-left").count()) === 0, "2 follow-ups after the answer, and no day's line (no count a day)");
+      const dots = (await layer().locator(".dr-follow .dr-f:not(.dr-wrong)").evaluateAll((els) => els.map((e) => [e.textContent, e.dataset.mode]))).map(([t, m]) => [norm(t), m]);
+      expect(
+        norm(await lastAnswer().locator(".dr-tag").innerText()) === "הסבר" &&
+          JSON.stringify(dots) === JSON.stringify([["ומה ההבדל בין Furosemide ל-Thiazides?", "deep"], ["איך זה משפיע על האשלגן?", "explain"], ["לבחון אותי על זה", "practice"]]),
+        "2 the answer's tag; each step's dot says its mode, and one step practices",
+        dots,
+      );
       await shot("doctor-2-explain");
       await lastAnswer().locator('.src-link[aria-label="שקף 6"]').click();
       await page.getByRole("dialog", { name: "שקף 6" }).waitFor({ timeout: 10000 });
@@ -267,14 +313,26 @@ const ITEMS = [
       expect(await layer().isVisible(), "2 the chat stays under the slide");
       await noSideScroll("doctor-chat");
 
-      /* ── 3. העמקה, the stop, "נראה לי שזה לא נכון" ── */
-      await layer().getByRole("radio", { name: "העמקה" }).click();
-      await layer().getByLabel("רמה").selectOption("advanced");
-      await until(async () => D.prefs.some((p) => p.user_id === shoham && p.mode === "deep" && p.level === "advanced"), "the mode and level remembered");
-      await say("ומה עם NKCC1?");
-      expect(lastCall().body.mode === "deep" && lastCall().body.chat === D.chats[0].id, "3 העמקה goes on in the same chat");
+      /* ── 3. The same chat in העמקה, the pick, the stop, "נראה לי שזה לא נכון" ── */
+      await say("ומה המנגנון ב-NKCC1?");
+      expect(lastCall().body.mode === "deep" && lastCall().body.chat === D.chats[0].id && D.chats.length === 1, "3 אוטומטי: their words ask for depth, in the same chat");
+      expect(
+        norm(await layer().locator(".dr-shift").last().innerText()) === "עוברים להעמקה" && norm(await lastAnswer().locator(".dr-tag").innerText()) === "העמקה",
+        "3 the line where the chat changes mode, and the answer's tag",
+      );
       expect(norm(await lastAnswer().locator(".a-callout").first().innerText()).startsWith("לא מהשקפים:"), "3 what is not from the slides is in its box");
+      await say("ומה עם NKCC1?");
+      expect(lastCall().body.mode === "deep" && (await layer().locator(".dr-shift").count()) === 1, "3 a message that asks nothing new goes on in העמקה");
       await shot("doctor-3-deep");
+      await pill().click();
+      await how().waitFor({ timeout: 5000 });
+      expect((await how().getByRole("radio", { name: "אוטומטי", exact: true }).getAttribute("aria-checked")) === "true", "3 the sheet: אוטומטי picked");
+      await shot("doctor-3-how");
+      await how().getByRole("radio", { name: "מעמיק", exact: true }).click();
+      await how().getByRole("radio", { name: "העמקה", exact: true }).click();
+      await how().waitFor({ state: "detached", timeout: 5000 });
+      await until(async () => D.prefs.some((p) => p.user_id === shoham && p.mode === "deep" && p.level === "advanced"), "the mode and level remembered");
+      expect((await pill().getAttribute("aria-label")) === "איך לענות: העמקה" && norm(await layer().locator(".dr-pickrow").innerText()).includes("רמה: מעמיק"), "3 a fixed mode and a level, remembered, on the pill");
       D.pace = 500;
       D.pieces = ["Thiazides פועלות ב-DCT. [ש' 9]", " שם נספג רק כ-5% מה-Na+. [ש' 2]", " ולכן", " הן", " חלשות", " יותר", ". [ש' 19]"];
       await field().fill("ו-Thiazides?");
@@ -331,15 +389,25 @@ const ITEMS = [
       await page.getByRole("dialog", { name: "שקף 9" }).waitFor({ state: "detached", timeout: 5000 });
       const chat1 = D.chats[0].id;
 
-      /* ── 5. תרגול in a new chat ── */
-      await layer().getByRole("button", { name: "עוד פעולות" }).click();
-      await page.getByRole("dialog", { name: "עוד פעולות" }).getByRole("button", { name: "שיחה חדשה" }).click();
+      /* ── 5. A new chat from the head, תרגול ── */
+      await layer().getByRole("button", { name: "שיחה חדשה" }).click();
       await layer().locator(".dr-intro").waitFor({ timeout: 5000 });
-      await layer().getByRole("radio", { name: "תרגול" }).click();
-      await layer().getByRole("button", { name: "שאלה ראשונה" }).click();
+      const recent = layer().locator(".dr-recent");
+      await recent.waitFor({ timeout: 10000 });
+      const recentRows = (await recent.locator(".dr-line").allInnerTexts()).map(norm);
+      expect(recentRows.length === 1 && recentRows[0].startsWith("למה Loop diuretics הכי חזקים?") && recentRows[0].includes("העמקה"), "5 the latest chat on a new chat's start, with its last mode", recentRows);
+      await shot("doctor-5-recent");
+      await choose("תרגול");
+      await until(async () => D.prefs.some((p) => p.user_id === shoham && p.mode === "practice"), "תרגול remembered");
+      await layer().getByRole("button", { name: "לבחון אותי על זה" }).click();
       const card = layer().locator(".dr-q").last();
       await card.waitFor({ timeout: 10000 });
       await settled();
+      expect(
+        lastCall().body.act?.k === "next" && lastCall().body.text === "לבחון אותי על זה" && lastCall().body.mode === "practice" && lastCall().body.chat === null && norm(await card.locator(".dr-tag").innerText()) === "תרגול",
+        "5 ״לבחון אותי על זה״: a question from the chips' material, in a new chat",
+        lastCall().body,
+      );
       const asked = P.questions.find((q) => q.id === D.messages.filter((m) => m.role === "doctor").at(-1).question_id);
       const key = P.keys.get(asked.id);
       expect(
@@ -372,10 +440,10 @@ const ITEMS = [
         "5 ״לדבר על זה״: הסבר about her answer",
         lastCall().body,
       );
+      expect((await pill().getAttribute("aria-label")) === "איך לענות: הסבר" && norm(await layer().locator(".dr-shift").last().innerText()) === "עוברים להסבר", "5 the pick follows the step taken, and the chat shows the change");
       await shot("doctor-7-talk");
-      await layer().getByRole("radio", { name: "תרגול" }).click();
       D.noBank = true;
-      await layer().locator(".dr-follow").getByRole("button", { name: "שאלה הבאה" }).click();
+      await layer().locator(".dr-follow").getByRole("button", { name: "לבחון אותי על זה" }).click();
       const quick = layer().locator(".dr-q").last();
       await quick.getByText("שאלה חדשה מהחומר · לא נשמרת בבנק").waitFor({ timeout: 10000 });
       await settled();
@@ -408,17 +476,36 @@ const ITEMS = [
       await other.getByRole("button", { name: "למחוק את השיחה" }).click();
       await page.locator(".a-toast", { hasText: "השיחה נמחקה." }).waitFor({ timeout: 10000 });
       expect(!D.chats.some((c) => c.id === chat1) && !D.messages.some((m) => m.chat_id === chat1) && D.chats.length === 1, "6 deleted with its messages, after a confirm");
+      // Closed, the new chat under it reads its latest chats again: the deleted one gone, the pinned one marked.
+      await page.keyboard.press("Escape");
+      await chats.waitFor({ state: "detached", timeout: 5000 });
+      await until(async () => (await layer().locator(".dr-recent .dr-line").count()) === 1, "the latest chats read again");
+      expect(norm(await layer().locator(".dr-recent .dr-line").first().innerText()).includes("מוצמדת"), "6 a new chat's latest chats, read again once the list closes");
+      await layer().getByRole("button", { name: "לכל השיחות" }).click();
+      await chats.locator(".dr-chat-list").waitFor({ timeout: 10000 });
       await chats.locator(".dr-chat-row").first().getByRole("button").first().click();
       await chats.waitFor({ state: "detached", timeout: 5000 });
       await layer().locator(".dr-q").first().waitFor({ timeout: 10000 });
+      const tags = (await layer().locator(".dr-tag").allInnerTexts()).map(norm);
       expect(
-        (await layer().locator(".dr-q .a-chip.bad").count()) === 1 && (await layer().locator(".dr-q .a-chip.ok").count()) === 1 && (await layer().getByRole("radio", { name: "תרגול" }).getAttribute("aria-checked")) === "true",
-        "6 a chat read back: its questions as answered, its mode",
+        (await layer().locator(".dr-q .a-chip.bad").count()) === 1 &&
+          (await layer().locator(".dr-q .a-chip.ok").count()) === 1 &&
+          JSON.stringify(tags) === JSON.stringify(["תרגול", "הסבר", "תרגול"]) &&
+          JSON.stringify((await layer().locator(".dr-shift").allInnerTexts()).map(norm)) === JSON.stringify(["עוברים להסבר", "עוברים לתרגול"]),
+        "6 a chat read back: its questions as answered, each message's mode, the changes",
+        tags,
       );
+      // The head's "השיחות שלי": the same list, over the chat.
+      await layer().getByRole("button", { name: "השיחות שלי" }).click();
+      const fromHead = page.getByRole("dialog", { name: "השיחות שלי עם הדוקטור" });
+      await fromHead.locator(".dr-chat-list").waitFor({ timeout: 10000 });
+      expect((await fromHead.locator(".dr-chat-row").count()) === 1 && (await fromHead.locator('.a-li[aria-current="true"]').count()) === 1, "6 ״השיחות שלי״ from the head: their chats, this one marked");
+      await page.keyboard.press("Escape");
+      await fromHead.waitFor({ state: "detached", timeout: 5000 });
 
       /* ── 7. The memory ── */
-      await layer().getByRole("button", { name: "עוד פעולות" }).click();
-      await page.getByRole("dialog", { name: "עוד פעולות" }).getByRole("button", { name: "מה הדוקטור זוכר" }).click();
+      await pill().click();
+      await how().getByRole("button", { name: "מה הדוקטור זוכר" }).click();
       const mem = page.getByRole("dialog", { name: "מה הדוקטור זוכר" });
       await mem.locator("ul.a-list .a-li").first().waitFor({ timeout: 10000 });
       const items = (await mem.locator("ul.a-list .a-li").allInnerTexts()).map(norm);
@@ -452,8 +539,10 @@ const ITEMS = [
 
       /* ── 8. No count a day, and the refusals ── */
       D.used.set(shoham, 100);
-      await layer().getByRole("radio", { name: "הסבר" }).click();
+      await choose("אוטומטי");
+      await until(() => D.rpcs.some((r) => r.fn === "study_doctor_forget" && r.body.p_item === "mode"), "אוטומטי keeps no mode");
       await say("מה עושה Mannitol?");
+      expect(lastCall().body.mode === "practice", "8 אוטומטי: a message that asks nothing new goes on in the chat's last mode (תרגול)", lastCall().body);
       expect(lastCall().status === 200 && (await layer().locator(".dr-left").count()) === 0, "8 a hundred messages today: answered, and no day's line");
       const refused = async (code, words) => {
         await field().fill("ועוד שאלה");
@@ -539,8 +628,8 @@ const ITEMS = [
       const hers = page.getByRole("dialog", { name: "השיחות שלי עם הדוקטור" });
       await hers.getByText("עוד אין שיחות.", { exact: false }).waitFor({ timeout: 10000 });
       await page.keyboard.press("Escape");
-      await layer().getByRole("button", { name: "עוד פעולות" }).click();
-      await page.getByRole("dialog", { name: "עוד פעולות" }).getByRole("button", { name: "מה הדוקטור זוכר" }).click();
+      await pill().click();
+      await how().getByRole("button", { name: "מה הדוקטור זוכר" }).click();
       const herMem = page.getByRole("dialog", { name: "מה הדוקטור זוכר" });
       await herMem.locator("ul.a-list .a-li").first().waitFor({ timeout: 10000 });
       const herItems = (await herMem.locator("ul.a-list .a-li").allInnerTexts()).map(norm);
@@ -548,7 +637,7 @@ const ITEMS = [
       expect(herItems.length === 1 && herItems[0].startsWith("המבחן: 20.1.2027"), "11 נועה sees none of שוהם's chats, nor her memory (only the group plan's exam)", herItems);
       const CHIP_KEYS = { lecture: ["id", "k"], paragraph: ["anchor", "id", "k", "part"], slide: ["id", "k", "n"], topic: ["course", "k", "q"], question: ["id", "k"], questions: ["ids", "k"], set: ["id", "k"], exam: ["id", "k", "no"], mistakes: ["k"] };
       const BODY_KEYS = ["act", "chat", "context", "group", "level", "mode", "op", "text"];
-      const typed = new Set(["למה Loop diuretics הכי חזקים?", "ומה עם NKCC1?", "ו-Thiazides?", "מה ההבדל בין שתי ההרצאות?", "מה עושה Mannitol?", "ועוד שאלה", "Furosemide", "מה עושות Thiazides?", ""]);
+      const typed = new Set(["למה Loop diuretics הכי חזקים?", "ומה המנגנון ב-NKCC1?", "ומה עם NKCC1?", "ו-Thiazides?", "מה ההבדל בין שתי ההרצאות?", "לבחון אותי על זה", "מה עושה Mannitol?", "ועוד שאלה", "Furosemide", "מה עושות Thiazides?", ""]);
       const badBodies = D.calls.filter(
         (c) => !Object.keys(c.body).every((k) => BODY_KEYS.includes(k)) || !c.body.context.every((x) => Object.keys(x).every((k) => (CHIP_KEYS[x.k] ?? []).includes(k))) || !typed.has(c.body.text) || (c.who !== shoham && c.who !== mock.people["נועה"].user.id),
       );

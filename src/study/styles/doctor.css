@@ -52,6 +52,9 @@ html:has(main > .ph-foot, main.today:not(.t-session) > .t-start) body.has-tabs .
   .dr-fab:active {
     transform: none;
   }
+  .dr-shift {
+    animation: none;
+  }
 }
 
 /* Room under the button, so it never covers a screen's last row; above a
@@ -134,28 +137,84 @@ html:has(body.dr-fab-on) {
   overflow-wrap: anywhere;
 }
 
-/* The modes and the level: one row, two on a small phone. */
-.dr-controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-4) var(--sp-6);
-  padding-top: var(--sp-5);
-}
-.dr-modes {
-  flex: 1 1 190px;
-}
-.dr-level {
-  display: inline-flex;
+/* "השיחות שלי": always in the head, with its words (never only an icon). */
+.dr-mine {
   flex: none;
-  align-items: center;
-  gap: var(--sp-3);
+  gap: var(--sp-2);
+  padding-inline: var(--sp-4);
+  color: var(--ink);
+  white-space: nowrap;
 }
-.dr-level .a-input {
-  width: auto;
-  min-height: 36px;
-  padding: 0 var(--sp-6);
-  font-size: 0.9375rem;
+.dr-mine > svg {
+  flex: none;
+  color: var(--accent);
+}
+
+/* ═════════════ the modes' colours ═════════════
+   One colour per mode, everywhere it shows: the pill, an answer's tag, a
+   step's dot, the line where the chat changes mode, the sheet. הסבר is the
+   accent, העמקה the pink of "fun", תרגול the orange of "group"; אוטומטי the
+   accent with the spark. */
+[data-mode="auto"],
+[data-mode="explain"] {
+  --mode: var(--accent);
+  --mode-soft: var(--accent-soft);
+  --mode-ink: var(--accent);
+}
+[data-mode="deep"] {
+  --mode: var(--fun);
+  --mode-soft: var(--fun-soft);
+  --mode-ink: var(--fun);
+}
+[data-mode="practice"] {
+  --mode: var(--group);
+  --mode-soft: var(--group-soft);
+  --mode-ink: var(--group-text);
+}
+.dr-dot {
+  flex: none;
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--r-pill);
+  background: var(--mode, var(--muted));
+}
+/* An answer's mode, by the doctor's name. */
+.dr-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px var(--sp-3);
+  border-radius: var(--r-pill);
+  background: var(--mode-soft);
+  color: var(--mode-ink);
+  font-size: var(--text-tag);
+  font-weight: 700;
+  line-height: 1.5;
+}
+/* Where the chat changes mode: a quiet line across, its words in the middle. */
+.dr-shift {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  margin: 0;
+  color: var(--mode-ink);
+  font-size: var(--text-small);
+  font-weight: 700;
+  animation: dr-in 0.35s ease-out both;
+}
+.dr-shift::before,
+.dr-shift::after {
+  content: "";
+  flex: 1;
+  height: 1.5px;
+  border-radius: var(--r-pill);
+  background: color-mix(in srgb, var(--mode) 35%, var(--line));
+}
+@keyframes dr-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
 }
 
 /* "מתוך:" and its chips. A chip wraps rather than widen the layer. */
@@ -220,11 +279,64 @@ html:has(body.dr-fab-on) {
 }
 .dr-intro {
   display: grid;
-  gap: var(--sp-4);
+  gap: var(--sp-7);
   padding-top: var(--sp-6);
 }
 .dr-intro p {
   margin: 0;
+}
+/* A new chat: who answers and how, then a step of each mode, then the latest chats. */
+.dr-hello {
+  display: grid;
+  justify-items: center;
+  gap: var(--sp-3);
+  text-align: center;
+}
+.dr-hello-mark {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--r-pill);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.dr-starters {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-3);
+}
+.dr-recent {
+  display: grid;
+  gap: var(--sp-3);
+}
+.dr-recent-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+}
+.dr-recent-head > h3 {
+  margin: 0;
+  font-size: var(--text-small);
+  font-weight: 700;
+}
+/* A chat's line: its last mode's dot, then its title and when. */
+.a-li.dr-line {
+  justify-content: flex-start;
+  gap: var(--sp-4);
+  text-align: start;
+}
+.a-li.dr-line > .dr-dot {
+  margin-top: 0.55em;
+}
+.a-li.dr-line b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 .dr-me {
   white-space: pre-wrap;
@@ -293,10 +405,15 @@ html:has(body.dr-fab-on) {
 }
 .dr-f {
   max-width: 100%;
+  gap: var(--sp-3);
   padding-block: var(--sp-2);
   border-radius: var(--r-md);
   text-align: start;
   white-space: normal;
+}
+/* A step that leads to a mode: its border takes the mode's colour. */
+button.dr-f[data-mode]:not(.dr-wrong) {
+  border-color: color-mix(in srgb, var(--mode) 45%, var(--line));
 }
 button.dr-f:not(.dr-wrong) {
   background: var(--surface);
@@ -322,6 +439,40 @@ html[style*="--kb"] .dr-foot {
 .dr-foot p {
   margin: 0;
 }
+/* How the doctor answers: the pill over the composer; in אוטומטי, while they
+   type, it shows the mode their words ask for. */
+.dr-pickrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-4);
+}
+.dr-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: 34px;
+  padding: 0 var(--sp-5);
+  border: 1.5px solid color-mix(in srgb, var(--mode) 40%, var(--line));
+  border-radius: var(--r-pill);
+  background: var(--mode-soft);
+  color: var(--mode-ink);
+  font: 700 var(--text-small) / 1.2 var(--font-body);
+  cursor: pointer;
+}
+.dr-pill::after {
+  content: "";
+  position: absolute;
+  inset: min(0px, calc((100% - var(--hit)) / 2));
+}
+.dr-guess::before {
+  content: "· ";
+}
+.dr-caret {
+  font-size: 0.75rem;
+  opacity: 0.8;
+}
 .dr-composer {
   flex-wrap: nowrap;
   align-items: flex-end;
@@ -344,6 +495,62 @@ html[style*="--kb"] .dr-foot {
 }
 
 /* ═════════════ its sheets ═════════════ */
+
+/* "איך הדוקטור עונה": אוטומטי and the three modes, each with what it does; the level under them. */
+.dr-how {
+  display: grid;
+  gap: var(--sp-3);
+}
+.dr-how-opt {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-5);
+  min-height: var(--hit);
+  padding: var(--sp-5) var(--sp-6);
+  border: var(--b) solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.dr-how-opt[aria-checked="true"] {
+  border-color: var(--mode);
+  background: var(--mode-soft);
+  box-shadow: inset 0 0 0 1px var(--mode);
+}
+.dr-how-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-pill);
+  background: var(--mode-soft);
+  color: var(--mode-ink);
+}
+.dr-how-opt[aria-checked="true"] .dr-how-mark {
+  background: var(--surface);
+}
+.dr-how-mark > .dr-dot {
+  width: 10px;
+  height: 10px;
+}
+.dr-how-text {
+  display: grid;
+  gap: var(--sp-1);
+  min-width: 0;
+}
+.dr-how-text > b {
+  color: var(--mode-ink);
+}
+.dr-how-level {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3) var(--sp-5);
+}
 
 .dr-chat-row {
   display: grid;

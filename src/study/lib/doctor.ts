@@ -113,6 +113,8 @@ export type ChatRow = { id: string; title: string; mode: Mode; level: Level; pin
 export type MessageRow = {
   id: string;
   role: "member" | "doctor";
+  /** The mode the message was answered in (each message its own). */
+  mode?: Mode;
   body: string;
   question_id: string | null;
   meta: {
@@ -162,7 +164,7 @@ export function chatChips(row: Pick<ChatRow, "context">): Chip[] {
 export async function chatMessages(chat: string): Promise<MessageRow[]> {
   const { data, error } = await client()
     .from("study_doctor_messages")
-    .select("id, role, body, question_id, meta, created_at")
+    .select("id, role, mode, body, question_id, meta, created_at")
     .eq("chat_id", chat)
     .order("created_at", { ascending: false })
     .limit(200);

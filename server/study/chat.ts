@@ -14,7 +14,8 @@ import { correctionsBlock } from "./prompts/collab.js";
 import {
   CHAT_LEVELS,
   CHAT_MODES,
-  chatSystemText,
+  CHAT_BASE,
+  chatModeText,
   chatUserText,
   focusText,
   followUps,
@@ -539,11 +540,13 @@ function whereOf(r: Pick<QuestionRow, "lecture_id" | "slides" | "exam_no">, m: P
   return [lec, l ? slides : ""].filter(Boolean).join(", ");
 }
 
-/** The system blocks: the frozen text of the mode and level, the deck
- *  (cached, the same bytes as every feature's) and the summary (cached), then
- *  the blocks that change: the recording's notes, the corrections and the
- *  answered threads (as "לשאול"), the lectures' numbers, other lectures'
- *  summaries, a topic's paragraphs, the attached questions, and the memory. */
+/** The system blocks: the frozen text (the same for every mode and level),
+ *  the deck (cached, the same bytes as every feature's) and the summary
+ *  (cached), then the blocks that change: the recording's notes, the
+ *  corrections and the answered threads (as "לשאול"), the lectures' numbers,
+ *  other lectures' summaries, a topic's paragraphs, the attached questions,
+ *  the memory, and last the mode and level of this message (a switch keeps
+ *  the deck's cache). */
 export function chatSystem(o: {
   mode: ChatMode;
   level: ChatLevel;
@@ -555,7 +558,7 @@ export function chatSystem(o: {
   about?: boolean;
 }): Anthropic.Beta.BetaTextBlockParam[] {
   const { m } = o;
-  const blocks: Anthropic.Beta.BetaTextBlockParam[] = [{ type: "text", text: chatSystemText(o.mode, o.level) }];
+  const blocks: Anthropic.Beta.BetaTextBlockParam[] = [{ type: "text", text: CHAT_BASE }];
   if (m.deck) {
     blocks.push({ type: "text", text: lectureBlock(m.deck.lecture), cache_control: { type: "ephemeral" } });
     if (m.deck.summary) blocks.push({ type: "text", text: m.deck.summary, cache_control: { type: "ephemeral" } });
@@ -586,6 +589,7 @@ export function chatSystem(o: {
   if (qs.length) blocks.push({ type: "text", text: questionsBlock(qs.map((q) => asChatQuestion(q, whereOf(q, m)))) });
   if (!m.deck && !m.others.length && !m.topic && !qs.length && !o.about) blocks.push({ type: "text", text: NO_MATERIAL });
   if (o.memory) blocks.push({ type: "text", text: o.memory });
+  blocks.push({ type: "text", text: chatModeText(o.mode, o.level) });
   return blocks;
 }
 

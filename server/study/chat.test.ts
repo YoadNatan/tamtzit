@@ -16,7 +16,8 @@ import {
 } from "./chat.js";
 import { CHAT_LIMITS, CHAT_MAX_TOKENS, DAILY_CHATS } from "./limits.js";
 import {
-  chatSystemText,
+  CHAT_BASE,
+  chatModeText,
   followUps,
   hintText,
   memoryBlock,
@@ -184,13 +185,18 @@ test("follow-ups: the last line becomes chips (at most 3), the text keeps the re
   assert.deepEqual(followUps("תשובה.\n[[המשך: א | ב | ג | ד]]").follow, ["א", "ב", "ג"]);
   assert.deepEqual(followUps("תשובה בלי שורה. [ש' 2]"), { text: "תשובה בלי שורה. [ש' 2]", follow: [] });
   assert.deepEqual(followUps("תשובה שנעצרה.\n[[המשך: לתת דו"), { text: "תשובה שנעצרה.", follow: [] });
-  // Every mode asks for the line, and allows the first person only ungendered.
-  for (const mode of ["explain", "deep", "practice"] as const) {
-    const s = chatSystemText(mode, "normal");
-    assert.match(s, /\[\[המשך: first \| second \| third\]\]/);
-    assert.match(s, /Never a present-tense first person/);
-    assert.ok(s.includes(`"> **${NOT_FROM_SLIDES}:** ..."`), "the box beyond the slides");
+  // The frozen text asks for the line, and allows the first person only ungendered.
+  assert.match(CHAT_BASE, /\[\[המשך: first \| second \| third\]\]/);
+  assert.match(CHAT_BASE, /Never a present-tense first person/);
+  assert.ok(CHAT_BASE.includes(`"> **${NOT_FROM_SLIDES}:** ..."`), "the box beyond the slides");
+  // Each mode and level is its own last block, which says earlier answers may follow another mode.
+  const texts = (["explain", "deep", "practice"] as const).map((mode) => chatModeText(mode, "normal"));
+  assert.equal(new Set(texts).size, 3);
+  for (const [i, mode] of (["הסבר", "העמקה", "תרגול"] as const).entries()) {
+    assert.ok(texts[i].startsWith("THIS ANSWER\n") && texts[i].includes(`MODE: ${mode}`) && texts[i].includes("LEVEL: רגיל"), texts[i]);
+    assert.match(texts[i], /earlier answers in this chat may follow another mode/);
   }
+  assert.ok(!CHAT_BASE.includes("MODE:") && !CHAT_BASE.includes("LEVEL:"), "the frozen text is the same for every mode and level");
 });
 
 test("the stream never shows the follow-up line, and sends the final text exactly", async () => {
@@ -579,9 +585,11 @@ test("op: an answer about a lecture: reserved as chat/answer, the deck and summa
     .filter((l) => ["/rest/v1/rpc/study_reserve", "/rest/v1/rpc/study_doctor_open", "/rest/v1/rpc/study_settle"].includes(l.path) || l.who === "anthropic")
     .map((l) => (l.who === "anthropic" ? "model" : l.path.split("_").pop()));
   assert.deepEqual(order, ["reserve", "open", "model", "settle"]);
-  // The request: the frozen text, the deck and the summary (each cached), her words last.
+  // The request: the frozen text, the deck and the summary (each cached), the mode last, their words last.
   const b = sentBody();
-  assert.equal(b.system[0].text, chatSystemText("explain", "normal"));
+  assert.equal(b.system[0].text, CHAT_BASE);
+  assert.equal(b.system.at(-1).text, chatModeText("explain", "normal"));
+  assert.equal(b.system.at(-1).cache_control, undefined);
   assert.equal(b.system[1].text, lectureBlock(lectureA));
   assert.deepEqual(b.system[1].cache_control, { type: "ephemeral" });
   assert.match(b.system[2].text, /^The group's summary of this lecture/);
@@ -621,6 +629,22 @@ test("op: a chat goes on: its last messages are the history, read from the serve
   db.chats[0].user_id = "someone else";
   const other = await chat({ chat: CHAT, text: "שוב", context: [lecture] });
   assert.deepEqual([other.status, await other.json()], [404, { error: "not found" }]);
+});
+
+test("op: a switch of mode in the same chat keeps every cached block; only the last block, the mode, changes", async () => {
+  db.chats.push({ id: CHAT, group_id: GROUP, user_id: USER, title: "שיחה", mode: "explain", level: "normal", context: [], pinned: false });
+  anthropicReplies.push(reply("תרופה שמשופעלת בגוף. [ש' 2]"), reply("כי Examplase פועל רק בתנאים אנאירוביים. [ש' 2]"));
+  await readStream(await chat({ chat: CHAT, mode: "explain", text: "מה זה prodrug?", context: [lecture] }));
+  await readStream(await chat({ chat: CHAT, mode: "deep", text: "ולמה רק שם?", context: [lecture] }));
+  const [a, b] = [sentBody(0).system, sentBody(1).system] as Array<Array<{ text: string; cache_control?: unknown }>>;
+  assert.deepEqual(a.slice(0, -1), b.slice(0, -1), "the frozen text, the deck and the summary: the same bytes");
+  assert.ok(a.slice(0, -1).some((x) => x.cache_control), "the cached blocks come before the mode");
+  assert.deepEqual([a.at(-1)?.text, b.at(-1)?.text], [chatModeText("explain", "normal"), chatModeText("deep", "normal")]);
+  assert.deepEqual(
+    adds().map((x) => `${x.p_role}:${x.p_mode}`),
+    ["member:explain", "doctor:explain", "member:deep", "doctor:deep"],
+    "each message keeps the mode it was answered in",
+  );
 });
 
 test("op, תרגול: the next question comes from the bank with no model call and nothing counted; never its key", async () => {
@@ -743,7 +767,8 @@ test("op: the memory goes to the model only while it is on; off, it is not even 
   anthropicReplies.push(reply("א. [ש' 2]"), reply("ב. [ש' 2]"));
   await (await chat({ text: "שאלה", context: [lecture] })).text();
   const sys = sentBody(0).system as Array<{ text: string }>;
-  assert.match(sys[sys.length - 1].text, /mostly wrong: אמבות\./);
+  assert.match(sys[sys.length - 2].text, /mostly wrong: אמבות\./);
+  assert.equal(sys[sys.length - 1].text, chatModeText("explain", "normal"), "the mode after the memory");
   db.prefs = { memory_on: false };
   const before = restCalls("/rest/v1/rpc/study_doctor_memory").length;
   await (await chat({ text: "שאלה", context: [lecture] })).text();
@@ -810,6 +835,6 @@ test("op: with nothing attached, the answer is all in one box beyond the slides"
   const res = await chat({ text: "מה זה prodrug?", context: [] });
   await readStream(res);
   const sys = (sentBody().system as Array<{ text: string }>).map((s) => s.text);
-  assert.deepEqual(sys, [chatSystemText("explain", "normal"), NO_MATERIAL]);
+  assert.deepEqual(sys, [CHAT_BASE, NO_MATERIAL, chatModeText("explain", "normal")]);
   assert.equal(JSON.parse(restCalls("/rest/v1/rpc/study_reserve")[0].body).p_lecture, null);
 });

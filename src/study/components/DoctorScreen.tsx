@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Ctx } from "../features/types";
 import { getLecture, type Lecture } from "../lib/api";
 import {
@@ -25,7 +25,6 @@ import {
   listChats,
   MAX_CHIPS,
   MAX_TEXT,
-  MODES,
   pickerRows,
   pinChat,
   setPrefs,
@@ -43,6 +42,7 @@ import {
   type PickRow,
 } from "../lib/doctor";
 import { actLine, DR, doctorFail, keyLine, leftLine, memoryLine, removeLabel } from "../lib/doctorCopy";
+import { actMode, autoMode, chipMode, keepPick, PICKS, PRACTICE_IT, readPick, STARTERS, type Pick } from "../lib/doctorMode";
 import type { Flag } from "../lib/practice";
 import { isolateLatin, richText } from "../lib/rich";
 import type { Route } from "../lib/route";
@@ -58,13 +58,16 @@ const FlagSheet = lazy(() => import("./FlagSheet"));
  *
  * A full-height layer over the screen, with its own history entry: Back,
  * Escape and ✕ close it, and the screen under it stays as it was. Top to
- * bottom: the head (✕, the chat's title, "⋯" with a new chat, the chats and
- * the memory), the modes and the level (both remembered), "מתוך:" with the
- * chips (each removable; "+" adds), the messages, the follow-ups with
- * "נראה לי שזה לא נכון", the composer ("+" or a "#" opens the picker;
- * "לעצור" while the answer is written, keeping what arrived) and the day's
- * line. Only the doctor's own answers speak in the first person; this
- * chrome never does.
+ * bottom: the head (✕, the chat's title, "השיחות שלי", a new chat), "מתוך:"
+ * with the chips (each removable; "+" adds), the messages (a new chat starts
+ * with a step of each mode and the latest chats), the follow-ups with
+ * "נראה לי שזה לא נכון", how the doctor answers (the pill: "אוטומטי" or one
+ * mode, with the level, in its sheet), the composer ("+" or a "#" opens the
+ * picker; "לעצור" while the answer is written, keeping what arrived) and the
+ * day's line. One chat holds every mode: each message is answered in its own
+ * (lib/doctorMode.ts), the answer says which, and a switch shows in the chat.
+ * Only the doctor's own answers speak in the first person; this chrome never
+ * does.
  *
  * A question in the chat is answered here: a bank question through
  * study_answer_question (practice and "הטעויות שלי" count it), a quick one
@@ -74,6 +77,8 @@ const FlagSheet = lazy(() => import("./FlagSheet"));
 type Msg = {
   key: string;
   role: "member" | "doctor";
+  /** The mode it was asked and answered in. */
+  mode?: Mode;
   body: string;
   stop?: string | null;
   follow?: string[];
@@ -83,10 +88,9 @@ type Msg = {
   /** The answer is being written. */
   live?: boolean;
 };
-type Over = "menu" | "chats" | "memory" | "pick" | { flag: ChatQ } | { slide: { lecture: string; n: number } } | null;
+type Over = "how" | "chats" | "memory" | "pick" | { flag: ChatQ } | { slide: { lecture: string; n: number } } | null;
 
 const LETTERS = ["א", "ב", "ג", "ד", "ה", "ו"];
-const DEFAULT_MODE: Mode = "explain";
 const DEFAULT_LEVEL: Level = "normal";
 
 /** The stored messages as the chat shows them. */
@@ -94,6 +98,7 @@ function fromRows(rows: MessageRow[], qs: Map<string, ChatQ>): Msg[] {
   return rows.map((r) => ({
     key: r.id,
     role: r.role,
+    mode: r.mode,
     body: r.body,
     stop: r.meta?.stop ?? null,
     follow: r.meta?.follow ?? [],
@@ -121,7 +126,8 @@ export default function DoctorScreen({ ctx, open, onClose }: { ctx: Ctx; open: D
   });
 
   const [chat, setChat] = useState<{ id: string | null; title: string }>({ id: null, title: "" });
-  const [mode, setMode] = useState<Mode>(open.mode ?? DEFAULT_MODE);
+  // "אוטומטי" or one mode, kept on the phone; a screen's act brings its own (open.mode).
+  const [pick, setPick] = useState<Pick>(readPick);
   const [level, setLevel] = useState<Level>(DEFAULT_LEVEL);
   const [chips, setChips] = useState<Chip[]>(() => (open.chips ?? []).slice(0, MAX_CHIPS));
   const [labels, setLabels] = useState<Map<string, string>>(() => new Map());
@@ -155,7 +161,6 @@ export default function DoctorScreen({ ctx, open, onClose }: { ctx: Ctx; open: D
     const qs = await chatQuestions(group, rows);
     const kept = chatChips(row);
     setChat({ id: row.id, title: row.title });
-    setMode(row.mode);
     setLevel(row.level);
     setChips(kept);
     // The server's words for the chips, from the last answer that read them all.
@@ -172,13 +177,12 @@ export default function DoctorScreen({ ctx, open, onClose }: { ctx: Ctx; open: D
     near.current = true;
   }
 
-  // The remembered mode and level, the day's line, and a chat to go on with.
+  // The remembered level, the day's line, and a chat to go on with.
   useEffect(() => {
     let alive = true;
     void (async () => {
       const prefs = await getPrefs(group).catch(() => null);
       if (!alive) return;
-      if (prefs?.mode && !open.mode) setMode(prefs.mode);
       if (prefs?.level) setLevel(prefs.level);
       if (open.chat) {
         try {
@@ -234,22 +238,30 @@ export default function DoctorScreen({ ctx, open, onClose }: { ctx: Ctx; open: D
     setError("");
   };
 
-  const pickMode = (m: Mode) => {
-    setMode(m);
-    void setPrefs(group, { mode: m }).catch(() => undefined);
+  // A picked mode is remembered (and the memory shows it); "אוטומטי" keeps none.
+  const choose = (p: Pick) => {
+    setPick(p);
+    keepPick(p);
+    void (p === "auto" ? forget(group, "mode") : setPrefs(group, { mode: p })).catch(() => undefined);
   };
+  /** The mode of the chat's last message, where "אוטומטי" goes on. */
+  const lastMode = useMemo(() => [...msgs].reverse().find((d) => d.mode)?.mode ?? null, [msgs]);
+  // While they type in "אוטומטי": the mode their words ask for, on the pill.
+  const guess = pick === "auto" && text.trim() ? autoMode(text, lastMode) : null;
   const pickLevel = (l: Level) => {
     setLevel(l);
     void setPrefs(group, { level: l }).catch(() => undefined);
   };
 
-  /** Sends a message or an act; the answer streams into the chat. */
+  /** Sends a message or an act; the answer streams into the chat. Its mode:
+   *  the step's own (a suggestion, an act), else the pick, or in "אוטומטי"
+   *  the one the words ask for. A fixed pick follows the step taken. */
   async function send(o: { text?: string; act?: Act; mode?: Mode; stem?: string }) {
     const words = (o.text ?? "").trim().slice(0, MAX_TEXT);
     if (sending.current || (!words && !o.act)) return;
     sending.current = true;
-    const m = o.mode ?? mode;
-    if (m !== mode) setMode(m);
+    const m = o.mode ?? (o.act ? actMode(o.act, lastMode, pick === "auto" ? "explain" : pick) : pick === "auto" ? autoMode(words, lastMode) : pick);
+    if (pick !== "auto" && m !== pick) setPick(m);
     const ctl = new AbortController();
     abort.current = ctl;
     setBusy(true);
@@ -257,7 +269,7 @@ export default function DoctorScreen({ ctx, open, onClose }: { ctx: Ctx; open: D
     const stamp = Date.now();
     const mine = `m${stamp}`;
     const live = `d${stamp}`;
-    setMsgs((x) => [...x, { key: mine, role: "member", body: actLine(o.act ?? null, words, o.stem ?? "") }, { key: live, role: "doctor", body: "", live: true }]);
+    setMsgs((x) => [...x, { key: mine, role: "member", mode: m, body: actLine(o.act ?? null, words, o.stem ?? "") }, { key: live, role: "doctor", mode: m, body: "", live: true }]);
     if (!o.act) {
       setText("");
       requestAnimationFrame(() => fit(field.current));
@@ -338,8 +350,45 @@ export default function DoctorScreen({ ctx, open, onClose }: { ctx: Ctx; open: D
   };
 
   const go = (r: Route) => layer.closeThen(() => ctx.go(r));
-  const practice = mode === "practice";
   const closeOver = (which: Over) => () => setOver((s) => (s === which ? null : s));
+  /** "לבחון אותי על זה": a question from the chips' material (the bank's, else a quick one). */
+  const practiceIt = () => void send({ act: { k: "next" }, text: PRACTICE_IT, mode: "practice" });
+  const openChat = (row: ChatRow) => {
+    newChat();
+    resume(row).catch((e: unknown) => setError(doctorFail(codeOf(e))));
+  };
+  const pillText = pick === "auto" ? (guess ? `${DR.auto} · ${DR.modes[guess]}` : DR.auto) : DR.modes[pick];
+
+  // The messages, with a line where the mode changes ("עוברים להעמקה").
+  const shown: ReactNode[] = [];
+  let before: Mode | undefined;
+  for (const d of msgs) {
+    if (d.role === "member" && d.mode && before && d.mode !== before)
+      shown.push(
+        <p key={`s-${d.key}`} className="dr-shift" data-mode={d.mode}>
+          <span>{DR.shift[d.mode]}</span>
+        </p>,
+      );
+    if (d.mode) before = d.mode;
+    shown.push(
+      d.role === "member" ? (
+        <div key={d.key} className="a-bubble me dr-me" dir="auto">
+          {isolateLatin(d.body, `m${d.key}`)}
+        </div>
+      ) : d.q ? (
+        <QuestionCard
+          key={d.key}
+          q={d.q}
+          busy={busy}
+          onAnswered={(q) => setMsgs((x) => x.map((y) => (y.key === d.key ? { ...y, q } : y)))}
+          onAct={(act, stem, m) => void send({ act, stem, mode: m })}
+          onError={setError}
+        />
+      ) : (
+        <DoctorAnswer key={d.key} ctx={ctx} msg={d} onSlide={(lecture, n) => setOver({ slide: { lecture, n } })} />
+      ),
+    );
+  }
 
   return (
     <>
@@ -351,30 +400,16 @@ export default function DoctorScreen({ ctx, open, onClose }: { ctx: Ctx; open: D
             <Icon name="spark" size={18} />
             <span dir={chat.title ? "auto" : undefined}>{chat.title ? isolateLatin(chat.title, "t") : DR.name}</span>
           </h2>
-          <button type="button" className="a-btn ghost icon" aria-label={DR.more} aria-haspopup="dialog" onClick={() => setOver("menu")}>
-            ⋯
+          <button type="button" className="a-btn ghost small dr-mine" aria-haspopup="dialog" onClick={() => setOver("chats")}>
+            <Icon name="chat" size={16} />
+            <span>{DR.myChats}</span>
           </button>
+          {msgs.length ? (
+            <button type="button" className="a-btn ghost icon" aria-label={DR.newChat} onClick={newChat}>
+              <Icon name="pen" size={16} />
+            </button>
+          ) : null}
         </header>
-
-        <div className="dr-controls">
-          <div className="a-seg dr-modes" role="radiogroup" aria-label={DR.modeGroup}>
-            {MODES.map((m) => (
-              <button key={m} type="button" role="radio" aria-checked={mode === m} className="a-btn small" onClick={() => pickMode(m)}>
-                {DR.modes[m]}
-              </button>
-            ))}
-          </div>
-          <label className="dr-level">
-            <span className="a-small a-muted">{DR.levelGroup}</span>
-            <select className="a-input" value={level} onChange={(e) => pickLevel(e.target.value as Level)}>
-              {LEVELS.map((l) => (
-                <option key={l} value={l}>
-                  {DR.levels[l]}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
 
         <div className="dr-ctx" role="group" aria-label={DR.from}>
           <span className="a-small a-muted">{DR.from}</span>
@@ -405,35 +440,40 @@ export default function DoctorScreen({ ctx, open, onClose }: { ctx: Ctx; open: D
         >
           {msgs.length === 0 ? (
             <div className="dr-intro">
-              <p className="a-para">{DR.intro[mode]}</p>
-              <p className="a-small a-muted">{DR.privacy}</p>
-              {practice && ready ? (
-                <div className="a-row">
-                  <button type="button" className="a-btn primary" disabled={busy} onClick={() => void send({ act: { k: "next" } })}>
-                    {DR.first}
-                  </button>
+              <div className="dr-hello">
+                <span className="dr-hello-mark" aria-hidden="true">
+                  <Icon name="spark" size={22} />
+                </span>
+                <p className="a-para">
+                  <b>{DR.hello}</b>
+                </p>
+                <p className="a-small a-muted">{pick === "auto" ? DR.helloAuto : DR.intro[pick]}</p>
+              </div>
+              {!ready ? null : chips.length ? (
+                <div className="dr-starters" role="group" aria-label={DR.startHere}>
+                  {STARTERS.map((st) => (
+                    <button
+                      key={st.mode}
+                      type="button"
+                      className="a-chip dr-f dr-start"
+                      data-mode={st.mode}
+                      title={DR.modes[st.mode]}
+                      disabled={busy}
+                      onClick={() => (st.mode === "practice" ? practiceIt() : void send({ text: st.text, mode: st.mode }))}
+                    >
+                      <span className="dr-dot" aria-hidden="true" />
+                      {st.text}
+                    </button>
+                  ))}
                 </div>
-              ) : null}
+              ) : (
+                <p className="a-small">{DR.addFirst}</p>
+              )}
+              <RecentChats group={group} listOpen={over === "chats"} onOpen={openChat} onAll={() => setOver("chats")} />
+              <p className="a-small a-muted">{DR.privacy}</p>
             </div>
           ) : (
-            msgs.map((d) =>
-              d.role === "member" ? (
-                <div key={d.key} className="a-bubble me dr-me" dir="auto">
-                  {isolateLatin(d.body, `m${d.key}`)}
-                </div>
-              ) : d.q ? (
-                <QuestionCard
-                  key={d.key}
-                  q={d.q}
-                  busy={busy}
-                  onAnswered={(q) => setMsgs((x) => x.map((y) => (y.key === d.key ? { ...y, q } : y)))}
-                  onAct={(act, stem, m) => void send({ act, stem, mode: m })}
-                  onError={setError}
-                />
-              ) : (
-                <DoctorAnswer key={d.key} ctx={ctx} msg={d} onSlide={(lecture, n) => setOver({ slide: { lecture, n } })} />
-              ),
-            )
+            shown
           )}
         </div>
         <p className="sr-only" role="status">
@@ -442,14 +482,25 @@ export default function DoctorScreen({ ctx, open, onClose }: { ctx: Ctx; open: D
 
         {!busy && lastDoctor ? (
           <div className="dr-follow" role="group" aria-label={DR.follow}>
-            {(lastDoctor.follow ?? []).map((f) => (
-              <button key={f} type="button" className="a-chip dr-f" onClick={() => void send({ text: f })}>
-                {isolateLatin(f, `f${f}`)}
-              </button>
-            ))}
-            {practice ? (
-              <button type="button" className="a-chip dr-f" onClick={() => void send({ act: { k: "next" } })}>
+            {(lastDoctor.follow ?? []).map((f) => {
+              // Each step says where it leads: its own mode's dot.
+              const fm = chipMode(f, pick, lastMode);
+              return (
+                <button key={f} type="button" className="a-chip dr-f" data-mode={fm} title={DR.modes[fm]} onClick={() => void send({ text: f, mode: fm })}>
+                  <span className="dr-dot" aria-hidden="true" />
+                  {isolateLatin(f, `f${f}`)}
+                </button>
+              );
+            })}
+            {lastDoctor.mode === "practice" ? (
+              <button type="button" className="a-chip dr-f" data-mode="practice" title={DR.modes.practice} onClick={() => void send({ act: { k: "next" }, mode: "practice" })}>
+                <span className="dr-dot" aria-hidden="true" />
                 {DR.next}
+              </button>
+            ) : chips.length ? (
+              <button type="button" className="a-chip dr-f" data-mode="practice" title={DR.modes.practice} onClick={practiceIt}>
+                <span className="dr-dot" aria-hidden="true" />
+                {PRACTICE_IT}
               </button>
             ) : null}
             {canWrong ? (
@@ -466,6 +517,17 @@ export default function DoctorScreen({ ctx, open, onClose }: { ctx: Ctx; open: D
               {error}
             </p>
           ) : null}
+          <div className="dr-pickrow">
+            <button type="button" className="dr-pill" data-mode={pick === "auto" ? (guess ?? "auto") : pick} aria-haspopup="dialog" aria-label={`${DR.how}: ${pillText}`} onClick={() => setOver("how")}>
+              {pick === "auto" ? <Icon name="spark" size={14} /> : <span className="dr-dot" aria-hidden="true" />}
+              <span>{pick === "auto" ? DR.auto : DR.modes[pick]}</span>
+              {guess ? <span className="dr-guess">{DR.modes[guess]}</span> : null}
+              <span className="dr-caret" aria-hidden="true">
+                ▾
+              </span>
+            </button>
+            {level !== DEFAULT_LEVEL ? <span className="a-small a-muted">{`${DR.levelGroup}: ${DR.levels[level]}`}</span> : null}
+          </div>
           <form
             className="a-row dr-composer"
             onSubmit={(e) => {
@@ -485,7 +547,7 @@ export default function DoctorScreen({ ctx, open, onClose }: { ctx: Ctx; open: D
               maxLength={MAX_TEXT}
               enterKeyHint="send"
               aria-label={DR.composer}
-              placeholder={DR.placeholder[mode]}
+              placeholder={DR.placeholder[pick]}
               onChange={(e) => {
                 onText(e.target.value);
                 fit(e.target);
@@ -510,26 +572,56 @@ export default function DoctorScreen({ ctx, open, onClose }: { ctx: Ctx; open: D
           {left !== null ? <p className="a-small a-muted dr-left">{leftLine(left)}</p> : null}
         </div>
 
-        {over === "menu" ? (
-          <Sheet label={DR.more} head={<h2>{DR.name}</h2>} onClose={closeOver("menu")}>
+        {over === "how" ? (
+          <Sheet label={DR.howTitle} head={<h2>{DR.howTitle}</h2>} className="dr-sheet" onClose={closeOver("how")}>
             {(s) => (
-              <ul className="a-list">
-                <li>
-                  <button type="button" className="a-li" onClick={() => s.closeThen(newChat)}>
-                    <b>{DR.newChat}</b>
-                  </button>
-                </li>
-                <li>
-                  <button type="button" className="a-li" onClick={() => s.closeThen(() => setOver("chats"))}>
-                    <b>{DR.chatsTitle}</b>
-                  </button>
-                </li>
-                <li>
-                  <button type="button" className="a-li" onClick={() => s.closeThen(() => setOver("memory"))}>
-                    <b>{DR.memory}</b>
-                  </button>
-                </li>
-              </ul>
+              <>
+                <div className="dr-how" role="radiogroup" aria-label={DR.modeGroup}>
+                  {PICKS.map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      role="radio"
+                      aria-checked={pick === p}
+                      aria-label={p === "auto" ? DR.auto : DR.modes[p]}
+                      aria-describedby={`dr-how-${p}`}
+                      className="dr-how-opt"
+                      data-mode={p}
+                      onClick={() => s.closeThen(() => choose(p))}
+                    >
+                      <span className="dr-how-mark" aria-hidden="true">
+                        {p === "auto" ? <Icon name="spark" size={16} /> : <span className="dr-dot" />}
+                      </span>
+                      <span className="dr-how-text">
+                        <b>{p === "auto" ? DR.auto : DR.modes[p]}</b>
+                        <span id={`dr-how-${p}`} className="a-small a-muted">
+                          {DR.howWhat[p]}
+                        </span>
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                <div className="dr-how-level">
+                  <span id="dr-level-h" className="a-small a-muted">
+                    {DR.levelGroup}
+                  </span>
+                  <div className="a-seg" role="radiogroup" aria-labelledby="dr-level-h">
+                    {LEVELS.map((l) => (
+                      <button key={l} type="button" role="radio" aria-checked={level === l} className="a-btn small" onClick={() => pickLevel(l)}>
+                        {DR.levels[l]}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <p className="a-small a-muted">{DR.howNote}</p>
+                <ul className="a-list">
+                  <li>
+                    <button type="button" className="a-li" onClick={() => s.closeThen(() => setOver("memory"))}>
+                      <b>{DR.memory}</b>
+                    </button>
+                  </li>
+                </ul>
+              </>
             )}
           </Sheet>
         ) : null}
@@ -538,10 +630,7 @@ export default function DoctorScreen({ ctx, open, onClose }: { ctx: Ctx; open: D
             ctx={ctx}
             current={chat.id}
             onClose={closeOver("chats")}
-            onOpen={(row) => {
-              newChat();
-              resume(row).catch((e: unknown) => setError(doctorFail(codeOf(e))));
-            }}
+            onOpen={openChat}
             onNew={newChat}
             onDeleted={(id) => {
               if (id === chat.id) newChat();
@@ -586,6 +675,11 @@ function DoctorAnswer({ ctx, msg: d, onSlide }: { ctx: Ctx; msg: Msg; onSlide: (
       <p className="dr-who">
         <Icon name="spark" size={14} />
         <b>{DR.name}</b>
+        {d.mode ? (
+          <span className="dr-tag" data-mode={d.mode}>
+            {DR.modes[d.mode]}
+          </span>
+        ) : null}
       </p>
       {d.body ? (
         <SummaryView markdown={d.multi ? keepCites(d.body) : d.body} idPrefix={`dr-${d.key}-`} onTag={one ? (s) => onSlide(one, s[0]) : undefined} compact={!one} />
@@ -645,6 +739,9 @@ function QuestionCard(p: { q: ChatQ; busy: boolean; onAnswered: (q: ChatQ) => vo
       <p className="dr-who">
         <Icon name="spark" size={14} />
         <b>{DR.name}</b>
+        <span className="dr-tag" data-mode="practice">
+          {DR.modes.practice}
+        </span>
         {q.quick ? <span className="a-small a-muted">{DR.quick}</span> : null}
       </p>
       {q.vignette.trim() ? (
@@ -705,6 +802,55 @@ function QuestionCard(p: { q: ChatQ; busy: boolean; onAnswered: (q: ChatQ) => vo
         </>
       )}
     </article>
+  );
+}
+
+/** A chat's line in a list: its title, then its last mode, when, pinned. */
+function ChatLine({ c }: { c: ChatRow }) {
+  return (
+    <>
+      <span className="dr-dot" data-mode={c.mode} aria-hidden="true" />
+      <div>
+        <b dir="auto">{c.title ? isolateLatin(c.title, `c${c.id}`) : DR.untitled}</b>
+        <span className="m">{[DR.modes[c.mode] ?? "", timeAgo(c.updated_at), c.pinned ? DR.pinned : ""].filter(Boolean).join(" · ")}</span>
+      </div>
+    </>
+  );
+}
+
+/** A new chat's latest chats (pinned first), one tap from going on; all of them in "השיחות שלי".
+ *  Read again each time the full list closes over it (a chat deleted or pinned there). */
+function RecentChats(p: { group: string; listOpen: boolean; onOpen: (row: ChatRow) => void; onAll: () => void }) {
+  const [rows, setRows] = useState<ChatRow[] | null>(null);
+  useEffect(() => {
+    if (p.listOpen) return;
+    let alive = true;
+    listChats(p.group)
+      .then((r) => alive && setRows(r))
+      .catch(() => alive && setRows([]));
+    return () => {
+      alive = false;
+    };
+  }, [p.group, p.listOpen]);
+  if (!rows?.length) return null;
+  return (
+    <section className="dr-recent" aria-labelledby="dr-recent-h">
+      <div className="dr-recent-head">
+        <h3 id="dr-recent-h">{DR.recent}</h3>
+        <button type="button" className="a-btn ghost small" aria-haspopup="dialog" onClick={p.onAll}>
+          {DR.allChats}
+        </button>
+      </div>
+      <ul className="a-list dr-recent-list">
+        {rows.slice(0, 3).map((c) => (
+          <li key={c.id}>
+            <button type="button" className="a-li dr-line" onClick={() => p.onOpen(c)}>
+              <ChatLine c={c} />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -769,11 +915,8 @@ function ChatsSheet(p: { ctx: Ctx; current: string | null; onClose: () => void; 
             <ul className="a-list dr-chat-list">
               {rows.map((c) => (
                 <li key={c.id} className="dr-chat-row">
-                  <button type="button" className="a-li" aria-current={c.id === p.current || undefined} onClick={() => s.closeThen(() => p.onOpen(c))}>
-                    <div>
-                      <b dir="auto">{c.title ? isolateLatin(c.title, `c${c.id}`) : DR.untitled}</b>
-                      <span className="m">{[DR.modes[c.mode] ?? "", timeAgo(c.updated_at), c.pinned ? DR.pinned : ""].filter(Boolean).join(" · ")}</span>
-                    </div>
+                  <button type="button" className="a-li dr-line" aria-current={c.id === p.current || undefined} onClick={() => s.closeThen(() => p.onOpen(c))}>
+                    <ChatLine c={c} />
                   </button>
                   <div className="a-row dr-chat-tools">
                     <button type="button" className="a-btn ghost small" onClick={() => void pin(c)}>

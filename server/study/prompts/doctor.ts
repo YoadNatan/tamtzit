@@ -1,9 +1,12 @@
 /* ── הדוקטור's prompts (docs/study/doctor.md, "The prompts") ──
  *
- * English instructions, Hebrew answers, as ASK_SYSTEM. Each mode's system
- * text is frozen (a constant per mode and level), so every message about a
- * lecture reads the deck from one cache entry; the material and the memory
- * follow it as blocks of their own. Yoad's decisions of 8 Dec 2026: only here
+ * English instructions, Hebrew answers, as ASK_SYSTEM. The first system
+ * block is frozen and the same for every mode and level (CHAT_BASE), so every
+ * message about a lecture reads the deck from one cache entry, whatever its
+ * mode; the material and the memory follow it as blocks of their own, and the
+ * mode and level of this message come last (chatModeText): the member can
+ * switch the mode message by message, or the app picks it from their words
+ * ("אוטומטי"), and a switch costs no cache. Yoad's decisions of 8 Dec 2026: only here
  * may the assistant speak in the first person (decision 3), and every part of
  * an answer that goes beyond the material is marked "לא מהשקפים" (decision 4).
  * The answer ends with one line of follow-ups, which the server takes off the
@@ -61,9 +64,16 @@ const LEVEL: Record<ChatLevel, string> = {
   advanced: "LEVEL: מעמיק. Dense and precise: mechanisms, exceptions and comparisons; no basic definitions.",
 };
 
-/** The frozen system text of a mode and level (the first system block). */
-export function chatSystemText(mode: ChatMode, level: ChatLevel): string {
-  return `${BASE}\n\n${MODE[mode]}\n${LEVEL[level]}`;
+/** The first system block: frozen, the same for every mode and level. */
+export const CHAT_BASE = BASE;
+
+/** The mode and level of this message: the last system block, after the
+ *  cached material. Earlier answers in the chat may follow another mode. */
+export function chatModeText(mode: ChatMode, level: ChatLevel): string {
+  return `THIS ANSWER
+The member can switch the mode during the chat, or the app picks it from the message, so earlier answers in this chat may follow another mode. Answer this message in this mode and level only.
+${MODE[mode]}
+${LEVEL[level]}`;
 }
 
 /** A hint for a practice question (act "hint"): no answer, one pointer. */

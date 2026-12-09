@@ -146,7 +146,7 @@ const LIB = {
   RV: ["reviewRows"],
   NM: ["names", "namesPure", "iconHand", "iconHandSync"],
   SM: ["smart"],
-  DR: ["doctor", "doctorCopy", "doctorPlace"],
+  DR: ["doctor", "doctorCopy", "doctorPlace", "doctorMode"],
   WT: ["sources", "sourcesCopy"],
 };
 const SHARED = {

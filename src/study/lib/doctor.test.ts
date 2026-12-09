@@ -5,6 +5,7 @@ import { before, test } from "node:test";
 import { POLICY } from "../../../server/study/budget";
 import type { Chip, NumberedLecture } from "./doctor";
 import { actLine, DOCTOR_FAIL_CODES, doctorFail, DR, keyLine, leftLine, memoryLine, removeLabel } from "./doctorCopy";
+import { STARTERS } from "./doctorMode";
 import { fabHidden, routeChips } from "./doctorPlace";
 import { failText } from "./failText";
 import type { Route } from "./route";
@@ -221,9 +222,10 @@ const COPY = [
   memoryLine({ item: "l", kind: "level", value: "basic", source: "picked" }).replace("בסיס", "{level}"),
   removeLabel("{chip}"),
   keyLine("{letter}"),
+  ...STARTERS.map((s) => s.text),
 ];
-/** The member speaks in these (her own message, her own choice, her own chats). */
-const HER_OWN = new Set([DR.wrong, DR.mine, DR.chatsTitle]);
+/** The member speaks in these (their own message, their own choice, their own chats, a starter they send). */
+const HER_OWN = new Set([DR.wrong, DR.mine, DR.chatsTitle, ...STARTERS.map((s) => s.text)]);
 const END = "(?=$|[\\s.,:;?״…)])";
 const FIRST_PERSON = new RegExp(`(^|[\\s״(])(אני|אנחנו|אותי|אצלי|לי|אשמח|אסביר|אעזור|אנסה|הבנתי|חשבתי)${END}`);
 const GENDERED = new RegExp(`(^|[\\s״(])(אתה|לחץ|לחצי|תבחר|תבחרי|מוכן|מוכנה|תוכל|תוכלי|אליך|עליך)${END}`);

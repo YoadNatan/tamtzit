@@ -15,6 +15,7 @@
 
 import { failText } from "./failText";
 import type { Act, Level, MemoryItem, Mode } from "./doctor";
+import type { Pick } from "./doctorMode";
 
 export const DR = {
   name: "הדוקטור",
@@ -22,16 +23,35 @@ export const DR = {
   levels: { basic: "בסיס", normal: "רגיל", advanced: "מעמיק" } satisfies Record<Level, string>,
   modeGroup: "מצב השיחה",
   levelGroup: "רמה",
+  // how the doctor answers: the composer's pill and its sheet
+  auto: "אוטומטי",
+  how: "איך לענות",
+  howTitle: "איך הדוקטור עונה",
+  howWhat: {
+    auto: "הדוקטור בוחר לכל הודעה הסבר, העמקה או תרגול, לפי מה שכתוב בה.",
+    explain: "פשוט וצעד אחר צעד, מתוך השקפים.",
+    deep: "מנגנונים, קשרים ומשמעות קלינית, גם מעבר לשקפים.",
+    practice: "שאלה אחת בכל פעם, עם רמז כשצריך.",
+  } satisfies Record<Pick, string>,
+  howNote: "אפשר להחליף בכל רגע, באותה שיחה.",
+  shift: { practice: "עוברים לתרגול", explain: "עוברים להסבר", deep: "עוברים להעמקה" } satisfies Record<Mode, string>,
+  // the start of a chat
+  hello: "שואלים, מעמיקים ומתרגלים, באותה שיחה.",
+  helloAuto: "הדוקטור מתאים כל תשובה למה שכותבים: הסבר, העמקה או תרגול. אפשר גם לבחור מצב קבוע, למטה.",
+  startHere: "אפשר להתחיל מכאן",
+  addFirst: "כדי שהתשובות יפנו לשקפים, כדאי להוסיף חומר: הרצאה, נושא או שאלות.",
+  recent: "שיחות אחרונות",
+  allChats: "לכל השיחות",
+  myChats: "השיחות שלי",
   from: "מתוך:",
   fromNothing: "בלי חומר מסוים",
   add: "להוסיף חומר",
   memory: "מה הדוקטור זוכר",
   newChat: "שיחה חדשה",
   composer: "הודעה לדוקטור",
-  placeholder: { practice: "לענות, לבקש רמז או לשאול", explain: "לשאול את הדוקטור", deep: "לשאול לעומק" } satisfies Record<Mode, string>,
+  placeholder: { auto: "לשאול, להעמיק או לתרגל", practice: "לענות, לבקש רמז או לשאול", explain: "לשאול את הדוקטור", deep: "לשאול לעומק" } satisfies Record<Pick, string>,
   send: "לשלוח",
   stop: "לעצור",
-  more: "עוד פעולות",
   check: "לבדוק",
   notSent: "אין חיבור. ההודעה לא נשלחה.",
   follow: "להמשיך",
@@ -40,7 +60,6 @@ export const DR = {
   loading: "טוען…",
   wrong: "נראה לי שזה לא נכון",
   next: "שאלה הבאה",
-  first: "שאלה ראשונה",
   hint: "רמז",
   talk: "לדבר על זה",
   stopped: "התשובה נעצרה כאן.",
