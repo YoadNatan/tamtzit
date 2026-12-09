@@ -1019,6 +1019,32 @@ throughout, the group's text ״הסיכום של הקבוצה״. The words live 
 | A version (read only) | נוסח {name}, לבקשת {member}. לקריאה בלבד: ההערות, השאלות והתיקונים של הקבוצה נמצאים בסיכום של הקבוצה. · נוסחים (the switch's label) · לסיכום של הקבוצה · שיתוף · בתור · בכתיבה · נעצר · חלק מהנוסח לא נכתב. אפשר להמשיך אותו מ״באורך אחר״ שבסיכום של הקבוצה. · הנוסח הזה נמחק. · הנוסח לא נטען. כדאי לבדוק את החיבור ולנסות שוב. · טוען… |
 | Sharing a version | שיתוף הנוסח · קישור לנוסח · the link's text: {title} (נוסח {name}): {link} · in the PDF, under the title: נוסח {name} · the file: {title} - נוסח {name}.pdf · the rest as the summary's sheet |
 
+### The group's chat (docs/study/group-chat.md; `VITE_STUDY_GROUP_CHAT`, section GC)
+
+Everything here is seen by the whole group, so every line says so where it
+matters (״גלוי לכל הקבוצה״). Only the doctor's own answers say ״אני״; the
+rest is impersonal or plural. No price and no budget numbers: a refusal only
+says when the doctor is back, in the personal chat's words. The words live in
+`src/study/lib/groupChatCopy.ts` (lazy, package GC), pinned by
+`src/study/lib/groupChat.test.ts`, which also checks each one is on this page.
+
+| Where | Words |
+|---|---|
+| ״יחד״'s card | הצ׳אט של הקבוצה · כל הקבוצה רואה את ההודעות · כל הקבוצה (under it: שיחה אחת לכל הקבוצה) · הרצאות עם הודעות · לכל הרצאה יש שיחה משלה. פותחים אותה מההרצאה, בכפתור ״צ׳אט״. · a badge: הודעה חדשה / {n} הודעות חדשות · קראו לך |
+| The lecture's chip | צ׳אט (צ׳אט · {n} with unread messages) |
+| A paragraph's sheet | לצטט בצ׳אט |
+| Back from a quoted paragraph | → לצ׳אט (the reader opened from a quote in a chat) |
+| The channel's header | כל הקבוצה, or the lecture's name · גלוי לכל הקבוצה · → יחד |
+| Before the first message | עוד אין כאן הודעות. אפשר לכתוב לקבוצה, או לקרוא לדוקטור עם @הדוקטור. · עוד אין כאן הודעות על ההרצאה. אפשר לשאול את הקבוצה, או לקרוא לדוקטור עם @הדוקטור. |
+| The list | הודעות קודמות · טוען… · ההודעות לא נטענו. כדאי לבדוק את החיבור ולנסות שוב. · לנסות שוב · ללא שם · ההודעה נמחקה · לסוף השיחה |
+| The composer | הודעה לקבוצה (its label and placeholder) · שאלה לדוקטור (the placeholder once it calls @הדוקטור) · לשלוח · לקרוא למישהו · לקרוא ל… (the list: הדוקטור, under it: עונה כאן לכל הקבוצה; then the members) |
+| What the doctor will use (a line over the composer) | הדוקטור יענה לכל הקבוצה, מתוך ״{lecture}״. · הדוקטור יענה לכל הקבוצה, מתוך הפסקה שצוטטה. · הדוקטור יענה לכל הקבוצה. בלי הרצאה, התשובה לא מהשקפים. |
+| A quote and a reply | ציטוט מ״{lecture}״ (ציטוט מהסיכום without one) · לבטל את הציטוט · לפסקה בסיכום · תשובה ל{name} · תשובה לדוקטור · לבטל את התשובה |
+| A message's actions | פעולות על ההודעה · להשיב · להעתיק · ההודעה הועתקה. · למחוק · למחוק את ההודעה? כולם יראו שהיא נמחקה. · למחוק את ההודעה · לא למחוק · ההודעה נמחקה. · ביטול |
+| The doctor's answer | הדוקטור כותב… · לא מהשקפים · מקורות · הדוקטור לא הצליח לענות כאן. אפשר לשאול שוב. |
+| Refusals (`gcFail`) | הצ׳אט כבוי כרגע. · הדוקטור לא זמין כרגע. · הדוקטור כבר עונה כאן. אפשר לקרוא שוב בעוד רגע. · הדוקטור חוזר בחודש הבא. · הדוקטור חוזר מחר. · יותר מדי הודעות בדקה. אפשר לשלוח שוב בעוד רגע. · ההרצאה או ההודעה כבר לא נמצאות. כדאי לרענן. · ההודעה לא נשלחה. אפשר לקצר אותה ולנסות שוב. · אין חיבור. ההודעה לא נשלחה. · ההודעה לא נשלחה. אפשר לנסות שוב. |
+| The notice (kind `chat_mention`) | קראו לך בצ׳אט · קראו לך {n} פעמים בצ׳אט · under it, the lecture's name or כל הקבוצה |
+
 ## Server-made text
 
 The SQL writes some text into rows. New rows use the new words; the file

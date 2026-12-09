@@ -59,7 +59,7 @@ const VALID: Record<string, (x: string, v: string) => boolean> = {
   at: (x) => /^\d+\.\d+$/.test(x),
   slide: (x) => /^\d{1,3}$/.test(x) && Number(x) >= 1,
   n: (x) => ["5", "10", "20", "all"].includes(x),
-  c: (x, v) => (v === "course" || v === "upload" || v === "ask" || v === "mock" ? UUID(x) : x.length <= 200),
+  c: (x, v) => (v === "group" ? x === "g" || UUID(x) : v === "course" || v === "upload" || v === "ask" || v === "mock" ? UUID(x) : x.length <= 200),
   many: (x) => x === "1",
   seg: (x) => ["exams", "lectures", "made"].includes(x),
   s: (x) => x.length <= 200 && (!/^[pbrxwku]\./.test(x) || /^p\.[0-9a-f-]{36}\.\d+\.\d+$|^b\.[0-9a-f-]{36}\.[1-9]\d{0,2}$|^[rxwku]\.[0-9a-f-]{36}$/.test(x)),
@@ -109,6 +109,7 @@ const PARAMS: Record<string, string[]> = {
   notify: ["x"],
   sets: ["k", "l"],
   models: ["x", "r", "k"],
+  group: ["c", "at"],
 };
 
 /** The plain copy pass (docs/study/COPY.md) rewords some of the spec's sentences:
@@ -190,6 +191,8 @@ const ALL_ROUTES: Route[] = [
   { v: "ask", l: ID, at: { part: 0, anchor: 0 }, first: "מה נאמר על Primaquine בהיריון?" },
   { v: "ask", c: ID }, // "לשאול על כל הקורס"
   { v: "group" },
+  { v: "group", c: "g" }, // the group's chat: ״כל הקבוצה״ (flags.groupChat)
+  { v: "group", c: ID, at: { part: 1, anchor: 4 } }, // a lecture's channel, quoting a paragraph
   { v: "marathon", m: ID, isNew: true, edit: true },
   { v: "me" },
   { v: "progress", t: "mechanism" },
@@ -333,6 +336,7 @@ test("tabOf: the spec's four tabs, Today's set, and immersive screens with none"
     [{ v: "cards", l: ID }, "practice", "today"],
     [{ v: "cards", s: "today" }, null, null],
     [{ v: "group" }, "group", "group"],
+    [{ v: "group", c: "g" }, null, null], // a channel of the chat: a back arrow, no tab bar
     [{ v: "pulse" }, "group", "group"],
     [{ v: "museum", l: ID }, "group", "group"],
     [{ v: "wall", l: ID }, "group", "group"],
@@ -1151,4 +1155,27 @@ test("VITE_STUDY_SMART (״תרגול חכם״, docs/study/smart.md): practice, T
   assert.deepEqual(allowed({ v: "practice", s: n }, off), { route: { v: "practice", l: ID } }, "a topic's: its lecture's practice");
   assert.deepEqual(allowed({ v: "progress", x: "topics" }, off), { route: { v: "progress", x: "topics" } }, "without it, ״ההתקדמות שלי״ as it is");
   assert.equal(tabOf({ v: "practice", s }, on), null, "a session");
+});
+
+test("VITE_STUDY_GROUP_CHAT: the group's chat on ״יחד״ (?v=group&c=), no tab of its own, nothing else changes", () => {
+  const off = flagsFrom({});
+  const on = flagsFrom({ VITE_STUDY_GROUP_CHAT: "1" });
+  assert.equal(off.groupChat, false, "unset");
+  assert.equal(flagsFrom({ VITE_STUDY_GROUP_CHAT: "true" }).groupChat, false, "only \"1\" turns a flag on");
+  assert.equal(on.groupChat, true);
+  assert.deepEqual({ ...on, groupChat: false }, off, "it changes nothing else");
+  assert.deepEqual(requiredSchema(on), requiredSchema(off), "section GC is read at run time (health), never required");
+  assert.ok((sqlRegistry().GC ?? 0) >= 1, "and the SQL registers GC");
+  assert.deepEqual(tabLinks(on), tabLinks(off), "no tab of its own");
+  // The channels' links: "g" or a lecture, and a paragraph to quote.
+  assert.deepEqual(parseRoute("?v=group&c=g"), { v: "group", c: "g" });
+  assert.deepEqual(parseRoute(`?v=group&c=${ID}&at=2.5`), { v: "group", c: ID, at: { part: 2, anchor: 5 } });
+  assert.equal(routeUrl({ v: "group", c: ID, at: { part: 2, anchor: 5 } }), `/?v=group&c=${ID}&at=2.5`);
+  assert.deepEqual(parseRoute("?v=group&c=nope"), { v: "group" }, "a bad channel is ״יחד״");
+  assert.deepEqual(parseRoute("?v=group&at=2.5"), { v: "group" }, "a quote needs a channel");
+  // Without the flag a channel's link (a notice's, a shared one) is ״יחד״, with no notice.
+  assert.deepEqual(allowed({ v: "group", c: "g" }, off), { route: { v: "group" } });
+  assert.deepEqual(allowed({ v: "group", c: "g" }, on), { route: { v: "group", c: "g" } });
+  assert.equal(screenKey({ v: "group", c: ID }), "chat");
+  assert.equal(BACK_LABEL.chat, "→ לצ׳אט");
 });

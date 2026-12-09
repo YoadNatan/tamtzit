@@ -7,6 +7,7 @@ import { failText } from "../lib/failText";
 import { ENDS, flags } from "../lib/flags";
 import { PracticeTab, usePracticeCount } from "../features/anchor";
 import { ParagraphWall, ToWall } from "../features/wall";
+import { QuoteToChat } from "./GroupChatParts";
 import type { ParagraphSheetProps, SheetTab } from "../features/types";
 import EditPanel from "./EditPanel";
 import { Icon } from "./Icon";
@@ -98,6 +99,7 @@ export default function ParagraphSheet({ lc, spot, tab, thread, onTab, onClose }
             {isolateLatin(`״${thread.quote}…״`, "q")}
           </p>
         ) : null}
+        {flags.groupChat ? <QuoteToChat lc={lc} spot={spot} quote={thread.quote || spot.quote} /> : null}
         {tabs.length > 1 ? (
           <div className="a-wrap k-tabs" role="tablist" aria-label="מה יושב על הפסקה">
             {tabs.map((t) => (

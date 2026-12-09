@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { groupLive, groupQuestions, lectureTitles, type GroupQuestion, type LiveReader } from "../lib/api";
 import { isolateLatin } from "../lib/rich";
 import { BossCard } from "../features/boss";
@@ -16,6 +16,11 @@ import { flags } from "../lib/flags";
 import { Icon } from "./Icon";
 import { Head, RouteLink } from "./Shell";
 import { timeAgo } from "./Together";
+import { retryImport } from "../lib/staleChunk";
+
+// The group's chat (docs/study/group-chat.md, flags.groupChat): its card and a channel, lazy.
+const ChatCard = lazy(retryImport(() => import("./GroupChatParts").then((m) => ({ default: m.ChatCard }))));
+const Channel = lazy(retryImport(() => import("./GroupChat")));
 
 /* ── "יחד" (spec §5.1; §12.2.3) ──
  * In order: "השיחות שלי עם הדוקטור" (with VITE_STUDY_DOCTOR, the member's
@@ -24,9 +29,20 @@ import { timeAgo } from "./Together";
  * unresolved question in the group, a tap opens its paragraph; the pulse
  * (U); the wall (J); the museum (U); the boss (H); recent corrections (K);
  * yellow cards (V); marathons (A2); the group's plan (G). Each package's card
- * renders nothing until it has something to show. */
+ * renders nothing until it has something to show. With flags.groupChat,
+ * ״הצ׳אט של הקבוצה״ comes first, and ?v=group&c= is a channel of it. */
 
-export default function Group({ ctx }: ScreenProps<"group">) {
+export default function Group(props: ScreenProps<"group">) {
+  return props.route.c && flags.groupChat ? (
+    <Suspense fallback={<p className="a-card flat a-muted">טוען…</p>}>
+      <Channel {...props} />
+    </Suspense>
+  ) : (
+    <GroupHome {...props} />
+  );
+}
+
+function GroupHome({ ctx }: ScreenProps<"group">) {
   const [readers, setReaders] = useState<LiveReader[]>([]);
   const [titles, setTitles] = useState<Record<string, string>>({});
   const [questions, setQuestions] = useState<GroupQuestion[] | null>(null);
@@ -60,6 +76,12 @@ export default function Group({ ctx }: ScreenProps<"group">) {
   return (
     <main className="group-screen">
       <Head title="יחד" />
+
+      {flags.groupChat ? (
+        <Suspense fallback={null}>
+          <ChatCard ctx={ctx} />
+        </Suspense>
+      ) : null}
 
       {flags.doctor ? (
         // הדוקטור's chats (docs/study/doctor.md, decision 1): one row, the member's own.

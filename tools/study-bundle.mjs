@@ -35,7 +35,8 @@
 // there; הדוקטור, DR: 1,000 B, the slot that loads its button and its chat,
 // docs/study/doctor.md; files with weights, WT: 300 B, phase 1C of
 // docs/study/weights.md, which has no slot module: "לפי מה לכתוב" loads
-// lazily inside "סט חדש") and only its slot module in the entry: every other
+// lazily inside "סט חדש"; the group's chat, GC: 600 B, the slot that loads
+// the lecture's chip, docs/study/group-chat.md) and only its slot module in the entry: every other
 // module of it must load lazily. WP1 (the design's "6 kB" of entry code
 // moved to lazy chunks) was done in slice 2 (docs/study/review.md): the
 // cards' data (lib/cardsData.ts) and the cards rows of the practice hub and
@@ -59,16 +60,16 @@ const FLAGS = [
   "PROGRESS", "MARATHONS", "EXAMS", "MEETING", "ANCHOR", "VAR", "WALL", "TODAY", "GUESS", "NEEDS_ME", "PULSE",
   "MUSEUM", "BOSS", "GROUP_PLAN", "TRAPS", "BLANK_TABLE", "QUIZ_ROUNDS", "EVE", "GUIDE", "QTYPES", "COURSES", "INSTALL",
   "NOTIFY", "MAKE", "SETS", "SHEETS", "SHEETS_FORMS", "SIMILAR", "MODELS", "PRACTICE_FIRST", "REVIEW", "TITLES", "NAMES", "SMART",
-  "DOCTOR", "WEIGHTS",
+  "DOCTOR", "WEIGHTS", "GROUP_CHAT",
 ];
 for (const f of FLAGS) process.env[`VITE_STUDY_${f}`] = flagsOff ? "0" : "1";
 
 const LIMIT = 410_000;
 const PACKAGE_BUDGET = 8_000;
 /** A package's hard cap on its static share, where it has one (failing the check). */
-const PACKAGE_CAP = { R: 1_200, QS: 2_000, O: 1_500, Y: 1_500, PF: 300, RV: 700, TL: 300, NM: 2_000, SM: 300, DR: 1_000, WT: 300 };
+const PACKAGE_CAP = { R: 1_200, QS: 2_000, O: 1_500, Y: 1_500, PF: 300, RV: 700, TL: 300, NM: 2_000, SM: 300, DR: 1_000, WT: 300, GC: 600 };
 /** Packages whose only module in the entry may be their slot (features/<slot>.tsx; PF and SM have none, so nothing of them may be there). */
-const SLOT_ONLY = ["R", "QS", "O", "Y", "PF", "RV", "TL", "NM", "SM", "DR", "WT"];
+const SLOT_ONLY = ["R", "QS", "O", "Y", "PF", "RV", "TL", "NM", "SM", "DR", "WT", "GC"];
 const FORBIDDEN = ["מבחן חי", "תחרותי", "נקודות על תשובה נכונה ומהירה"];
 /** A package's screen: never in the entry chunk. */
 const SCREEN = /^src\/study\/components\/(?:\w+Screen|Catchup|Museum|Pulse|Wall|Boss)\.tsx$/;
@@ -87,6 +88,7 @@ const SLOT = {
   review: "RV", // reading over time: ״תצוגה״, the reading modes, ״אוטומציות״, review rows (slice 2, docs/study/review.md)
   names: "NM", // names, "בוחרים את השם": the join screen's names, the lock, the notices, "שלי" (section I 2, docs/study/names.md)
   doctor: "DR", // הדוקטור: the button on every screen, the chat, its chats and memory (section DR, docs/study/doctor.md)
+  groupChat: "GC", // the group's chat: ״יחד״'s card, the lecture's chip, a channel (section GC, docs/study/group-chat.md)
 };
 /** A style sheet named otherwise than its package's slot. */
 const STYLE = { sets: "QS", similar: "O", practiceFirst: "PF", review: "RV", smart: "SM", weights: "WT" };
@@ -127,6 +129,8 @@ const COMPONENT = {
   DR: ["DoctorHost", "DoctorScreen"],
   // Files with weights (docs/study/weights.md): "לפי מה לכתוב", lazy inside "סט חדש".
   WT: ["MakeSources"],
+  // The group's chat (docs/study/group-chat.md): the channel and its small parts, both lazy.
+  GC: ["GroupChat", "GroupChatParts"],
 };
 const LIB = {
   W: ["generate", "writing", "transcript", "transcribe", "transcribe.worker", "pdf-export", "showRecNotes"],
@@ -149,6 +153,7 @@ const LIB = {
   SM: ["smart"],
   DR: ["doctor", "doctorCopy", "doctorPlace", "doctorMode"],
   WT: ["sources", "sourcesCopy"],
+  GC: ["groupChat", "groupChatCopy"],
 };
 const SHARED = {
   C: ["cloze", "fsrs"], K: ["edits"], T: ["today"], G: ["lane"], E: ["blankTable", "extras"], A: ["estimates", "plan", "agenda"], U: ["pulse"], S: ["batch"],
@@ -239,7 +244,7 @@ for (const [id, m] of Object.entries(entry.modules)) {
 for (const [who, cap] of Object.entries(PACKAGE_CAP)) {
   if (!flagsOff && (share[who] ?? 0) > cap) problems.push(`package ${who}'s share of the study entry chunk is ${share[who]} B (its cap: ${cap.toLocaleString("en")} B)`);
 }
-const ORDER = ["F", "W", "Q", "Z", "C", "K", "A", "M", "N", "V", "T", "U", "J", "H", "B", "G", "E", "D", "S", "L", "R", "QS", "O", "Y", "PF", "RV", "TL", "NM", "SM", "DR", "WT", "libraries", "other"];
+const ORDER = ["F", "W", "Q", "Z", "C", "K", "A", "M", "N", "V", "T", "U", "J", "H", "B", "G", "E", "D", "S", "L", "R", "QS", "O", "Y", "PF", "RV", "TL", "NM", "SM", "DR", "WT", "GC", "libraries", "other"];
 const lines = [...ORDER, ...Object.keys(share).filter((k) => !ORDER.includes(k))]
   .filter((k) => k in share || k in PACKAGE_CAP) // a capped package shows its 0 too
   .map((k) => {

@@ -24,6 +24,9 @@ export function fabHidden(r: Route): boolean {
     case "try":
     case "ask":
       return true;
+    case "group":
+      // A channel of the group's chat: the button would cover its composer.
+      return Boolean(r.c);
     default:
       return false;
   }

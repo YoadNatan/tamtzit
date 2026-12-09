@@ -47,7 +47,7 @@ export type Route =
   | { v: "ask"; l?: string; at?: At; first?: string; c?: string } // first: the library ask bar's text, sent once; c: a course's id ("לשאול על כל הקורס")
   | { v: "course"; c: string; seg?: CourseSeg } // the course page (sources.md, phase 1): c is the course's id
   | { v: "mock"; c: string; e?: string } // "סימולציה" (sources.md, phase 2): the setup of a course's simulation; e: the exam chosen
-  | { v: "group" }
+  | { v: "group"; c?: string; at?: At } // c: a channel of the group's chat ("g" or a lecture), at: a paragraph to quote (GC)
   | { v: "marathon"; m?: string; isNew?: true; edit?: true }
   | { v: "me" }
   | { v: "progress"; t?: string; x?: "danger" | "topics" } // A2 (x=topics: ״הנושאים שלך״, flags.smart)
@@ -168,8 +168,10 @@ export function parseRoute(search: string, _hash?: string): Route {
       return clean({ v: "upload", c: id(g("c")), many: one(g("many")) });
     case "help":
       return { v: "help" };
-    case "group":
-      return { v: "group" };
+    case "group": {
+      const c = g("c") === "g" ? "g" : id(g("c"));
+      return c ? clean({ v: "group", c, at: at(g("at")) }) : { v: "group" };
+    }
     case "me":
       return { v: "me" };
     case "lecture": {
@@ -460,6 +462,11 @@ export function routeUrl(r: Route): string {
       put("k", r.k);
       put("l", r.l);
       break;
+    case "group":
+      put("v", r.v);
+      put("c", r.c);
+      put("at", atText(r.at));
+      break;
     case "models":
       put("v", r.v);
       put("x", r.x);
@@ -503,6 +510,7 @@ export function tabOf(r: Route, f: Flags): Tab | null {
     case "cards":
       return r.s ? null : practice;
     case "group":
+      return r.c ? null : "group";
     case "pulse":
     case "museum":
       return "group";
@@ -645,6 +653,9 @@ export function allowed(r: Route, f: Flags): { route: Route; notice?: string } {
     case "notify":
       // Without its flag a notice's link goes home, with no notice.
       return f.notify ? ok : { route: f.today ? { v: "today" } : { v: "library" } };
+    case "group":
+      // A channel of the group's chat (flags.groupChat): without it, ״יחד״.
+      return r.c && !f.groupChat ? { route: { v: "group" } } : ok;
     case "sets":
       // Practice sets' shelf and set page (flags.sets): without them, the practice hub, else the lecture's or the library.
       return f.sets ? ok : off(practiceOf(r.l));
@@ -707,7 +718,7 @@ export function afterReading(l: string, f: Flags): Route | null {
 export function screenKey(r: Route): string {
   // One set's page is "set", apart from the shelf "sets": its round and its km.
   // round go back to the set, so Back says "→ לסט" there.
-  return r.v === "ask" && !r.l ? "library" : r.v === "sets" && r.k ? "set" : r.v;
+  return r.v === "ask" && !r.l ? "library" : r.v === "sets" && r.k ? "set" : r.v === "group" && r.c ? "chat" : r.v;
 }
 
 /** A back arrow's words, by the screen it returns to (§5.1; "→ יחד" and "→ שלי"
@@ -727,6 +738,7 @@ export const BACK_LABEL: Record<string, string> = {
   exams: "→ למבחן",
   mock: "→ לסימולציה",
   group: "→ יחד",
+  chat: "→ לצ׳אט",
   me: "→ שלי",
   notify: "→ להתראות",
   sets: "→ סטים של הקבוצה",

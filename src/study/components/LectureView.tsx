@@ -44,18 +44,20 @@ import { useLectureA } from "../features/progress";
 import { useLectureV } from "../features/var";
 import { useLectureJ } from "../features/wall";
 import { useLectureRV } from "../features/review";
+import { useLectureGC } from "../features/groupChat";
 import { useLectureW, useWriting } from "../features/writing";
 import { stylesOn } from "../lib/stylesOn";
 import "../styles/summaries.css";
 import type { LectureCtx, LectureExt, ParagraphAction, PartExtras, ScreenProps, SheetTab, Spot } from "../features/types";
 import { BackLink, Head, openSheets, pushSheet, readSize, RouteLink, saveSize, SIZES } from "./Shell";
 import { Icon } from "./Icon";
-import SlideSheet from "./SlideSheet";
 import SummaryView, { headingId, outline, type BlockNotes } from "./SummaryView";
 import { QuestionsSheet, RoomBar, type FollowState } from "./Together";
 
 /** Question types: an older lecture's picture labels, from its own file (loads only when opened). */
 const GeoBackfill = lazy(() => import("./GeoBackfill"));
+// A slide over the reader ([ש׳ 12]): lazy, it opens on a tap (it left the entry to make room for the group's chat, GC).
+const SlideSheet = lazy(() => import("./SlideSheet"));
 /** A lecture's names (VITE_STUDY_TITLES, section TL): its file and "לשנות שם", under the reader. */
 const LectureNames = lazy(() => import("./LectureNames"));
 /** Versions in another length (section SM): "באורך אחר" under the title, and ?ver=<key> read as it is. */
@@ -542,7 +544,8 @@ function Reader({ route, ctx, lecture, sections, refresh, patchSection, together
   const extV = useLectureV(lc);
   const extJ = useLectureJ(lc);
   const extRV = useLectureRV(lc);
-  const ext = mergeExt([extW, extK, extA, extM, extN, extV, extJ, extRV]);
+  const extGC = useLectureGC(lc);
+  const ext = mergeExt([extW, extK, extA, extM, extN, extV, extJ, extRV, extGC]);
 
   /* ── the reading modes (slice 2: RV's ״תצוגה״ ← ״קריאה״ sets ext.veil) ──
    * Skim is the device's; recall is kept with its lecture ("recall:<id>"),
@@ -1231,7 +1234,9 @@ function Reader({ route, ctx, lecture, sections, refresh, patchSection, together
         <QuestionsSheet questions={openQuestions} nameOf={nameOf} onPick={jumpTo} onClose={closeSheets} />
       ) : null}
       {slideOpen !== null ? (
-        <SlideSheet lecture={lecture} slide={slideOpen} onClose={() => setSlideOpen(null)} onParagraph={toSlide} figureUrl={figureByPath} />
+        <Suspense fallback={null}>
+          <SlideSheet lecture={lecture} slide={slideOpen} onClose={() => setSlideOpen(null)} onParagraph={toSlide} figureUrl={figureByPath} />
+        </Suspense>
       ) : null}
       {geoOpen ? (
         <Suspense fallback={null}>
