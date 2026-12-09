@@ -164,6 +164,13 @@ export function flagsFrom(e: Record<string, unknown>) {
       on(e.VITE_STUDY_EXAMS) &&
       on(e.VITE_STUDY_SHEETS) &&
       on(e.VITE_STUDY_WEIGHTS),
+    // Free editing of the group's summary, with history (docs/study/free-edit.md):
+    // "לערוך" on a paragraph, saved at once for everyone, each save in the
+    // paragraph's "היסטוריה" with "לשחזר", "בעריכה אצל {שם}" and the
+    // corrections' log as one log. Rides on the corrections (their sheet and
+    // tab); section ED at 1, known at runtime from health's schema (as SM),
+    // so it is not in requiredSchema: until part 19 has run, nothing shows.
+    freeEdit: corrections && on(e.VITE_STUDY_FREE_EDIT),
   } as const;
 }
 

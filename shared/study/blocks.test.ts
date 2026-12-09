@@ -93,7 +93,8 @@ test("the packages' hooks (blockExtras, blockState) draw beside the blocks and n
   for (const { name, md } of parts) {
     const plain = rendered(md);
     const anchors = plain.map((b) => b.n);
-    const state = (a: number) => ({ edited: a % 3 === 0 ? 2 : 0, flash: a === 4, editable: a !== 5 });
+    // K's store words the chip ("2 תיקונים"), as it does on the page.
+    const state = (a: number) => ({ edited: a % 3 === 0 ? 2 : 0, label: a % 3 === 0 ? "2 תיקונים" : undefined, flash: a === 4, editable: a !== 5 });
     const draw = (selected: number) =>
       renderToStaticMarkup(
         createElement(SummaryView, {

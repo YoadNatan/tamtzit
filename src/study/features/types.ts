@@ -70,9 +70,14 @@ export type LectureCtx = {
   readAt: string | null | undefined;
 };
 
-/** Drawn by F1's SummaryView, decided by K (`pending`: a proposal waits for
- *  its second approval, §12.3.K). */
-export type BlockState = { edited?: number; flash?: boolean; editable?: boolean; pending?: boolean };
+/** Drawn by F1's SummaryView, decided by K, which also words its chips (so
+ *  the entry chunk holds none of the words): `edited` counts the paragraph's
+ *  corrections and `label` says it ("2 תיקונים"); `pending` is the warning
+ *  chip's words ("תיקון ממתין לאישור", §12.3.K: a proposal waits for its
+ *  second approval). With free editing (section ED, docs/study/free-edit.md)
+ *  `label` counts saves too ("2 שינויים"), `pending` may be "בעריכה אצל
+ *  {שם}", and `act` names the edit action ("לערוך"). */
+export type BlockState = { edited?: number; flash?: boolean; editable?: boolean; pending?: string; label?: string; act?: string };
 
 /** Generic hooks for a ready part's SummaryView (review FE-8). */
 export type PartExtras = {

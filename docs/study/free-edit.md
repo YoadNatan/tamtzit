@@ -6,6 +6,46 @@ every save is kept, and anything can be brought back. Corrections with
 approval (`corrections.md`) stay as they are, for whoever wants a second
 pair of eyes. Yoad's steps are in [`RELEASE-ED.md`](RELEASE-ED.md).
 
+## What members see
+
+- A paragraph's action reads **"לערוך"** (instead of "תיקון"). Its sheet
+  opens on the tab **"עריכה"**: "לערוך", "להוסיף אחריה", "למחוק" (not on a
+  heading), "שינוי נשמר מיד לכל הקבוצה, ונשאר בהיסטוריה." and, under it,
+  "להציע תיקון (עם מקור ואישור)", which opens the corrections' panel as
+  before.
+- **The editor**: the paragraph's text in a text box, with a toolbar ("B"
+  for bold, "• רשימה", "1. ממוספרת", "הרחבה" for a box) that works on the
+  selected lines, and "כך זה ייראה", a live preview (a word diff for one
+  paragraph, the rendered text when it became several blocks). A heading or
+  a caption is edited as words, a table cell by cell. "מה שיניתי (לא חובה)"
+  is the note; "השאלות והכרטיסים על הפסקה צריכים בדיקה" shows when the
+  paragraph has questions or cards. A slide's tag that went missing is named
+  with "להחזיר". "לשמור" saves for everyone: "נשמר לכל הקבוצה." with
+  "ביטול" for a minute.
+- **"בעריכה אצל {שם}"** on the paragraph for everyone else while a member
+  has its editor open; it lapses on its own.
+- **A save in between**: if the paragraph changed while the editor was open,
+  the editor says "הפסקה השתנתה עכשיו אצל מישהו מהקבוצה. בשמירה יוצגו שני
+  הנוסחים." On "לשמור": "נשמר בינתיים נוסח אחר, של {שם}.", their text and
+  the member's own, "להחיל את שלי מעליו" or "לוותר על השינוי שלי". A save on
+  another paragraph in between goes through by itself.
+- **"להוסיף אחריה"** opens an empty editor (the preview renders what will be
+  added): "נוסף לסיכום של כל הקבוצה."
+- **"למחוק"** asks "למחוק את הפסקה?" and then says "הפסקה נמחקה. היא נשארת
+  בהיסטוריה." with "ביטול" ("הפסקה חזרה.").
+- **The chip** on an edited paragraph reads "שינוי" or "N שינויים" (with
+  corrections counted in); it opens the sheet's history.
+- **"היסטוריה"**, newest first: "עריכה: {שם}", "פסקה חדשה: {שם}", "מחיקה:
+  {שם}", "שחזור: {שם}", or a correction's "תיקון: … · אישור: …", each with
+  its note, time and a word diff; "הנוסח הנוכחי" on top, "הנוסח המקורי של
+  הסיכום" at the bottom, "לשחזר את הנוסח הזה" on each older one. A deleted
+  paragraph appears on its neighbour as "נמחקה פסקה לפני זו" (or "אחרי זו")
+  with "לשחזר את הפסקה".
+- **"יומן התיקונים"** of the lecture lists edits and corrections together,
+  each with "לפסקה", and "נמחקה" or "שוחזרה" where it applies.
+- **A version in another length** written before the group's last change
+  says "הנוסח נכתב לפני שינויים בסיכום של הקבוצה." under its banner.
+
 ## Design
 
 ### What a save is
@@ -18,6 +58,14 @@ can become a paragraph and a list, a list item two items, and so on. "להוסי
 and tables keep their shape (a heading's text; a table cell by cell, as a
 correction edits them), so a part's title and its table of contents never
 break.
+
+A restore can replace **several blocks** at once (`p_span`): when a
+paragraph became a paragraph and a list, "לשחזר" on its first text replaces
+all three with the one paragraph. The phone works out how many blocks the
+paragraph's saves wrote since (replaying them oldest first), and only if
+those blocks are still of the editor's grammar; otherwise it replaces the
+first block alone. Rows on the other blocks of the span move to its first
+block, and a proposal waiting on any of them becomes "לא נשמר".
 
 Every save is a row of `study_revisions`: who, when, the text before and
 after, an optional note ("מה שיניתי"), the operation (edit, add, delete,
@@ -101,6 +149,27 @@ correction of the same paragraph would.
   a new history; the old revisions stay in the log. Corrections are handed to
   the writer, edits are not (open question in RELEASE-ED.md).
 
+### Errors
+
+`study_free_edit` raises: `not signed in`, `forbidden` (not a member),
+`part not found`, `part busy` (not ready), `part rewritten` (a new
+generation since the editor opened), `edit conflict` (a newer version, or
+the text at the anchor is not the one the editor started from), `bad block`
+(an anchor out of range, a span outside 1 to 200 or on another operation
+than edit, an unknown operation, a restore of a revision of another part, a
+text that is not of the editor's grammar), a heading's, table's or
+caption's own problem (the corrections' `study_block_edit_problem`), `too
+long`, `no change` and `link` (a new link, as in a correction). The phone
+words each one with `failText`, as for a correction.
+
+### Holds and Realtime
+
+A hold ends by setting its `until` to now, not by deleting it: Realtime
+filters (`lecture_id=eq.…`) do not deliver deletes, so a deleted hold would
+stay on other phones until it lapsed. The phone renews its hold every 40
+seconds while the editor is open, and every phone drops a hold whose
+`until` passed (a timer re-renders when the first one does).
+
 ### Pictures
 
 Left out of v1: a picture in a summary is a figure of a slide (`fig:12-3`,
@@ -117,3 +186,19 @@ deleted (and restored).
   session (`edOn()`), like SM. Until part 19 runs, the app shows nothing new
   and calls nothing new. ED is not in the build's required schema, so
   `schemaOk` stays true before part 19.
+
+## Files and checks
+
+- SQL: section ED of `supabase/study-schema.sql`, `supabase/parts/19.sql`;
+  its tests in `supabase/tests/study.sql` (ED-1 to ED-14: grammar, joins,
+  shifts, deletes and restores, spans, tables, conflicts, holds, RLS).
+- Shared: `shared/study/freeEdit.ts` (the grammar, the joins, the full
+  check, the toolbar), `shared/study/freeEdit.test.ts`.
+- App (lazy, package ED): `src/study/lib/freeEdit.ts`,
+  `src/study/components/FreeEditPanel.tsx`, `src/study/styles/freeEdit.css`;
+  touched: `ParagraphSheet` (the tab), `SummaryView` (the chip's words),
+  `correctionsStore` (revisions, holds, the chips' words), `LogScreen`,
+  `VersionView`, `EditPanel` (exports `Diff`).
+- Mock: `e2e/study/mocks/freeEdit.cjs` (the same rules as the SQL), the set
+  `ed` in `e2e/study/mock.cjs`; e2e: `e2e/study/free-edit.cjs` (two members,
+  screenshots at 390 px, light and dark).

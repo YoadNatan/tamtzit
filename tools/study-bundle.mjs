@@ -59,16 +59,16 @@ const FLAGS = [
   "PROGRESS", "MARATHONS", "EXAMS", "MEETING", "ANCHOR", "VAR", "WALL", "TODAY", "GUESS", "NEEDS_ME", "PULSE",
   "MUSEUM", "BOSS", "GROUP_PLAN", "TRAPS", "BLANK_TABLE", "QUIZ_ROUNDS", "EVE", "GUIDE", "QTYPES", "COURSES", "INSTALL",
   "NOTIFY", "MAKE", "SETS", "SHEETS", "SHEETS_FORMS", "SIMILAR", "MODELS", "PRACTICE_FIRST", "REVIEW", "TITLES", "NAMES", "SMART",
-  "DOCTOR", "WEIGHTS",
+  "DOCTOR", "WEIGHTS", "FREE_EDIT",
 ];
 for (const f of FLAGS) process.env[`VITE_STUDY_${f}`] = flagsOff ? "0" : "1";
 
 const LIMIT = 410_000;
 const PACKAGE_BUDGET = 8_000;
 /** A package's hard cap on its static share, where it has one (failing the check). */
-const PACKAGE_CAP = { R: 1_200, QS: 2_000, O: 1_500, Y: 1_500, PF: 300, RV: 700, TL: 300, NM: 2_000, SM: 300, DR: 1_000, WT: 300 };
-/** Packages whose only module in the entry may be their slot (features/<slot>.tsx; PF and SM have none, so nothing of them may be there). */
-const SLOT_ONLY = ["R", "QS", "O", "Y", "PF", "RV", "TL", "NM", "SM", "DR", "WT"];
+const PACKAGE_CAP = { R: 1_200, QS: 2_000, O: 1_500, Y: 1_500, PF: 300, RV: 700, TL: 300, NM: 2_000, SM: 300, DR: 1_000, WT: 300, ED: 300 };
+/** Packages whose only module in the entry may be their slot (features/<slot>.tsx; PF, SM and ED have none, so nothing of them may be there). */
+const SLOT_ONLY = ["R", "QS", "O", "Y", "PF", "RV", "TL", "NM", "SM", "DR", "WT", "ED"];
 const FORBIDDEN = ["מבחן חי", "תחרותי", "נקודות על תשובה נכונה ומהירה"];
 /** A package's screen: never in the entry chunk. */
 const SCREEN = /^src\/study\/components\/(?:\w+Screen|Catchup|Museum|Pulse|Wall|Boss)\.tsx$/;
@@ -89,7 +89,7 @@ const SLOT = {
   doctor: "DR", // הדוקטור: the button on every screen, the chat, its chats and memory (section DR, docs/study/doctor.md)
 };
 /** A style sheet named otherwise than its package's slot. */
-const STYLE = { sets: "QS", similar: "O", practiceFirst: "PF", review: "RV", smart: "SM", weights: "WT" };
+const STYLE = { sets: "QS", similar: "O", practiceFirst: "PF", review: "RV", smart: "SM", weights: "WT", freeEdit: "ED" };
 const COMPONENT = {
   Q: ["PracticeHome", "LecturePractice", "PracticeSession", "PracticeQuestion", "PracticeCreate", "PracticeBank", "DraftParts", "PracticeRound", "FlagSheet", "FixSheet", "Exams"],
   Z: ["QuizSetup", "Quiz", "QuizParts", "QuizBanner", "QuizQuestion"],
@@ -127,6 +127,8 @@ const COMPONENT = {
   DR: ["DoctorHost", "DoctorScreen"],
   // Files with weights (docs/study/weights.md): "לפי מה לכתוב", lazy inside "סט חדש".
   WT: ["MakeSources"],
+  // Free editing with history (docs/study/free-edit.md): the "עריכה" tab, lazy inside the paragraph's sheet.
+  ED: ["FreeEditPanel"],
 };
 const LIB = {
   W: ["generate", "writing", "transcript", "transcribe", "transcribe.worker", "pdf-export", "showRecNotes"],
@@ -149,6 +151,7 @@ const LIB = {
   SM: ["smart"],
   DR: ["doctor", "doctorCopy", "doctorPlace", "doctorMode"],
   WT: ["sources", "sourcesCopy"],
+  ED: ["freeEdit"],
 };
 const SHARED = {
   C: ["cloze", "fsrs"], K: ["edits"], T: ["today"], G: ["lane"], E: ["blankTable", "extras"], A: ["estimates", "plan", "agenda"], U: ["pulse"], S: ["batch"],
@@ -160,6 +163,7 @@ const SHARED = {
   TL: ["titles"], // the title cleaner: the upload's (lazy) and the server's
   SM: ["smart"],
   WT: ["sources"],
+  ED: ["freeEdit"],
 };
 const byName = (table) => Object.fromEntries(Object.entries(table).flatMap(([pkg, names]) => names.map((n) => [n, pkg])));
 const COMPONENT_OF = byName(COMPONENT);

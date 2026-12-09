@@ -97,15 +97,44 @@ test("the paragraph on the page: its corrections, a waiting proposal, the 2-s fl
       { part_idx: 0, anchor: 4, gen: 1, state: "conflict" },
       { part_idx: 0, anchor: 5, gen: 0, state: "pending" },
     ] as Corrections["proposals"],
+    ed: false,
+    revisions: [],
+    holds: [],
     flash: { "0:1": 2000, "0:3": 500 },
     loaded: true,
   };
   const at = S.blockStateOf(c, section, 1000);
-  assert.deepEqual(at(1), { edited: 2, flash: true }, "two corrections (the undo is not counted), flashing");
+  assert.deepEqual(at(1), { edited: 2, label: "2 תיקונים", flash: true }, "two corrections (the undo is not counted), flashing");
   assert.deepEqual(at(2), {}, "an earlier generation's correction is history only");
-  assert.deepEqual(at(3), { pending: true }, "\"תיקון ממתין לאישור\"");
+  assert.deepEqual(at(3), { pending: "תיקון ממתין לאישור" }, "\"תיקון ממתין לאישור\"");
   assert.deepEqual(at(4), {}, "a proposal stopped by a change does not wait");
   assert.deepEqual(at(5), {}, "a proposal on an earlier generation does not wait");
+});
+
+test("free editing on the page: saves and corrections as one count, \"לערוך\", another member's hold", () => {
+  const section = { idx: 0, gen: 1 } as Section;
+  const rev = (r: Partial<Corrections["revisions"][number]>) =>
+    ({ part_idx: 0, gen: 1, anchor: 1, op: "edit", blocks: 1, ...r }) as Corrections["revisions"][number];
+  const until = new Date(5000).toISOString();
+  const c: Corrections = {
+    edits: [edit({ id: "a", rev: 2, gen: 1 })],
+    proposals: [{ part_idx: 0, anchor: 3, gen: 1, state: "pending" }] as Corrections["proposals"],
+    ed: true,
+    revisions: [rev({ id: "r1" }), rev({ id: "r2", anchor: 2, op: "add" }), rev({ id: "d", anchor: 3, op: "delete", blocks: 0 }), rev({ id: "g0", anchor: 4, gen: 0 })],
+    holds: [
+      { lecture_id: "l", part_idx: 0, anchor: 3, user_id: "maya", until },
+      { lecture_id: "l", part_idx: 0, anchor: 4, user_id: "me", until },
+      { lecture_id: "l", part_idx: 0, anchor: 5, user_id: "noa", until: new Date(10).toISOString() },
+    ],
+    flash: {},
+    loaded: true,
+  };
+  const at = S.blockStateOf(c, section, 1000, { userId: "me", nameOf: (id) => (id === "maya" ? "מאיה" : "") });
+  assert.deepEqual(at(1), { edited: 2, label: "2 שינויים", act: "לערוך" }, "a correction and a save");
+  assert.deepEqual(at(2), { edited: 1, label: "שינוי", act: "לערוך" }, "an added block");
+  assert.deepEqual(at(3), { act: "לערוך", pending: "בעריכה אצל מאיה" }, "the deletion before it is not its change; the hold's words win over the proposal's");
+  assert.deepEqual(at(4), { act: "לערוך" }, "this member's own hold, an earlier generation's save");
+  assert.deepEqual(at(5), { act: "לערוך" }, "a hold that lapsed");
 });
 
 test("a correction in a few words: a table's changed cell with its row, or the new text", () => {

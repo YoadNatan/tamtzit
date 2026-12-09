@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { tidy } from "../../../shared/study/blocks";
 import { blockSources, citedSlides } from "../../../shared/study/edits";
 import type { Comment } from "../lib/api";
 import { addAnswerCard, commentExtras, slideSpec } from "../lib/collab";
 import { failText } from "../lib/failText";
 import { ENDS, flags } from "../lib/flags";
+import { edKnown, edOn } from "../lib/freeEdit";
 import { PracticeTab, usePracticeCount } from "../features/anchor";
 import { ParagraphWall, ToWall } from "../features/wall";
 import type { ParagraphSheetProps, SheetTab } from "../features/types";
@@ -23,7 +24,9 @@ import { ThreadPanel, useSheet, type CommentExtra } from "./Together";
  * its question, who marked a question answered), "תיקון" (EditPanel: the
  * history, a proposal waiting for approval, the editor), "אסוציאציה" (J's
  * ParagraphWall) and "תרגול" (N's PracticeTab, with its count), each behind
- * its flag; with one tab the row hides. One frame, shared by K and N
+ * its flag; with one tab the row hides. With free editing (section ED) the
+ * second tab is "עריכה" (FreeEditPanel: "לערוך", the history, and the
+ * corrections' panel inside it). One frame, shared by K and N
  * (package N built it first, minimally; K's is the frame both use). LectureView opens it on a tab, over the reader, with
  * its own history entry (Back closes it), and keeps the thread's draft. The
  * asker who marks her question answered gets the card sheet (K4, with C's
@@ -38,6 +41,10 @@ export const TABS: TabDef[] = [
   { id: "practice", label: "תרגול", on: flags.anchor },
 ];
 
+/** "עריכה" (section ED, docs/study/free-edit.md): free editing with history,
+ *  and the corrections inside it, once the flag is on and the database has ED. */
+const FreeEditPanel = lazy(() => import("./FreeEditPanel"));
+
 /** The private card from an answered question needs C's end (study_my_card_add). */
 const ANSWER_CARD = flags.cards && ENDS.C;
 
@@ -45,6 +52,14 @@ export default function ParagraphSheet({ lc, spot, tab, thread, onTab, onClose }
   const box = useRef<HTMLElement>(null);
   useSheet(box, onClose);
   const tabs = TABS.filter((t) => t.on);
+  const [ed, setEd] = useState(edKnown() === true);
+  useEffect(() => {
+    let alive = true;
+    void edOn().then((on) => alive && setEd(on));
+    return () => {
+      alive = false;
+    };
+  }, []);
   const shown = tabs.some((t) => t.id === tab) ? tab : "comments";
   const [extras, setExtras] = useState<Record<string, CommentExtra>>({});
   const [cardFor, setCardFor] = useState<Comment | null>(null);
@@ -73,7 +88,8 @@ export default function ParagraphSheet({ lc, spot, tab, thread, onTab, onClose }
   // The tab's count, as anchor.html s2 draws it: "תגובות · 1", "תרגול · 4".
   const practice = usePracticeCount(lc.lecture.id, spot);
   const count = (id: SheetTab) => (id === "comments" ? thread.comments.length : id === "practice" ? (practice ?? 0) : 0);
-  const label = (t: TabDef) => (count(t.id) ? `${t.label} · ${count(t.id)}` : t.label);
+  const name = (t: TabDef) => (t.id === "edit" && ed ? "עריכה" : t.label);
+  const label = (t: TabDef) => (count(t.id) ? `${name(t)} · ${count(t.id)}` : name(t));
 
   return (
     <div className="a-scrim" onClick={onClose}>
@@ -134,7 +150,15 @@ export default function ParagraphSheet({ lc, spot, tab, thread, onTab, onClose }
               />
             )
           ) : null}
-          {shown === "edit" ? <EditPanel lc={lc} spot={spot} /> : null}
+          {shown === "edit" ? (
+            ed ? (
+              <Suspense fallback={<p className="a-small a-muted loading">טוען…</p>}>
+                <FreeEditPanel lc={lc} spot={spot} onClose={onClose} />
+              </Suspense>
+            ) : (
+              <EditPanel lc={lc} spot={spot} />
+            )
+          ) : null}
           {shown === "mnemonic" ? <ParagraphWall lc={lc} spot={spot} /> : null}
           {shown === "practice" ? <PracticeTab lc={lc} spot={spot} /> : null}
         </div>
