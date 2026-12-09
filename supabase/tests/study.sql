@@ -15710,6 +15710,9 @@ select pg_temp.smok('SM-end', not exists (select 1 from public.study_versions wh
   'the fixtures are gone');
 -- ════ END SECTION SM ════
 
+
+
+
 -- ════ BEGIN SECTION ED ════ (checks for supabase/tests/study.sql)
 -- Free editing of the group's summary, with history (ED 1,
 -- docs/study/free-edit.md): the grammar of an editor's text and the joins,
@@ -15761,10 +15764,11 @@ create or replace function pg_temp.edok(p_label text, p_ok boolean, p_what text)
   select p_label || case when coalesce(p_ok, false) then '. ok: ' else '. FAIL: ' end || p_what $$;
 -- A call of study_free_edit as a member: its answer, or 'error: …'.
 create or replace function pg_temp.ed(p_user text, p_anchor int, p_op text, p_before text, p_after text, p_rev int,
-  p_occ int default 1, p_where text default 'after', p_restore uuid default null, p_check boolean default false, p_lecture uuid default 'a9000000-0000-4000-8002-000000000001')
+  p_occ int default 1, p_where text default 'after', p_restore uuid default null, p_check boolean default false, p_lecture uuid default 'a9000000-0000-4000-8002-000000000001',
+  p_span int default 1)
 returns text language sql as $$
-  select pg_temp.edx(p_user, format('select public.study_free_edit(%L, 0, %s, %L, %L, %L, %s, 0, %s, %L, %L, %L, %L)::text',
-                                    p_lecture, p_anchor, p_op, p_before, p_after, p_rev, p_occ, 'הערה בדויה', p_where, p_restore, p_check))
+  select pg_temp.edx(p_user, format('select public.study_free_edit(%L, 0, %s, %L, %L, %L, %s, 0, %s, %L, %L, %L, %L, %s)::text',
+                                    p_lecture, p_anchor, p_op, p_before, p_after, p_rev, p_occ, 'הערה בדויה', p_where, p_restore, p_check, p_span))
 $$;
 create or replace function pg_temp.md() returns text language sql as $$
   select markdown from public.study_sections where lecture_id = 'a9000000-0000-4000-8002-000000000001' and idx = 0 $$;
@@ -15810,7 +15814,7 @@ select pg_temp.edok('ED-1', (public.study_schema() ->> 'ED')::int = 1
 -- ── The refusals ──
 select pg_temp.edok('ED-2', pg_temp.ed(:'e3', 1, 'edit', 'פסקה ראשונה בדויה. [ש'' 1]', 'אחרת', 0) = 'error: forbidden'
   and pg_temp.ed(:'e1', 1, 'edit', 'פסקה ראשונה בדויה. [ש'' 1]', 'אחרת', 0, p_lecture => :'elx') = 'error: forbidden'
-  and pg_temp.ed(:'e1', 1, 'move', 'פסקה ראשונה בדויה. [ש'' 1]', 'אחרת', 0) = 'error: bad op'
+  and pg_temp.ed(:'e1', 1, 'move', 'פסקה ראשונה בדויה. [ש'' 1]', 'אחרת', 0) = 'error: bad block'
   and pg_temp.ed(:'e1', 1, 'edit', E'פסקה ראשונה בדויה. [ש'' 1]\n\n- פריט א', 'אחרת', 0) = 'error: bad block'
   and pg_temp.ed(:'e1', 1, 'edit', 'פסקה ראשונה בדויה. [ש'' 1]', E'שורה\nשורה', 0) = 'error: bad block'
   and pg_temp.ed(:'e1', 1, 'edit', 'פסקה ראשונה בדויה. [ש'' 1]', 'פסקה ראשונה בדויה. [ש'' 1]', 0) = 'error: no change'
@@ -15823,7 +15827,7 @@ select pg_temp.edok('ED-2', pg_temp.ed(:'e3', 1, 'edit', 'פסקה ראשונה 
   and pg_temp.ed(:'e1', 6, 'edit', E'| א | ב |\n| --- | --- |\n| 1 | 2 |', E'| א | ב |\n| --- | --- |\n| 1 | 2 |\n| 3 | 4 |', 0) = 'error: bad block'
   and pg_temp.edx(:'e1', format('select public.study_free_edit(%L, 1, 0, ''edit'', ''א'', ''ב'', 0, 0)::text', :'el')) = 'error: part busy'
   and pg_temp.edx(:'e1', format('select public.study_free_edit(%L, 0, 1, ''edit'', ''א'', ''ב'', 0, 4)::text', :'el')) = 'error: part rewritten'
-  and pg_temp.ed(:'e1', 1, 'edit', 'פסקה ראשונה בדויה. [ש'' 1]', 'אחרת', 0, p_restore => gen_random_uuid()) = 'error: bad restore'
+  and pg_temp.ed(:'e1', 1, 'edit', 'פסקה ראשונה בדויה. [ש'' 1]', 'אחרת', 0, p_restore => gen_random_uuid()) = 'error: bad block'
   and pg_temp.md() like E'## כותרת בדויה\n\nפסקה ראשונה בדויה.%',
   'a stranger, another group, an unknown operation, a block that is not one, two lines of a paragraph, no change, a new link, too long, an older version, a text not in the part, deleting or splitting a heading, a table of another shape, a part being written or written again, a restore of nothing: each refused, nothing written');
 
@@ -15831,7 +15835,7 @@ select pg_temp.edok('ED-2', pg_temp.ed(:'e3', 1, 'edit', 'פסקה ראשונה 
 -- (each save is a statement of its own: a check reads what it wrote)
 select pg_temp.ed(:'e1', 1, 'edit', 'פסקה ראשונה בדויה. [ש'' 1]', E'פסקה ראשונה מתוקנת. [ש'' 1]\n\n- תוספת א\n- תוספת ב', 0) as r \gset
 select pg_temp.edok('ED-3', :'r' like '{"gen": 0, "rev": 1, "anchor": 1, "blocks": 3, "revision_id": %}'
-  and pg_temp.md() = E'## כותרת בדויה\n\nפסקה ראשונה מתוקנת. [ש'' 1]\n\n- תוספת א\n- תוספת ב\n\n- פריט א\n- פריט ב\n- פריט ג\n\n> **הרחבה:** תיבה בדויה.\n\n| א | ב |\n| --- | --- |\n| 1 | 2 |\n\nפסקה אחרונה בדויה.\n'
+  and pg_temp.md() = E'## כותרת בדויה\n\nפסקה ראשונה מתוקנת. [ש'' 1]\n\n- תוספת א\n- תוספת ב\n- פריט א\n- פריט ב\n- פריט ג\n\n> **הרחבה:** תיבה בדויה.\n\n| א | ב |\n| --- | --- |\n| 1 | 2 |\n\nפסקה אחרונה בדויה.\n'
   and pg_temp.at('על הפסקה הראשונה') = 1 and pg_temp.at('על פריט ב') = 5 and pg_temp.at('על התיבה') = 7 and pg_temp.at('על הפסקה האחרונה') = 9
   and (select anchor from public.study_cards where id = 'a9000000-0000-4000-8003-000000000001') = 9
   and (select anchor from public.study_edits where id = 'a9000000-0000-4000-8004-000000000001') = 7
@@ -15858,7 +15862,7 @@ select pg_temp.edok('ED-5', :'r' like '{"gen": 0, "rev": 2, "anchor": 5, "blocks
 
 -- ── A deletion and its restore ──
 select (pg_temp.ed(:'e1', 8, 'delete', '> **הרחבה:** תיבה בדויה.', '', 2)::jsonb ->> 'revision_id') as eddel \gset
-select pg_temp.edok('ED-6', pg_temp.md() = E'## כותרת בדויה\n\nפסקה ראשונה מתוקנת. [ש'' 1]\n\n- תוספת א\n- תוספת ב\n\n- פריט א\n- פריט חדש\n- פריט ב\n- פריט ג\n\n| א | ב |\n| --- | --- |\n| 1 | 2 |\n\nפסקה אחרונה בדויה.\n'
+select pg_temp.edok('ED-6', pg_temp.md() = E'## כותרת בדויה\n\nפסקה ראשונה מתוקנת. [ש'' 1]\n\n- תוספת א\n- תוספת ב\n- פריט א\n- פריט חדש\n- פריט ב\n- פריט ג\n\n| א | ב |\n| --- | --- |\n| 1 | 2 |\n\nפסקה אחרונה בדויה.\n'
   and pg_temp.at('על התיבה') = 7 and pg_temp.at('על הפסקה האחרונה') = 9 and pg_temp.at('על פריט ב') = 6
   and (select anchor from public.study_edits where id = 'a9000000-0000-4000-8004-000000000001') = 9999
   and (select anchor || state from public.study_edit_proposals where id = 'a9000000-0000-4000-8005-000000000001') = '9pending'
@@ -15900,27 +15904,49 @@ select pg_temp.edx(:'e1', format('select public.study_edit_hold(%L, 0, 3) > now(
     || pg_temp.edx(:'e2', format('select count(*)::text || max(anchor)::text from public.study_edit_holds where lecture_id = %L', :'el'))
     || pg_temp.edx(:'e3', format('select count(*)::text from public.study_edit_holds where lecture_id = %L', :'el')) as r \gset
 select pg_temp.ed(:'e1', 2, 'add', '- תוספת א', '- תוספת ג', 8) as r2 \gset
-select pg_temp.edx(:'e2', format('select count(*)::text from public.study_edit_holds where lecture_id = %L', :'el'))
+select pg_temp.edx(:'e2', format('select count(*)::text from public.study_edit_holds where lecture_id = %L and until > now()', :'el'))
     || pg_temp.edx(:'e2', format('select public.study_edit_hold(%L, 0, 6) is not null', :'el')) as r3 \gset
 select pg_temp.edx(:'e2', format('select public.study_edit_hold(%L, 0, 6, false) is null', :'el')) as r4 \gset
 select pg_temp.edok('ED-10', :'r' = 'truetrue140'
   and pg_temp.edx(:'e3', format('select public.study_edit_hold(%L, 0, 3)', :'el')) = 'error: forbidden'
   and pg_temp.edx(:'e1', format('select public.study_edit_hold(%L, 5, 3)', :'el')) = 'error: bad block'
   and :'r2' like '{"gen": 0, "rev": 9, %' and :'r3' = '0true' and :'r4' = 'true'
-  and not exists (select 1 from public.study_edit_holds where lecture_id = :'el'),
+  and not exists (select 1 from public.study_edit_holds where lecture_id = :'el' and until > now()),
   'a hold is renewed in place, one a member; the group sees it and nobody else; a save or a let-go ends it');
 
+-- ── "לשחזר" over the blocks a save wrote: the first edit's three blocks (four
+--    now: one was added among them) back to the one paragraph it replaced ──
+insert into public.study_comments (lecture_id, part_idx, anchor, quote, body, author_id) values (:'el', 0, 3, 'תוספת ג', 'על תוספת ג', :'e2');
+select pg_temp.ed(:'e2', 1, 'edit', E'פסקה ראשונה מתוקנת. [ש'' 1]\n\n- תוספת א\n- תוספת ג\n- תוספת ב', 'פסקה ראשונה בדויה. [ש'' 1]', 9,
+                  p_restore => (select id from public.study_revisions where lecture_id = :'el' and rev = 1), p_span => 4) as r \gset
+select pg_temp.edok('ED-13', :'r' like '{"gen": 0, "rev": 10, "anchor": 1, "blocks": 1, %'
+  and pg_temp.md() like E'## כותרת חדשה\n\nפסקה ראשונה בדויה. [ש'' 1]\n\n- פריט א\n- פריט חדש\n- פריט ב\n%'
+  and pg_temp.at('על הפסקה הראשונה') = 1 and pg_temp.at('על תוספת ג') = 1 and pg_temp.at('על פריט ב') = 4 and pg_temp.at('על הפסקה האחרונה') = 8
+  and (select op || replaced || blocks from public.study_revisions where lecture_id = :'el' and rev = 10) = 'restore41'
+  and pg_temp.ed(:'e2', 2, 'add', '- פריט א', '- x', 10, p_span => 2) = 'error: bad block'
+  and pg_temp.ed(:'e2', 2, 'edit', '- פריט א', '- x', 10, p_span => 2) = 'error: bad block',
+  'a restore over several blocks writes the one text back: what sat on the blocks it replaces goes to the first, what came after moves up; a span is an edit of the grammar''s blocks only');
+
+-- ── A table deleted and brought back as it was ──
+select (pg_temp.ed(:'e1', 7, 'delete', E'| א | ב |\n| --- | --- |\n| 1 | 3 |', '', 10)::jsonb ->> 'revision_id') as edtab \gset
+select pg_temp.ed(:'e1', 7, 'add', 'פסקה אחרונה ששונתה שוב.', E'| א | ב |\n| --- | --- |\n| 1 | 3 |', 11, p_where => 'before') as r \gset
+select pg_temp.ed(:'e1', 7, 'add', 'פסקה אחרונה ששונתה שוב.', E'| א | ב |\n| --- | --- |\n| 1 | 3 |', 11, p_where => 'before', p_restore => :'edtab') as r2 \gset
+select pg_temp.edok('ED-14', :'r' = 'error: bad block' and :'r2' like '{"gen": 0, "rev": 12, "anchor": 7, "blocks": 1, %'
+  and pg_temp.md() like E'%תיבה בדויה.\n\n| א | ב |\n| --- | --- |\n| 1 | 3 |\n\nפסקה אחרונה ששונתה שוב.\n'
+  and pg_temp.at('על הפסקה האחרונה') = 8 and (select anchor from public.study_cards where id = 'a9000000-0000-4000-8003-000000000001') = 8,
+  'a new table cannot be written in the editor, but a deleted one comes back as it was, before the paragraph that followed it');
+
 -- ── What members read; nobody writes the tables ──
-select pg_temp.edok('ED-11', pg_temp.edx(:'e2', format('select count(*)::text from public.study_revisions where lecture_id = %L', :'el')) = '9'
+select pg_temp.edok('ED-11', pg_temp.edx(:'e2', format('select count(*)::text from public.study_revisions where lecture_id = %L', :'el')) = '12'
   and pg_temp.edx(:'e3', format('select count(*)::text from public.study_revisions where lecture_id = %L', :'el')) = '0'
   and pg_temp.edx(:'e1', format('insert into public.study_revisions (lecture_id, part_idx, gen, rev, base_rev, anchor, op, replaced, blocks) values (%L, 0, 0, 99, 0, 0, ''edit'', 1, 1) returning ''x''', :'el')) like 'error: permission denied%'
   and pg_temp.edx(:'e1', format('update public.study_revisions set note = ''x'' where lecture_id = %L returning ''x''', :'el')) like 'error: permission denied%'
   and pg_temp.edx(:'e1', format('insert into public.study_edit_holds (lecture_id, part_idx, anchor, until) values (%L, 0, 0, now()) returning ''x''', :'el')) like 'error: permission denied%'
   and pg_temp.edx(:'e1', 'select count(*)::text from study_private.revision_moves') like 'error: permission denied%',
   'members read their group''s revisions and holds, strangers nothing; only the functions write');
-select pg_temp.edok('ED-12', has_function_privilege('authenticated', 'public.study_free_edit(uuid, int, int, text, text, text, int, int, int, text, text, uuid, boolean)', 'execute')
+select pg_temp.edok('ED-12', has_function_privilege('authenticated', 'public.study_free_edit(uuid, int, int, text, text, text, int, int, int, text, text, uuid, boolean, int)', 'execute')
   and has_function_privilege('authenticated', 'public.study_edit_hold(uuid, int, int, boolean)', 'execute')
-  and not has_function_privilege('anon', 'public.study_free_edit(uuid, int, int, text, text, text, int, int, int, text, text, uuid, boolean)', 'execute')
+  and not has_function_privilege('anon', 'public.study_free_edit(uuid, int, int, text, text, text, int, int, int, text, text, uuid, boolean, int)', 'execute')
   and not has_function_privilege('anon', 'public.study_edit_hold(uuid, int, int, boolean)', 'execute')
   and not has_function_privilege('authenticated', 'study_private.ed_shift(uuid, int, int, int, int)', 'execute')
   and not has_function_privilege('authenticated', 'study_private.ed_move(uuid, int, int, int, int)', 'execute')

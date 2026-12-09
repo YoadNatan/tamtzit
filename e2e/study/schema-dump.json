@@ -1321,7 +1321,8 @@
      "p_note",
      "p_where",
      "p_restore_of",
-     "p_check"
+     "p_check",
+     "p_span"
     ],
     "required": 8
    }

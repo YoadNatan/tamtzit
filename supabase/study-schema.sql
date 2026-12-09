@@ -28373,7 +28373,7 @@ create table if not exists public.study_revisions (
   kind          text        check (kind in ('heading', 'paragraph', 'item', 'box', 'table', 'figure')),   -- the block it started from
   before_text   text        not null default '' check (char_length(before_text) <= 8000),
   after_text    text        not null default '' check (char_length(after_text) <= 8000),
-  replaced      int         not null check (replaced between 0 and 1),
+  replaced      int         not null check (replaced between 0 and 200),  -- blocks it replaced (0: an addition)
   blocks        int         not null check (blocks between 0 and 200),
   note          text        not null default '' check (char_length(note) <= 300),
   checked       boolean     not null default false,              -- "השאלות והכרטיסים צריכים בדיקה"
@@ -28504,14 +28504,15 @@ begin
 end;
 $$;
 
--- ED1-4. Joining: the blank lines between two lines. Kept where there were
--- some; one newline only between list items of one marker (a list stays a
--- list, and an item never becomes a lazy continuation line).
+-- ED1-4. Joining: the blank lines between two lines. One newline between
+-- list items of one marker (a list stays one tight list), else the blank
+-- lines there were, at least one (an item never becomes a lazy continuation
+-- line, a paragraph never runs into the next block).
 create or replace function study_private.ed_sep(a text, b text, orig int)
 returns text language sql immutable set search_path = public as $$
-  select case when orig >= 2 then repeat(E'\n', orig)
-              when study_private.ed_item_class(a) is not null
+  select case when study_private.ed_item_class(a) is not null
                    and study_private.ed_item_class(a) = study_private.ed_item_class(b) then E'\n'
+              when orig >= 2 then repeat(E'\n', orig)
               else E'\n\n' end
 $$;
 
@@ -28692,14 +28693,21 @@ $$;
 --     deletion brought back takes back what was on its paragraph.
 --   p_check: questions and cards on the paragraph go to checking, as after
 --     a correction (a question only with the switch spread_questions).
--- Errors: 'not signed in', 'forbidden', 'bad op', 'bad block', 'too long',
--- 'part not found', 'part busy', 'part rewritten', 'edit conflict', 'no
--- change', 'link', 'bad restore'. Returns {revision_id, rev, gen, anchor,
+--   p_span: an edit of several blocks at once (the blocks an earlier save
+--     wrote, brought back to one text by "לשחזר"): p_before is their text,
+--     of the grammar, p_span blocks long. What sat on the 2nd to last of
+--     them moves to the first.
+-- Errors: 'not signed in', 'forbidden', 'bad block' (also an unknown
+-- operation, a span that is not an edit, a restore of a revision not in the
+-- part), 'too long', 'part not found', 'part busy', 'part rewritten', 'edit
+-- conflict', 'no change', 'link'. Returns {revision_id, rev, gen, anchor,
 -- blocks}: the first block written (where a deleted one stood) and how many.
+drop function if exists public.study_free_edit(uuid, int, int, text, text, text, int, int, int, text, text, uuid, boolean);
 create or replace function public.study_free_edit(
   p_lecture uuid, p_part int, p_anchor int, p_op text, p_before text, p_after text,
   p_base_rev int, p_base_gen int, p_occurrence int default 1, p_note text default '',
-  p_where text default 'after', p_restore_of uuid default null, p_check boolean default false)
+  p_where text default 'after', p_restore_of uuid default null, p_check boolean default false,
+  p_span int default 1)
 returns jsonb language plpgsql volatile security definer set search_path = public as $$
 declare
   s       public.study_sections;
@@ -28718,6 +28726,8 @@ declare
   v_id    uuid;
   v_moved jsonb;
   v_why   text;
+  v_span  int := coalesce(p_span, 1);
+  v_back  boolean := false;
   rs      public.study_revisions;
 begin
   if auth.uid() is null then raise exception 'not signed in'; end if;
@@ -28725,26 +28735,32 @@ begin
     raise exception 'forbidden';
   end if;
   if p_op is null or p_op not in ('edit', 'add', 'delete') or coalesce(p_where, 'after') not in ('after', 'before') then
-    raise exception 'bad op';
+    raise exception 'bad block';
   end if;
-  if p_anchor is null or p_anchor < 0 or p_anchor > 9998 then raise exception 'bad block'; end if;
+  if p_anchor is null or p_anchor < 0 or p_anchor > 9998 or v_span < 1 or v_span > 200 then raise exception 'bad block'; end if;
+  if v_span > 1 and p_op <> 'edit' then raise exception 'bad block'; end if;
   if char_length(v_note) > 300 or char_length(v_after) > 8000 then raise exception 'too long'; end if;
   select * into s from public.study_sections x where x.lecture_id = p_lecture and x.idx = p_part for update;
   if not found then raise exception 'part not found'; end if;
   if s.status <> 'ready' then raise exception 'part busy'; end if;
   if s.gen is distinct from p_base_gen then raise exception 'part rewritten'; end if;
-  if not coalesce(study_private.ed_one(p_before), false) then raise exception 'bad block'; end if;
+  if v_span = 1 and not coalesce(study_private.ed_one(p_before), false) then raise exception 'bad block'; end if;
+  if v_span > 1 and coalesce(cardinality(study_private.ed_shape(p_before)), 0) <> v_span then raise exception 'bad block'; end if;
   if p_restore_of is not null then
     select * into rs from public.study_revisions x
      where x.id = p_restore_of and x.lecture_id = p_lecture and x.part_idx = p_part and x.gen = s.gen;
-    if not found then raise exception 'bad restore'; end if;
+    if not found then raise exception 'bad block'; end if;
+    -- a deleted block comes back as it was, whatever its kind (a table, a picture)
+    v_back := p_op = 'add' and rs.op = 'delete' and v_after = rs.before_text and coalesce(study_private.ed_one(v_after), false);
   end if;
 
   -- What the block becomes, by the rules of its kind.
   if p_op = 'delete' then
     if v_after <> '' or v_kind = 'heading' then raise exception 'bad block'; end if;
     v_m := 0;
-  elsif p_op = 'edit' and v_kind in ('heading', 'table', 'figure') then
+  elsif v_back then
+    v_m := 1;
+  elsif p_op = 'edit' and v_span = 1 and v_kind in ('heading', 'table', 'figure') then
     -- a heading's words, a table cell by cell, a caption: the corrections' rule (one block of the same kind)
     v_why := public.study_block_edit_problem(p_before, v_after);
     if v_why is not null then raise exception '%', v_why; end if;
@@ -28780,7 +28796,14 @@ begin
   -- The anchors after it move with the blocks added or removed.
   v_first := case when p_op = 'add' and coalesce(p_where, 'after') = 'after' then p_anchor + 1 else p_anchor end;
   if p_op = 'edit' then
-    perform study_private.ed_shift(p_lecture, p_part, s.gen, p_anchor + 1, v_m - 1);
+    -- a proposal waiting on these blocks was written for a text that is gone
+    update public.study_edit_proposals x set state = 'conflict', decided_at = now(), updated_at = now()
+     where x.lecture_id = p_lecture and x.part_idx = p_part and x.anchor between p_anchor and p_anchor + v_span - 1
+       and x.gen = s.gen and x.state = 'pending';
+    for k in 1 .. v_span - 1 loop
+      perform study_private.ed_move(p_lecture, p_part, s.gen, p_anchor + k, p_anchor);
+    end loop;
+    perform study_private.ed_shift(p_lecture, p_part, s.gen, p_anchor + v_span, v_m - v_span);
   elsif p_op = 'add' then
     perform study_private.ed_shift(p_lecture, p_part, s.gen, v_first, v_m);
   else
@@ -28789,11 +28812,6 @@ begin
      where x.lecture_id = p_lecture and x.part_idx = p_part and x.anchor = p_anchor and x.gen = s.gen and x.state = 'pending';
     v_moved := study_private.ed_move(p_lecture, p_part, s.gen, p_anchor, greatest(p_anchor - 1, 0));
     perform study_private.ed_shift(p_lecture, p_part, s.gen, p_anchor + 1, -1);
-  end if;
-  if p_op = 'edit' then
-    -- a proposal waiting on this paragraph was written for the text that is gone
-    update public.study_edit_proposals x set state = 'conflict', decided_at = now(), updated_at = now()
-     where x.lecture_id = p_lecture and x.part_idx = p_part and x.anchor = p_anchor and x.gen = s.gen and x.state = 'pending';
   end if;
 
   update public.study_sections x
@@ -28810,7 +28828,7 @@ begin
           case when p_restore_of is not null then 'restore' else p_op end, case when p_op = 'add' then null else v_kind end,
           case when p_op = 'add' then '' else p_before end,
           case when p_op = 'delete' then '' else v_after end,
-          case when p_op = 'add' then 0 else 1 end, v_m, v_note, coalesce(p_check, false) and p_op = 'edit', p_restore_of)
+          case p_op when 'add' then 0 when 'edit' then v_span else 1 end, v_m, v_note, coalesce(p_check, false) and p_op = 'edit', p_restore_of)
   returning id into v_id;
   if v_moved is not null and v_moved <> '{}'::jsonb then
     insert into study_private.revision_moves (revision_id, moved) values (v_id, v_moved);
@@ -28840,8 +28858,9 @@ begin
     end if;
   end if;
 
-  -- The editor's hold ends with the save.
-  delete from public.study_edit_holds h where h.lecture_id = p_lecture and h.user_id = auth.uid();
+  -- The editor's hold ends with the save (an update, which Realtime sends
+  -- through a lecture's filter, where a delete would not reach the others).
+  update public.study_edit_holds h set until = now() where h.lecture_id = p_lecture and h.user_id = auth.uid() and h.until > now();
   return jsonb_build_object('revision_id', v_id, 'rev', v_rev, 'gen', s.gen, 'anchor', v_first, 'blocks', v_m);
 end;
 $$;
@@ -28859,7 +28878,7 @@ begin
   end if;
   delete from public.study_edit_holds h where h.lecture_id = p_lecture and h.until < now() - interval '1 minute';
   if not coalesce(p_on, true) then
-    delete from public.study_edit_holds h where h.lecture_id = p_lecture and h.user_id = auth.uid();
+    update public.study_edit_holds h set until = now() where h.lecture_id = p_lecture and h.user_id = auth.uid() and h.until > now();
     return null;
   end if;
   if p_part is null or p_part < 0 or p_anchor is null or p_anchor < 0 or p_anchor > 9998
@@ -28881,10 +28900,10 @@ revoke all on function study_private.ed_item_class(text), study_private.ed_shape
   study_private.ed_move(uuid, int, int, int, int), study_private.ed_unmove(jsonb, int)
   from public;
 revoke all on study_private.revision_moves from public, anon, authenticated;
-revoke all on function public.study_free_edit(uuid, int, int, text, text, text, int, int, int, text, text, uuid, boolean),
+revoke all on function public.study_free_edit(uuid, int, int, text, text, text, int, int, int, text, text, uuid, boolean, int),
   public.study_edit_hold(uuid, int, int, boolean)
   from public, anon;
-grant execute on function public.study_free_edit(uuid, int, int, text, text, text, int, int, int, text, text, uuid, boolean),
+grant execute on function public.study_free_edit(uuid, int, int, text, text, text, int, int, int, text, text, uuid, boolean, int),
   public.study_edit_hold(uuid, int, int, boolean)
   to authenticated;
 
