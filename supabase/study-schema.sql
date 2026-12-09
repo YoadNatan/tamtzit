@@ -28422,7 +28422,8 @@ end $$;
 
 -- ── Helpers ──
 
--- GC1-5. A quote of a paragraph: {lecture, part, anchor, text}, nothing else.
+-- GC1-5. A quote of a paragraph: {lecture, part, anchor, text}, nothing else
+-- (part and anchor as the app's links have them: whole numbers).
 create or replace function study_private.chat_quote_ok(q jsonb)
 returns boolean language sql immutable as $$
   select q is null or coalesce(
@@ -28431,7 +28432,7 @@ returns boolean language sql immutable as $$
     and jsonb_typeof(q -> 'lecture') = 'string'
     and (q ->> 'lecture') ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
     and jsonb_typeof(q -> 'part') = 'number' and (q ->> 'part') ~ '^[0-9]{1,3}$'
-    and jsonb_typeof(q -> 'anchor') = 'string' and char_length(q ->> 'anchor') between 1 and 80
+    and jsonb_typeof(q -> 'anchor') = 'number' and (q ->> 'anchor') ~ '^[0-9]{1,4}$'
     and jsonb_typeof(q -> 'text') = 'string' and char_length(q ->> 'text') between 1 and 200,
     false)
 $$;
@@ -28485,7 +28486,7 @@ begin
     foreach u in array v_ment loop
       begin
         execute 'select study_private.notice_add($1, $2, $3, $4, $5, $6, $7, $8, null)'
-          using u, p_group, 'chat_mention', jsonb_strip_nulls(jsonb_build_object('title', v_title)),
+          using u, p_group, 'chat_mention', jsonb_strip_nulls(jsonb_build_object('lecture', v_title)),
                 jsonb_build_object('v', 'group', 'c', m.channel), 'chat:' || m.channel, 'chat:' || m.channel, p_lecture;
       exception when others then
         raise warning 'chat_mention %', sqlstate;

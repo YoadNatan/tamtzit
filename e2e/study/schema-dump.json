@@ -464,6 +464,70 @@
     "required": 0
    }
   ],
+  "study_chat_answer": [
+   {
+    "args": [
+     "p_answer",
+     "p_body",
+     "p_state",
+     "p_meta",
+     "p_key"
+    ],
+    "required": 5
+   }
+  ],
+  "study_chat_ask": [
+   {
+    "args": [
+     "p_group",
+     "p_lecture",
+     "p_body",
+     "p_quote",
+     "p_reply",
+     "p_mentions",
+     "p_key"
+    ],
+    "required": 7
+   }
+  ],
+  "study_chat_delete": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": 1
+   }
+  ],
+  "study_chat_seen": [
+   {
+    "args": [
+     "p_group",
+     "p_channel"
+    ],
+    "required": 2
+   }
+  ],
+  "study_chat_send": [
+   {
+    "args": [
+     "p_group",
+     "p_lecture",
+     "p_body",
+     "p_quote",
+     "p_reply",
+     "p_mentions"
+    ],
+    "required": 6
+   }
+  ],
+  "study_chat_unread": [
+   {
+    "args": [
+     "p_group"
+    ],
+    "required": 1
+   }
+  ],
   "study_claim": [
    {
     "args": [
@@ -4439,6 +4503,30 @@
    "checked_at",
    "opens_at"
   ],
+  "study_chat_messages": [
+   "id",
+   "group_id",
+   "lecture_id",
+   "channel",
+   "user_id",
+   "role",
+   "body",
+   "quote",
+   "reply_to",
+   "mentions",
+   "asks_doctor",
+   "state",
+   "meta",
+   "deleted_at",
+   "created_at",
+   "updated_at"
+  ],
+  "study_chat_reads": [
+   "user_id",
+   "group_id",
+   "channel",
+   "seen_at"
+  ],
   "study_comments": [
    "id",
    "lecture_id",
@@ -5734,6 +5822,16 @@
    "delete": false
   },
   "study_cards": {
+   "insert": [],
+   "update": [],
+   "delete": false
+  },
+  "study_chat_messages": {
+   "insert": [],
+   "update": [],
+   "delete": false
+  },
+  "study_chat_reads": {
    "insert": [],
    "update": [],
    "delete": false

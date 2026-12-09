@@ -15765,12 +15765,12 @@ select pg_temp.gcok('GC-1', (public.study_schema() ->> 'GC')::int = 1
   and (to_regclass('study_private.notice_kinds') is null
        or exists (select 1 from study_private.notice_kinds where kind = 'chat_mention' and cat = 'mine' and push))
   and study_private.chat_quote_ok(null)
-  and study_private.chat_quote_ok(format('{"lecture":"%s","part":0,"anchor":"p3","text":"פסקה בדויה"}', :'cl1')::jsonb)
-  and not study_private.chat_quote_ok(format('{"lecture":"%s","part":0,"anchor":"p3","text":"פסקה","x":1}', :'cl1')::jsonb)
-  and not study_private.chat_quote_ok(format('{"lecture":"%s","part":"0","anchor":"p3","text":"פסקה"}', :'cl1')::jsonb)
-  and not study_private.chat_quote_ok(format('{"lecture":"%s","part":0,"anchor":"","text":"פסקה"}', :'cl1')::jsonb)
-  and not study_private.chat_quote_ok(format('{"lecture":"%s","part":0,"anchor":"p3","text":"%s"}', :'cl1', repeat('א', 201))::jsonb)
-  and not study_private.chat_quote_ok('{"lecture":"nope","part":0,"anchor":"p3","text":"פסקה"}')
+  and study_private.chat_quote_ok(format('{"lecture":"%s","part":0,"anchor":3,"text":"פסקה בדויה"}', :'cl1')::jsonb)
+  and not study_private.chat_quote_ok(format('{"lecture":"%s","part":0,"anchor":3,"text":"פסקה","x":1}', :'cl1')::jsonb)
+  and not study_private.chat_quote_ok(format('{"lecture":"%s","part":"0","anchor":3,"text":"פסקה"}', :'cl1')::jsonb)
+  and not study_private.chat_quote_ok(format('{"lecture":"%s","part":0,"anchor":"3","text":"פסקה"}', :'cl1')::jsonb)
+  and not study_private.chat_quote_ok(format('{"lecture":"%s","part":0,"anchor":3,"text":"%s"}', :'cl1', repeat('א', 201))::jsonb)
+  and not study_private.chat_quote_ok('{"lecture":"nope","part":0,"anchor":3,"text":"פסקה"}')
   and not study_private.chat_quote_ok('[]'),
   'the registry says GC 1; the switch is on; a call by name is a notice of "בשבילך"; a quote is {lecture, part, anchor, text} and nothing else');
 
@@ -15789,8 +15789,8 @@ select pg_temp.gcok('GC-3', pg_temp.gcx(:'c1', pg_temp.gcsend(:'cg', :'clx', 'ל
   and pg_temp.gcx(:'c1', pg_temp.gcsend(:'cg', null, repeat('א', 1001), null, null, '{}')) = 'error: bad input'
   and pg_temp.gcx(:'c1', pg_temp.gcsend(:'cg', null, repeat('א', 1000), null, null, '{}', 'channel')) = 'g',
   'another group''s lecture, a stranger, an empty text and a text over 1,000 characters are refused; 1,000 is fine');
-select pg_temp.gcok('GC-4', pg_temp.gcx(:'c1', pg_temp.gcsend(:'cg', null, '', format('{"lecture":"%s","part":1,"anchor":"p2","text":"פסקה בדויה"}', :'cl1'), null, '{}', 'quote')) = format('{"part": 1, "text": "פסקה בדויה", "anchor": "p2", "lecture": "%s"}', :'cl1')
-  and pg_temp.gcx(:'c1', pg_temp.gcsend(:'cg', null, 'ציטוט זר', format('{"lecture":"%s","part":1,"anchor":"p2","text":"פסקה"}', :'clx'), null, '{}')) = 'error: not found'
+select pg_temp.gcok('GC-4', pg_temp.gcx(:'c1', pg_temp.gcsend(:'cg', null, '', format('{"lecture":"%s","part":1,"anchor":2,"text":"פסקה בדויה"}', :'cl1'), null, '{}', 'quote')) = format('{"part": 1, "text": "פסקה בדויה", "anchor": 2, "lecture": "%s"}', :'cl1')
+  and pg_temp.gcx(:'c1', pg_temp.gcsend(:'cg', null, 'ציטוט זר', format('{"lecture":"%s","part":1,"anchor":2,"text":"פסקה"}', :'clx'), null, '{}')) = 'error: not found'
   and pg_temp.gcx(:'c1', pg_temp.gcsend(:'cg', null, 'ציטוט שבור', '{"lecture":"x"}', null, '{}')) = 'error: bad input',
   'a quote alone is a message; a quote of another group''s lecture, or of another form, is refused');
 select pg_temp.gcok('GC-5', pg_temp.gcx(:'c2', pg_temp.gcsend(:'cg', null, 'תשובה', null, :'gcm1', '{}', 'reply_to')) = :'gcm1'
@@ -15806,7 +15806,7 @@ reset role;
 select pg_temp.gcok('GC-7', not study_private.feature_on('notify_hooks') or to_regclass('public.study_notices') is null
   or exists (select 1 from public.study_notices n where n.user_id = :'c2' and n.kind = 'chat_mention' and n.seen_at is null
               and n.obj = 'chat:' || :'cl1' and n.route = jsonb_build_object('v', 'group', 'c', :'cl1')
-              and n.args = jsonb_build_object('title', 'הרצאה בדויה לצ׳אט') and n.lecture_id = :'cl1')
+              and n.args = jsonb_build_object('lecture', 'הרצאה בדויה לצ׳אט') and n.lecture_id = :'cl1')
   and not exists (select 1 from public.study_notices n where n.user_id = :'c1' and n.kind = 'chat_mention'),
   'the member called gets a notice: the channel''s route, the lecture''s title, no name and no text; the writer gets none');
 
