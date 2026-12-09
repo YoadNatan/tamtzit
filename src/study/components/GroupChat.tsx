@@ -126,21 +126,21 @@ export default function GroupChat({ route, ctx }: ScreenProps<"group">) {
 
   // ״לצטט בצ׳אט״: the paragraph in the composer, and the link without it (Back keeps the channel).
   const at = route.at ? `${route.at.part}.${route.at.anchor}` : "";
+  // The link drops `at` at once, which runs this again: the quote still lands
+  // while the screen shows this channel (`shown`), not only this run.
+  const shown = useRef(channel);
+  shown.current = channel;
   useEffect(() => {
     if (!on || !at || !lecture) return;
     const [part, anchor] = at.split(".").map(Number);
-    let alive = true;
     quoteFor(lecture, part, anchor)
       .then((q) => {
-        if (!alive || !q) return;
+        if (!q || shown.current !== channel) return;
         setQuote(q);
         input.current?.focus({ preventScroll: true });
       })
       .catch(() => undefined);
     ctx.go({ v: "group", c: channel }, { replace: true });
-    return () => {
-      alive = false;
-    };
   }, [on, at, lecture, channel, ctx]);
 
   // Read: on opening and as messages come, while the page is in view.
@@ -199,32 +199,33 @@ export default function GroupChat({ route, ctx }: ScreenProps<"group">) {
     setNote("");
     setCall(callAt(v, caret));
   };
+  // Where the caret goes once a pick or "@" changed the text: set before the
+  // next paint, so a key typed right after lands there (not a frame later).
+  const caretTo = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const pos = caretTo.current;
+    if (pos === null) return;
+    caretTo.current = null;
+    input.current?.focus();
+    input.current?.setSelectionRange(pos, pos);
+  }, [text]);
   const pick = (m: Member) => {
-    const el = input.current;
     const c = call ?? { from: text.length, q: "" };
     const word = m.user_id === DOCTOR_ID ? DOCTOR_CALL : `@${m.name}`;
     const next = `${text.slice(0, c.from)}${word} ${text.slice(c.from + 1 + c.q.length)}`;
     if (m.user_id !== DOCTOR_ID) picked.current.set(m.user_id, m.name);
     setText(next.slice(0, TEXT_MAX));
     setCall(null);
-    requestAnimationFrame(() => {
-      const pos = c.from + word.length + 1;
-      el?.focus();
-      el?.setSelectionRange(pos, pos);
-    });
+    caretTo.current = c.from + word.length + 1;
   };
   const openCall = () => {
-    const el = input.current;
-    const caret = el?.selectionStart ?? text.length;
+    const caret = input.current?.selectionStart ?? text.length;
     const before = text.slice(0, caret);
     const pad = before && !/\s$/.test(before) ? " " : "";
     const next = `${before}${pad}@${text.slice(caret)}`;
     setText(next.slice(0, TEXT_MAX));
     setCall({ from: caret + pad.length, q: "" });
-    requestAnimationFrame(() => {
-      el?.focus();
-      el?.setSelectionRange(caret + pad.length + 1, caret + pad.length + 1);
-    });
+    caretTo.current = caret + pad.length + 1;
   };
   const clear = () => {
     setText("");
@@ -340,7 +341,7 @@ export default function GroupChat({ route, ctx }: ScreenProps<"group">) {
               replied={m.reply_to ? byId.get(m.reply_to) : undefined}
               repliedWho={m.reply_to && byId.get(m.reply_to) ? who(byId.get(m.reply_to)!) : ""}
               calledMe={m.mentions.includes(ctx.userId)}
-              names={others.map((p) => p.name)}
+              names={people.map((p) => p.name).filter((x) => x.trim())}
               lectureName={lectureName}
               onQuote={(q) => ctx.go({ v: "lecture", l: q.lecture, at: { part: q.part, anchor: q.anchor } })}
               onSlide={(l, n) => setSlide({ lecture: l, n })}

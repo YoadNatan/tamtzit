@@ -135,7 +135,7 @@
   padding: 0 var(--sp-2);
   border-radius: var(--r-pill);
   background: var(--accent-soft);
-  color: var(--accent-ink);
+  color: var(--accent);
   font-size: var(--text-tag);
   font-weight: 700;
 }
@@ -193,6 +193,12 @@
   background: transparent;
   color: var(--muted);
   cursor: pointer;
+}
+/* A 44 px target around the small dots (the kit's way of growing one). */
+.gc-more::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
 }
 .gc-typing {
   display: inline-flex;
@@ -296,7 +302,8 @@
   color: var(--accent);
 }
 .gc-note-bad {
-  color: var(--bad-ink);
+  color: var(--bad);
+  font-weight: 600;
 }
 .gc-callers {
   display: grid;
