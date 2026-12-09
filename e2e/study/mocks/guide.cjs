@@ -130,6 +130,9 @@ const READS = new Set([
   // Remember over time (section D 2): Today's review rows and the after-reading card read the member's rows.
   // study_review_pref stays a write: no guided step opens ״אוטומציות״.
   "study_my_review",
+  // The group's chat (section GC 1): ״יחד״'s card and the lecture's chip read each channel's counts.
+  // study_chat_seen stays a write: no guided step opens a channel.
+  "study_chat_unread",
 ]);
 
 /** Whether a request writes to the group's data. */
