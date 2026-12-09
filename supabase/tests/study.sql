@@ -9973,7 +9973,7 @@ select pg_temp.rok('R1c',
   and (select count(*) from cron.job where jobname = 'study-notify' and schedule = '* * * * *') = 1
   and (select count(*) from cron.job where jobname = 'study-notify-clean' and schedule = '41 3 * * *') = 1
   and (select count(*) from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'study_notices') = 1
-  and (select count(*) from study_private.notice_kinds where kind <> 'set_solved') = 25   -- section L registers set_solved
+  and (select count(*) from study_private.notice_kinds where kind not in ('set_solved', 'chat_mention')) = 25   -- sections L and GC register these
   and (select count(*) from study_private.notify_kick) = 1,
   'loaded twice: one policy each, twelve hooks, two jobs, published once, 25 kinds, one kick row');
 select pg_temp.rok('R1d', (select count(*) from pg_publication_tables where pubname = 'supabase_realtime'
@@ -15709,3 +15709,224 @@ select pg_temp.smok('SM-end', not exists (select 1 from public.study_versions wh
   and not exists (select 1 from public.study_lectures where group_id in (:'mg', :'mgx')),
   'the fixtures are gone');
 -- ════ END SECTION SM ════
+
+-- ════ BEGIN SECTION GC ════ (checks for supabase/tests/study.sql)
+-- The group's chat (GC 1, docs/study/group-chat.md): the registry, the
+-- switch and the notice's kind; a message sent (its checks: the group, the
+-- lecture, the text, the quote, the reply, the calls by name, the rate);
+-- what members read and who writes; the notice of a call; unread and seen;
+-- deleting one's own; the doctor's turn (the server key, one answer in
+-- flight per channel, a stale flight); a deleted lecture; the grants. c1
+-- writes, c2 is another member, c3 is in another group. On fixtures of their
+-- own, removed at the end; every title and text is invented.
+\set ON_ERROR_STOP 1
+reset role;
+set request.jwt.claim.sub = '';
+\set c1 'a9000000-0000-4000-8000-000000000001'
+\set c2 'a9000000-0000-4000-8000-000000000002'
+\set c3 'a9000000-0000-4000-8000-000000000003'
+\set cg 'a9000000-0000-4000-8001-000000000001'
+\set cgx 'a9000000-0000-4000-8001-000000000002'
+\set cl1 'a9000000-0000-4000-8002-000000000001'
+\set cl2 'a9000000-0000-4000-8002-000000000002'
+\set clx 'a9000000-0000-4000-8002-000000000009'
+insert into vault.decrypted_secrets (name, decrypted_secret) values ('study_worker_key', 'k-0123456789abcdef0123456789abcdef')
+on conflict (name) do nothing;
+select decrypted_secret as gckey from vault.decrypted_secrets where name = 'study_worker_key' limit 1 \gset
+insert into auth.users (id, raw_user_meta_data) values
+ (:'c1', '{"app":"study","full_name":"נועה"}'), (:'c2', '{"app":"study","full_name":"עידו"}'), (:'c3', '{"app":"study","full_name":"רז"}');
+insert into public.study_groups (id, name, join_code, created_by) values
+ (:'cg', 'קבוצת הצ׳אט', 'GCS001', :'c1'), (:'cgx', 'קבוצה זרה לצ׳אט', 'GCS002', :'c3');
+insert into public.study_members (group_id, user_id, name) values (:'cg', :'c1', 'נועה'), (:'cg', :'c2', 'עידו'), (:'cgx', :'c3', 'רז');
+insert into public.study_lectures (id, group_id, title, source_kind, slides, status, created_by) values
+ (:'cl1', :'cg', 'הרצאה בדויה לצ׳אט', 'pptx', '[]', 'ready', :'c1'),
+ (:'cl2', :'cg', 'הרצאה בדויה שנייה לצ׳אט', 'pptx', '[]', 'ready', :'c1'),
+ (:'clx', :'cgx', 'הרצאה בדויה של קבוצה אחרת', 'pptx', '[]', 'ready', :'c3');
+create or replace function pg_temp.gcx(p_user text, p_sql text) returns text language plpgsql as $$
+declare r text;
+begin
+  perform set_config('request.jwt.claim.sub', p_user, true);
+  execute p_sql into r;
+  return coalesce(r, 'null');
+exception when others then
+  return 'error: ' || sqlerrm;
+end $$;
+create or replace function pg_temp.gcok(p_label text, p_ok boolean, p_what text) returns text language sql as $$
+  select p_label || case when coalesce(p_ok, false) then '. ok: ' else '. FAIL: ' end || p_what $$;
+-- A message's sql: send(group, lecture, body, quote, reply, mentions) and the column to return.
+create or replace function pg_temp.gcsend(p_group text, p_lecture text, p_body text, p_quote text, p_reply text, p_ment text, p_col text default 'id')
+returns text language sql as $$
+  select format('select (public.study_chat_send(%L, %L, %L, %L, %L, %L)).%s::text', p_group, p_lecture, p_body, p_quote, p_reply, p_ment, p_col) $$;
+\pset tuples_only on
+
+-- ── The registry, the switch, the notice's kind, the quote's form ──
+select pg_temp.gcok('GC-1', (public.study_schema() ->> 'GC')::int = 1
+  and study_private.feature_on('group_chat')
+  and (to_regclass('study_private.notice_kinds') is null
+       or exists (select 1 from study_private.notice_kinds where kind = 'chat_mention' and cat = 'mine' and push))
+  and study_private.chat_quote_ok(null)
+  and study_private.chat_quote_ok(format('{"lecture":"%s","part":0,"anchor":"p3","text":"פסקה בדויה"}', :'cl1')::jsonb)
+  and not study_private.chat_quote_ok(format('{"lecture":"%s","part":0,"anchor":"p3","text":"פסקה","x":1}', :'cl1')::jsonb)
+  and not study_private.chat_quote_ok(format('{"lecture":"%s","part":"0","anchor":"p3","text":"פסקה"}', :'cl1')::jsonb)
+  and not study_private.chat_quote_ok(format('{"lecture":"%s","part":0,"anchor":"","text":"פסקה"}', :'cl1')::jsonb)
+  and not study_private.chat_quote_ok(format('{"lecture":"%s","part":0,"anchor":"p3","text":"%s"}', :'cl1', repeat('א', 201))::jsonb)
+  and not study_private.chat_quote_ok('{"lecture":"nope","part":0,"anchor":"p3","text":"פסקה"}')
+  and not study_private.chat_quote_ok('[]'),
+  'the registry says GC 1; the switch is on; a call by name is a notice of "בשבילך"; a quote is {lecture, part, anchor, text} and nothing else');
+
+-- ── A message: the group's channel and a lecture's ──
+set role authenticated;
+select pg_temp.gcx(:'c1', pg_temp.gcsend(:'cg', null, 'שלום לכולם', null, null, '{}')) as gcm1 \gset
+select pg_temp.gcx(:'c1', pg_temp.gcsend(:'cg', :'cl1', 'שאלה על ההרצאה', null, null, '{}')) as gcm2 \gset
+select pg_temp.gcok('GC-2', :'gcm1' ~ '^[0-9a-f-]{36}$' and :'gcm2' ~ '^[0-9a-f-]{36}$'
+  and pg_temp.gcx(:'c1', format('select channel || ''|'' || role || ''|'' || body || ''|'' || state from public.study_chat_messages where id = %L', :'gcm1')) = 'g|member|שלום לכולם|done'
+  and pg_temp.gcx(:'c1', format('select channel from public.study_chat_messages where id = %L', :'gcm2')) = :'cl1'
+  and pg_temp.gcx(:'c1', pg_temp.gcsend(:'cg', null, '   רווחים מסביב   ', null, null, '{}', 'body')) = 'רווחים מסביב',
+  'a member writes in the group''s channel ("g") and in a lecture''s (its id); the text is trimmed');
+select pg_temp.gcok('GC-3', pg_temp.gcx(:'c1', pg_temp.gcsend(:'cg', :'clx', 'לא כאן', null, null, '{}')) = 'error: not found'
+  and pg_temp.gcx(:'c3', pg_temp.gcsend(:'cg', null, 'לא חבר', null, null, '{}')) = 'error: not found'
+  and pg_temp.gcx(:'c1', pg_temp.gcsend(:'cg', null, '   ', null, null, '{}')) = 'error: bad input'
+  and pg_temp.gcx(:'c1', pg_temp.gcsend(:'cg', null, repeat('א', 1001), null, null, '{}')) = 'error: bad input'
+  and pg_temp.gcx(:'c1', pg_temp.gcsend(:'cg', null, repeat('א', 1000), null, null, '{}', 'channel')) = 'g',
+  'another group''s lecture, a stranger, an empty text and a text over 1,000 characters are refused; 1,000 is fine');
+select pg_temp.gcok('GC-4', pg_temp.gcx(:'c1', pg_temp.gcsend(:'cg', null, '', format('{"lecture":"%s","part":1,"anchor":"p2","text":"פסקה בדויה"}', :'cl1'), null, '{}', 'quote')) = format('{"part": 1, "text": "פסקה בדויה", "anchor": "p2", "lecture": "%s"}', :'cl1')
+  and pg_temp.gcx(:'c1', pg_temp.gcsend(:'cg', null, 'ציטוט זר', format('{"lecture":"%s","part":1,"anchor":"p2","text":"פסקה"}', :'clx'), null, '{}')) = 'error: not found'
+  and pg_temp.gcx(:'c1', pg_temp.gcsend(:'cg', null, 'ציטוט שבור', '{"lecture":"x"}', null, '{}')) = 'error: bad input',
+  'a quote alone is a message; a quote of another group''s lecture, or of another form, is refused');
+select pg_temp.gcok('GC-5', pg_temp.gcx(:'c2', pg_temp.gcsend(:'cg', null, 'תשובה', null, :'gcm1', '{}', 'reply_to')) = :'gcm1'
+  and pg_temp.gcx(:'c2', pg_temp.gcsend(:'cg', :'cl1', 'תשובה בערוץ אחר', null, :'gcm1', '{}')) = 'error: not found',
+  'a reply is to a message of the same channel only');
+select pg_temp.gcx(:'c1', pg_temp.gcsend(:'cg', :'cl1', 'עידו, מה דעתך?', null, null, format('{%s,%s}', :'c2', :'c2'))) as gcm3 \gset
+select pg_temp.gcok('GC-6', :'gcm3' ~ '^[0-9a-f-]{36}$'
+  and pg_temp.gcx(:'c1', format('select mentions::text from public.study_chat_messages where id = %L', :'gcm3')) = format('{%s}', :'c2')
+  and pg_temp.gcx(:'c1', pg_temp.gcsend(:'cg', null, 'אני', null, null, format('{%s}', :'c1'))) = 'error: bad input'
+  and pg_temp.gcx(:'c1', pg_temp.gcsend(:'cg', null, 'זר', null, null, format('{%s}', :'c3'))) = 'error: bad input',
+  'a call by name: once for each member; oneself or a stranger is refused');
+reset role;
+select pg_temp.gcok('GC-7', not study_private.feature_on('notify_hooks') or to_regclass('public.study_notices') is null
+  or exists (select 1 from public.study_notices n where n.user_id = :'c2' and n.kind = 'chat_mention' and n.seen_at is null
+              and n.obj = 'chat:' || :'cl1' and n.route = jsonb_build_object('v', 'group', 'c', :'cl1')
+              and n.args = jsonb_build_object('title', 'הרצאה בדויה לצ׳אט') and n.lecture_id = :'cl1')
+  and not exists (select 1 from public.study_notices n where n.user_id = :'c1' and n.kind = 'chat_mention'),
+  'the member called gets a notice: the channel''s route, the lecture''s title, no name and no text; the writer gets none');
+
+-- ── Who reads, who writes ──
+set role authenticated;
+select pg_temp.gcok('GC-8', pg_temp.gcx(:'c2', format('select count(*)::text from public.study_chat_messages where group_id = %L', :'cg'))::int >= 7
+  and pg_temp.gcx(:'c3', format('select count(*)::text from public.study_chat_messages where group_id = %L', :'cg')) = '0'
+  and pg_temp.gcx(:'c1', format('insert into public.study_chat_messages (group_id, user_id, role, body) values (%L, %L, %L, %L) returning ''x''', :'cg', :'c1', 'doctor', 'מזויף')) like 'error: permission denied%'
+  and pg_temp.gcx(:'c1', format('update public.study_chat_messages set body = %L where id = %L returning ''x''', 'שונה', :'gcm1')) like 'error: permission denied%',
+  'every member reads every channel of the group; a stranger reads none; nobody writes a row directly (a doctor''s least of all)');
+
+-- ── Unread and seen ──
+select pg_temp.gcok('GC-9', pg_temp.gcx(:'c2', format('select unread || ''/'' || mine from public.study_chat_unread(%L) where channel = %L', :'cg', :'cl1')) = '2/1'
+  and pg_temp.gcx(:'c1', format('select unread || ''/'' || mine from public.study_chat_unread(%L) where channel = %L', :'cg', :'cl1')) = '0/0'
+  and pg_temp.gcx(:'c1', format('select unread::text from public.study_chat_unread(%L) where channel = %L', :'cg', 'g')) = '1'
+  and pg_temp.gcx(:'c2', format('select lecture_id::text from public.study_chat_unread(%L) where channel = %L', :'cg', :'cl1')) = :'cl1'
+  and pg_temp.gcx(:'c3', format('select count(*)::text from public.study_chat_unread(%L)', :'cg')) = 'error: not found',
+  'unread counts others'' messages (and how many call the reader) for each channel; a stranger gets nothing');
+select pg_temp.gcok('GC-10', pg_temp.gcx(:'c2', format('select public.study_chat_seen(%L, %L) is not null', :'cg', :'cl1')) = 'true'
+  and pg_temp.gcx(:'c2', format('select unread || ''/'' || mine from public.study_chat_unread(%L) where channel = %L', :'cg', :'cl1')) = '0/0'
+  and pg_temp.gcx(:'c2', format('select public.study_chat_seen(%L, %L) is not null', :'cg', 'nope')) = 'error: bad input'
+  and pg_temp.gcx(:'c3', format('select public.study_chat_seen(%L, %L) is not null', :'cg', 'g')) = 'error: not found',
+  'opening a channel reads it; another key or a stranger is refused');
+reset role;
+select pg_temp.gcok('GC-11', to_regclass('public.study_notices') is null
+  or not exists (select 1 from public.study_notices n where n.user_id = :'c2' and n.kind = 'chat_mention' and n.seen_at is null),
+  'opening the channel sees its notice');
+
+-- ── Deleting one's own ──
+set role authenticated;
+select pg_temp.gcok('GC-12', pg_temp.gcx(:'c2', format('select public.study_chat_delete(%L)::text', :'gcm3')) = 'error: not found'
+  and pg_temp.gcx(:'c1', format('select public.study_chat_delete(%L)::text', :'gcm3')) = 'true'
+  and pg_temp.gcx(:'c1', format('select body || ''|'' || coalesce(quote::text, ''-'') || ''|'' || mentions::text || ''|'' || (deleted_at is not null) from public.study_chat_messages where id = %L', :'gcm3')) = '|-|{}|true'
+  and pg_temp.gcx(:'c1', format('select public.study_chat_delete(%L)::text', :'gcm3')) = 'error: not found',
+  'only its writer deletes a message: its words and calls go, its place stays; twice is refused');
+reset role;
+
+-- ── The rate: 20 messages a minute ──
+insert into public.study_chat_messages (group_id, user_id, role, body) select :'cg', :'c2', 'member', 'הודעה בדויה ' || g from generate_series(1, 18) g;
+set role authenticated;
+select pg_temp.gcok('GC-13', pg_temp.gcx(:'c2', pg_temp.gcsend(:'cg', null, 'עשרים', null, null, '{}', 'channel')) = 'g'
+  and pg_temp.gcx(:'c2', pg_temp.gcsend(:'cg', null, 'עשרים ואחת', null, null, '{}')) = 'error: too many',
+  'the 21st message in a minute is refused');
+reset role;
+delete from public.study_chat_messages where group_id = :'cg' and user_id = :'c2' and body like 'הודעה בדויה %';
+update public.study_chat_messages set created_at = now() - interval '2 minutes' where group_id = :'cg' and user_id = :'c2';
+
+-- ── The doctor's turn ──
+set role authenticated;
+select pg_temp.gcok('GC-14', pg_temp.gcx(:'c1', format('select count(*)::text from public.study_chat_ask(%L, %L, %L, null, null, null, %L)', :'cg', :'cl1', 'שאלה', 'wrong')) = 'error: forbidden'
+  and pg_temp.gcx(:'c3', format('select count(*)::text from public.study_chat_ask(%L, %L, %L, null, null, null, %L)', :'cg', :'cl1', 'שאלה', :'gckey')) = 'error: not found',
+  'the doctor''s turn needs the server key and a member');
+select pg_temp.gcx(:'c1', format('select message_id || ''|'' || answer_id from public.study_chat_ask(%L, %L, %L, null, null, null, %L)', :'cg', :'cl1', '@הדוקטור מה זה?', :'gckey')) as gcask \gset
+select split_part(:'gcask', '|', 1) as gcq, split_part(:'gcask', '|', 2) as gca \gset
+select pg_temp.gcok('GC-15', :'gca' ~ '^[0-9a-f-]{36}$'
+  and pg_temp.gcx(:'c2', format('select asks_doctor || ''|'' || role from public.study_chat_messages where id = %L', :'gcq')) = 'true|member'
+  and pg_temp.gcx(:'c2', format('select role || ''|'' || state || ''|'' || (reply_to = %L) || ''|'' || (user_id = %L) from public.study_chat_messages where id = %L', :'gcq', :'c1', :'gca')) = 'doctor|writing|true|true'
+  and pg_temp.gcx(:'c2', format('select count(*)::text from public.study_chat_ask(%L, %L, %L, null, null, null, %L)', :'cg', :'cl1', 'גם אני', :'gckey')) = 'error: busy'
+  and pg_temp.gcx(:'c2', format('select count(*)::text from public.study_chat_ask(%L, null, %L, null, null, null, %L)', :'cg', 'ובערוץ הקבוצה?', :'gckey')) = '1',
+  'the question and the doctor''s row (writing) come together; the same channel is busy until it is done; another channel is free');
+select pg_temp.gcok('GC-16', pg_temp.gcx(:'c1', format('select public.study_chat_answer(%L, %L, %L, null, %L)::text', :'gca', 'חלק', 'writing', 'wrong')) = 'error: forbidden'
+  and pg_temp.gcx(:'c2', format('select public.study_chat_answer(%L, %L, %L, null, %L)::text', :'gca', 'זר', 'writing', :'gckey')) = 'false'
+  and pg_temp.gcx(:'c1', format('select public.study_chat_answer(%L, %L, %L, null, %L)::text', :'gca', 'חלק', 'later', :'gckey')) = 'error: bad input'
+  and pg_temp.gcx(:'c1', format('select public.study_chat_answer(%L, %L, %L, null, %L)::text', :'gca', 'חלק מהתשובה', 'writing', :'gckey')) = 'true'
+  and pg_temp.gcx(:'c2', format('select body || ''|'' || state from public.study_chat_messages where id = %L', :'gca')) = 'חלק מהתשובה|writing'
+  and pg_temp.gcx(:'c1', format('select public.study_chat_answer(%L, %L, %L, %L, %L)::text', :'gca', 'התשובה כולה', 'done', '{"stop":"end_turn","lecture":"x"}', :'gckey')) = 'true'
+  and pg_temp.gcx(:'c2', format('select body || ''|'' || state || ''|'' || (meta ->> ''stop'') from public.study_chat_messages where id = %L', :'gca')) = 'התשובה כולה|done|end_turn'
+  and pg_temp.gcx(:'c1', format('select public.study_chat_answer(%L, %L, %L, null, %L)::text', :'gca', 'עוד', 'writing', :'gckey')) = 'false'
+  and pg_temp.gcx(:'c2', format('select count(*)::text from public.study_chat_ask(%L, %L, %L, null, null, null, %L)', :'cg', :'cl1', 'עכשיו אני', :'gckey')) = '1',
+  'only the one who called writes the answer, with the key; it grows, then done frees the channel; a done answer stays as it is');
+reset role;
+-- A flight left over 3 minutes: the next call clears it, its answer failed.
+update study_private.chat_flights set started_at = now() - interval '4 minutes' where group_id = :'cg' and channel = :'cl1';
+select answer_id as gcstale from study_private.chat_flights where group_id = :'cg' and channel = :'cl1' \gset
+set role authenticated;
+select pg_temp.gcok('GC-17', pg_temp.gcx(:'c1', format('select count(*)::text from public.study_chat_ask(%L, %L, %L, null, null, null, %L)', :'cg', :'cl1', 'שוב', :'gckey')) = '1'
+  and pg_temp.gcx(:'c1', format('select state from public.study_chat_messages where id = %L', :'gcstale')) = 'failed'
+  and pg_temp.gcx(:'c2', format('select public.study_chat_answer(%L, %L, %L, null, %L)::text', :'gcstale', 'מאוחר', 'done', :'gckey')) = 'false',
+  'a flight left over 3 minutes is cleared by the next call, and its answer is marked failed');
+reset role;
+
+-- ── The switch, a deleted lecture, the grants ──
+update study_private.features set enabled = false where name = 'group_chat';
+set role authenticated;
+select pg_temp.gcok('GC-18', pg_temp.gcx(:'c1', pg_temp.gcsend(:'cg', null, 'כבוי', null, null, '{}')) = 'error: off'
+  and pg_temp.gcx(:'c1', format('select count(*)::text from public.study_chat_ask(%L, %L, %L, null, null, null, %L)', :'cg', :'cl2', 'כבוי', :'gckey')) = 'error: off'
+  and pg_temp.gcx(:'c2', format('select count(*)::text from public.study_chat_messages where group_id = %L', :'cg'))::int > 0,
+  'the switch off: nothing is sent, the doctor is not called; the channels stay readable');
+reset role;
+update study_private.features set enabled = true where name = 'group_chat';
+update study_private.features set enabled = false where name = 'doctor';
+set role authenticated;
+select pg_temp.gcok('GC-19', pg_temp.gcx(:'c1', format('select count(*)::text from public.study_chat_ask(%L, %L, %L, null, null, null, %L)', :'cg', :'cl2', 'כבוי', :'gckey')) = 'error: off'
+  and pg_temp.gcx(:'c1', pg_temp.gcsend(:'cg', :'cl2', 'רק בינינו', null, null, '{}', 'channel')) = :'cl2',
+  'the doctor''s switch off: no call, but members still write');
+reset role;
+update study_private.features set enabled = true where name = 'doctor';
+update public.study_lectures set deleted_at = now() where id = :'cl2';
+set role authenticated;
+select pg_temp.gcok('GC-20', pg_temp.gcx(:'c1', pg_temp.gcsend(:'cg', :'cl2', 'אחרי המחיקה', null, null, '{}')) = 'error: not found'
+  and pg_temp.gcx(:'c2', format('select count(*)::text from public.study_chat_unread(%L) where channel = %L', :'cg', :'cl2')) = '0',
+  'a deleted lecture''s channel takes no message and leaves the unread list');
+reset role;
+update public.study_lectures set deleted_at = null where id = :'cl2';
+select pg_temp.gcok('GC-21', not has_function_privilege('anon', 'public.study_chat_send(uuid, uuid, text, jsonb, uuid, uuid[])', 'execute')
+  and not has_function_privilege('anon', 'public.study_chat_ask(uuid, uuid, text, jsonb, uuid, uuid[], text)', 'execute')
+  and has_function_privilege('authenticated', 'public.study_chat_unread(uuid)', 'execute')
+  and not has_function_privilege('authenticated', 'study_private.chat_insert(uuid, uuid, text, jsonb, uuid, uuid[], boolean)', 'execute')
+  and not has_table_privilege('authenticated', 'public.study_chat_messages', 'INSERT')
+  and not has_table_privilege('authenticated', 'study_private.chat_flights', 'SELECT')
+  and exists (select 1 from pg_publication_tables where pubname = 'supabase_realtime' and tablename = 'study_chat_messages'),
+  'the grants: members call their four and the server''s two (key inside); nobody calls the helpers or writes a row; Realtime carries the messages');
+
+-- ── The fixtures go ──
+reset role;
+set request.jwt.claim.sub = '';
+delete from public.study_groups where id in (:'cg', :'cgx');
+delete from auth.users where id in (:'c1', :'c2', :'c3');
+select pg_temp.gcok('GC-end', not exists (select 1 from public.study_chat_messages where group_id in (:'cg', :'cgx'))
+  and not exists (select 1 from public.study_chat_reads where group_id in (:'cg', :'cgx'))
+  and not exists (select 1 from study_private.chat_flights where group_id in (:'cg', :'cgx')),
+  'the fixtures are gone');
+-- ════ END SECTION GC ════

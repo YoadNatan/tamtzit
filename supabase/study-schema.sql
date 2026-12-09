@@ -28303,3 +28303,348 @@ end $$;
 insert into study_private.schema_sections (section, version) values ('SM', 1)
 on conflict (section) do update set version = excluded.version, loaded_at = now();
 -- ════ END SECTION SM ════
+
+-- ════ BEGIN SECTION GC · the group's chat, with @הדוקטור (package GC) ════
+--  docs/study/group-chat.md. Channels: one for the whole group ("כל
+--  הקבוצה", lecture_id null) and one for each lecture. A message is text,
+--  with an optional quote of a paragraph, a reply and the members it calls
+--  by name; "@הדוקטור" gets an answer in the channel, for everyone.
+--
+--  GC 1 (this version):
+--    study_chat_messages    a message of a channel (group, lecture or null).
+--                           role 'member' (user_id wrote it) or 'doctor'
+--                           (user_id called it; state writing, done or
+--                           failed). Members read their group's; only the
+--                           functions below write.
+--    study_chat_reads       per member and channel, when it was last read.
+--    chat_flights           (private) the doctor's answer in flight in a
+--                           channel: one at a time, stale after 3 minutes.
+--  Members (authenticated): study_chat_send, study_chat_delete (one's own;
+--  "ההודעה נמחקה" stays for the replies), study_chat_seen, study_chat_unread.
+--  The server (the member's token and the server key; each refuses without
+--  the key): study_chat_ask (the member's message and the doctor's row
+--  together, once the channel is free: else 'busy'), study_chat_answer.
+--  The switch `group_chat` (created on); a notice `chat_mention` to each
+--  member called (only where section R is loaded).
+--
+--  Order: last in this file, after SM; part 18 of supabase/parts starts here.
+--  It needs F 1, K 2 and DR 1 (the doctor's switch and route key); the check
+--  below names any that is not there yet. Two tables, one private table and
+--  functions: every statement can run again, and nothing that is there
+--  changes.
+
+do $$
+declare v_missing text;
+begin
+  if to_regclass('study_private.schema_sections') is null then
+    raise exception 'section GC needs F 1 first (run parts 1 to 17, then part 18)';
+  end if;
+  select string_agg(n.section || ' ' || n.version, ', ' order by n.ord) into v_missing
+    from (values (1, 'F', 1), (2, 'K', 2), (3, 'DR', 1)) n(ord, section, version)
+   where coalesce((select s.version from study_private.schema_sections s where s.section = n.section), 0) < n.version;
+  if v_missing is not null then
+    raise exception 'section GC needs % first (run parts 1 to 17, then part 18)', v_missing;
+  end if;
+end $$;
+
+-- GC1-1. The tables. A channel is (group, lecture_id); `channel` writes it
+-- as links do: 'g' for the group's, else the lecture's id.
+create table if not exists public.study_chat_messages (
+  id          uuid        primary key default gen_random_uuid(),
+  group_id    uuid        not null references public.study_groups (id) on delete cascade,
+  lecture_id  uuid        references public.study_lectures (id) on delete cascade,
+  channel     text        generated always as (coalesce(lecture_id::text, 'g')) stored,
+  user_id     uuid        not null references auth.users (id) on delete cascade,
+  role        text        not null check (role in ('member', 'doctor')),
+  body        text        not null default '' check (char_length(body) <= 12000),
+  quote       jsonb       check (quote is null or (jsonb_typeof(quote) = 'object' and pg_column_size(quote) <= 1200)),
+  reply_to    uuid        references public.study_chat_messages (id) on delete set null,
+  mentions    uuid[]      not null default '{}' check (cardinality(mentions) <= 12),
+  asks_doctor boolean     not null default false,
+  state       text        not null default 'done' check (state in ('done', 'writing', 'failed')),
+  meta        jsonb       not null default '{}'::jsonb check (jsonb_typeof(meta) = 'object' and pg_column_size(meta) <= 4000),
+  deleted_at  timestamptz,
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+create index if not exists study_chat_messages_channel on public.study_chat_messages (group_id, channel, created_at desc);
+create index if not exists study_chat_messages_rate on public.study_chat_messages (user_id, created_at desc) where role = 'member';
+
+create table if not exists public.study_chat_reads (
+  user_id  uuid        not null default auth.uid() references auth.users (id) on delete cascade,
+  group_id uuid        not null references public.study_groups (id) on delete cascade,
+  channel  text        not null check (channel = 'g' or channel ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'),
+  seen_at  timestamptz not null default now(),
+  primary key (user_id, group_id, channel)
+);
+
+create table if not exists study_private.chat_flights (
+  group_id   uuid        not null references public.study_groups (id) on delete cascade,
+  channel    text        not null,
+  answer_id  uuid,
+  started_at timestamptz not null default now(),
+  primary key (group_id, channel)
+);
+
+-- GC1-2. Who reads: the group's members, every channel. Nobody writes
+-- directly: the functions below.
+alter table public.study_chat_messages enable row level security;
+alter table public.study_chat_reads    enable row level security;
+alter table study_private.chat_flights enable row level security;
+drop policy if exists "study chat messages members" on public.study_chat_messages;
+drop policy if exists "study chat reads own"        on public.study_chat_reads;
+create policy "study chat messages members" on public.study_chat_messages for select to authenticated
+  using (public.study_is_member(group_id));
+create policy "study chat reads own" on public.study_chat_reads for select to authenticated using (user_id = auth.uid());
+revoke all on public.study_chat_messages, public.study_chat_reads from anon, authenticated;
+revoke all on study_private.chat_flights from public, anon, authenticated;
+grant select on public.study_chat_messages, public.study_chat_reads to authenticated;
+
+-- Realtime: messages as they come and as the doctor writes (under RLS).
+do $$ begin
+  alter publication supabase_realtime add table public.study_chat_messages;
+exception
+  when duplicate_object then null;
+  when undefined_object then raise notice 'no supabase_realtime publication: the chat updates on each open only';
+end $$;
+
+-- GC1-3. The switch (off: nothing can be sent; the channels stay readable).
+insert into study_private.features (name, enabled) values ('group_chat', true) on conflict (name) do nothing;
+
+-- GC1-4. The notice of a call by name (section R's "בשבילך"), where R is loaded.
+do $$
+begin
+  if to_regclass('study_private.notice_kinds') is not null then
+    insert into study_private.notice_kinds (kind, cat, ttl, delay, push) values ('chat_mention', 'mine', '2 days', '30 seconds', true)
+    on conflict (kind) do update set cat = excluded.cat, ttl = excluded.ttl, delay = excluded.delay, push = excluded.push;
+  end if;
+end $$;
+
+-- ── Helpers ──
+
+-- GC1-5. A quote of a paragraph: {lecture, part, anchor, text}, nothing else.
+create or replace function study_private.chat_quote_ok(q jsonb)
+returns boolean language sql immutable as $$
+  select q is null or coalesce(
+    jsonb_typeof(q) = 'object'
+    and not exists (select 1 from jsonb_object_keys(q) k where k not in ('lecture', 'part', 'anchor', 'text'))
+    and jsonb_typeof(q -> 'lecture') = 'string'
+    and (q ->> 'lecture') ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+    and jsonb_typeof(q -> 'part') = 'number' and (q ->> 'part') ~ '^[0-9]{1,3}$'
+    and jsonb_typeof(q -> 'anchor') = 'string' and char_length(q ->> 'anchor') between 1 and 80
+    and jsonb_typeof(q -> 'text') = 'string' and char_length(q ->> 'text') between 1 and 200,
+    false)
+$$;
+
+-- GC1-6. A member's message, checked; the notices of its calls. Raises
+-- 'bad input', 'not found', 'too many'. Shared by study_chat_send and
+-- study_chat_ask.
+create or replace function study_private.chat_insert(
+  p_group uuid, p_lecture uuid, p_body text, p_quote jsonb, p_reply uuid, p_mentions uuid[], p_asks boolean)
+returns public.study_chat_messages
+language plpgsql volatile security definer set search_path = public as $$
+declare
+  me      uuid := auth.uid();
+  v_body  text := btrim(coalesce(p_body, ''));
+  v_ment  uuid[];
+  m       public.study_chat_messages;
+  v_title text;
+  u       uuid;
+begin
+  if me is null or p_group is null or not coalesce(public.study_is_member(p_group), false) then raise exception 'not found'; end if;
+  if p_lecture is not null and not exists (select 1 from public.study_lectures l
+                                            where l.id = p_lecture and l.group_id = p_group and l.deleted_at is null) then
+    raise exception 'not found';
+  end if;
+  if char_length(v_body) > 1000 or (v_body = '' and p_quote is null) then raise exception 'bad input'; end if;
+  if not study_private.chat_quote_ok(p_quote) then raise exception 'bad input'; end if;
+  if p_quote is not null and not exists (select 1 from public.study_lectures l
+                                          where l.id = (p_quote ->> 'lecture')::uuid and l.group_id = p_group and l.deleted_at is null) then
+    raise exception 'not found';
+  end if;
+  if p_reply is not null and not exists (select 1 from public.study_chat_messages r
+                                          where r.id = p_reply and r.group_id = p_group and r.lecture_id is not distinct from p_lecture) then
+    raise exception 'not found';
+  end if;
+  select coalesce(array_agg(distinct x), '{}') into v_ment from unnest(coalesce(p_mentions, '{}')) x where x is not null;
+  if cardinality(v_ment) > 12 or me = any (v_ment)
+     or exists (select 1 from unnest(v_ment) x
+                 where not exists (select 1 from public.study_members g where g.group_id = p_group and g.user_id = x)) then
+    raise exception 'bad input';
+  end if;
+  if (select count(*) from public.study_chat_messages r
+       where r.user_id = me and r.role = 'member' and r.created_at > now() - interval '1 minute') >= 20 then
+    raise exception 'too many';
+  end if;
+  insert into public.study_chat_messages (group_id, lecture_id, user_id, role, body, quote, reply_to, mentions, asks_doctor)
+  values (p_group, p_lecture, me, 'member', v_body, p_quote, p_reply, v_ment, coalesce(p_asks, false))
+  returning * into m;
+  if cardinality(v_ment) > 0
+     and to_regprocedure('study_private.notice_add(uuid,uuid,text,jsonb,jsonb,text,text,uuid,timestamptz)') is not null then
+    select l.title into v_title from public.study_lectures l where l.id = p_lecture;
+    foreach u in array v_ment loop
+      begin
+        execute 'select study_private.notice_add($1, $2, $3, $4, $5, $6, $7, $8, null)'
+          using u, p_group, 'chat_mention', jsonb_strip_nulls(jsonb_build_object('title', v_title)),
+                jsonb_build_object('v', 'group', 'c', m.channel), 'chat:' || m.channel, 'chat:' || m.channel, p_lecture;
+      exception when others then
+        raise warning 'chat_mention %', sqlstate;
+      end;
+    end loop;
+  end if;
+  return m;
+end;
+$$;
+
+-- GC1-7. A flight older than 3 minutes is over: its answer failed.
+create or replace function study_private.chat_flights_clear(p_group uuid)
+returns void language plpgsql volatile security definer set search_path = public as $$
+declare f study_private.chat_flights;
+begin
+  for f in delete from study_private.chat_flights x
+            where x.group_id = p_group and x.started_at < now() - interval '3 minutes' returning * loop
+    update public.study_chat_messages m set state = 'failed', updated_at = now()
+     where m.id = f.answer_id and m.state = 'writing';
+  end loop;
+end;
+$$;
+
+-- ── Members ──
+
+-- GC1-8. Send a message ('off' when the switch is off).
+create or replace function public.study_chat_send(
+  p_group uuid, p_lecture uuid, p_body text, p_quote jsonb, p_reply uuid, p_mentions uuid[])
+returns public.study_chat_messages
+language plpgsql volatile security definer set search_path = public as $$
+begin
+  if not study_private.feature_on('group_chat') then raise exception 'off'; end if;
+  return study_private.chat_insert(p_group, p_lecture, p_body, p_quote, p_reply, p_mentions, false);
+end;
+$$;
+
+-- GC1-9. Delete one's own message: its words go, its place stays.
+create or replace function public.study_chat_delete(p_id uuid)
+returns boolean language plpgsql volatile security definer set search_path = public as $$
+begin
+  update public.study_chat_messages m
+     set body = '', quote = null, mentions = '{}', deleted_at = now(), updated_at = now()
+   where m.id = p_id and m.user_id = auth.uid() and m.role = 'member' and m.deleted_at is null
+     and public.study_is_member(m.group_id);
+  if not found then raise exception 'not found'; end if;
+  return true;
+end;
+$$;
+
+-- GC1-10. A channel read now; its notices seen with it.
+create or replace function public.study_chat_seen(p_group uuid, p_channel text)
+returns timestamptz language plpgsql volatile security definer set search_path = public as $$
+declare me uuid := auth.uid(); v_at timestamptz := now();
+begin
+  if me is null or not coalesce(public.study_is_member(p_group), false) then raise exception 'not found'; end if;
+  if p_channel is null or not (p_channel = 'g' or p_channel ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') then
+    raise exception 'bad input';
+  end if;
+  insert into public.study_chat_reads (user_id, group_id, channel, seen_at) values (me, p_group, p_channel, v_at)
+  on conflict (user_id, group_id, channel) do update set seen_at = excluded.seen_at;
+  if to_regclass('public.study_notices') is not null then
+    begin
+      execute 'update public.study_notices set seen_at = now() where user_id = $1 and seen_at is null and obj = $2'
+        using me, 'chat:' || p_channel;
+    exception when others then
+      raise warning 'chat seen %', sqlstate;
+    end;
+  end if;
+  return v_at;
+end;
+$$;
+
+-- GC1-11. Each channel with messages: unread from others (the doctor's
+-- included), unread that call the caller, the last message's time.
+create or replace function public.study_chat_unread(p_group uuid)
+returns table (channel text, lecture_id uuid, unread int, mine int, last_at timestamptz)
+language plpgsql stable security definer set search_path = public as $$
+declare me uuid := auth.uid();
+begin
+  if me is null or not coalesce(public.study_is_member(p_group), false) then raise exception 'not found'; end if;
+  return query
+  select m.channel, min(m.lecture_id::text)::uuid,
+         (count(*) filter (where (m.role = 'doctor' or m.user_id <> me) and m.deleted_at is null
+                             and m.created_at > coalesce(r.seen_at, '-infinity')))::int,
+         (count(*) filter (where me = any (m.mentions) and m.deleted_at is null
+                             and m.created_at > coalesce(r.seen_at, '-infinity')))::int,
+         max(m.created_at)
+    from public.study_chat_messages m
+    left join public.study_chat_reads r on r.user_id = me and r.group_id = m.group_id and r.channel = m.channel
+    left join public.study_lectures l on l.id = m.lecture_id
+   where m.group_id = p_group and (m.lecture_id is null or l.deleted_at is null)
+   group by m.channel;
+end;
+$$;
+
+-- ── The server's (the member's token and the server key) ──
+
+-- GC1-12. A message that calls the doctor: the member's message and the
+-- doctor's row (writing) together, once the channel is free; else 'busy'.
+create or replace function public.study_chat_ask(
+  p_group uuid, p_lecture uuid, p_body text, p_quote jsonb, p_reply uuid, p_mentions uuid[], p_key text)
+returns table (message_id uuid, answer_id uuid)
+language plpgsql volatile security definer set search_path = public as $$
+declare
+  v_chan text := coalesce(p_lecture::text, 'g');
+  m      public.study_chat_messages;
+  a      public.study_chat_messages;
+begin
+  if not study_private.is_worker(p_key) then raise exception 'forbidden'; end if;
+  if auth.uid() is null or not coalesce(public.study_is_member(p_group), false) then raise exception 'not found'; end if;
+  if not study_private.feature_on('group_chat') or not study_private.feature_on('doctor') then raise exception 'off'; end if;
+  perform study_private.chat_flights_clear(p_group);
+  insert into study_private.chat_flights (group_id, channel) values (p_group, v_chan) on conflict do nothing;
+  if not found then raise exception 'busy'; end if;
+  m := study_private.chat_insert(p_group, p_lecture, p_body, p_quote, p_reply, p_mentions, true);
+  insert into public.study_chat_messages (group_id, lecture_id, user_id, role, body, reply_to, state)
+  values (p_group, p_lecture, auth.uid(), 'doctor', '', m.id, 'writing')
+  returning * into a;
+  update study_private.chat_flights f set answer_id = a.id where f.group_id = p_group and f.channel = v_chan;
+  return query select m.id, a.id;
+end;
+$$;
+
+-- GC1-13. The doctor's text as it is written; 'done' or 'failed' frees the
+-- channel. False when the row is no longer being written (a stale flight).
+create or replace function public.study_chat_answer(p_answer uuid, p_body text, p_state text, p_meta jsonb, p_key text)
+returns boolean language plpgsql volatile security definer set search_path = public as $$
+declare a public.study_chat_messages;
+begin
+  if not study_private.is_worker(p_key) then raise exception 'forbidden'; end if;
+  if coalesce(p_state, '') not in ('writing', 'done', 'failed') or char_length(coalesce(p_body, '')) > 12000
+     or (p_meta is not null and (jsonb_typeof(p_meta) <> 'object' or pg_column_size(p_meta) > 4000)) then
+    raise exception 'bad input';
+  end if;
+  update public.study_chat_messages m
+     set body = coalesce(p_body, m.body), state = p_state, meta = coalesce(p_meta, m.meta), updated_at = now()
+   where m.id = p_answer and m.role = 'doctor' and m.state = 'writing' and m.user_id = auth.uid()
+  returning * into a;
+  if not found then return false; end if;
+  if p_state <> 'writing' then
+    delete from study_private.chat_flights f where f.group_id = a.group_id and f.channel = a.channel;
+  end if;
+  return true;
+end;
+$$;
+
+revoke all on function study_private.chat_quote_ok(jsonb),
+  study_private.chat_insert(uuid, uuid, text, jsonb, uuid, uuid[], boolean), study_private.chat_flights_clear(uuid)
+  from public;
+revoke all on function public.study_chat_send(uuid, uuid, text, jsonb, uuid, uuid[]), public.study_chat_delete(uuid),
+  public.study_chat_seen(uuid, text), public.study_chat_unread(uuid),
+  public.study_chat_ask(uuid, uuid, text, jsonb, uuid, uuid[], text), public.study_chat_answer(uuid, text, text, jsonb, text)
+  from public, anon;
+-- The server's two also run with the member's token; each refuses without the server key.
+grant execute on function public.study_chat_send(uuid, uuid, text, jsonb, uuid, uuid[]), public.study_chat_delete(uuid),
+  public.study_chat_seen(uuid, text), public.study_chat_unread(uuid),
+  public.study_chat_ask(uuid, uuid, text, jsonb, uuid, uuid[], text), public.study_chat_answer(uuid, text, text, jsonb, text)
+  to authenticated;
+
+insert into study_private.schema_sections (section, version) values ('GC', 1)
+on conflict (section) do update set version = excluded.version, loaded_at = now();
+-- ════ END SECTION GC ════
