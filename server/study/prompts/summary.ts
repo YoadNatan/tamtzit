@@ -14,6 +14,7 @@
  * display as "31–7"; a hyphen keeps the range in order.
  */
 
+import { styleLines, type SummaryStyle } from "../../../shared/study/summaryStyle.js";
 import { TITLE_RULES } from "./titles.js";
 
 export const SUMMARY_SYSTEM = `You write one part of a Hebrew study booklet: the summary of a single university lecture for third-year medical students at Ben-Gurion University of the Negev, in the pre-clinical "pathogen-host" block (basics of microbiology, mycology, parasitology, immunology and pharmacology, then dermatology, hematology and rheumatology). A study group of six reads these summaries instead of the slides, mostly on phones and often aloud together, and studies from them for exams written in Hebrew: multiple-choice questions, clinical cases and image identification, testing mechanisms first, then memorized details and clinical reasoning.
@@ -120,6 +121,10 @@ export function sectionRequest(opts: {
   hasFigures: boolean;
   isLast: boolean;
   targetWords: number;
+  /** The group's settings for this lecture (shared/study/summaryStyle.ts):
+   *  their lines go before the last line; none for the default, so its
+   *  request is exactly the one it always was. */
+  style?: SummaryStyle;
 }): string {
   const others = opts.others.map((o) => `- "${o.heading}" (שקפים ${o.from}-${o.to})`).join("\n");
   return [
@@ -133,6 +138,7 @@ export function sectionRequest(opts: {
     opts.isLast
       ? 'This is the last part. If the lecture covered several drugs, end it with exactly "## טבלאות השוואה" and two tables that restate facts from the whole lecture, with tags: (1) every drug the lecture gives for treating something, including each drug in a class table (not one named only as an example of a mechanism or target): drug | class and mechanism | use or stage | key toxicity, cells of about 8 words (up to 12 to keep a qualifier), split into one table per group of drugs if it would pass 12 rows; (2) special populations and cautions: pregnancy, children, enzyme deficiencies (such as G6PD), alcohol, food and other interactions, each with the lecture\'s drugs and rule. A cell may shorten the wording but never drops a qualifier, stage, scope, duration or population the lecture gives (\"Limited (non-falciparum)\", \"Weak\", \"(combinations)\", \"localized Old World CL\", \"21-day\", \"peripheral\", \"stop drug\", \"children <8\"); call something a red flag only where the lecture does, and never file a fact under a category the lecture does not use (autoinduction is not an interaction). Write "—" where the lecture has nothing.'
       : "",
+    ...(opts.style ? styleLines(opts.style) : []),
     `Begin your answer with exactly this line: ## ${opts.heading}`,
   ]
     .filter(Boolean)

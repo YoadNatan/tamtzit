@@ -410,7 +410,10 @@ select 'F27. ' || coalesce('FAIL: anon may also call ' || string_agg(p.proname, 
                          'study_lab_skip',
                          -- section TL: the server's names for a lecture, and the backfill's claim, release and next kick,
                          -- each refusing without the key
-                         'study_lecture_auto_title', 'study_titles_claim', 'study_titles_release', 'study_titles_next');
+                         'study_lecture_auto_title', 'study_titles_claim', 'study_titles_release', 'study_titles_next',
+                         -- section SM: a version's claim, input, progress and finish (each refusing without the key),
+                         -- and the style's check of a lecture's column (it reads nothing)
+                         'study_version_claim', 'study_version_input', 'study_version_progress', 'study_version_finish', 'study_style_ok');
 
 -- F28 (review of F0, SEC-1): the slide pictures stay with their lecture. The
 -- app of before F0 deletes a lecture's files first and then its row, which
@@ -15362,3 +15365,347 @@ select pg_temp.wtok('WT-end', not exists (select 1 from public.study_exams where
   and not exists (select 1 from public.study_courses where group_id in (:'wg', :'wgx')),
   'the fixtures are gone');
 -- ════ END SECTION WT ════
+
+-- ════ BEGIN SECTION SM ════ (checks for supabase/tests/study.sql)
+-- How a summary is written, and its versions in another length (SM 1,
+-- docs/study/summaries.md): the styles and their keys, the upload's column
+-- (its check and grant; nobody changes it later), the writer's input, a
+-- version asked (its refusals and limits, its parts, the sweeper's kicks),
+-- the worker's claim (its bounds), input (the version's style, the group's
+-- corrections), progress and finish (the ledger, the next part kicked), the
+-- sweeper giving up, "למחוק את הנוסח", what members read, the grants and
+-- the registry. m1 asks, m2 is another member, m3 is in another group. On
+-- fixtures of their own, removed at the end; every title and text is invented.
+\set ON_ERROR_STOP 1
+reset role;
+set request.jwt.claim.sub = '';
+\set m1 'a8000000-0000-4000-8000-000000000001'
+\set m2 'a8000000-0000-4000-8000-000000000002'
+\set m3 'a8000000-0000-4000-8000-000000000003'
+\set mg 'a8000000-0000-4000-8001-000000000001'
+\set mgx 'a8000000-0000-4000-8001-000000000002'
+\set ml1 'a8000000-0000-4000-8002-000000000001'
+\set ml2 'a8000000-0000-4000-8002-000000000002'
+\set ml3 'a8000000-0000-4000-8002-000000000003'
+\set mlx 'a8000000-0000-4000-8002-000000000009'
+insert into vault.decrypted_secrets (name, decrypted_secret) values
+  ('study_worker_key', 'k-0123456789abcdef0123456789abcdef'), ('study_site_url', 'https://tamtzit.vercel.app')
+on conflict (name) do nothing;
+select decrypted_secret as smkey from vault.decrypted_secrets where name = 'study_worker_key' limit 1 \gset
+select rtrim(decrypted_secret, '/') || '/api/study/work' as smurl from vault.decrypted_secrets where name = 'study_site_url' limit 1 \gset
+insert into auth.users (id, raw_user_meta_data) values
+ (:'m1', '{"app":"study","full_name":"אור"}'), (:'m2', '{"app":"study","full_name":"גל"}'), (:'m3', '{"app":"study","full_name":"שי"}');
+insert into public.study_groups (id, name, join_code, created_by) values
+ (:'mg', 'קבוצת הנוסחים', 'SMS001', :'m1'), (:'mgx', 'קבוצה זרה לנוסחים', 'SMS002', :'m3');
+insert into public.study_members (group_id, user_id, name) values (:'mg', :'m1', 'אור'), (:'mg', :'m2', 'גל'), (:'mgx', :'m3', 'שי');
+\set smslides '[{"n":1,"text":"שקף בדוי","figures":[{"path":"a8000000-0000-4000-8001-000000000001/a8000000-0000-4000-8002-000000000001/s1-1.jpg","w":800,"h":600}]},{"n":2,"text":"שקף בדוי שני","figures":[]}]'
+\set smfig 'a8000000-0000-4000-8001-000000000001/a8000000-0000-4000-8002-000000000001/s1-1.jpg'
+create or replace function pg_temp.smx(p_user text, p_sql text) returns text language plpgsql as $$
+declare r text;
+begin
+  perform set_config('request.jwt.claim.sub', p_user, true);
+  execute p_sql into r;
+  return coalesce(r, 'null');
+exception when others then
+  return 'error: ' || sqlerrm;
+end $$;
+create or replace function pg_temp.smok(p_label text, p_ok boolean, p_what text) returns text language sql as $$
+  select p_label || case when coalesce(p_ok, false) then '. ok: ' else '. FAIL: ' end || p_what $$;
+\pset tuples_only on
+
+-- ── The registry, the styles and their keys ──
+select pg_temp.smok('SM-1', (public.study_schema() ->> 'SM')::int = 1
+  and (select count(distinct k) = 24 and bool_and(study_private.style_key_ok(k) and public.study_style_ok(study_private.style_of(k))
+                                                  and study_private.style_key(study_private.style_of(k)) = k)
+         from (select l || b || h || e as k from unnest('{short,normal,long}'::text[]) l, unnest('{"",-nobox}'::text[]) b,
+                 unnest('{"",-he}'::text[]) h, unnest('{"",-exam}'::text[]) e) x)
+  and study_private.style_of('long-nobox-he-exam') = '{"length":"long","boxes":false,"hebrew":true,"exam":true}'::jsonb
+  and study_private.style_key(null) = 'normal' and study_private.style_of('normal') = '{}'::jsonb
+  and study_private.style_key('{"length":"normal","boxes":true,"hebrew":false,"exam":false}') = 'normal'
+  and public.study_style_ok(null) and public.study_style_ok('{}')
+  and not public.study_style_ok('{"length":"tiny"}') and not public.study_style_ok('{"boxes":"no"}')
+  and not public.study_style_ok('{"exam":1}') and not public.study_style_ok('[]') and not public.study_style_ok('"short"')
+  and not public.study_style_ok('{"x":true}')
+  and not study_private.style_key_ok('nobox') and not study_private.style_key_ok('short-exam-he')
+  and not study_private.style_key_ok('Short') and not study_private.style_key_ok(null),
+  'the registry says SM 1; the 24 styles and their keys go both ways, in a fixed order (the default is "normal", also spelled out); other keys, values and kinds are refused');
+
+-- ── The upload: the style goes in with the insert, checked, never changed later ──
+set role authenticated;
+select pg_temp.smok('SM-2', pg_temp.smx(:'m1', format('insert into public.study_lectures (id, group_id, title, source_kind, slides, style) values (%L, %L, %L, %L, %L, %L) returning ''inserted''',
+                                         :'ml1', :'mg', 'הרצאה בדויה על נוסחים', 'pptx', :'smslides', '{"length":"short","exam":true}')) = 'inserted'
+  and pg_temp.smx(:'m1', format('select style::text from public.study_lectures where id = %L', :'ml1')) = '{"exam": true, "length": "short"}'
+  and pg_temp.smx(:'m1', format('insert into public.study_lectures (id, group_id, title, source_kind, slides, style) values (%L, %L, %L, %L, %L, %L) returning ''inserted''',
+                                 :'ml2', :'mg', 'הרצאה בדויה', 'pptx', '[]', '{"length":"tiny"}')) like 'error: %study_lectures_style_ok%'
+  and pg_temp.smx(:'m1', format('update public.study_lectures set title = %L where id = %L returning title', 'הרצאה בדויה על נוסחים, מתוקנת', :'ml1')) = 'הרצאה בדויה על נוסחים, מתוקנת'
+  and pg_temp.smx(:'m1', format('update public.study_lectures set style = null where id = %L', :'ml1')) like 'error: permission denied%',
+  'a member uploads with a style; a style of another form is refused; the title is still theirs to change (the check runs for them), the style nobody''s');
+reset role;
+insert into public.study_lectures (id, group_id, title, source_kind, slides, status, created_by) values
+ (:'ml2', :'mg', 'הרצאה בדויה רגילה', 'pptx', '[]', 'ready', :'m1'),
+ (:'ml3', :'mg', 'הרצאה בדויה שעוד נכתבת', 'pptx', '[]', 'writing', :'m1'),
+ (:'mlx', :'mgx', 'הרצאה בדויה של קבוצה אחרת', 'pptx', '[]', 'ready', :'m3');
+update public.study_lectures set status = 'ready' where id = :'ml1';
+insert into public.study_sections (lecture_id, idx, title, slide_from, slide_to, status, markdown) values
+ (:'ml1', 0, 'א', 1, 1, 'ready', 'סיכום בדוי א'), (:'ml1', 1, 'ב', 2, 2, 'ready', 'סיכום בדוי ב'), (:'ml1', 2, 'ג', 2, 2, 'ready', 'סיכום בדוי ג'),
+ (:'ml2', 0, 'א', 1, 1, 'ready', 'סיכום בדוי'),
+ (:'ml3', 0, 'א', 1, 1, 'ready', 'סיכום בדוי'), (:'ml3', 1, 'ב', 2, 2, 'pending', ''),
+ (:'mlx', 0, 'א', 1, 1, 'ready', 'סיכום בדוי');
+
+-- ── What a writer reads: the style too, in both texts of study_writing_input ──
+set role anon;
+select pg_temp.smok('SM-3', (public.study_writing_input(:'ml1', false, :'smkey') -> 'lecture' -> 'style') = '{"length":"short","exam":true}'::jsonb
+  and (public.study_writing_input(:'ml2', false, :'smkey') -> 'lecture' -> 'style') = 'null'::jsonb
+  and pg_temp.smx('', format('select public.study_writing_input(%L, false, null)::text', :'ml1')) = 'error: forbidden',
+  'the writer reads the lecture''s style (JSON null for the default); without the key, nothing');
+reset role;
+
+-- ── A version asked: the refusals ──
+set role authenticated;
+select pg_temp.smok('SM-4', pg_temp.smx(:'m3', format('select public.study_version_start(%L, %L)::text', :'ml1', 'long')) = 'error: forbidden'
+  and pg_temp.smx(:'m1', format('select public.study_version_start(%L, %L)::text', gen_random_uuid(), 'long')) = 'error: forbidden'
+  and pg_temp.smx(:'m1', format('select public.study_version_start(%L, %L)::text', :'ml1', 'tiny')) = 'error: bad style'
+  and pg_temp.smx(:'m1', format('select public.study_version_start(%L, %L)::text', :'ml1', 'short-exam')) = 'error: same style'
+  and pg_temp.smx(:'m1', format('select public.study_version_start(%L, %L)::text', :'ml2', 'normal')) = 'error: same style'
+  and pg_temp.smx(:'m1', format('select public.study_version_start(%L, %L)::text', :'ml3', 'long')) = 'error: not ready'
+  and pg_temp.smx(:'m1', format('select public.study_version_start(%L, %L, %L)::text', :'ml1', 'long',
+        jsonb_build_object('other/path.jpg', 'https://x.supabase.co/storage/v1/object/sign/study/other/path.jpg?token=abc'))) = 'error: bad figures'
+  and pg_temp.smx(:'m1', format('select public.study_version_start(%L, %L, %L)::text', :'ml1', 'long',
+        jsonb_build_object(:'smfig', 'https://x.supabase.co/storage/v1/object/sign/study/other/s1-1.jpg?token=abc'))) = 'error: bad figures'
+  and pg_temp.smx(:'m1', format('select public.study_version_start(%L, %L, %L)::text', :'ml1', 'long', '[]')) = 'error: bad figures',
+  'another group''s member, an unknown lecture, a style of another form, the lecture''s own style (null is "normal"), a part not written, and a picture link that is not this lecture''s or not signed for its path: refused');
+reset role;
+select count(*) as smc0 from net.calls \gset
+
+-- ── A version asked: its parts and the first kicks ──
+set role authenticated;
+select pg_temp.smok('SM-5', pg_temp.smx(:'m1', format('select public.study_version_start(%L, %L, %L, now() + interval ''48 hours'')::text', :'ml1', 'long',
+        jsonb_build_object(:'smfig', 'https://x.supabase.co/storage/v1/object/sign/study/' || :'smfig' || '?token=abc.DEF-1_2'))) = '{"parts": 3, "ready": 0, "style": "long"}',
+  'a member asks for the long version of a ready summary written short: its 3 parts');
+reset role;
+select pg_temp.smok('SM-6', (select count(*) = 3 and bool_and(status = 'pending' and created_by = :'m1' and markdown = '' and attempts = 0)
+                               from public.study_versions where lecture_id = :'ml1' and style = 'long')
+  and (select figure_urls ? :'smfig' and urls_until > now() + interval '47 hours' and queued_by = :'m1' and kicks_since_claim = 2
+         from study_private.version_jobs where lecture_id = :'ml1' and style = 'long')
+  and (select count(*) from net.calls) = :smc0 + 2
+  and (select bool_and(url = :'smurl' and body = jsonb_build_object('version', :'ml1', 'style', 'long')
+                       and headers ->> 'Authorization' = 'Bearer ' || :'smkey')
+         from (select * from net.calls order by id desc limit 2) c),
+  'its parts wait, by the member who asked; its job keeps the pictures'' links; 2 parts kicked at once (not 3), with the key');
+
+-- ── The limit: 3 versions a lecture (the budget is checked per part, as a summary's) ──
+set role authenticated;
+select pg_temp.smok('SM-7', pg_temp.smx(:'m2', format('select public.study_version_start(%L, %L)::text', :'ml1', 'normal')) = '{"parts": 3, "ready": 0, "style": "normal"}'
+  and pg_temp.smx(:'m2', format('select public.study_version_start(%L, %L)::text', :'ml1', 'long-he')) = '{"parts": 3, "ready": 0, "style": "long-he"}'
+  and pg_temp.smx(:'m2', format('select public.study_version_start(%L, %L)::text', :'ml1', 'short')) = 'error: too many versions'
+  and pg_temp.smx(:'m2', format('select public.study_version_start(%L, %L)::text', :'ml1', 'long')) = '{"parts": 3, "ready": 0, "style": "long"}'
+  and pg_temp.smx(:'m2', format('select public.study_version_start(%L, %L)::text', :'ml2', 'short')) = '{"parts": 1, "ready": 0, "style": "short"}'
+  and pg_temp.smx(:'m2', format('select public.study_version_start(%L, %L)::text', :'ml2', 'long-nobox-he-exam')) = '{"parts": 1, "ready": 0, "style": "long-nobox-he-exam"}',
+  'the default''s version of a summary written short; a fourth style of a lecture refused; one asked before asked again; no daily limit (only the budget)');
+reset role;
+delete from study_private.version_jobs where (lecture_id, style) in ((:'ml1', 'long-he'), (:'ml2', 'short'), (:'ml2', 'long-nobox-he-exam'));
+delete from public.study_versions where (lecture_id, style) in ((:'ml1', 'long-he'), (:'ml2', 'short'), (:'ml2', 'long-nobox-he-exam'));
+
+-- ── The worker's claim: the key, 2 parts of a version, the group's writers ──
+set role anon;
+select pg_temp.smok('SM-8', pg_temp.smx('', format('select count(*)::text from public.study_version_claim(%L, %L)', :'ml1', 'long')) = 'error: forbidden'
+  and pg_temp.smx('', format('select count(*)::text from public.study_version_claim(%L, %L, %L)', :'ml1', 'tiny', :'smkey')) = 'error: bad style',
+  'without the key, or with a style of another form: refused');
+select idx as smi0, lease as sml0, effort as sme0 from public.study_version_claim(:'ml1', 'long', :'smkey') \gset
+select idx as smi1, lease as sml1 from public.study_version_claim(:'ml1', 'long', :'smkey') \gset
+select pg_temp.smok('SM-9', :smi0 = 0 and :'sme0' = 'high' and :smi1 = 1
+  and (select count(*) from public.study_version_claim(:'ml1', 'long', :'smkey')) = 0,
+  'parts 0 and 1 claimed in order, at high effort; a third claim of the version finds nothing (2 at once)');
+select idx as smn0, lease as smnl0 from public.study_version_claim(:'ml1', 'normal', :'smkey') \gset
+reset role;
+select pg_temp.smok('SM-10', study_private.group_live(:'mg') = 3
+  and (select count(*) from public.study_version_claim(:'ml1', 'normal', :'smkey')) = 0
+  and (select status = 'writing' and attempts = 1 and lease_id = :'sml0' and lease_until between now() + interval '320 seconds' and now() + interval '340 seconds'
+         from public.study_versions where lecture_id = :'ml1' and style = 'long' and idx = 0)
+  and (select kicks_since_claim = 0 from study_private.version_jobs where lecture_id = :'ml1' and style = 'long'),
+  'the group''s three writers counted with the versions'' (group_live): the next claim waits; a claim leases its part and the version''s kicks start again');
+
+-- ── What the version's writer reads ──
+reset role;
+update public.study_sections set status = 'writing' where lecture_id = :'ml1' and idx = 0;
+update public.study_sections set status = 'ready' where lecture_id = :'ml1' and idx = 0;
+insert into public.study_edits (lecture_id, part_idx, anchor, gen, rev, kind, before_text, after_text, note) values
+ (:'ml1', 0, 1, 0, 1, 'paragraph', 'תרופה בדויה א', 'תרופה בדויה ב', 'לפי השקף'),
+ (:'ml1', 0, 3, 0, 2, 'paragraph', 'מינון בדוי', 'מינון בדוי מתוקן', ''),
+ (:'ml1', 0, 1, 1, 3, 'paragraph', 'תרופה בדויה ג', 'תרופה בדויה ד', ''),
+ (:'ml1', 0, 1, 1, 4, 'paragraph', 'תרופה בדויה ד', 'תרופה בדויה ה', 'שוב'),
+ (:'ml1', 0, 2, 1, 5, 'paragraph', 'מינון בדוי', 'מינון בדוי מתוקן', ''),
+ (:'ml1', 0, 4, 1, 6, 'paragraph', 'משפט בדוי', 'משפט בדוי אחר', ''),
+ (:'ml1', 0, 4, 1, 7, 'paragraph', 'משפט בדוי אחר', 'משפט בדוי', '');
+set role anon;
+select public.study_version_input(:'ml1', 'long', :'smkey') as smin \gset
+reset role;
+select pg_temp.smok('SM-11', (:'smin'::jsonb -> 'lecture' -> 'style') = '{"length":"long"}'::jsonb
+  and (:'smin'::jsonb -> 'lecture' ->> 'id') = :'ml1' and jsonb_array_length(:'smin'::jsonb -> 'lecture' -> 'slides') = 2
+  and (select string_agg(concat_ws('/', s ->> 'idx', s ->> 'title', s ->> 'status', s ->> 'markdown'), ',' order by (s ->> 'idx')::int)
+         from jsonb_array_elements(:'smin'::jsonb -> 'sections') s) = '0/א/writing/,1/ב/writing/,2/ג/pending/'
+  and (:'smin'::jsonb -> 'sections' -> 0 -> 'corrections') = jsonb_build_array(
+        jsonb_build_object('before', 'תרופה בדויה ג', 'after', 'תרופה בדויה ה', 'note', 'שוב'),
+        jsonb_build_object('before', 'מינון בדוי', 'after', 'מינון בדוי מתוקן', 'note', ''),
+        jsonb_build_object('before', 'תרופה בדויה א', 'after', 'תרופה בדויה ב', 'note', 'לפי השקף'))
+  and (:'smin'::jsonb -> 'sections' -> 1 -> 'corrections') = '[]'::jsonb
+  and (:'smin'::jsonb -> 'figures') ? :'smfig' and (:'smin'::jsonb ->> 'figures_until') is not null
+  and (:'smin'::jsonb -> 'recording') = 'null'::jsonb and (:'smin'::jsonb -> 'transcript') = 'null'::jsonb
+  and (public.study_version_input(:'ml1', 'normal', :'smkey') -> 'lecture' -> 'style') = '{}'::jsonb,
+  'the version''s style (the default spelled {}), its parts'' states without text, the group''s corrections of its text now then of the generation before (each once; a paragraph put back drops out), the version''s pictures, no recording');
+
+-- ── Progress and finish: the ledger, the next part kicked ──
+select count(*) as smc1 from net.calls \gset
+set role anon;
+select public.study_reserve(:'mg', :'ml1', 'part', 'v:long:0', 0.5, 80, 1, null, null, null, :'smkey') as smch \gset
+select pg_temp.smok('SM-12', public.study_version_progress(:'ml1', 'long', 0, :'sml0', 'טקסט בדוי שנכתב', :'smkey')
+  and not public.study_version_progress(:'ml1', 'long', 0, gen_random_uuid(), 'טקסט אחר', :'smkey')
+  and pg_temp.smx('', format('select public.study_version_progress(%L, %L, 0, %L, %L)::text', :'ml1', 'long', :'sml0', 'x')) = 'error: forbidden'
+  and public.study_version_finish(:'ml1', 'long', 0, :'sml0', 'ready', null, '## א' || chr(10) || 'סיכום בדוי ארוך', 'model-x', '{"output_tokens": 900}', 0.31, :'smkey', :'smch'::bigint)
+  and not public.study_version_finish(:'ml1', 'long', 0, :'sml0', 'ready', null, 'שוב', 'model-x', null, 0.05, :'smkey', null),
+  'the text so far with its lease (not another''s, nor without the key); the part finished once; a second finish with that lease is refused');
+reset role;
+select pg_temp.smok('SM-13', (select status = 'ready' and markdown = '## א' || chr(10) || 'סיכום בדוי ארוך' and model = 'model-x' and lease_id is null and retry_at is null
+         from public.study_versions where lecture_id = :'ml1' and style = 'long' and idx = 0)
+  and (select cost_usd = 0.31 and settled_at is not null and model = 'model-x' and kind = 'part' and ref = 'v:long:0'
+         from public.study_usage where id = :'smch'::bigint)
+  and (select count(*) = 1 and sum(cost_usd) = 0.05 from public.study_usage where group_id = :'mg' and ref = 'v:long:0' and id <> :'smch'::bigint)
+  and (select count(*) from net.calls) = :smc1 + 1
+  and (select body = jsonb_build_object('version', :'ml1', 'style', 'long') from net.calls order by id desc limit 1)
+  and (select markdown from public.study_sections where lecture_id = :'ml1' and idx = 0) = 'סיכום בדוי א',
+  'the part is ready with its text; its reservation settled at the real cost; the lost finish''s cost still recorded (kind part, ref v:long:0); the next part kicked at once (one, as one writes); the group''s text untouched');
+
+-- ── A failure waits for its retry time; the sweeper gives up what nobody will write ──
+set role anon;
+select pg_temp.smok('SM-14', public.study_version_finish(:'ml1', 'long', 1, :'sml1', 'failed', 'rate_limited', '', null, null, 0, :'smkey', null)
+  and (select count(*) from public.study_version_claim(:'ml1', 'long', :'smkey') c where c.idx = 1) = 0,
+  'a part that failed on the rate limit is not claimed again before its retry time');
+reset role;
+select pg_temp.smok('SM-15', (select status = 'failed' and error = 'rate_limited' and retry_at > now() + interval '1 minute'
+         from public.study_versions where lecture_id = :'ml1' and style = 'long' and idx = 1)
+  and (select status = 'writing' from public.study_versions where lecture_id = :'ml1' and style = 'long' and idx = 2),
+  'its retry time is set (2 minutes after a first try); the claim took part 2 instead');
+update public.study_versions set lease_until = now() - interval '1 second', attempts = 4 where lecture_id = :'ml1' and style = 'long' and idx = 2;
+update public.study_versions set retry_at = now() - interval '1 second' where lecture_id = :'ml1' and style = 'long' and idx = 1;
+update study_private.version_jobs set last_kick_at = now() - interval '3 minutes' where lecture_id = :'ml1' and style = 'long';
+select count(*) as smc2 from net.calls \gset
+select study_private.version_dispatch() as smd1 \gset
+select pg_temp.smok('SM-16', (select status = 'failed' and error = 'writer' and lease_id is null from public.study_versions where lecture_id = :'ml1' and style = 'long' and idx = 2)
+  and (select count(*) from net.calls where id > 0 and body = jsonb_build_object('version', :'ml1', 'style', 'long')) >= 1
+  and (select count(*) from net.calls) > :smc2
+  and study_private.version_dispatch() = 0,
+  'a lease that ran out on the 4th try: given up ("writer"); a failure whose retry time came is kicked by the sweeper; not again within 2 minutes');
+update study_private.version_jobs set queued_at = now() - interval '25 hours' where lecture_id = :'ml1' and style = 'long';
+select study_private.version_dispatch(:'ml1', 'long', true) as smd2 \gset
+select pg_temp.smok('SM-17', (select string_agg(concat_ws('/', idx, status, coalesce(error, '-')), ',' order by idx)
+         from public.study_versions where lecture_id = :'ml1' and style = 'long') = '0/ready/-,1/failed/stale,2/failed/writer'
+  and not exists (select 1 from study_private.version_jobs where lecture_id = :'ml1' and style = 'long'),
+  'a day after it was asked, what is still open fails ("stale") and the version''s job (with its links) goes');
+
+-- ── Asked again: its failed parts start over ──
+set role authenticated;
+select pg_temp.smok('SM-18', pg_temp.smx(:'m1', format('select public.study_version_start(%L, %L, %L)::text', :'ml1', 'long',
+        jsonb_build_object(:'smfig', 'https://x.supabase.co/storage/v1/object/sign/study/' || :'smfig' || '?token=new'))) = '{"parts": 3, "ready": 1, "style": "long"}',
+  'the same version asked again (with fresh links): its 3 parts, 1 ready');
+reset role;
+select pg_temp.smok('SM-19', (select string_agg(concat_ws('/', idx, status, attempts), ',' order by idx)
+         from public.study_versions where lecture_id = :'ml1' and style = 'long') in ('0/ready/1,1/pending/0,2/pending/0', '0/ready/1,1/writing/1,2/pending/0')
+  and exists (select 1 from study_private.version_jobs where lecture_id = :'ml1' and style = 'long' and figure_urls ->> :'smfig' like '%?token=new'),
+  'its failed parts wait again with their tries reset, its ready part kept; its job is back, with the fresh links');
+
+-- ── What members read, and who writes ──
+set role authenticated;
+select pg_temp.smok('SM-20', pg_temp.smx(:'m2', format('select count(*)::text from public.study_versions where lecture_id = %L', :'ml1')) = '6'
+  and pg_temp.smx(:'m3', format('select count(*)::text from public.study_versions where lecture_id = %L', :'ml1')) = '0'
+  and pg_temp.smx(:'m1', format('update public.study_versions set markdown = %L where lecture_id = %L', 'x', :'ml1')) like 'error: permission denied%'
+  and pg_temp.smx(:'m1', format('insert into public.study_versions (lecture_id, style, idx) values (%L, %L, 0)', :'ml2', 'long')) like 'error: permission denied%'
+  and pg_temp.smx(:'m1', format('delete from public.study_versions where lecture_id = %L', :'ml1')) like 'error: permission denied%'
+  and pg_temp.smx(:'m1', 'select count(*)::text from study_private.version_jobs') like 'error: permission denied%'
+  and pg_temp.smx(:'m1', format('select study_private.version_dispatch(%L, %L, true)::text', :'ml1', 'long')) like 'error: permission denied%',
+  'the group''s members read its versions, another group''s do not; nobody writes them but the functions; the jobs and the sweeper are the server''s');
+reset role;
+set role anon;
+select pg_temp.smok('SM-21', pg_temp.smx('', format('select count(*)::text from public.study_versions where lecture_id = %L', :'ml1')) like 'error: permission denied%'
+  and pg_temp.smx('', format('select public.study_version_start(%L, %L)::text', :'ml1', 'long-exam')) like 'error: permission denied%'
+  and pg_temp.smx('', format('select public.study_version_delete(%L, %L)::text', :'ml1', 'long')) like 'error: permission denied%',
+  'without signing in: nothing to read, ask or delete');
+reset role;
+
+-- ── "למחוק את הנוסח" ──
+update public.study_versions set status = 'writing', lease_id = gen_random_uuid(), lease_until = now() + interval '5 minutes'
+ where lecture_id = :'ml1' and style = 'long' and idx = 1;
+set role authenticated;
+select pg_temp.smok('SM-22', pg_temp.smx(:'m2', format('select public.study_version_delete(%L, %L)::text', :'ml1', 'long')) = 'error: forbidden'
+  and pg_temp.smx(:'m3', format('select public.study_version_delete(%L, %L)::text', :'ml1', 'long')) = 'error: forbidden'
+  and pg_temp.smx(:'m1', format('select public.study_version_delete(%L, %L)::text', :'ml1', 'long')) = 'error: busy',
+  'only the member who asked deletes a version, and not while a part is being written');
+reset role;
+update public.study_versions set status = 'failed', lease_id = null, lease_until = null where lecture_id = :'ml1' and style = 'long' and idx = 1;
+set role authenticated;
+select pg_temp.smok('SM-23', pg_temp.smx(:'m1', format('select public.study_version_delete(%L, %L)::text', :'ml1', 'long')) = 'true'
+  and pg_temp.smx(:'m1', format('select public.study_version_delete(%L, %L)::text', :'ml1', 'long')) = 'false'
+  and pg_temp.smx(:'m1', format('select count(*)::text from public.study_versions where lecture_id = %L and style = %L', :'ml1', 'long')) = '0'
+  and pg_temp.smx(:'m1', format('select count(*)::text from public.study_sections where lecture_id = %L and status = %L', :'ml1', 'ready')) = '3',
+  'the member who asked deletes it (once); the group''s text stays');
+reset role;
+select pg_temp.smok('SM-24', not exists (select 1 from study_private.version_jobs where lecture_id = :'ml1' and style = 'long'),
+  'its job goes with it');
+-- A version whose asker's account is gone: anyone in the group deletes it.
+update public.study_versions set created_by = null where lecture_id = :'ml1' and style = 'normal';
+update public.study_versions set status = 'failed', lease_id = null, lease_until = null where lecture_id = :'ml1' and style = 'normal';
+set role authenticated;
+select pg_temp.smok('SM-25', pg_temp.smx(:'m1', format('select public.study_version_delete(%L, %L)::text', :'ml1', 'normal')) = 'true',
+  'a version whose asker''s account is gone: any member deletes it');
+reset role;
+
+-- ── The sweeper: a deleted lecture, the 15 kicks nobody claimed, the server off ──
+set role authenticated;
+select pg_temp.smok('SM-26', pg_temp.smx(:'m1', format('select public.study_version_start(%L, %L)::text', :'ml2', 'long')) = '{"parts": 1, "ready": 0, "style": "long"}',
+  'a version of the one-part lecture');
+reset role;
+update study_private.version_jobs set kicks_since_claim = 15, last_kick_at = now() - interval '3 minutes' where lecture_id = :'ml2' and style = 'long';
+select count(*) as smc3 from net.calls \gset
+select pg_temp.smok('SM-27', study_private.version_dispatch(:'ml2', 'long', false) = 0 and (select count(*) from net.calls) = :smc3,
+  'after 15 kicks nobody claimed, the sweeper stops kicking');
+update public.study_lectures set deleted_at = now() where id = :'ml2';
+select study_private.version_dispatch(:'ml2', 'long', false) as smd3 \gset
+select pg_temp.smok('SM-28', (select status = 'failed' and error = 'stale' from public.study_versions where lecture_id = :'ml2' and style = 'long')
+  and not exists (select 1 from study_private.version_jobs where lecture_id = :'ml2' and style = 'long')
+  and (select count(*) from public.study_version_claim(:'ml2', 'long', :'smkey')) = 0,
+  'a deleted lecture''s version stops ("stale"), its job goes, nothing is claimed');
+update public.study_lectures set deleted_at = null where id = :'ml2';
+update vault.decrypted_secrets set decrypted_secret = 'http://not-https' where name = 'study_site_url';
+set role authenticated;
+select pg_temp.smok('SM-29', pg_temp.smx(:'m1', format('select public.study_version_start(%L, %L)::text', :'ml2', 'long')) = 'error: server off',
+  'without the server writer, a version is not asked (the phone does not write versions)');
+reset role;
+update vault.decrypted_secrets set decrypted_secret = 'https://tamtzit.vercel.app' where name = 'study_site_url';
+
+-- ── Part 1 keeps the upload's grant when it runs again ──
+revoke insert on public.study_lectures from authenticated;
+grant insert (id, group_id, title, lecturer, course, lecture_date, source_name, source_kind, slides) on public.study_lectures to authenticated;
+do $$
+begin
+  if exists (select 1 from pg_attribute where attrelid = 'public.study_lectures'::regclass
+                and attname = 'title_source' and not attisdropped) then
+    grant insert (title_source) on public.study_lectures to authenticated;
+  end if;
+  if exists (select 1 from pg_attribute where attrelid = 'public.study_lectures'::regclass
+                and attname = 'style' and not attisdropped) then
+    grant insert (style) on public.study_lectures to authenticated;
+  end if;
+end $$;
+select pg_temp.smok('SM-30', has_column_privilege('authenticated', 'public.study_lectures', 'style', 'INSERT')
+  and not has_column_privilege('authenticated', 'public.study_lectures', 'style', 'UPDATE'),
+  'part 1''s block gives the style back to the upload (never its update)');
+
+-- ── The fixtures go ──
+reset role;
+set request.jwt.claim.sub = '';
+delete from public.study_groups where id in (:'mg', :'mgx');
+delete from auth.users where id in (:'m1', :'m2', :'m3');
+select pg_temp.smok('SM-end', not exists (select 1 from public.study_versions where lecture_id in (:'ml1', :'ml2', :'ml3', :'mlx'))
+  and not exists (select 1 from study_private.version_jobs where lecture_id in (:'ml1', :'ml2', :'ml3', :'mlx'))
+  and not exists (select 1 from public.study_lectures where group_id in (:'mg', :'mgx')),
+  'the fixtures are gone');
+-- ════ END SECTION SM ════

@@ -51,3 +51,27 @@ test("partRequest: the deck (cached), the request, each picture with its label, 
   assert.equal(b.imageTokens, 0);
   assert.throws(() => partRequest({ lecture, sections, idx: 7, figures: [], corrections: [] }), /section not found/);
 });
+
+test("partRequest with the group's settings (section SM): the default sends exactly today's request; another style changes only the request's target and adds its lines", () => {
+  const figures = [{ n: 3, k: 1, w: 800, h: 600, url: "https://x.supabase.co/storage/v1/object/sign/study/a.jpg?token=t" }];
+  const corrections = [{ before: "א", after: "ב", note: "" }];
+  const plain = partRequest({ lecture, sections, idx: 1, figures, corrections });
+  for (const style of [undefined, null, {}, { length: "normal" }, { length: "normal", boxes: true, hebrew: false, exam: false }])
+    assert.deepEqual(partRequest({ lecture: { ...lecture, style }, sections, idx: 1, figures, corrections }), plain, `default ${JSON.stringify(style)}`);
+  // A style the database could never hold (its check refuses it) is read as the default, never half-applied.
+  assert.deepEqual(partRequest({ lecture: { ...lecture, style: { length: "huge" } }, sections, idx: 1, figures, corrections }), plain);
+
+  const short = partRequest({ lecture: { ...lecture, style: { length: "short", exam: true } }, sections, idx: 1, figures, corrections });
+  const a = plain.request.messages[0].content as Array<{ type: string; text?: string }>;
+  const b = short.request.messages[0].content as Array<{ type: string; text?: string }>;
+  assert.deepEqual(short.request.system, plain.request.system, "the cached system prompt never changes");
+  assert.deepEqual(b[0], a[0], "nor the cached deck");
+  assert.deepEqual(b.slice(2), a.slice(2), "the pictures and the corrections block (still last) are the same");
+  assert.notEqual(b[1].text, a[1].text);
+  assert.match(b[1].text ?? "", /- Concise/);
+  assert.match(b[1].text ?? "", /> \*\*למבחן:\*\*/);
+  assert.match(b[1].text ?? "", /Begin your answer with exactly this line: ## מנגנונים$/, "the request still ends with its heading line");
+  const target = (t: string) => Number(/about (\d+) words/.exec(t)?.[1]);
+  assert.equal(target(b[1].text ?? ""), Math.max(200, Math.round((target(a[1].text ?? "") * 0.7) / 50) * 50));
+  assert.equal(short.request.maxTokens, PART_TOKENS);
+});

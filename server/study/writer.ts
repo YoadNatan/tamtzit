@@ -3,6 +3,7 @@ import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod/v4";
 import { numberBlocks } from "../../shared/study/blocks.js";
+import { DEFAULT_STYLE, readStyle, styledTarget } from "../../shared/study/summaryStyle.js";
 import { namesFrom } from "../../shared/study/titles.js";
 import { costUsd, estimateUsd, imageTokens, reserve, settle, type UsageLike } from "./budget.js";
 import { claudeFields, cleanSchema, run, type FallbackReserve, type RunOpts, type Spend } from "./claude.js";
@@ -107,6 +108,9 @@ export type Store = {
   outlineDone(o: OutlineArgs): Promise<boolean>;
   /** study_lecture_auto_title: the names as they are now; null for a lecture that is gone. */
   autoTitle(a: AutoTitleArgs): Promise<AutoTitled | null>;
+  /** A part's ref in the ledger: its index ("3"); a version's names its
+   *  style too ("v:long:3", versionStore), so the two never read as one. */
+  ref?: (idx: number) => string;
 };
 
 /** The writing RPCs, each with the server key (review B1): the worker's
@@ -185,6 +189,71 @@ export function rpcStore(sb: SupabaseClient, key: string): Store {
       if (error) fail(error);
       return (data ?? null) as AutoTitled | null;
     },
+  };
+}
+
+/** A version of a ready summary in another style (section SM,
+ *  docs/study/summaries.md): the same writer and the same part request,
+ *  through the version's RPCs. Its claim hands out parts only (never an
+ *  outline or notes); its input is the lecture with the version's style, the
+ *  version's parts and the group's corrections; its text and finish go to
+ *  study_versions, never to the group's text. The worker's only: with the
+ *  server key and no member. */
+export function versionStore(sb: SupabaseClient, key: string, style: string): Store {
+  const fail = (error: { message?: string }): never => {
+    throw new HttpError(error.message === "forbidden" ? 403 : 500, error.message || "rpc");
+  };
+  const never = (what: string): never => {
+    throw new HttpError(500, `a version has no ${what}`);
+  };
+  return {
+    sb,
+    async claim(lectureId) {
+      const { data, error } = await sb.rpc("study_version_claim", { p_lecture: lectureId, p_style: style, p_key: key });
+      if (error) fail(error);
+      const row = (Array.isArray(data) ? data[0] : null) as { idx: number; lease: string; effort: Effort } | null | undefined;
+      return row && row.lease ? { kind: "part", idx: row.idx, lease: row.lease, effort: row.effort } : null;
+    },
+    async input(lectureId) {
+      const { data, error } = await sb.rpc("study_version_input", { p_lecture: lectureId, p_style: style, p_key: key });
+      if (error) fail(error);
+      if (!data) throw new HttpError(404, "lecture not found");
+      return data as WritingInput;
+    },
+    async progress(lectureId, idx, lease, markdown) {
+      const { data, error } = await sb.rpc("study_version_progress", {
+        p_lecture: lectureId,
+        p_style: style,
+        p_idx: idx,
+        p_lease: lease,
+        p_text: markdown,
+        p_key: key,
+      });
+      if (error) fail(error);
+      return data === true;
+    },
+    async finish(f) {
+      if (f.kind !== "part") never(f.kind);
+      const { data, error } = await sb.rpc("study_version_finish", {
+        p_lecture: f.lectureId,
+        p_style: style,
+        p_idx: f.idx,
+        p_lease: f.lease,
+        p_status: f.status,
+        p_error: f.error,
+        p_text: f.text ?? null,
+        p_model: f.model,
+        p_usage: f.usage ?? null,
+        p_cost: f.cost,
+        p_key: key,
+        p_charge: f.charge,
+      });
+      if (error) fail(error);
+      return data === true;
+    },
+    outlineDone: async () => never("outline"),
+    autoTitle: async () => never("names"),
+    ref: (idx) => `v:${style}:${idx}`,
   };
 }
 
@@ -369,6 +438,13 @@ async function endEarly(store: Store, lectureId: string, unit: Unit, error: stri
   return { done: { status: "failed", error, refused } };
 }
 
+/** A unit's ref in the ledger (none for an outline). */
+function refOf(store: Store, unit: Unit): string | null {
+  if (unit.kind === "outline") return null;
+  const idx = unit.idx ?? 0;
+  return store.ref ? store.ref(idx) : String(idx);
+}
+
 /** The reservation for a call, or a refusal that ends the unit. */
 async function reserveFor(
   store: Store,
@@ -382,7 +458,7 @@ async function reserveFor(
       groupId: lecture.group_id,
       lectureId,
       kind: unit.kind,
-      ref: unit.kind === "outline" ? null : String(unit.idx),
+      ref: refOf(store, unit),
       estimateUsd: estimate,
     });
     return { id };
@@ -495,6 +571,9 @@ export function partRequest(o: { lecture: Lecture; sections: InputSection[]; idx
   // leaves out) and PDF page renders (they repeat the slide's text) do not.
   const contentPictures = lecture.source_kind === "pdf" ? 0 : sent.filter((f) => !f.w || Math.max(f.w, f.h) >= 300).length;
   const deck = lectureBlock(lecture);
+  // The group's settings (section SM; a database without it sends none): the
+  // default's request is exactly the one before them.
+  const style = readStyle(lecture.style) ?? { ...DEFAULT_STYLE };
   const request = sectionRequest({
     index: idx,
     count: sections.length,
@@ -504,7 +583,8 @@ export function partRequest(o: { lecture: Lecture; sections: InputSection[]; idx
     others: sections.filter((s) => s.idx !== idx).map((s) => ({ heading: s.title, from: s.slide_from, to: s.slide_to })),
     hasFigures: sent.length > 0,
     isLast: idx === sections.length - 1,
-    targetWords: targetWords(lecture.slides.filter((s) => s.n >= sec.slide_from && s.n <= sec.slide_to).map(slideText).join("\n"), contentPictures),
+    targetWords: styledTarget(targetWords(lecture.slides.filter((s) => s.n >= sec.slide_from && s.n <= sec.slide_to).map(slideText).join("\n"), contentPictures), style),
+    style,
   });
   const content: Anthropic.Beta.BetaContentBlockParam[] = [
     { type: "text", text: deck, cache_control: { type: "ephemeral" } },
@@ -543,7 +623,7 @@ function rerunReserve(store: Store, lectureId: string, unit: Unit, lecture: Lect
       groupId: lecture.group_id,
       lectureId,
       kind: unit.kind,
-      ref: unit.kind === "outline" ? null : String(unit.idx),
+      ref: refOf(store, unit),
       estimateUsd,
       daily: false,
     });

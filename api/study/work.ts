@@ -6,7 +6,8 @@ import { notifyStep } from "../../server/study/notify.js";
 import { claimSimilar, runSimilar, type SimilarClaim } from "../../server/study/similarGen.js";
 import { assertSchema, errorText, HttpError, json, serverClient, workerKey } from "../../server/study/study.js";
 import { titlesStep } from "../../server/study/titlesBackfill.js";
-import { rpcStore, writeUnit, type Unit } from "../../server/study/writer.js";
+import { rpcStore, versionStore, writeUnit, type Unit } from "../../server/study/writer.js";
+import { STYLE_KEY } from "../../shared/study/summaryStyle.js";
 
 /* GET  /api/study/work → { worker, secondsLeft }
  * POST /api/study/work  { lectureId }  Authorization: Bearer <STUDY_WORKER_KEY>
@@ -28,6 +29,12 @@ import { rpcStore, writeUnit, type Unit } from "../../server/study/writer.js";
  *                                      are due (notifications, section R;
  *                                      server/study/notify.ts), kicked by
  *                                      study_private.notify_dispatch
+ * POST /api/study/work  { version, style } the same key: one part of a
+ *                                      summary's version in another style
+ *                                      (section SM, docs/study/summaries.md),
+ *                                      written as a part (writer.ts's
+ *                                      versionStore), kicked by
+ *                                      study_private.version_dispatch
  * POST /api/study/work  { titles:true } the same key: name one batch of the
  *                                      lectures already there (the backfill
  *                                      of section TL, behind the switch
@@ -64,7 +71,11 @@ import { rpcStore, writeUnit, type Unit } from "../../server/study/writer.js";
  * The backfill of names ({titles:true}) answers 200 {claimed:false} (none
  * left, or the switch is off; with skipped: the budget refused, and the
  * batch went back), 202 {claimed:true, lectures} (named in waitUntil),
- * 400 {error:"titles"}, 503 schema (no section TL) or 500.
+ * 400 {error:"titles"}, 503 schema (no section TL) or 500. A version's part
+ * ({version, style}) answers 200 {claimed:false} (nothing due, or the
+ * group's writers are busy), 202 {claimed:true, idx} (the part runs on in
+ * waitUntil, as a lecture's), 400 {error:"version"}, 503 schema (no
+ * section SM) or 500.
  *
  * The unit stops 25 s before the invocation's deadline (getDeadline(), which
  * includes waitUntil) and never after 270 s, so it is saved in time. A
@@ -102,14 +113,27 @@ async function handler(req: Request): Promise<Response> {
   let notify: unknown;
   let similar: unknown;
   let titles: unknown;
+  let version: unknown;
+  let style: unknown;
   try {
-    const body = (await req.json()) as { lectureId?: unknown; points?: unknown; exam?: unknown; notify?: unknown; similar?: unknown; titles?: unknown };
+    const body = (await req.json()) as {
+      lectureId?: unknown;
+      points?: unknown;
+      exam?: unknown;
+      notify?: unknown;
+      similar?: unknown;
+      titles?: unknown;
+      version?: unknown;
+      style?: unknown;
+    };
     lectureId = body.lectureId ?? "";
     points = body.points;
     exam = body.exam;
     notify = body.notify;
     similar = body.similar;
     titles = body.titles;
+    version = body.version;
+    style = body.style;
   } catch {
     /* below */
   }
@@ -121,6 +145,12 @@ async function handler(req: Request): Promise<Response> {
   if (titles !== undefined) {
     if (titles !== true) return json(400, { error: "titles" });
     return titlesStep(Date.now());
+  }
+  if (version !== undefined) {
+    if (typeof version !== "string" || !UUID.test(version) || typeof style !== "string" || !STYLE_KEY.test(style)) {
+      return json(400, { error: "version" });
+    }
+    return versionStep(version.toLowerCase(), style, key);
   }
   if (similar !== undefined) {
     if (typeof similar !== "string" || !UUID.test(similar)) return json(400, { error: "similar" });
@@ -155,6 +185,28 @@ async function handler(req: Request): Promise<Response> {
     writeUnit(rpcStore(sb, key), id, u, { stopAt }).catch((e) => console.error(`study work ${id} ${u.kind}${u.idx ?? ""}: ${errorText(e)}`)),
   );
   return json(202, { claimed: true, kind: u.kind, idx: u.idx });
+}
+
+/** One part of a summary's version: claimed with the key alone (the
+ *  version's bounds and the group's writers), answered 202 at once, written
+ *  in waitUntil as a lecture's part, with the same stop. */
+async function versionStep(lectureId: string, style: string, key: string): Promise<Response> {
+  const sb = serverClient();
+  const store = versionStore(sb, key, style);
+  let unit: Unit | null;
+  try {
+    await assertSchema(sb, "versions");
+    unit = await store.claim(lectureId);
+  } catch (e) {
+    return json(e instanceof HttpError && e.status === 503 ? 503 : 500, { error: errorText(e) });
+  }
+  if (!unit) return json(200, { claimed: false });
+  const u = unit;
+  const started = Date.now();
+  const deadline = getDeadline()?.getTime() ?? started + 300_000;
+  const stopAt = Math.min(deadline - 25_000, started + 270_000);
+  waitUntil(writeUnit(store, lectureId, u, { stopAt }).catch((e) => console.error(`study version ${lectureId} ${style} ${u.idx}: ${errorText(e)}`)));
+  return json(202, { claimed: true, idx: u.idx });
 }
 
 /** One unit of a past exam: claimed with the key alone, answered 202 at

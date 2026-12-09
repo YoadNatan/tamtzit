@@ -85,6 +85,8 @@ let notifyClaims: unknown[] = [];
 let titlesClaims: unknown[] = [];
 /** Section TL: study_lecture_auto_title's status (200: it answers the names it was given). */
 let autoTitleStatus = 200;
+/** Section SM: what study_version_claim answers (a version's part). */
+let versionClaimRows: object[] = [];
 
 const readAll = (req: IncomingMessage) =>
   new Promise<string>((ok) => {
@@ -134,6 +136,14 @@ const rest = createServer(async (req, res) => {
     case "/rest/v1/rpc/study_titles_release":
       return send(res, 200, (JSON.parse(raw) as { p_ids: string[] }).p_ids.length);
     case "/rest/v1/rpc/study_titles_next":
+      return send(res, 200, true);
+    case "/rest/v1/rpc/study_version_claim":
+      return send(res, 200, versionClaimRows);
+    case "/rest/v1/rpc/study_version_input":
+      return send(res, 200, input);
+    case "/rest/v1/rpc/study_version_progress":
+      return send(res, 200, progressAnswer);
+    case "/rest/v1/rpc/study_version_finish":
       return send(res, 200, true);
   }
   send(res, 404, { message: `unmocked ${req.method} ${path}` });
@@ -280,6 +290,7 @@ beforeEach(() => {
   writerTiming.progressMs = 15_000;
   titlesClaims = [];
   autoTitleStatus = 200;
+  versionClaimRows = [];
   outlineNames = { title: "Examplomycin: Mechanism and Toxicity", subtitle: "מנגנון הפעולה, תופעות לוואי והשוואה בין התרופות." };
   titlesReply = { status: 200, doc: { lectures: [] } };
 });
@@ -396,6 +407,68 @@ test("notify: without VAPID keys 200 reason vapid and no claim; with them 200 wh
     noVapid();
     notifyClaims = [];
   }
+});
+
+const kickVersion = (body: object) =>
+  work.fetch(new Request("http://localhost/api/study/work", { method: "POST", headers: { authorization: `Bearer ${KEY}`, "content-type": "application/json" }, body: JSON.stringify(body) }));
+
+test("version: 400 for a bad body, 503 without section SM, 200 claimed false when nothing is due; with the key alone", async () => {
+  for (const body of [{ version: "x", style: "long" }, { version: LECTURE, style: "tiny" }, { version: LECTURE }, { version: LECTURE, style: 3 }, { version: LECTURE, style: "long-exam-he" }]) {
+    const r = await kickVersion(body);
+    assert.equal(r.status, 400, JSON.stringify(body));
+    assert.deepEqual(await r.json(), { error: "version" });
+  }
+  assert.equal((await kickVersion({ version: LECTURE, style: "long" })).status, 503);
+  assert.equal(rpcs("study_version_claim").length, 0, "nothing claimed on an older database");
+  schemaBody = { ...REQUIRED_SCHEMA, SM: 1 };
+  const r = await kickVersion({ version: LECTURE.toUpperCase(), style: "long" });
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), { claimed: false });
+  assert.deepEqual(rpcs("study_version_claim").map((c) => c.body), [{ p_lecture: LECTURE, p_style: "long", p_key: KEY }]);
+  assert.equal(modelCalls().length, 0);
+});
+
+test("version: a claimed part is written as the group's parts are, in the version's style and with the group's corrections; reserved as v:<style>:<idx>; saved through the version's RPCs only", async () => {
+  schemaBody = { ...REQUIRED_SCHEMA, SM: 1 };
+  versionClaimRows = [{ idx: 1, lease: LEASE, effort: "high" }];
+  const fixed = { before: "תופעת לוואי בדויה", after: "תופעת לוואי בדויה, מתוקנת", note: "לפי השקף" };
+  input = {
+    lecture: { ...lecture(), style: { length: "long", exam: true } },
+    sections: sections().map((x) => ({ ...x, status: x.idx === 1 ? "writing" : "pending", corrections: x.idx === 1 ? [fixed] : [] })),
+    figures: {},
+    figures_until: null,
+    recording: null,
+    transcript: null,
+  };
+  const r = await kickVersion({ version: LECTURE, style: "long-exam" });
+  assert.equal(r.status, 202);
+  assert.deepEqual(await r.json(), { claimed: true, idx: 1 });
+  await settle();
+  const calls = modelCalls();
+  assert.equal(calls.length, 1);
+  const content = calls[0].body.messages[0].content as Array<{ type: string; text?: string }>;
+  assert.match(content[1].text ?? "", /^- Detailed:/m);
+  assert.match(content[1].text ?? "", /^- Exam focus:/m);
+  assert.match(content[1].text ?? "", /## תופעות לוואי$/m);
+  assert.match(content[content.length - 1].text ?? "", /^The study group corrected the previous version of this part\./);
+  assert.match(content[content.length - 1].text ?? "", /תופעת לוואי בדויה, מתוקנת/);
+  assert.equal(calls[0].body.system[0].text.length > 1000, true, "the same system prompt");
+  const reserve = rpcs("study_reserve");
+  assert.equal(reserve.length, 1);
+  assert.equal(reserve[0].body.p_kind, "part");
+  assert.equal(reserve[0].body.p_ref, "v:long-exam:1");
+  assert.equal(reserve[0].body.p_key, KEY);
+  assert.deepEqual(rpcs("study_version_input").map((c) => c.body), [{ p_lecture: LECTURE, p_style: "long-exam", p_key: KEY }]);
+  const fin = rpcs("study_version_finish");
+  assert.equal(fin.length, 1);
+  assert.equal(fin[0].body.p_style, "long-exam");
+  assert.equal(fin[0].body.p_idx, 1);
+  assert.equal(fin[0].body.p_lease, LEASE);
+  assert.equal(fin[0].body.p_status, "ready");
+  assert.equal(fin[0].body.p_charge, 41);
+  assert.equal(fin[0].body.p_key, KEY);
+  assert.ok(String(fin[0].body.p_text).startsWith("## תופעות לוואי"));
+  for (const n of ["study_claim", "study_writing_input", "study_progress", "study_finish", "study_outline_done"]) assert.equal(rpcs(n).length, 0, n);
 });
 
 test("a database older than the code (no section W, or W without W2's hardening): 503 schema, and nothing is claimed", async () => {
