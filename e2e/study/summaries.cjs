@@ -337,13 +337,16 @@ const sizes = (...ts) => ts.map((t) => `${pagesIn(t)} pages ${minutesIn(t)} min`
     await rowNoa.getByRole("button", { name: "לקריאה" }).click();
     await page.waitForURL(/ver=short-exam/, { timeout: 10000 });
     await page.locator(".ver-banner").waitFor({ timeout: 15000 });
-    expect((await text(page.locator(".ver-banner p"))).startsWith("נוסח תמציתי · דגש למבחן, לבקשת נועה."), "its banner names who asked for it");
+    // The name comes with the group's members, which can land after the banner.
+    const named = await until("the banner's name", async () => (await text(page.locator(".ver-banner p").first())).startsWith("נוסח תמציתי · דגש למבחן, לבקשת נועה."), 10000).then(() => true, () => false);
+    if (!named) console.error("banner:", await text(page.locator(".ver-banner p").first()));
+    expect(named, "its banner names who asked for it");
     const sw = page.getByRole("navigation", { name: "נוסחים" });
     await until("the switch between versions", async () => (await sw.getByRole("button").count()) === 2);
     expect((await sw.getByRole("button").count()) === 2 && (await sw.getByRole("button", { name: "תמציתי · דגש למבחן" }).getAttribute("aria-pressed")) === "true", "the switch between versions");
     await sw.getByRole("button", { name: "מפורט" }).click();
     await page.waitForURL(/ver=long/, { timeout: 10000 });
-    await until("the other version", async () => (await text(page.locator(".ver-banner p"))).startsWith("נוסח מפורט."));
+    await until("the other version", async () => (await text(page.locator(".ver-banner p").first())).startsWith("נוסח מפורט."));
     ok.push("the switch opens the other version");
 
     /* ── 7. three versions ── */

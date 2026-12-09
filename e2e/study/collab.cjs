@@ -63,6 +63,23 @@ const PLACE_MS = 40_000;
     await btn.waitFor({ timeout: 5000 });
     await btn.click();
   };
+  // With free editing (ED), the paragraph's action is "לערוך", and a proposal
+  // with a source is the link "להציע תיקון (עם מקור ואישור)" in its panel.
+  const propose = async (page, sel) => {
+    if (!flags.freeEdit) return act(page, sel, "תיקון");
+    await act(page, sel, "לערוך");
+    const link = page.getByRole("button", { name: "להציע תיקון (עם מקור ואישור)", exact: true });
+    await link.waitFor({ timeout: 5000 });
+    await link.click();
+  };
+  // With ED, the chip opens the edit panel, and the pending proposal is one
+  // more tap: "לפתוח את ההצעה".
+  const openProposal = async (page) => {
+    if (!flags.freeEdit) return;
+    const link = page.getByRole("button", { name: "לפתוח את ההצעה", exact: true });
+    await link.waitFor({ timeout: 10000 });
+    await link.click();
+  };
   const TABLE = `[data-part="2"] .table-wrap.blk`;
   const MECH = `[data-part="2"] p.blk >> nth=0`;
   try {
@@ -92,7 +109,7 @@ const PLACE_MS = 40_000;
       const shoham = await open("שוהם");
 
       /* ── 1. a proposal with a source ── */
-      await act(noa, TABLE, "תיקון");
+      await propose(noa, TABLE);
       await noa.locator(".k-editor").waitFor({ timeout: 10000 });
       const row = noa.locator(".k-cells").nth(2); // Bumetanide
       await row.locator("input").nth(2).fill("1-1.5 h");
@@ -121,6 +138,7 @@ const PLACE_MS = 40_000;
       await pending.waitFor({ timeout: 15000 });
       steps.pendingChip = (await pending.innerText()).trim();
       await pending.click(); // the chip re-renders as the store reloads: click retries until it holds
+      await openProposal(shoham);
       await shoham.locator(".k-proposal").waitFor({ timeout: 10000 });
       steps.tabs = await shoham.locator(".k-tabs [role=tab]").allInnerTexts();
       if (!varOn && (await shoham.getByRole("button", { name: "לא מסכימים" }).count())) throw new Error("the yellow card shows without VAR");
@@ -139,7 +157,7 @@ const PLACE_MS = 40_000;
       await shoham.locator(".a-sheet").waitFor({ state: "detached", timeout: 5000 });
 
       /* ── 3. a second correction, "ביטול" only on the latest ── */
-      await act(shoham, TABLE, "תיקון");
+      await propose(shoham, TABLE);
       await shoham.getByRole("button", { name: "תיקון הטבלה" }).click();
       await shoham.locator(".k-editor").waitFor({ timeout: 10000 });
       await shoham.locator(".k-cells").nth(3).locator("input").nth(2).fill("3-6 h");
@@ -150,6 +168,7 @@ const PLACE_MS = 40_000;
       await shoham.keyboard.press("Escape");
       const itai = await open("איתי");
       await itai.locator(`[data-part="2"] .edit-dot.pending`).click({ timeout: 15000 });
+      await openProposal(itai);
       await itai.getByRole("button", { name: "לאשר" }).click();
       await itai.getByText("התיקון אושר ונשמר לכל הקבוצה.").waitFor({ timeout: 10000 });
       await noa.locator(TABLE).getByText(/3[-\u2011]6 h/).waitFor({ timeout: 15000 });
@@ -158,21 +177,35 @@ const PLACE_MS = 40_000;
       // The second correction reaches נועה's store live (Realtime, then a reload).
       await noa.waitForFunction(() => document.querySelectorAll(".k-history .k-row:not(.original)").length === 2, null, { timeout: 15000 }).catch(() => undefined);
       steps.historyRows = await noa.locator(".k-history .k-row:not(.original)").count();
-      steps.undoButtons = await noa.locator(".k-history").getByRole("button", { name: "ביטול", exact: true }).count();
-      if (steps.historyRows !== 2 || steps.undoButtons !== 1) throw new Error(`undo on the latest only: ${steps.historyRows} rows, ${steps.undoButtons} buttons`);
-      a11y.push(...(await snap(noa, out, "k-3-history")));
-      await noa.locator(".k-history").getByRole("button", { name: "ביטול", exact: true }).click();
-      await noa.getByText("התיקון בוטל.").waitFor({ timeout: 10000 });
-      await noa.locator(TABLE).getByText(/3[-\u2011]4 h/).waitFor({ timeout: 15000 });
-      await noa.waitForFunction(() => document.querySelectorAll(".k-history .k-row.undo").length === 1, null, { timeout: 10000 });
-      steps.undoButtonsAfterUndo = await noa.locator(".k-history").getByRole("button", { name: "ביטול", exact: true }).count();
-      if (steps.undoButtonsAfterUndo !== 0) throw new Error("an undo is offered for an undo");
-      steps.undoRpc = mock.db.kCalls.filter((c) => c.fn === "study_undo_edit").length;
+      if (flags.freeEdit) {
+        // With ED, one history for edits and corrections: the latest is "הנוסח
+        // הנוכחי", and going back is "לשחזר את הנוסח הזה" on an older row.
+        steps.undoButtons = await noa.locator(".k-history").getByRole("button", { name: "ביטול", exact: true }).count();
+        const restore = noa.locator(".k-history").getByRole("button", { name: "לשחזר את הנוסח הזה", exact: true });
+        steps.restoreButtons = await restore.count();
+        if (steps.historyRows !== 2 || steps.undoButtons !== 0 || steps.restoreButtons < 1) throw new Error(`the history with ED: ${steps.historyRows} rows, ${steps.undoButtons} undo, ${steps.restoreButtons} restore`);
+        a11y.push(...(await snap(noa, out, "k-3-history")));
+        await restore.first().click();
+        await noa.getByRole("button", { name: "לשמור", exact: true }).click();
+        await noa.getByText("נשמר לכל הקבוצה.", { exact: false }).waitFor({ timeout: 10000 });
+        await noa.locator(TABLE).getByText(/3[-\u2011]4 h/).waitFor({ timeout: 15000 });
+      } else {
+        steps.undoButtons = await noa.locator(".k-history").getByRole("button", { name: "ביטול", exact: true }).count();
+        if (steps.historyRows !== 2 || steps.undoButtons !== 1) throw new Error(`undo on the latest only: ${steps.historyRows} rows, ${steps.undoButtons} buttons`);
+        a11y.push(...(await snap(noa, out, "k-3-history")));
+        await noa.locator(".k-history").getByRole("button", { name: "ביטול", exact: true }).click();
+        await noa.getByText("התיקון בוטל.").waitFor({ timeout: 10000 });
+        await noa.locator(TABLE).getByText(/3[-\u2011]4 h/).waitFor({ timeout: 15000 });
+        await noa.waitForFunction(() => document.querySelectorAll(".k-history .k-row.undo").length === 1, null, { timeout: 10000 });
+        steps.undoButtonsAfterUndo = await noa.locator(".k-history").getByRole("button", { name: "ביטול", exact: true }).count();
+        if (steps.undoButtonsAfterUndo !== 0) throw new Error("an undo is offered for an undo");
+        steps.undoRpc = mock.db.kCalls.filter((c) => c.fn === "study_undo_edit").length;
+      }
       await noa.keyboard.press("Escape");
       await noa.locator(".a-sheet").waitFor({ state: "detached", timeout: 5000 });
 
       /* ── 4. "אישור בקול": the reader's bar, only with the meeting ── */
-      await act(noa, MECH, "תיקון");
+      await propose(noa, MECH);
       await noa.locator(".k-editor textarea").fill("**מנגנון פעולה:** מעכבות את ה-NKCC2 ב-thick ascending limb, ולכן הן המשתנים החזקים ביותר (עד כ-25% מה-Na⁺ המסונן). [ש' 6]");
       await noa.getByRole("button", { name: "להציע לקבוצה" }).click();
       await noa.getByText("ההצעה נשמרה.", { exact: false }).waitFor({ timeout: 10000 });

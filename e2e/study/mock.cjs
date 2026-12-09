@@ -64,7 +64,7 @@ const SCHEMA_ALL = Object.fromEntries(
  *  "j" (wave 4's J: the SQL's J 1), "m" (wave 4's M: the SQL's M 1) and "w4"
  *  (all of wave 4), every section for the sets that turn on what is not
  *  built yet. */
-const SQL_SETS = ["off", "rel1", "rel2", "k", "v", "j", "m", "w4", "a5", "u", "t", "w5", "h5", "g", "e5", "w5x", "guide", "guide1", "prod", "s1", "s2", "i", "notify", "pm", "ps", "o0", "o", "os", "y", "pf", "rv", "rvr", "tl", "nm", "sm", "sm0", "dr", "wt", "gc", "ed"];
+const SQL_SETS = ["off", "rel1", "rel2", "k", "v", "j", "m", "w4", "a5", "u", "t", "w5", "h5", "g", "e5", "w5x", "guide", "guide1", "prod", "s1", "s2", "i", "notify", "pm", "ps", "o0", "o", "os", "y", "pf", "rv", "rvr", "tl", "nm", "sm", "sm0", "dr", "wt", "gc", "ed", "ce"];
 const schemaFor = (set) => ({ ...(SQL_SETS.includes(set) ? SCHEMA_SQL : SCHEMA_ALL) });
 /** The flag set a build was made with, as the e2e scripts name it: "off", "rel1"
  *  (release 1: VITE_STUDY_QUESTIONS, VITE_STUDY_PRACTICE and VITE_STUDY_CARDS;
@@ -176,8 +176,8 @@ const schemaFor = (set) => ({ ...(SQL_SETS.includes(set) ? SCHEMA_SQL : SCHEMA_A
  *  (questions or cards); the others name the features the scripts look for. */
 function flagSetOf(name) {
   const set = name || process.env.E2E_FLAGS || "off";
-  if (!["off", "rel1", "rel2", "all", "notoday", "k", "v", "j", "m", "w4", "a5", "u", "t", "w5", "h5", "g", "e5", "w5x", "guide", "guide1", "prod", "s1", "s2", "i", "notify", "pm", "ps", "o0", "o", "os", "y", "pf", "rv", "rvr", "tl", "nm", "sm", "sm0", "dr", "wt", "gc", "ed"].includes(set))
-    throw new Error(`unknown flag set ${set}: off, rel1, rel2, all, notoday, k, v, j, m, w4, a5, u, t, w5, h5, g, e5, w5x, guide, guide1, prod, s1, s2, i, notify, pm, ps, o0, o, os, y, pf, rv, rvr, tl, nm, sm, sm0, dr, wt, gc or ed`);
+  if (!["off", "rel1", "rel2", "all", "notoday", "k", "v", "j", "m", "w4", "a5", "u", "t", "w5", "h5", "g", "e5", "w5x", "guide", "guide1", "prod", "s1", "s2", "i", "notify", "pm", "ps", "o0", "o", "os", "y", "pf", "rv", "rvr", "tl", "nm", "sm", "sm0", "dr", "wt", "gc", "ed", "ce"].includes(set))
+    throw new Error(`unknown flag set ${set}: off, rel1, rel2, all, notoday, k, v, j, m, w4, a5, u, t, w5, h5, g, e5, w5x, guide, guide1, prod, s1, s2, i, notify, pm, ps, o0, o, os, y, pf, rv, rvr, tl, nm, sm, sm0, dr, wt, gc, ed or ce`);
   if (set === "guide1") return { ...flagSetOf("rel1"), set, guide: true };
   if (set === "s1") return { ...flagSetOf("prod"), set, courses: true };
   if (set === "s2") return { ...flagSetOf("s1"), set, exams: true };
@@ -216,6 +216,8 @@ function flagSetOf(name) {
   if (set === "gc") return { ...flagSetOf("wt"), set, groupChat: true };
   // ed is free editing with history (docs/study/free-edit.md): wt with VITE_STUDY_FREE_EDIT (section ED 1).
   if (set === "ed") return { ...flagSetOf("wt"), set, freeEdit: true };
+  // ce is both: the group's chat and free editing, as production will have them.
+  if (set === "ce") return { ...flagSetOf("wt"), set, groupChat: true, freeEdit: true };
   const every = set === "all" || set === "notoday";
   const w5x = set === "w5x" || set === "guide" || set === "prod";
   const h5 = set === "h5" || w5x;
