@@ -67,6 +67,17 @@ const T = {
   mock.db.codes.on = true; // the personal code is offered (section I)
   mock.seedLecture();
   const browser = await chromium.launch();
+  // Chromium (158 here) has the Web Install API on a secure origin, and
+  // canPrompt() takes navigator.install as a way to install
+  // (lib/installPrompt.ts): every page would be "prompt", the iPhone's too.
+  // No case below plays a browser that has it (Safari never; Chrome is "no
+  // prompt" until a case stubs the event), so every page starts without it.
+  const newContext = browser.newContext.bind(browser);
+  browser.newContext = async (o) => {
+    const c = await newContext(o);
+    await c.addInitScript(() => delete Navigator.prototype.install);
+    return c;
+  };
   const steps = {};
   const a11y = [];
   let n = 0;
